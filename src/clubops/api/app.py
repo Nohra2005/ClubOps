@@ -28,7 +28,6 @@ from typing import Any, Literal
 import httpx
 import openpyxl
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Request, Response, UploadFile
-from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
@@ -65,7 +64,9 @@ from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceR
 from clubops.contracts.event import Audience, EventSpec, EventStatus, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
+    Answer,
     AskRequest,
+    AskWho,
     CaptureRequest,
     CaptureResult,
     ItemStatus,
@@ -153,7 +154,7 @@ class PlanBody(BaseModel):
 
 
 class ChatBody(BaseModel):
-    text: str = Field(min_length=3, max_length=500)
+    text: str = Field(min_length=1, max_length=500)
 
 
 class AnswerBody(BaseModel):
@@ -326,17 +327,34 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, err: RequestValidationError) -> Response:
-        """Say plainly when a text is too long, so the page can show it (F-332); other problems stay as they were."""
-        for found in err.errors():
-            if found.get("type") == "string_too_long":
-                limit = (found.get("ctx") or {}).get("max_length")
-                used = len(str(found.get("input") or ""))
-                message = (
-                    f"That text is too long: the limit is {limit} characters and it has {used}. "
-                    "Send it in smaller parts."
-                )
-                return JSONResponse({"detail": message}, status_code=422)
-        return await request_validation_exception_handler(request, err)
+        """Say plainly what was wrong with a request, and log which field, never its text (F-332, F-336)."""
+        problems = err.errors()
+        fields = ", ".join(str(p["loc"][-1]) for p in problems if p.get("loc")) or "request"
+        logging.getLogger(__name__).warning(
+            "request refused: %s %s: %s (%s)", request.method, request.url.path, fields, problems[0].get("type")
+        )
+        found = problems[0]
+        name = str(found["loc"][-1]).replace("_", " ") if found.get("loc") else "request"
+        ctx = found.get("ctx") or {}
+        kind = found.get("type")
+        if kind == "string_too_long":
+            used = len(str(found.get("input") or ""))
+            message = (
+                f"That text is too long: the limit is {ctx.get('max_length')} characters and it has {used}. "
+                "Send it in smaller parts."
+            )
+        elif kind == "string_too_short":
+            low = ctx.get("min_length")
+            message = (
+                f"The {name} is empty. Type something and try again."
+                if low == 1
+                else f"The {name} needs at least {low} characters."
+            )
+        elif kind == "missing":
+            message = f"The {name} is missing. Fill it in and try again."
+        else:
+            message = f"The {name} is not valid. Check it and try again."
+        return JSONResponse({"detail": message}, status_code=422)
 
     @app.middleware("http")
     async def _csrf(request: Request, call_next: Callable[[Request], Any]) -> Response:
@@ -1165,6 +1183,16 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     @app.post("/api/chat/ask")
     def ask(body: ChatBody, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
         """A cabinet click asks only the signed-in club's current approved knowledge."""
+        if len(body.text.strip()) < 3:  # "hi" is a greeting, not a failed request; no model call (F-335)
+            return Answer(
+                known=False,
+                text=(
+                    "Hi! Ask me about your club's rules, rooms, sponsors or past events. "
+                    "For example: How early do we book a room?"
+                ),
+                basis="none",
+                ask=AskWho(who="Your president"),
+            ).model_dump(mode="json") | {"kind": "unknown"}
         with club(member.club_id) as (store, _, _, _):
             answer = ask_question(
                 AskRequest(club_id=member.club_id, question=body.text, as_of=today()), store, model_client()
