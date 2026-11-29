@@ -74,6 +74,7 @@ from clubops.contracts.knowhow import (
     KnowHowItem,
     KnowHowProposal,
     ProposalOp,
+    RuleDetails,
     Scope,
     VerifyDecision,
     VerifyRequest,
@@ -186,6 +187,8 @@ class DecisionBody(BaseModel):
     valid_to: str | None = Field(default=None, max_length=10)
     # A rule's notice period in days; absent keeps the number ClubOps found (F-309).
     lead_time_days: int | None = Field(default=None, ge=0, le=365)
+    # A rule: asked of each event, about running the club, or both; absent keeps the label ClubOps proposed.
+    applies_to: Literal["event", "club", "both"] | None = None
     opened_at: str | None = None
     decided_at: str | None = None
 
@@ -195,6 +198,10 @@ def _card_edits(candidate: KnowHowItem, body: DecisionBody) -> KnowHowItem:
     try:
         if body.lead_time_days is not None:
             candidate = with_lead_time(candidate, body.lead_time_days)
+        if body.applies_to is not None and isinstance(candidate.details, RuleDetails):
+            candidate = candidate.model_copy(
+                update={"details": candidate.details.model_copy(update={"applies_to": body.applies_to})}
+            )
         if body.valid_to is not None:
             end = date.fromisoformat(body.valid_to) if body.valid_to else None
             candidate = candidate.model_copy(update={"valid_to": end})
@@ -883,7 +890,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 edited = rescoped(edited or proposal.candidate, member.club_id, shared=body.shared)
                 if edited == proposal.candidate:
                     edited = None
-            if choice != "reject" and (body.lead_time_days is not None or body.valid_to is not None):
+            if choice != "reject" and (
+                body.lead_time_days is not None or body.valid_to is not None or body.applies_to is not None
+            ):
                 edited = _card_edits(edited or proposal.candidate, body)
                 if edited == proposal.candidate:
                     edited = None

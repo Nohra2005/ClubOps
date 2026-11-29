@@ -6,8 +6,8 @@ Contract version **0.3.0**. Every capability returns `Result[<response>]` (see [
 
 | Capability | Control | Stability | Request → Response | Timeout / retries | Fallback |
 |---|---|---|---|---|---|
-| `capture` 0.1.0 | agentic | frozen | `CaptureRequest` → `CaptureResult` | 60s / 2 | return no proposals; sources stay queued |
-| `verify` 0.1.0 | human | frozen | `VerifyRequest` → `VerifyResult` | 2s / 0 | — |
+| `capture` 0.1.1 | agentic | frozen | `CaptureRequest` → `CaptureResult` | 60s / 2 | return no proposals; sources stay queued |
+| `verify` 0.1.1 | human | frozen | `VerifyRequest` → `VerifyResult` | 2s / 0 | — |
 | `surface` 0.1.0 | agentic | frozen | `SurfaceRequest` → `SurfaceResult` | 20s / 1 | tag-match over verified items, no ranking |
 | `ask` 0.2.0 | agentic | frozen | `AskRequest` → `Answer` | 20s / 1 | answer 'not known' and name the club president to ask |
 | `find-gaps` 0.1.0 | agentic | frozen | `GapRequest` → `GapReport` | 30s / 1 | deterministic checks only: stale, unverified, unowned |

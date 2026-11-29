@@ -487,3 +487,22 @@ def test_empty_speakers_and_partner_clubs_mean_none_not_unknown():
     empty = spec()
     assert TRIGGERS["speaker"][1](empty) is False
     assert TRIGGERS["partner_club"][1](empty) is False
+
+
+def test_a_rule_labelled_by_scope_is_judged_from_the_label_not_from_words() -> None:
+    """F-342: club-only rules leave the plan, "both" and unlabelled rules keep their old behaviour."""
+    req = Requirement(requirement_id="adviser-ok", kind=RequirementKind.APPROVAL, name="Adviser approval")
+    base = rule("kh-rule-scope")
+
+    def labelled(item_id: str, applies_to: str | None) -> Any:
+        details = RuleDetails(triggers=["prizes"], requirements=[req], applies_to=applies_to)  # type: ignore[arg-type]
+        return verified(base.model_copy(update={"item_id": item_id, "details": details}))
+
+    rules = [labelled("kh-club", "club"), labelled("kh-both", "both"), labelled("kh-none", None)]
+    result = check_rules(spec(has_prizes=True), rules)
+    by_id = {v.item_id: v.verdict for v in result.verdicts}
+    assert by_id == {
+        "kh-club": Applicability.NOT_APPLICABLE,
+        "kh-both": Applicability.APPLIES,
+        "kh-none": Applicability.APPLIES,
+    }
