@@ -467,3 +467,23 @@ def test_a_free_text_club_rule_is_not_an_event_approval_but_a_deadline_stays() -
     assert "running the club" in by_id["kh-rule-club"].reason
     assert by_id["kh-rule-deadline"].verdict is Applicability.UNCERTAIN
     assert "may concern this event" in by_id["kh-rule-deadline"].reason
+
+
+def test_every_rule_trigger_field_can_be_recorded_or_is_assumed_none():
+    """A rule may only ask about facts the agent can record, or ones assumed 'none' (F-513)."""
+    from clubops.agent.planner import EventFacts
+    from clubops.agent.rules_check import TRIGGERS
+
+    assumed_none = {"speakers", "collaborating_clubs"}
+    fields = set(EventFacts.model_fields)
+    for key, (path, _test) in TRIGGERS.items():
+        name = path.removeprefix("spec").removeprefix(".")
+        assert not name or name in fields | assumed_none, f"trigger '{key}' reads {name}, which the agent cannot record"
+
+
+def test_empty_speakers_and_partner_clubs_mean_none_not_unknown():
+    from clubops.agent.rules_check import TRIGGERS
+
+    empty = spec()
+    assert TRIGGERS["speaker"][1](empty) is False
+    assert TRIGGERS["partner_club"][1](empty) is False

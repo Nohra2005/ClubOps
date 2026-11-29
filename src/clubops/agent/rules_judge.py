@@ -48,7 +48,10 @@ def needs_model(verdict: RuleVerdict, rule: KnowHowItem) -> bool:
     return (
         verdict.verdict is Applicability.UNCERTAIN
         and isinstance(rule.details, RuleDetails)
-        and any(_norm(t) in MODEL_TRIGGERS for t in rule.details.triggers)
+        and (
+            any(_norm(t) in MODEL_TRIGGERS for t in rule.details.triggers)
+            or "may concern this event" in verdict.reason  # free-text trigger: only the description can tell
+        )
     )
 
 
