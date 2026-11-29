@@ -164,6 +164,11 @@ class RuleDetails(Contract):
         description="event facts that make the rule relevant, e.g. 'non_aub_guests', 'prizes', 'budget_over_threshold'",
     )
     requirements: list[Requirement] = Field(min_length=1)
+    applies_to: Literal["event", "club", "both"] | None = Field(
+        default=None,
+        description="event: asked of each event; club: about running the club, shown as a tip; both: unsure or both; "
+        "empty: not labelled yet",
+    )
 
 
 Details = Annotated[

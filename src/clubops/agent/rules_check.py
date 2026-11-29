@@ -121,6 +121,14 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
     false_facts: list[str] = []
     unknown: list[str] = []
     club_only: list[str] = []
+    if rule.details.applies_to == "club":  # labelled by the model and the president, not guessed from words
+        return RuleVerdict(
+            item_id=rule.item_id,
+            item_version=rule.version,
+            verdict=Applicability.NOT_APPLICABLE,
+            reason="about running the club, not about this event",
+            facts_used=["spec"],
+        )
     for raw in rule.details.triggers:
         known = TRIGGERS.get(_norm(raw))
         if known is None:
@@ -128,7 +136,7 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
                 unknown.append(f"'{raw}' depends on the event description")
             elif "event" in raw.lower():  # may concern this event (a deadline, a cut-off): keep it visible
                 unknown.append(f"'{raw}' may concern this event; check it")
-            elif " " in raw.strip():  # a free-text phrase about running the club, not about one event (F-339)
+            elif rule.details.applies_to is None and " " in raw.strip():  # unlabelled free text about the club (F-339)
                 club_only.append(raw)
             else:  # a key the code does not know yet: never silently skipped (D-49)
                 unknown.append(f"'{raw}' needs a person to judge")

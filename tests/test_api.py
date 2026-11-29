@@ -425,3 +425,26 @@ def test_chat_excludes_inactive_store_facts(data_dir: Path, scripts: Scripts, ch
         assert not answer["known"]
         if model.called:
             assert fact.item_id not in [f["id"] for f in json.loads(model.user)["facts"]]
+
+
+def test_a_president_can_label_a_rule_in_review_and_club_rules_show_as_tips(
+    client: TestClient, data_dir: Path, scripts: Scripts
+) -> None:
+    """F-342: a rule about running the club leaves the plan's approvals and shows under Tips."""
+    from clubops.knowhow.backends import open_club_store_backend
+    from tests.factories import rule
+
+    store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
+    store.submit(proposal(rule("kh-rule-elections"), pid="p-9"))
+    store.close()
+
+    sign_in(client)
+    card = next(c for c in client.get("/api/review").json() if c["id"] == "p-9")
+    assert card["applies_to"] is None
+    done = client.post("/api/review/p-9", json={"decision": "approve", "applies_to": "club"}, headers=HEADERS)
+    assert done.status_code == 200
+    assert client.get("/api/knowledge/kh-rule-elections").json()["applies_to"] == "club"
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    assert "kh-rule-elections" in [t["item_id"] for t in detail["tips"]]
+    assert "kh-rule-elections" not in {a["approval_id"] for a in detail["approvals"]}

@@ -178,7 +178,11 @@ def detail(
             "tasks": task_rows,
             "proposal": [],  # T-16
             "drafts": {},
-            "tips": [],
+            "tips": [  # rules about running the club, not asked of this event (shown here, not as approvals)
+                {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
+                for r in rules.values()
+                if isinstance(r.details, RuleDetails) and r.details.applies_to in ("club", "both")
+            ],
             "leaders": [],
             "route": "",
         }
@@ -227,6 +231,7 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
     }
     if isinstance(item.details, RuleDetails):
         out["triggers"] = ", ".join(item.details.triggers)
+        out["applies_to"] = item.details.applies_to
         out["requirements"] = "; ".join(r.name for r in item.details.requirements)
         leads = [r.lead_time_days for r in item.details.requirements if r.lead_time_days is not None]
         if leads:
@@ -261,6 +266,7 @@ def review_card(p: KnowHowProposal, target: KnowHowItem | None = None) -> dict[s
         "why": p.rationale[:300],  # why ClubOps proposed this action, plain text (F-311)
     }
     if isinstance(c.details, RuleDetails):
+        card["applies_to"] = c.details.applies_to  # the president may change it before approving
         leads = [r.lead_time_days for r in c.details.requirements if r.lead_time_days is not None]
         if leads:
             card["lead_time_days"] = max(leads)  # the notice period a person may correct before approving (F-309)
