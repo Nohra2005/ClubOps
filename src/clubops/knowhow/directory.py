@@ -94,6 +94,10 @@ class Directory:
                 (record.event_id, record.club_id, record.on.isoformat(), record.model_dump_json()),
             )
 
+    def delete_event(self, event_id: EventId) -> None:
+        with self._club:
+            self._club.execute("DELETE FROM events WHERE id = ?", (event_id,))
+
     def events(self) -> list[EventRecord]:
         """The club's events, newest first."""
         rows = self._club.execute("SELECT body FROM events ORDER BY on_date DESC, id").fetchall()

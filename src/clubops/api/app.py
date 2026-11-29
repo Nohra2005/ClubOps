@@ -54,7 +54,7 @@ from clubops.api.security import (
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent
-from clubops.calendar.items import event_items, impact_form_item
+from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError
 from clubops.chat.ask import ask as ask_question
@@ -466,7 +466,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             out, all_tasks = [], []
             for e in api.events():
                 rows = views.tasks(e, changes, rules, today())
-                all_tasks += rows
+                record = directory.event(e.spec.event_id)
+                if record is None or record.status is not EventStatus.CANCELLED:
+                    all_tasks += rows  # a cancelled event no longer asks anything of the cabinet
                 out.append(views.summary(directory.event(e.spec.event_id), e, rows))
         out.sort(key=lambda s: s["start"] or "9999")
         return out, all_tasks
@@ -653,6 +655,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             event = api.event(event_id)
             if event is None:
                 raise HTTPException(404, "No such event.")
+            record = directory.event(event_id)
+            if record is not None and record.status is EventStatus.CANCELLED:
+                raise HTTPException(409, "This event was cancelled, so its plan can't be approved.")
             if event.plan_outdated or body.revision != event.spec.revision:
                 raise HTTPException(409, "This plan changed. Reload it before approving.")
             spec, plan = event.spec, event.plan
@@ -670,6 +675,42 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if record is not None:
                 directory.put_event(record.model_copy(update={"status": EventStatus.APPROVED}))
         return event_detail(member.club_id, event_id)
+
+    @app.post("/api/events/{event_id}/cancel")
+    def cancel_event(
+        event_id: str,
+        background: BackgroundTasks,
+        member: Member = Depends(approve_plans),  # noqa: B008
+    ) -> dict[str, Any]:
+        """Call the event off: its tasks stop counting and its calendar items are removed from Google."""
+        with club(member.club_id) as (_, directory, _, api):
+            event = api.event(event_id)
+            record = directory.event(event_id)
+            if event is None or record is None:
+                raise HTTPException(404, "No such event.")
+            if record.status in (EventStatus.DONE, EventStatus.CLOSED):
+                raise HTTPException(409, "This event already happened, so it can't be cancelled.")
+            if record.status is not EventStatus.CANCELLED:
+                sent = [i for i in api.calendar() if i.event_id == event_id]
+                if sent:
+                    gone = cancel_items(sent)
+                    api.put_calendar(gone)
+                    if calendar_service.enqueue_approved(gone):
+                        background.add_task(calendar_service.drain)
+                directory.put_event(record.model_copy(update={"status": EventStatus.CANCELLED}))
+        return event_detail(member.club_id, event_id)
+
+    @app.delete("/api/events/{event_id}", status_code=204)
+    def delete_event(event_id: str, member: Member = Depends(approve_plans)) -> None:  # noqa: B008
+        """Remove an event that was never approved, or one that was cancelled. Finished events stay as history."""
+        with club(member.club_id) as (_, directory, _, api):
+            record = directory.event(event_id)
+            if api.event(event_id) is None or record is None:
+                raise HTTPException(404, "No such event.")
+            if record.status in (EventStatus.APPROVED, EventStatus.DONE, EventStatus.CLOSED):
+                raise HTTPException(409, "Cancel this event first. Finished events are kept as history.")
+            api.delete_event(event_id)
+            directory.delete_event(event_id)
 
     @app.patch("/api/tasks/{task_id:path}")
     def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
