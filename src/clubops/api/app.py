@@ -89,6 +89,7 @@ from clubops.knowhow.handover import build_handover
 from clubops.knowhow.store import KnowHowStore, rescoped, with_lead_time
 from clubops.learning.capture import Candidate, Learner, price_list, rows_to_text
 from clubops.learning.documents import MAX_PIECES, DocumentError, read_pdf, split_text
+from clubops.learning.scope_labeller import ScopeLabeller
 from clubops.model.client import ModelClient
 from clubops.reports.runs import record_run
 from clubops.reports.usage import usage_details
@@ -217,6 +218,7 @@ class EditBody(BaseModel):
     text: str = Field(min_length=3, max_length=1500)
     # A rule's notice period in days. Editing the words alone leaves the number the planner enforces (F-309).
     lead_time_days: int | None = Field(default=None, ge=0, le=365)
+    applies_to: Literal["event", "club", "both"] | None = None  # a rule: asked of each event, the club, or both
 
 
 class MemberBody(BaseModel):
@@ -835,7 +837,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.post("/api/knowledge/{item_id}/edit")
     def edit_fact(item_id: str, body: EditBody, member: Member = Depends(knowledge_edit)) -> dict[str, Any]:  # noqa: B008
-        return _revise(member, item_id, statement=body.text.strip(), lead_time_days=body.lead_time_days)
+        return _revise(
+            member, item_id, statement=body.text.strip(), lead_time_days=body.lead_time_days, applies_to=body.applies_to
+        )
 
     @app.post("/api/knowledge/{item_id}/retire")
     def retire_fact(item_id: str, member: Member = Depends(knowledge_edit)) -> dict[str, Any]:  # noqa: B008
@@ -1361,7 +1365,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(409, "This e-mail is already being read, or was read for another club.")
         try:
             with club(member.club_id) as (store, _, _, _):
-                result = Learner(model_client(), store).learn(
+                result = Learner(model_client(), store, ScopeLabeller(model_client())).learn(
                     request,
                     today(),
                     load_settings().new_budget(),
@@ -1401,7 +1405,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def setup_capture(request: CaptureRequest) -> CaptureResult:
         """The public learner's capture: proposals only. Nothing is approved here (D-41)."""
         with club(request.club_id) as (store, _, _, _):
-            return Learner(model_client(), store).capture(request, today(), load_settings().new_budget())
+            return Learner(model_client(), store, ScopeLabeller(model_client())).capture(
+                request, today(), load_settings().new_budget()
+            )
 
     def setup_submit(proposed: KnowHowProposal) -> None:
         """Queue one proposal for Review, idempotently by id, and never verify it.

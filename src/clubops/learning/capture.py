@@ -31,12 +31,14 @@ from clubops.contracts.knowhow import (
     CaptureRequest,
     CaptureResult,
     ItemStatus,
+    Kind,
     KnowHowItem,
     KnowHowProposal,
     ProposalOp,
     RelationshipDetails,
 )
 from clubops.knowhow.store import KnowHowStore
+from clubops.learning.scope_labeller import ScopeLabeller, with_label
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
@@ -429,9 +431,10 @@ def _hide_forwarder(text: str) -> str:
 
 
 class Learner:
-    def __init__(self, client: ModelClient | None, store: KnowHowStore) -> None:
+    def __init__(self, client: ModelClient | None, store: KnowHowStore, labeller: ScopeLabeller | None = None) -> None:
         self.client = client
         self.store = store
+        self.labeller = labeller  # proposes the event / club / both label for new rules (F-342)
 
     # ------------------------------------------------------------------ public
 
@@ -481,6 +484,8 @@ class Learner:
                     candidates.append(candidate)
         candidates = self._dedupe(candidates)
         proposals = self._match(candidates, request.club_id, budget)
+        if self.labeller is not None:
+            proposals = self._labelled(proposals, budget)
         return CaptureOutcome(
             proposals=proposals,
             sources_seen=len(request.sources),
@@ -488,6 +493,19 @@ class Learner:
             sources_failed=failed,
             deadlines=deadlines,
         )
+
+    def _labelled(self, proposals: list[KnowHowProposal], budget: Budget | None) -> list[KnowHowProposal]:
+        labeller = self.labeller
+        if labeller is None:
+            return proposals
+        rules = [p.candidate for p in proposals if p.candidate.kind is Kind.RULE]
+        labels = labeller.label(rules, budget)
+        return [
+            p.model_copy(update={"candidate": with_label(p.candidate, labels[p.candidate.item_id])})
+            if p.candidate.item_id in labels
+            else p
+            for p in proposals
+        ]
 
     @staticmethod
     def _deadlines(
