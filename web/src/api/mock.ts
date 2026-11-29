@@ -391,6 +391,18 @@ export function createMockTransport(
       const event = findEvent(data, path.split('/')[2]);
       charge(data, 'Event planning');
       result = { run_id: newRun(data, event, 'planning').run_id };
+    } else if (/^\/events\/[^/]+\/cancel$/.test(path) && method === 'POST') {
+      const event = findEvent(data, path.split('/')[2]);
+      if (event.status === 'done' || event.status === 'closed')
+        throw new ApiError("This event already happened, so it can't be cancelled.", 409);
+      event.status = 'cancelled';
+      data.review = data.review.filter((r) => r.type !== 'plan' || r.event_id !== event.event_id);
+      result = event;
+    } else if (/^\/events\/[^/]+$/.test(path) && method === 'DELETE') {
+      const event = findEvent(data, path.split('/')[2]);
+      if (['approved', 'done', 'closed'].includes(event.status))
+        throw new ApiError('Cancel this event first. Finished events are kept as history.', 409);
+      data.events = data.events.filter((e) => e.event_id !== event.event_id);
     } else if (/^\/events\/[^/]+\/approve-plan$/.test(path) && method === 'POST') {
       const event = findEvent(data, path.split('/')[2]);
       if (event.plan_outdated || event.revision !== body.revision || event.status !== 'planned')
