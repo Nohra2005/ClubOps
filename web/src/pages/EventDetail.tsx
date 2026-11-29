@@ -400,6 +400,7 @@ export default function EventDetail() {
   const tab = search.get('tab') ?? 'approvals';
   const [editing, setEditing] = useState(false);
   const [rebuild, setRebuild] = useState(false);
+  const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value;
   const reloaded = () => {
     event.reload();
@@ -783,6 +784,54 @@ export default function EventDetail() {
                 }}
               />
             )}
+            {canEdit && ['draft', 'planned', 'approved', 'cancelled'].includes(data.status) && (
+              <div className="form-actions">
+                {data.status === 'approved' ? (
+                  <button className="button" onClick={() => setCalling('cancel')}>
+                    Cancel event
+                  </button>
+                ) : (
+                  <button className="button" onClick={() => setCalling('delete')}>
+                    Delete event
+                  </button>
+                )}
+              </div>
+            )}
+            <Modal
+              open={calling !== null}
+              title={calling === 'cancel' ? 'Cancel this event?' : 'Delete this event?'}
+              onClose={() => setCalling(null)}
+            >
+              <p>
+                {calling === 'cancel'
+                  ? 'The event and its tasks are removed from your club calendar, and the cabinet stops getting reminders. You can delete it afterwards.'
+                  : 'The event, its plan and its tasks are removed for good. Nothing is sent to your calendar.'}
+              </p>
+              <ErrorNotice message={action.error} />
+              <div className="form-actions">
+                <button
+                  className="button primary"
+                  disabled={action.pending}
+                  onClick={async () => {
+                    const result = await action.run(async () => {
+                      if (calling === 'cancel') await api.cancelEvent(id);
+                      else await api.deleteEvent(id);
+                    });
+                    if (!result.ok) return;
+                    const deleted = calling === 'delete';
+                    setCalling(null);
+                    notify(deleted ? 'Event deleted.' : 'Event cancelled.');
+                    if (deleted) navigate('/events');
+                    else reloaded();
+                  }}
+                >
+                  {calling === 'cancel' ? 'Cancel event' : 'Delete event'}
+                </button>
+                <button className="button" onClick={() => setCalling(null)}>
+                  Keep event
+                </button>
+              </div>
+            </Modal>
             <Modal open={rebuild} title="Rebuild this plan?" onClose={() => setRebuild(false)}>
               <p>
                 The agent will re-check the changed details. This starts a new AI run, with a limit

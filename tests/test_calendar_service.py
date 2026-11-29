@@ -183,7 +183,7 @@ def test_settings_are_read_from_private_env_values() -> None:
 def test_cancelling_an_approved_event_removes_it_from_google_and_stops_its_tasks(
     client: TestClient, scripts: Scripts, google: FakeGoogle
 ) -> None:
-    """F-514: an approved event could never be called off, so test events stayed on the real calendar."""
+    """F-341: an approved event could never be called off, so test events stayed on the real calendar."""
     event_id = approve(client, scripts)
     assert client.delete(f"/api/events/{event_id}", headers=HEADERS).status_code == 409  # cancel first
     cancelled = client.post(f"/api/events/{event_id}/cancel", headers=HEADERS)

@@ -470,7 +470,7 @@ def test_a_free_text_club_rule_is_not_an_event_approval_but_a_deadline_stays() -
 
 
 def test_every_rule_trigger_field_can_be_recorded_or_is_assumed_none():
-    """A rule may only ask about facts the agent can record, or ones assumed 'none' (F-513)."""
+    """A rule may only ask about facts the agent can record, or ones assumed 'none' (F-340)."""
     from clubops.agent.planner import EventFacts
     from clubops.agent.rules_check import TRIGGERS
 

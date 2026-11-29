@@ -200,6 +200,16 @@ export class ApiClient {
   approvePlan(id: string, revision: number) {
     return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, { revision });
   }
+  cancelEvent(id: string) {
+    return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/cancel`);
+  }
+  async deleteEvent(id: string) {
+    const value = await this.request<unknown>(`/events/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (value !== undefined)
+      throw new ApiError('Delete was not confirmed. Reload the list before trying again.', 502);
+  }
   task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>>) {
     return this.request<Task>(`/tasks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
