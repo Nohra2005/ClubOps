@@ -29,7 +29,7 @@ from clubops.agent.rules_check import check_rules
 from clubops.capabilities.plan import plan_backward
 from clubops.capabilities.runner import CapabilityError
 from clubops.contracts.agent import AgentRun, AgentStep, PlanEventRequest, RunStatus, StepState
-from clubops.contracts.common import Contract, ErrorCode, Untrusted
+from clubops.contracts.common import Contract, ErrorCode, Money, Untrusted
 from clubops.contracts.event import (
     Admission,
     AttendanceRange,
@@ -81,6 +81,9 @@ class EventFacts(Contract):
     has_prizes: bool | None = None
     has_sales: bool | None = None
     needs_materials: bool | None = None
+    estimated_budget: Money | None = None
+    ticket_price: Money | None = None
+    catering_items: list[str] | None = None
 
 
 class NextStep(Contract):
@@ -401,9 +404,16 @@ class Planner:
                 result = self.rules(spec, rules, budget)
                 applies = sum(v.verdict is Applicability.APPLIES for v in result.verdicts)
                 unsure = [v for v in result.verdicts if v.verdict is Applicability.UNCERTAIN]
+                assumed = [
+                    name
+                    for name, none in (("speakers", not spec.speakers), ("partner clubs", not spec.collaborating_clubs))
+                    if none
+                ]
                 note = f"rules: {applies} apply, {len(unsure)} not sure, {len(result.requirements)} things needed"
                 if unsure:
                     note += " (not sure: " + "; ".join(f"{v.item_id} - {v.reason}" for v in unsure[:3]) + ")"
+                if assumed:  # shown in the steps panel: the president can edit the details to change it
+                    note += f". Assumed: no {' and no '.join(assumed)} (edit details to change)"
                 return state.model_copy(update={"rules": result}), note
 
             case Tool.PLAN_TASKS:

@@ -89,8 +89,9 @@ TRIGGERS: dict[str, tuple[str, _Test]] = {
     "tickets": ("spec.admission", lambda s: None if s.admission is None else s.admission is Admission.TICKET),
     "external_sponsor": ("spec.funding", _funding_has(Funding.EXTERNAL_SPONSOR)),
     "club_account": ("spec.funding", _funding_has(Funding.CLUB_ACCOUNT)),
-    "speaker": ("spec.speakers", lambda s: True if s.speakers else None),
-    "partner_club": ("spec.collaborating_clubs", lambda s: True if s.collaborating_clubs else None),
+    # speakers and partner clubs: none recorded = none assumed; the planner says so in its steps
+    "speaker": ("spec.speakers", lambda s: bool(s.speakers)),
+    "partner_club": ("spec.collaborating_clubs", lambda s: bool(s.collaborating_clubs)),
     "usfc": ("spec.funding", _funding_has(Funding.USFC)),
     "expenses": ("spec.funding", _expenses),
     "budget_over_200": ("spec.estimated_budget", _budget_over(200)),
