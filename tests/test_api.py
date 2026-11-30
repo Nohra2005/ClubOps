@@ -449,3 +449,29 @@ def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips
     detail = client.get(f"/api/events/{event_id}").json()
     assert "kh-rule-elections" not in [t["item_id"] for t in detail["tips"]]
     assert "kh-rule-elections" not in {a["approval_id"] for a in detail["approvals"]}
+
+
+def test_a_restriction_is_a_warning_to_read_not_an_approval_or_a_task(
+    client: TestClient, data_dir: Path, scripts: Scripts
+) -> None:
+    """F-349: "no events after the last date" is a limit, not something to get approved. It shows once as a warning,
+    adds no task, and does not stop the plan being approved."""
+    from clubops.contracts.knowhow import Requirement, RequirementKind
+    from clubops.knowhow.backends import open_club_store_backend
+    from tests.factories import rule
+
+    limit = Requirement(
+        requirement_id="last-event-date", kind=RequirementKind.RESTRICTION, name="No events after the last date"
+    )
+    store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
+    store.submit(proposal(rule("kh-rule-last-date", limit), pid="p-8"))
+    store.close()
+
+    sign_in(client)
+    done = client.post("/api/review/p-8", json={"decision": "approve", "applies_to": "event"}, headers=HEADERS)
+    assert done.status_code == 200
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    assert "last-event-date" not in {a["approval_id"] for a in detail["approvals"]}
+    assert "last-event-date" not in {t["task_id"] for t in detail["tasks"]}
+    assert "last-event-date" in {w["warning_id"] for w in detail["warnings"]}

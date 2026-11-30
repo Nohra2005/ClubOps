@@ -21,11 +21,12 @@ from clubops.contracts.knowhow import (
     KnowHowItem,
     KnowHowProposal,
     RelationshipDetails,
+    RequirementKind,
     RuleDetails,
     Scope,
 )
 from clubops.contracts.planning import TaskState
-from clubops.contracts.rules import Applicability
+from clubops.contracts.rules import Applicability, DerivedRequirement
 from clubops.knowhow.store import AUTO_MEMBER
 
 BEIRUT = ZoneInfo("Asia/Beirut")
@@ -124,6 +125,10 @@ def tasks(
     return out
 
 
+def _restriction(d: DerivedRequirement) -> bool:
+    return d.requirement.kind is RequirementKind.RESTRICTION
+
+
 def approvals(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
     if event.rules is None:
         return []
@@ -131,6 +136,8 @@ def approvals(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[s
     reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
     out = []
     for d in event.rules.requirements:
+        if _restriction(d):  # a limit to read, not an approval to get: see warnings() (F-349)
+            continue
         req, rule_id = d.requirement, d.from_items[0]
         item = rules.get(rule_id)
         out.append(
@@ -140,6 +147,30 @@ def approvals(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[s
                 "why": reasons.get(rule_id, ""),
                 "deadline": due.get(req.requirement_id, ""),
                 "status": "needed",
+                "uncertain": d.uncertain,
+                "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+            }
+        )
+    return out
+
+
+def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+    """Limits the event may break (a last date, a blocked week). They are read and acknowledged, never a task, and
+    they never stop the plan from being approved: the president decides, usually with the adviser (F-349)."""
+    if event.rules is None:
+        return []
+    reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
+    out = []
+    for d in event.rules.requirements:
+        if not _restriction(d):
+            continue
+        rule_id = d.from_items[0]
+        item = rules.get(rule_id)
+        out.append(
+            {
+                "warning_id": d.requirement.requirement_id,
+                "name": d.requirement.name,
+                "why": reasons.get(rule_id, ""),
                 "uncertain": d.uncertain,
                 "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
             }
@@ -175,6 +206,7 @@ def detail(
             "fields": fields(event.spec),
             "origins": _origins(event.spec),
             "approvals": approvals(event, rules),
+            "warnings": warnings(event, rules),
             "tasks": task_rows,
             "proposal": [],  # T-16
             "drafts": {},
