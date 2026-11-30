@@ -722,6 +722,7 @@ Reference documents:
 - Progress (2026-11-10): manual Google setup complete: Calendar and Gmail APIs enabled, External OAuth test users and web client configured, Running Club calendar created, and its ID stored only in local `.env`. No manual calendar sharing is required.
 - Blocked: T-46's separate Calendar authorization and backend sync, C-35's connection UI, and a cabinet-approved live test are still needed before a test item can appear in Google Calendar. The adapter and setup steps are in `src/clubops/calendar/README.md`.
 - Progress (2026-11-23): T-46 first slice (#124) is merged: approved plans queue and drain to the club calendar with `CLUBOPS_CALENDAR_*` host settings and `GET/POST /api/calendar/sync`. Still needed: the Calendar OAuth refresh token on the host (Testing mode expires it every 7 days) and a cabinet-approved live test item. Not done or claimed.
+- Progress (2026-11-30): T-46's second slice adds president-only connect/callback/disconnect with an encrypted key. C-35 is done, and C-18 deployed `c782aea` with Calendar reported Connected on the host (receipt `web/deployment/evidence/calendar-connect-2026-11-28.json`). The only thing left is a cabinet-approved live run: approve a plan on the deployed app and confirm the item appears in the shared calendar. This would also close J-09. No live calendar write has been made yet.
 
 ### J-02 Sync calendar items
 - Owner: joey
@@ -740,6 +741,7 @@ Reference documents:
 - Done when: a test task reminds the right person at the right times.
 - Blocked (2026-11-20): private-role reminder offsets, missing-role fallback and done/cancel have synthetic coverage, but D-116 replaces that delivery architecture. T-46/J-23 must publish the one-calendar audience contract and backend connection before Joey can verify actual recipient/time acceptance. Do not claim real reminder delivery from fake-Google tests.
 - Progress (2026-11-23): the one-calendar audience contract (#119) and backend queue (#124) are merged, so the unblock is now live acceptance only: approve a plan, confirm the right role holder is invited and reminded at the right times. Needs the Calendar key on the host.
+- Progress (2026-11-30): the host now has Calendar connected (C-18, 28 Nov). Recipient and timing acceptance can run in the same cabinet-approved session as J-01/J-09. Not done or claimed.
 
 ### J-04 Club-wide reminders
 - Owner: joey
@@ -793,6 +795,7 @@ Reference documents:
 - What: Google secrets set on the host; sync runs on the deployed backend.
 - Done when: approving a plan on the deployed app puts items in the shared calendar.
 - Blocked (2026-11-20): C-18 hosted acceptance and T-46 OAuth, approved-plan triggers, durable queue draining and status are not complete. No live calendar write or deployment was performed. Joey runs the documented approval/create/move/retry/done/cancel/restart acceptance after the owners provide the host.
+- Progress (2026-11-30): the host blockers have cleared. C-18 deployed `c782aea` with Calendar Connected and the Calendar ID/callback matching. T-46 provides the approved-plan queue drain, retry and `GET /api/calendar/connection` status. What remains is Joey's cabinet-approved acceptance run on the deployed app: approve, create, move, retry, done/cancel and restart. No live calendar write has been made yet.
 
 ### J-10 OSA e-mail inbox
 - Owner: joey
@@ -918,6 +921,7 @@ Reference documents:
 - Progress (2026-11-10): reader ACL adapter and synthetic tests added. PR #79 is open with Tatiana and Christophe requested for review. Backend OAuth, cabinet add/remove triggers, Settings status, calendar ID and live test remain pending with their owners.
 - Progress (2026-11-11): Tatiana's PR #79 review found the Running Club-only env placeholder. Replaced it with a private per-club JSON map, parser and synthetic multi-club/invalid-input tests. Joey must move the existing local ID into the new map privately. T-46 still owns backend loading and OAuth; live sharing remains pending.
 - Blocked (2026-11-20): #79 is merged; multi-club parser and named reader grant/revoke tests pass. T-46 cabinet triggers/OAuth and a cabinet-approved live access/revocation test are still missing. Reader access does not prove notification delivery or D-116 event invitations.
+- Progress (2026-11-30): T-46's second slice wires reader access on cabinet add/remove with retry, plus `POST /api/calendar/share-cabinet`, and the host is Calendar-connected. The remaining step is a cabinet-approved live grant and revoke for one named member. Not done or claimed.
 - Progress (2026-11-23): T-46 (#124) landed backend loading and queue draining. Still pending: cabinet add/remove triggers calling the reader grant/revoke adapter (Tatiana) and a cabinet-approved live access/revocation test.
 
 ### J-22 Inbox checks before any paid read (D-113, D-114)
@@ -957,7 +961,8 @@ Reference documents:
 
 ### J-25 Club roles and permissions
 - Owner: joey
-- Status: review
+- Status: done
 - Needs: none
 - What: Per-club roles in the API layer (D-201): five fixed base roles and president-made custom roles, each a set of feature grants with a task label from the frozen `Role` enum; every mutating route checks a feature, president or operator; `/api/me` lists features; `/api/roles` CRUD; a custom role's calendar switch queues reader grant/revoke; new clubs come from a Google-verified request an operator approves; an additive start-up migration keeps every existing member working.
 - Done when: the backend PR is merged after Tatiana's review; the Settings and sign-up screens follow in a separate PR reviewed by Christophe.
+- Verified (2026-11-30): backend #178 merged on 28 Nov (15854e5) after Tatiana requested changes and then approved. The role-management, custom-role and club access-request screens followed separately in C-43 #197, merged on 30 Nov. Christophe authored #197 rather than reviewing it, and GitHub records no review on it. Deployed acceptance of roles and sign-up remains with C-18.
