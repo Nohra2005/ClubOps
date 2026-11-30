@@ -60,6 +60,8 @@ export interface Club {
   setup_complete: boolean;
 }
 export interface Member {
+  role_key?: string;
+  role_name?: string;
   member_id: string;
   name: string;
   email: string;
