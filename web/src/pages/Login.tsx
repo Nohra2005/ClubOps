@@ -1,3 +1,4 @@
+import ClubRequest from '../roles/ClubRequest';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
@@ -46,6 +47,7 @@ export default function Login() {
             <span className="google-g">G</span> Continue with Google
           </button>
         )}
+        {apiMode === 'http' && clientId && <ClubRequest clientId={clientId} />}
         {message && (
           <p role="status" className="inline-note">
             {message}
