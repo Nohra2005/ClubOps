@@ -198,7 +198,8 @@ export default function Setup() {
           </button>
           <p className="inline-note">
             Next question may use AI to propose facts. Skipping or resuming does not call AI.
-            Nothing runs while you type. Names and e-mails are fine; leave out passwords and private links.
+            Nothing runs while you type. Names and e-mails are fine; leave out passwords and private
+            links.
           </p>
         </>
       )}
