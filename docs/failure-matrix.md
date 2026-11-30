@@ -371,3 +371,6 @@ Categories follow the course brief: invalid input · ambiguous input · tool fai
 | F-515 | A limited custom role sees approval actions or triggers Inbox reads solely because of its task label | misleading controls / unauthorized requests | Respect explicit session grants; keep Review readable and only mount Inbox for a granted role | Explain restricted access and leave ungranted actions unavailable | `web/e2e/club-features.spec.ts` | synthetic HTTP regression |
 
 | F-516 | Role edits fail or a club request is retried without preserving the approval boundary | incorrect permissions / false completion | Validate role lists, keep failed role form values, confirm deletion and require a pending request acknowledgment after Google verification | Retry an explicit failed edit; a new club waits for operator approval | `web/e2e/role-management.spec.ts`; `web/src/roles/model.test.ts` | synthetic desktop/phone regression |
+
+
+| F-517 | The known C-39 contract issue blocks every board refresh because its title resembles a managed task | tracker sync failure | Exempt only the same-repository issues #169 and #184 from the task-title collision check; keep all existing native issue validation | Preserve the dependency issue and reconcile the actual task drafts | `web/scripts/project-native.test.mjs`; `web/scripts/project-github.test.mjs` | synthetic regression |

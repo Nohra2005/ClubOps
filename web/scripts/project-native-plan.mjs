@@ -10,6 +10,7 @@ const issueOwners = {
   128: 'christophe',
   129: 'tatiana',
   169: 'tatiana',
+  184: 'tatiana',
 };
 const requiredIssues = [43, 83, 84];
 const critical = new Set([

@@ -9,7 +9,7 @@ export const fieldSelection = `
    iterations { id title startDate duration } completedIterations { id title startDate duration }
  } }`;
 export const itemSelection = `id isArchived content {
- __typename ... on DraftIssue { id title body } ... on Issue { title body } ... on PullRequest { title body }
+ __typename ... on DraftIssue { id title body } ... on Issue { title body number repository { nameWithOwner } } ... on PullRequest { title body }
 } fieldValues(first:20) { pageInfo { hasNextPage } nodes {
  ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2Field { id } } }
  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }
@@ -155,7 +155,11 @@ export function inspectProject(project, plan) {
     if (item.fieldValues?.pageInfo.hasNextPage)
       throw new Error('Too many item fields; refusing partial comparison');
     const id = /^([TCJ]-\d{2}): /.exec(item.content?.title ?? '')?.[1];
-    if (ids.has(id) && managed.get(id)?.id !== item.id)
+    const contractIssue =
+      item.content?.__typename === 'Issue' &&
+      [169, 184].includes(item.content.number) &&
+      item.content.repository?.nameWithOwner === plan.repository;
+    if (!contractIssue && ids.has(id) && managed.get(id)?.id !== item.id)
       throw new Error(`${id}: unmanaged or duplicate task card; reconcile it before syncing`);
   }
   const names = project.fields.nodes.map((field) => field.name);

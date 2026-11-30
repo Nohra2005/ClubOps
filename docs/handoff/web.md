@@ -1193,3 +1193,33 @@ No role, request, grant or credential is persisted in browser storage.
 successful edit, member creation with a custom role, deletion confirmation and
 a single Google-verified request despite duplicate callbacks. Real access approval
 and membership changes require the president or operator using the app.
+
+## 2026-11-30 - Christophe (C-31 contract issue title)
+
+**Did:** A read-only board refresh exposed an identity mismatch: issue #169's
+title begins with C-39, while the task mirror uses the same prefix for drafts.
+The board adapter now recognizes that specific dependency issue by repository
+and issue number, preserving its content and assignments. Other title collisions,
+unknown issues and duplicates retain their refusal checks.
+
+**Verified:** Native and GitHub adapter tests pass, including the known issue's
+task-like title and unchanged rejection of unknown or duplicated cards. Live
+reconciliation follows the final merged task source.
+
+The live snapshot also contains #184, the C-41 server contract request. It is
+now explicitly registered to the API owner, like #169. Neither issue is removed
+or rewritten; a future C-41 task card stays a separate identity.
+
+
+## 2026-11-30 - Christophe (final publication and acceptance boundary)
+
+**Did:** C-43 merged through #197 with all five required checks passing and
+Azure deployed b86515f after seven consistent SQLite backups. Host configuration
+was preserved. Public pages return 200 and protected /api/me returns 401.
+The C-31 receipt formatting correction changes no board data or application code.
+
+**Acceptance:** Chris reports Tatiana opened event creation and fixed unrelated
+rule selection through classification and prompt changes. He reports she did not
+test Calendar connection in that attempt. No complete plan approval/task/calendar
+flow or phone acceptance is inferred from that report. Those checks remain in
+web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.

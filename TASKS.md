@@ -585,6 +585,8 @@ Reference documents:
 ### C-31 GitHub Projects board and weekly sprints (bonus)
 - Owner: christophe
 - Status: doing
+- Verified refresh (2026-11-30): pinned merged main b86515f. Read-back confirms 104 task cards, seven issue cards, 56 native-field changes and zero remaining mutations. Existing content and assignments retained. Receipt: web/board/evidence/native-fields-2026-11-30.json. Weekly meeting evidence remains a separate acceptance.
+- Progress (2026-11-30): The final board preview exposed issue #169's C-39 title as a false duplicate. A narrowly identified issue exemption preserves manual content while allowing the managed task draft to be synced.
 - Progress (2026-11-27): synced with main b3ce74e after #168, preserving both handoff histories; root gates pass (949 tests, 93.76%) and web quality/build passes (151 units and 43 board-tool tests). Fresh PR-head CI and independent review remain required.
 - Live refresh (2026-11-26): one bulk run from merged main 4722838 verified 98 task cards plus six issues; five task cards added, 118 mirror updates, 59 native-field updates and zero remaining native changes. #128 is Done/Christophe; #129 and #169 are In progress/Tatiana. Existing content, assignments, views and iterations preserved. Receipt: web/board/evidence/native-fields-2026-11-26.json. Unmerged #153/#170 statuses are not promoted; team review remains open.
 - Progress (2026-11-26): read-only refresh stopped safely on newly added issue cards #128/#129/#169. Extend the explicit primary-owner map (Christophe/Tatiana/Tatiana), retaining existing assignments and rejecting unknown or foreign cards. Refresh only pinned merged-main task statuses; do not publish unmerged completion claims. D-255/F-510.
@@ -701,7 +703,8 @@ Reference documents:
 
 ### C-43 Apply club role grants on the frontend
 - Owner: christophe
-- Status: review
+- Status: done
+- Verified (2026-11-30): #197 merged after all five required checks passed. Role CRUD, member creation with custom roles, club access requests and feature controls pass desktop/phone tests. Deployment acceptance is tracked separately under C-18.
 - Progress (2026-11-30): Completed role CRUD, custom-role selection on member creation, verified-Google club access requests, and per-feature controls. Existing membership-role editing has no published PATCH route, so HTTP displays the actual role. Remaining live acceptance and deployment are being verified in #197.
 - Needs: J-25
 - What: Align the interface with the per-club role grants, then add role management and club sign-up using the published API.
