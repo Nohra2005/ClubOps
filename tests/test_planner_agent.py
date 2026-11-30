@@ -561,3 +561,12 @@ def test_a_rule_labelled_by_scope_is_judged_from_the_label_not_from_words() -> N
         "kh-both": Applicability.APPLIES,
         "kh-none": Applicability.APPLIES,
     }
+
+
+def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
+    """F-350: a late date made the planner stop and ask whether OSA had coordinated it. Rules are warnings the
+    user reads; the plan does not wait on a permission question."""
+    from clubops.agent.planner import PROMPT_VERSION, SYSTEM
+
+    assert "Never ask whether the event is allowed" in SYSTEM
+    assert PROMPT_VERSION == "planner-v6"
