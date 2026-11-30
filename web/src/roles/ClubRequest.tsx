@@ -3,7 +3,13 @@ import { createApi } from '../api';
 import { GoogleSignIn } from '../components/GoogleSignIn';
 import { Modal } from '../components/ui';
 
-export default function ClubRequest({ clientId }: { clientId: string }) {
+export default function ClubRequest({
+  clientId,
+  onOpenChange,
+}: {
+  clientId: string;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [club, setClub] = useState('');
@@ -11,10 +17,23 @@ export default function ClubRequest({ clientId }: { clientId: string }) {
   const [sent, setSent] = useState(false);
   return (
     <>
-      <button className="text-button" onClick={() => setOpen(true)}>
+      <button
+        className="text-button"
+        onClick={() => {
+          setOpen(true);
+          onOpenChange(true);
+        }}
+      >
         Request access for a new club
       </button>
-      <Modal open={open} title="New club access" onClose={() => setOpen(false)}>
+      <Modal
+        open={open}
+        title="New club access"
+        onClose={() => {
+          setOpen(false);
+          onOpenChange(false);
+        }}
+      >
         {sent ? (
           <div role="status">
             <h3>Request received</h3>
@@ -42,7 +61,7 @@ export default function ClubRequest({ clientId }: { clientId: string }) {
                 onChange={(event) => setClub(event.target.value)}
               />
             </label>
-            {confirmed ? (
+            {open && confirmed ? (
               <>
                 <p>Confirm your Google account to send this request.</p>
                 <GoogleSignIn

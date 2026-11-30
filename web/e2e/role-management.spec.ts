@@ -163,4 +163,13 @@ test('club request sends the verified Google credential once and stores no crede
     'synthetic-signup-token',
   );
   await expect(page).toHaveURL(/\/login$/);
+  const signIns: unknown[] = [];
+  await page.route('**/api/auth/google', async (route) => {
+    signIns.push(route.request().postDataJSON());
+    await route.fulfill({ status: 403, json: { detail: 'Synthetic denial' } });
+  });
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  await page.getByRole('button', { name: 'Verify Google account' }).click();
+  await expect.poll(() => signIns.length).toBe(1);
+  expect(requests).toHaveLength(1);
 });
