@@ -3,7 +3,7 @@
 This is a closed-run OTLP/HTTP JSON exporter and a reproducible **synthetic**
 Jaeger demonstration. It does not instrument the application automatically.
 Tatiana still owns the real agent/model producer hooks; C-20's provider validation
-and C-26's deployed monitoring are separate pending work. C-25 stays `doing`.
+and C-26's deployed monitoring are separate pending work. C-25's local exporter demonstration is complete. Live instrumentation stays under C-26.
 
 ## Run the local demonstration
 
