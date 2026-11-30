@@ -884,11 +884,12 @@ Reference documents:
 
 ### J-18 Poster
 - Owner: joey
-- Status: blocked
+- Status: done
 - Needs: T-26
 - What: Update the poster to the new scope (agent, learning, handover, web app) and to the final numbers from `results/` (every number points to `docs/evidence.md`). Tatiana checks the numbers.
 - Done when: poster printed or submitted by 30 November.
 - Blocked (2026-11-20): final T-26 result files and Tatiana-checked evidence claims are not available. Joey cannot finalize or submit a poster with measured numbers before those exist. No test counts or synthetic scorer fixtures are substituted for model performance.
+- Closed (2026-11-30): the poster is not needed (Tatiana). Nothing to deliver; no numbers were put on one.
 
 ### J-19 Proposal accuracy runner
 - Owner: joey
