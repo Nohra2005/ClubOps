@@ -61,9 +61,9 @@ const setupQuestions = [
   "Which cabinet roles handle which responsibilities? Use roles, not people's names or contact details.",
   'What are your signature events and activities?',
   'Which venues do you usually use, and for what?',
-  'Which organizations sponsor or partner with your club? Omit personal contact details.',
+  'Which organizations sponsor or partner with your club, and who is your contact there (name and e-mail)?',
   'What recurring dates or seasonal activities should the next cabinet know about?',
-  'Which communication channels do you use? Do not paste private links, credentials or contact details.',
+  'Which communication channels do you use? Do not paste passwords or private links.',
   'What practical lesson should the next cabinet carry forward?',
 ];
 
