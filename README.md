@@ -112,3 +112,5 @@ The checked-in replay example uses only synthetic data and no API key; real priv
 ## Limitations
 
 Most real data comes from one club, the AUB Running Club; ASME (an engineering society) is the second, with less data. Model answers are tested with scripted and recorded answers; quality with a real model is measured in the final evaluation (T-26).
+
+The OSA event proposal is a Microsoft Form that needs an AUB sign-in. ClubOps prepares every answer, but it cannot fill or submit that form: Microsoft Forms has no way for an app to do so, and sending a proposal is a binding step a person must take (D-177). The president copies each answer into the form and presses submit.
