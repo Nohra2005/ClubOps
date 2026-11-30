@@ -36,7 +36,10 @@ def usage_metrics(data_dir: Path, now: datetime) -> str:
     root = data_dir / "reports"
     if root.is_symlink():
         return "clubops_reports_read_ok 0\nclubops_detailed_model_metrics_available 0\n"
-    for folder in sorted(root.iterdir())[:100] if root.is_dir() else []:
+    folders = sorted(root.iterdir()) if root.is_dir() else []
+    if len(folders) > 100:
+        return "clubops_reports_read_ok 0\nclubops_detailed_model_metrics_available 0\n"
+    for folder in folders:
         try:
             TypeAdapter(ClubId).validate_python(folder.name)
             if folder.is_symlink() or not folder.is_dir():
@@ -62,7 +65,7 @@ def usage_metrics(data_dir: Path, now: datetime) -> str:
                     target[key] += float(row[key])
         except (OSError, ValueError, ValidationError):
             ok = False
-    lines = [f"clubops_reports_read_ok {int(ok)}", f"clubops_detailed_model_metrics_available {int(detailed)}"]
+    lines = [f"clubops_reports_read_ok {int(ok)}", f"clubops_detailed_model_metrics_available {int(detailed and ok)}"]
     if not ok:
         return "\n".join(lines) + "\n"
     for key in ("recorded_runs", "successful_plans", "failed_runs", "planner_steps", "cost_usd"):
