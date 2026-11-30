@@ -519,3 +519,22 @@ def test_the_proposal_tab_hides_rows_that_do_not_apply_and_never_fills_a_non_aub
         "Catering Menu (Caterer - Menu)",
         "Catering Option 2 (Caterer - Menu)",
     } & set(rows)
+
+
+def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_dir: Path, scripts: Scripts) -> None:
+    people = MemberStore(data_dir)
+    people.add("running-club", "Test VP", "tv05@mail.aub.edu", Role.VICE_PRESIDENT)
+    people.add("running-club", "Test Secretary", "ts06@mail.aub.edu", Role.SECRETARY)
+    people.close()
+    client = sign_in(make_client(data_dir, scripts))
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    before = client.get(f"/api/events/{event_id}").json()
+    owners = {t["owner_role"] for t in before["tasks"]}
+    assert {"president", "vice_president", "secretary"} <= owners  # shown before approval, not all the president's
+
+    client.post(f"/api/events/{event_id}/approve-plan", json={"revision": before["revision"]}, headers=HEADERS)
+    after = client.get(f"/api/events/{event_id}").json()["tasks"]
+    assert {t["task_id"]: t["owner_role"] for t in after} == {t["task_id"]: t["owner_role"] for t in before["tasks"]}
+    items = client.get("/api/calendar?month=2026-11").json()["items"]
+    task_owners = {i["owner_role"] for i in items if i["item_id"].startswith(f"{event_id}/") and i["kind"] == "task"}
+    assert {"president", "vice_president", "secretary"} <= task_owners

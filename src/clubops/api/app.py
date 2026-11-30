@@ -38,6 +38,7 @@ from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.handover import guide_view
+from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import proposal_rows
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
 from clubops.api.security import (
@@ -469,13 +470,19 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     # ----------------------------------------------------------------- me
 
+    def owners_of(club_id: str, event: PlannedEvent) -> dict[str, Role]:
+        """Who would own each task of the plan, given the roles the cabinet holds now (D-176)."""
+        if event.plan is None:
+            return {}
+        return assign_owners(event.plan.tasks, cabinet_roster(m.role for m in members.of_club(club_id)))
+
     def event_rows(club_id: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         with club(club_id) as (store, directory, _, api):
             rules = {r.item_id: r for r in store.current(club_id, today(), kinds=[Kind.RULE])}
             changes = api.task_changes()
             out, all_tasks = [], []
             for e in api.events():
-                rows = views.tasks(e, changes, rules, today())
+                rows = views.tasks(e, changes, rules, today(), owners_of(club_id, e))
                 record = directory.event(e.spec.event_id)
                 if record is None or record.status is not EventStatus.CANCELLED:
                     all_tasks += rows  # a cancelled event no longer asks anything of the cabinet
@@ -522,7 +529,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if event is None or event.spec.club_id != club_id:
                 raise HTTPException(404, "No such event.")
             rules = {r.item_id: r for r in store.current(club_id, today(), kinds=[Kind.RULE])}
-            rows = views.tasks(event, api.task_changes(), rules, today())
+            rows = views.tasks(event, api.task_changes(), rules, today(), owners_of(club_id, event))
             proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today())
             return views.detail(directory.event(event_id), event, rows, rules, proposal)
 
@@ -675,7 +682,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             assert plan is not None  # noqa: S101 (plan_outdated is False)
             if not (spec.title and spec.start and spec.end):
                 raise HTTPException(422, "Add the event's title, date and times before approving.")
-            items = [*event_items(spec, plan, approved=True), impact_form_item(spec.club_id, event_id, spec.end)]
+            owners, changes = owners_of(member.club_id, event), api.task_changes()
+            for t in plan.tasks:  # approval fixes the owners: a later change of cabinet does not move them
+                taken = changes.get(f"{event_id}/{t.task_id}", (None, None))[1]
+                if taken is None:
+                    api.change_task(f"{event_id}/{t.task_id}", None, owners[t.task_id].value)
+                else:
+                    owners[t.task_id] = Role(taken)
+            owned = plan.model_copy(
+                update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
+            )
+            items = [*event_items(spec, owned, approved=True), impact_form_item(spec.club_id, event_id, spec.end)]
             api.put_calendar(items)
             if calendar_service.enqueue_approved(items):
                 background.add_task(calendar_service.drain)  # after the reply; a failure leaves the items queued

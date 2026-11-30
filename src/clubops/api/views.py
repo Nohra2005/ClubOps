@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from clubops.api.store import PlannedEvent
 from clubops.contracts.calendar import CalendarItem
-from clubops.contracts.common import SourceKind, SourceRef
+from clubops.contracts.common import Role, SourceKind, SourceRef
 from clubops.contracts.event import Audience, EventRecord, EventSpec
 from clubops.contracts.knowhow import (
     ItemStatus,
@@ -93,7 +93,11 @@ def _origins(spec: EventSpec) -> dict[str, dict[str, str]]:
 
 
 def tasks(
-    event: PlannedEvent, changes: dict[str, tuple[str | None, str | None]], rules: dict[str, KnowHowItem], today: date
+    event: PlannedEvent,
+    changes: dict[str, tuple[str | None, str | None]],
+    rules: dict[str, KnowHowItem],
+    today: date,
+    owners: dict[str, Role] | None = None,
 ) -> list[dict[str, Any]]:
     if event.plan is None:
         return []
@@ -113,7 +117,7 @@ def tasks(
             "event_id": event.spec.event_id,
             "title": t.title,
             "due": t.due.isoformat(),
-            "owner_role": owner or (t.owner_role.value if t.owner_role else "president"),
+            "owner_role": owner or (owners or {}).get(t.task_id, t.owner_role or Role.PRESIDENT).value,
             "state": str(current),
         }
         if t.requirement_id:
