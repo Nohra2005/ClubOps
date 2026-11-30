@@ -1161,3 +1161,12 @@ replay mode. No provider key was printed or guessed. Live provider configuration
 must be supplied privately; the no-redeploy constraint remains in force. No app
 source changed, so existing green main checks are reused; task-log validation is
 the only new local repository check. This record does not claim chat is repaired.
+
+## 2026-11-30 - Christophe (C-42 bottom dock)
+
+**Did:** Adopted the bottom option chosen after the two local previews. One dock
+replaces the desktop sidebar and mobile navigation. The layout gives Chat more
+width, reserves space below the last control, and supports reduced motion.
+
+**Next:** Ship independently through its own PR. C-41's separate event history
+preview can adopt the same shell once it is synced with main.

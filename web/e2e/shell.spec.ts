@@ -35,3 +35,36 @@ test('switching clubs clears the visible workspace identity', async ({ page }) =
   await page.locator('.user-menu > summary').click();
   await expect(page.locator('.user-menu .popover-panel')).toContainText('ASME');
 });
+
+test('F-514: the bottom dock follows navigation and leaves the composer reachable', async ({
+  page,
+}, testInfo) => {
+  if (testInfo.project.name === 'phone') await page.setViewportSize({ width: 320, height: 760 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/chat');
+  const dock = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(dock.getByRole('link', { name: 'Chat', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const input = page.getByRole('textbox', { name: 'Ask your club' });
+  await input.fill('Where does the club meet?');
+  const send = page.getByRole('button', { name: 'Ask ClubOps' });
+  await send.scrollIntoViewIfNeeded();
+  expect(
+    await send.evaluate((button) => {
+      const bounds = button.getBoundingClientRect();
+      return button.contains(
+        document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2),
+      );
+    }),
+  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(dock.locator('.dock-highlight')).toHaveCSS('transition-property', 'none');
+
+  const events = dock.getByRole('link', { name: /^Events/ });
+  await events.focus();
+  await events.press('Enter');
+  await expect(page).toHaveURL(/\/events$/);
+  await expect(events).toHaveAttribute('aria-current', 'page');
+});

@@ -7,6 +7,7 @@ import './theme/tokens.css';
 import './theme/glass.css';
 import './theme/controls.css';
 import './theme/workspaces.css';
+import './theme/bottom-dock.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeProvider } from './theme/ThemeProvider';
