@@ -34,7 +34,8 @@ COPY data/forms/ ./data/forms/
 COPY --from=frontend /build/web/dist ./web/dist/
 COPY web/Caddyfile web/start.sh web/serve.sh ./web/
 # Accommodate Windows CRLF checkouts without requiring a repository-wide rewrite.
-RUN sed -i 's/\r$//' web/*.sh && chmod +x web/*.sh && mkdir -p /var/data/clubops
+RUN sed -i 's/\r$//' web/*.sh && chmod +x web/*.sh && mkdir -p /var/data/clubops \
+    && touch web/monitoring-disabled.caddy
 ARG VITE_GOOGLE_CLIENT_ID
 ARG VITE_DEV_LOGIN=0
 ENV CLUBOPS_WEB_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID CLUBOPS_WEB_DEV_LOGIN=$VITE_DEV_LOGIN

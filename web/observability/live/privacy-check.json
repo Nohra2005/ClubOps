@@ -1,0 +1,6 @@
+{
+  "real_caddy_privacy_check": true,
+  "synthetic_requests": 1,
+  "query_headers_cookie_removed": true,
+  "route_categories_present": true
+}

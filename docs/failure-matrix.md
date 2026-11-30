@@ -380,3 +380,5 @@ Categories follow the course brief: invalid input · ambiguous input · tool fai
 
 
 | F-517 | The known C-39 contract issue blocks every board refresh because its title resembles a managed task | tracker sync failure | Exempt only the same-repository issues #169 and #184 from the task-title collision check; keep all existing native issue validation | Preserve the dependency issue and reconcile the actual task drafts | `web/scripts/project-native.test.mjs`; `web/scripts/project-github.test.mjs` | synthetic regression |
+
+| F-518 | Monitoring leaks private request attributes, accepts unbounded labels, or silently treats absent model traces as zero | privacy / misleading metrics | Constant route/method maps, delete request and response headers before logging, allowlisted exporter labels, explicit input and detailed-model coverage indicators | Reject malformed rows; suppress incomplete usage totals and keep the application available | tests/test_live_monitoring.py | synthetic regression; live validation pending |

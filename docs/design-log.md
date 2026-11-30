@@ -208,3 +208,5 @@ Status: **decided** · **proposed** (awaiting the owner's confirmation) · **sup
 
 
 | D-261 | 2026-11-30 | C-31 recognizes the existing same-repository contract issues #169 and #184 even when its title starts with C-39. Keep its title, body and assignments. | Rename the owner's issue or treat every matching issue title as a task card | A known dependency issue is distinct from the managed task draft. Unknown namespace collisions still stop the sync. | decided |
+
+| D-262 | 2026-11-30 | C-26 uses Grafana and Prometheus on the existing VM with private-network scraping, bounded route categories, no request identities and recorded planner metadata. | New Grafana Cloud/Sentry account or generic backend auto-instrumentation | The existing host avoids an account prerequisite; deployment and reports are owned by Christophe. Missing producer metrics stay unavailable rather than estimated. No backend implementation or contract changes. | decided |

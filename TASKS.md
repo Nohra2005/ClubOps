@@ -533,7 +533,8 @@ Reference documents:
 
 ### C-26 Live monitoring of the deployed app (bonus)
 - Owner: christophe
-- Status: todo
+- Status: doing
+- Progress (2026-11-30): Implementing a private Grafana/Prometheus stack on the existing VM, sanitized web-server route metrics, recorded planner aggregates, explicit detailed-model coverage and alerting. Backend producer hooks remain a separate ownership boundary.
 - Needs: C-18
 - What: Monitoring that works on the deployed app itself, not only locally. Christophe picks one, both have a free plan and need no extra server: **(a) Grafana Cloud** (hosted Prometheus + Grafana): the app pushes its metrics and traces with OpenTelemetry (this also delivers C-25) — request count and latency per endpoint; model calls, tokens, cost, retries and failures per feature; agent runs by outcome and steps used — with a dashboard (latency, cost per plan, error rate, runs at their limit) and one alert rule; or **(b) Sentry**: errors and slow requests from the API and the web app, with an e-mail alert. Either way: no names, e-mails, prompts or event text in any label or event (scrubbed before sending), keys only in the host's settings, and the dashboard or alert setup exported into the repo.
 - Done when: using the deployed app makes numbers or errors appear in the tool within a minute; a test checks nothing personal is sent; a screenshot goes in the report.
