@@ -120,6 +120,7 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
     true_facts: list[str] = []
     false_facts: list[str] = []
     unknown: list[str] = []
+    soft: list[str] = []  # unknown only because a free-text trigger cannot be tested: not a missing event fact
     club_only: list[str] = []
     if rule.details.applies_to == "club":  # labelled by the model and the president, not guessed from words
         return RuleVerdict(
@@ -136,10 +137,12 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
                 unknown.append(f"'{raw}' depends on the event description")
             elif "event" in raw.lower():  # may concern this event (a deadline, a cut-off): keep it visible
                 unknown.append(f"'{raw}' may concern this event; check it")
+                soft.append(unknown[-1])
             elif rule.details.applies_to is None and " " in raw.strip():  # unlabelled free text about the club (F-339)
                 club_only.append(raw)
             else:  # a key the code does not know yet: never silently skipped (D-49)
                 unknown.append(f"'{raw}' needs a person to judge")
+                soft.append(unknown[-1])
             continue
         path, test = known
         value = test(spec)
@@ -154,6 +157,14 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
             Applicability.APPLIES,
             "applies because of: " + ", ".join(_plain(f) for f in true_facts),
             true_facts,
+        )
+    elif unknown and rule.details.applies_to == "both" and len(soft) == len(unknown):
+        # Labelled "unsure": the label says it may not be about this event, and the code cannot tie it to one.
+        # It is still shown in Tips, so it is not lost, but it is not a "check this" row in the approvals (F-346).
+        verdict, reason, used = (
+            Applicability.NOT_APPLICABLE,
+            "a general rule, shown in Tips rather than as an approval",
+            ["spec"],
         )
     elif unknown:
         verdict, reason, used = Applicability.UNCERTAIN, "; ".join(unknown), false_facts

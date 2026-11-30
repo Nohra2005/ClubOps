@@ -516,6 +516,34 @@ def test_empty_speakers_and_partner_clubs_mean_none_not_unknown():
     assert TRIGGERS["partner_club"][1](empty) is False
 
 
+def test_an_unsure_rule_the_code_cannot_tie_to_the_event_is_a_tip_not_a_check_this_row() -> None:
+    """F-346: "both" rules with only free-text triggers cluttered plans; they stay in Tips, event rules stay checked."""
+    req = Requirement(requirement_id="adviser-ok", kind=RequirementKind.APPROVAL, name="Adviser approval")
+    base = rule("kh-rule-unsure")
+
+    def labelled(item_id: str, applies_to: str | None, triggers: list[str]) -> Any:
+        details = RuleDetails(triggers=triggers, requirements=[req], applies_to=applies_to)  # type: ignore[arg-type]
+        return verified(base.model_copy(update={"item_id": item_id, "details": details}))
+
+    rules = [
+        labelled("kh-both-text", "both", ["any club or society activity"]),
+        labelled("kh-both-fact", "both", ["prizes"]),
+        labelled("kh-both-true", "both", ["prizes", "any club or society activity"]),
+        labelled("kh-event-text", "event", ["election week"]),
+        labelled("kh-none-text", None, ["election week"]),
+    ]
+    by_id = {v.item_id: v.verdict for v in check_rules(spec(), rules).verdicts}
+    assert by_id == {
+        "kh-both-text": Applicability.NOT_APPLICABLE,  # a tip
+        "kh-both-fact": Applicability.UNCERTAIN,  # an event fact is missing: still asked
+        "kh-both-true": Applicability.UNCERTAIN,  # prizes unknown, so not hidden by its free-text trigger
+        "kh-event-text": Applicability.UNCERTAIN,  # an event rule the code cannot test is never skipped (D-49)
+        "kh-none-text": Applicability.NOT_APPLICABLE,  # unlabelled: the old word-match fallback (F-339), unchanged
+    }
+    by_id = {v.item_id: v.verdict for v in check_rules(spec(has_prizes=True), rules).verdicts}
+    assert by_id["kh-both-true"] is Applicability.APPLIES  # a known fact still makes it an approval
+
+
 def test_a_rule_labelled_by_scope_is_judged_from_the_label_not_from_words() -> None:
     """F-342: club-only rules leave the plan, "both" and unlabelled rules keep their old behaviour."""
     req = Requirement(requirement_id="adviser-ok", kind=RequirementKind.APPROVAL, name="Adviser approval")
