@@ -688,6 +688,13 @@ Reference documents:
 - What: Apply the approved Frost/Afterdark glass design across the shared shell, Events, Chat, Review, Knowledge, Calendar, Inbox, Settings, setup and sign-in. Provide a persistent theme switch, vivid accents and readable layered surfaces; preserve source/expiry/approval/cost/role context. Build on C-39's frontend; real turnover activation remains blocked on #169's owner contract.
 - Done when: a coherent desktop/phone interface is visually inspected, workflow/accessibility and required checks pass, and small commits are published for independent review. No backend contract or automatic model-call behavior changes.
 
+### C-42 Bottom navigation dock
+- Owner: christophe
+- Status: review
+- Needs: C-40
+- What: Replace the global sidebar with the approved floating bottom dock and widen Chat.
+- Done when: The main routes fit desktop and phone, the composer clears the dock, and keyboard and reduced-motion navigation work.
+
 ### C-43 Apply club role grants on the frontend
 - Owner: christophe
 - Status: doing

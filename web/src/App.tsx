@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -54,6 +54,48 @@ const navigation = [
   { to: '/settings', label: 'Settings', icon: Settings2 },
 ];
 
+function BottomDock({
+  items,
+  pathname,
+  reviewCount,
+  overdueCount,
+}: {
+  items: typeof navigation;
+  pathname: string;
+  reviewCount: number;
+  overdueCount: number;
+}) {
+  const activeIndex = items.findIndex(({ to }) => pathname === to || pathname.startsWith(to + '/'));
+  return (
+    <nav
+      className="bottom-dock"
+      aria-label="Main navigation"
+      style={
+        { '--nav-count': items.length, '--nav-active': Math.max(activeIndex, 0) } as CSSProperties
+      }
+    >
+      {activeIndex >= 0 && <span className="dock-highlight" aria-hidden="true" />}
+      {items.map(({ to, label, icon: Icon }) => {
+        const count = to === '/review' ? reviewCount : to === '/events' ? overdueCount : 0;
+        return (
+          <NavLink key={to} to={to} className="dock-link">
+            <span className="dock-icon" aria-hidden="true">
+              <Icon size={19} strokeWidth={1.8} />
+              {count > 0 && <span className="dock-badge">{count}</span>}
+            </span>
+            <span className="dock-label">{label}</span>
+            {count > 0 && (
+              <span className="sr-only">
+                {count} {to === '/review' ? 'pending' : 'overdue'}
+              </span>
+            )}
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+}
+
 function Shell() {
   const { me, api, switchDemo, signOut, signingOut, signedOut, offline, isPresident } = useApp();
   const location = useLocation();
@@ -82,42 +124,28 @@ function Shell() {
     }
   };
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell app-shell--dock${location.pathname === '/chat' ? ' app-shell--chat' : ''}`}
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <aside className="sidebar">
-        <Link to="/events" className="brand">
-          <div className="brand-symbol">
-            c<span>•</span>
-          </div>
-          <span>
-            clubops<span className="brand-dot">.</span>
-          </span>
-        </Link>
-        <nav aria-label="Main navigation">
-          {navigation
-            .filter((n) => n.to !== '/settings' || isPresident)
-            .map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-              >
-                <Icon size={19} strokeWidth={1.7} />
-                <span>{label}</span>
-                {to === '/review' && me.counts.review > 0 && (
-                  <span className="nav-count review-count">{me.counts.review}</span>
-                )}
-                {to === '/events' && me.counts.overdue_events > 0 && (
-                  <span className="nav-count">{me.counts.overdue_events}</span>
-                )}
-              </NavLink>
-            ))}
-        </nav>
-      </aside>
+      <BottomDock
+        items={navigation.filter((item) => item.to !== '/settings' || isPresident)}
+        pathname={location.pathname}
+        reviewCount={me.counts.review}
+        overdueCount={me.counts.overdue_events}
+      />
       <div className="app-body">
         <header className="topbar">
+          <Link className="dock-brand" to="/events">
+            <span className="brand-symbol" aria-hidden="true">
+              c<span>{'•'}</span>
+            </span>
+            <span>
+              clubops<span className="brand-dot">.</span>
+            </span>
+          </Link>
           <div className="club-selector">
             <span className="club-monogram">{me.club.initials}</span>
             <div>
@@ -251,21 +279,6 @@ function Shell() {
           <Outlet />
         </main>
       </div>
-      <nav className="mobile-nav" aria-label="Mobile navigation">
-        {navigation
-          .filter((item) =>
-            ['/chat', '/events', '/review', '/calendar', '/inbox', '/knowledge'].includes(item.to),
-          )
-          .map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to}>
-              <span>
-                <Icon size={21} />
-                {to === '/review' && me.counts.review > 0 && <b>{me.counts.review}</b>}
-              </span>
-              {label}
-            </NavLink>
-          ))}
-      </nav>
     </div>
   );
 }
