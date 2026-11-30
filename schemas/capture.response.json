@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.3.0 \u00b7 capability capture 0.1.0 \u00b7 generated",
+  "$comment": "clubops 0.3.0 \u00b7 capability capture 0.1.1 \u00b7 generated",
   "$defs": {
     "CaptureResult": {
       "additionalProperties": false,
@@ -896,6 +896,24 @@
     "RuleDetails": {
       "additionalProperties": false,
       "properties": {
+        "applies_to": {
+          "anyOf": [
+            {
+              "enum": [
+                "event",
+                "club",
+                "both"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "event: asked of each event; club: about running the club, shown as a tip; both: unsure or both; empty: not labelled yet",
+          "title": "Applies To"
+        },
         "kind": {
           "const": "rule",
           "default": "rule",

@@ -390,6 +390,23 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
   );
 }
 
+// A warning is read, not done: "I've read this" is remembered in this browser only, per event (F-349).
+const seenKey = (eventId: string, warningId: string) => `clubops-warning:${eventId}:${warningId}`;
+function wasSeen(eventId: string, warningId: string): boolean {
+  try {
+    return localStorage.getItem(seenKey(eventId, warningId)) === '1';
+  } catch {
+    return false;
+  }
+}
+function markSeen(eventId: string, warningId: string) {
+  try {
+    localStorage.setItem(seenKey(eventId, warningId), '1');
+  } catch {
+    /* storage can be blocked; the warning simply shows again */
+  }
+}
+
 export default function EventDetail() {
   const { id = '' } = useParams();
   const { api, canEdit, notify, refresh } = useApp();
@@ -399,8 +416,10 @@ export default function EventDetail() {
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const tab = search.get('tab') ?? 'approvals';
+  const [seen, setSeen] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
   const [rebuild, setRebuild] = useState(false);
+  const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value;
   const reloaded = () => {
     event.reload();
@@ -486,6 +505,37 @@ export default function EventDetail() {
                       Change date
                     </button>
                   )}
+                </div>
+              </div>
+            )}
+            {(data.warnings ?? []).filter(
+              (w) => !seen.includes(w.warning_id) && !wasSeen(id, w.warning_id),
+            ).length > 0 && (
+              <div className="notice warning">
+                <div>
+                  <strong>Heads up: read these before you go ahead.</strong>
+                  <p>
+                    They are limits, not tasks. You can still approve the plan; if one really
+                    applies, ask your adviser first.
+                  </p>
+                  {(data.warnings ?? [])
+                    .filter((w) => !seen.includes(w.warning_id) && !wasSeen(id, w.warning_id))
+                    .map((w) => (
+                      <div className="warning-row" key={w.warning_id}>
+                        <strong>{w.name}</strong>
+                        {w.why && <p>{w.why}</p>}
+                        <SourceChip source={w.source} />{' '}
+                        <button
+                          className="button small"
+                          onClick={() => {
+                            markSeen(id, w.warning_id);
+                            setSeen([...seen, w.warning_id]);
+                          }}
+                        >
+                          I've read this
+                        </button>
+                      </div>
+                    ))}
                 </div>
               </div>
             )}
@@ -792,6 +842,54 @@ export default function EventDetail() {
                 }}
               />
             )}
+            {canEdit && ['draft', 'planned', 'approved', 'cancelled'].includes(data.status) && (
+              <div className="form-actions">
+                {data.status === 'approved' ? (
+                  <button className="button" onClick={() => setCalling('cancel')}>
+                    Cancel event
+                  </button>
+                ) : (
+                  <button className="button" onClick={() => setCalling('delete')}>
+                    Delete event
+                  </button>
+                )}
+              </div>
+            )}
+            <Modal
+              open={calling !== null}
+              title={calling === 'cancel' ? 'Cancel this event?' : 'Delete this event?'}
+              onClose={() => setCalling(null)}
+            >
+              <p>
+                {calling === 'cancel'
+                  ? 'The event and its tasks are removed from your club calendar, and the cabinet stops getting reminders. You can delete it afterwards.'
+                  : 'The event, its plan and its tasks are removed for good. Nothing is sent to your calendar.'}
+              </p>
+              <ErrorNotice message={action.error} />
+              <div className="form-actions">
+                <button
+                  className="button primary"
+                  disabled={action.pending}
+                  onClick={async () => {
+                    const result = await action.run(async () => {
+                      if (calling === 'cancel') await api.cancelEvent(id);
+                      else await api.deleteEvent(id);
+                    });
+                    if (!result.ok) return;
+                    const deleted = calling === 'delete';
+                    setCalling(null);
+                    notify(deleted ? 'Event deleted.' : 'Event cancelled.');
+                    if (deleted) navigate('/events');
+                    else reloaded();
+                  }}
+                >
+                  {calling === 'cancel' ? 'Cancel event' : 'Delete event'}
+                </button>
+                <button className="button" onClick={() => setCalling(null)}>
+                  Keep event
+                </button>
+              </div>
+            </Modal>
             <Modal open={rebuild} title="Rebuild this plan?" onClose={() => setRebuild(false)}>
               <p>
                 The agent will re-check the changed details. This starts a new AI run, with a limit

@@ -1172,3 +1172,12 @@ its details. Existing sample history becomes a General conversation.
 **Next:** Agree on server-owned history and event context with the API owners.
 The live Ask and Teach calls are unchanged. See web/CHAT_CONVERSATIONS.md for
 the operations and access checks needed to turn the preview into the live flow.
+
+## 2026-11-30 - Christophe (C-42 bottom dock)
+
+**Did:** Adopted the bottom option chosen after the two local previews. One dock
+replaces the desktop sidebar and mobile navigation. The layout gives Chat more
+width, reserves space below the last control, and supports reduced motion.
+
+**Next:** Ship independently through its own PR. C-41's separate event history
+preview can adopt the same shell once it is synced with main.

@@ -358,6 +358,33 @@ def test_the_model_decider_uses_the_model_client(tmp_path: Path) -> None:
     assert budget.steps == 1 and budget.spent_usd == Decimal("0.00088")
 
 
+def test_the_planner_asks_for_plain_json_with_the_shape_in_the_instructions(tmp_path: Path) -> None:
+    """F-344: a strict schema this size made the provider hang until timeout; plain JSON answers in seconds."""
+    seen: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        answer = json.dumps({"tool": "check-rules", "say": "Checking the rules"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": answer}}], "usage": {}})
+
+    settings = Settings(  # type: ignore[call-arg]
+        base_url="https://provider.test/v1",
+        api_key=SecretStr("sk-test"),
+        model="fake-model",
+        price_in_per_mtok=Decimal("1"),
+        price_out_per_mtok=Decimal("2"),
+        budget_usd_per_packet=Decimal("0.05"),
+        max_steps_per_plan=8,
+        mode=ModelMode.LIVE,
+        recordings_dir=tmp_path / "rec",
+        trace_path=tmp_path / "trace.jsonl",
+    )
+    budget = Budget(max_usd=Decimal("0.05"), max_steps=8)
+    ModelDecider(ModelClient(settings, transport=httpx.MockTransport(handle)))("prompt", budget)
+    assert [b["response_format"]["type"] for b in seen] == ["json_object"]
+    assert "Answer JSON matching this schema" in seen[0]["messages"][0]["content"]
+
+
 def test_the_prompt_stays_short(memory: KnowHowStore, directory: Directory) -> None:
     state = planner(memory, directory, Script(*full_plan())).start(request(), "run-p7")
     assert len(build_prompt(RunState.model_validate(state.model_dump()))) < 3000
@@ -413,3 +440,133 @@ def test_self_check_runs_once_so_the_agent_can_still_finish(memory: KnowHowStore
     )
     state = planner(memory, directory, script).start(request(), "run-s2")
     assert state.run.status.value == "done"
+
+
+# ------------------------------------------------- clutter, questions and time (F-337 to F-339)
+
+
+def test_a_plan_asks_at_most_two_questions(memory: KnowHowStore, directory: Directory) -> None:
+    ask = step(Tool.ASK_USER, question="Which venue will it use?")
+    agent = planner(memory, directory, Script(ask, ask, ask, *full_plan()), step_limit=16)
+    state = agent.start(request(), "run-q1")
+    state = agent.answer(state, "Green Field")
+    state = agent.answer(state, "Green Field")
+    assert state.run.status is RunStatus.DONE  # the third question was not put to the user
+    assert any(s.text == "Not asking more; going on with what is known" for s in state.run.steps)
+
+
+def test_a_yes_or_no_to_a_catering_question_is_recorded_by_code(memory: KnowHowStore, directory: Directory) -> None:
+    ask = step(Tool.ASK_USER, question="Will there be catering (food or drinks)?")
+    agent = planner(memory, directory, Script(ask, *full_plan()), step_limit=16)
+    state = agent.answer(agent.start(request(), "run-q2"), "No")
+    assert state.spec.has_catering is False
+    assert state.spec.revision >= 2
+
+
+def test_a_time_with_the_summer_offset_keeps_its_clock_time_in_beirut(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-338: the prompt example said +03:00, so 8:00 in December showed as 7:00."""
+    eight = datetime.fromisoformat("2026-12-19T08:00:00+03:00")
+    script = Script(step(Tool.UPDATE_EVENT, facts=EventFacts(start=eight)))
+    state = planner(memory, directory, script, step_limit=1).start(request(), "run-q3")
+    assert state.spec.start is not None and state.spec.start.hour == 8
+    assert state.spec.start.utcoffset().total_seconds() == 2 * 3600  # type: ignore[union-attr]
+
+
+def test_a_free_text_club_rule_is_not_an_event_approval_but_a_deadline_stays() -> None:
+    req = Requirement(requirement_id="adviser-ok", kind=RequirementKind.APPROVAL, name="Adviser approval")
+    base = rule("kh-rule-club")
+    club = verified(
+        base.model_copy(update={"details": RuleDetails(triggers=["semester evaluation"], requirements=[req])})
+    )
+    deadline = verified(
+        base.model_copy(
+            update={
+                "item_id": "kh-rule-deadline",
+                "details": RuleDetails(triggers=["planning events in the fall semester"], requirements=[req]),
+            }
+        )
+    )
+    result = check_rules(spec(audience=Audience.AUB_ONLY), [club, deadline])
+    by_id = {v.item_id: v for v in result.verdicts}
+    assert by_id["kh-rule-club"].verdict is Applicability.NOT_APPLICABLE
+    assert "running the club" in by_id["kh-rule-club"].reason
+    assert by_id["kh-rule-deadline"].verdict is Applicability.UNCERTAIN
+    assert "may concern this event" in by_id["kh-rule-deadline"].reason
+
+
+def test_every_rule_trigger_field_can_be_recorded_or_is_assumed_none():
+    """A rule may only ask about facts the agent can record, or ones assumed 'none' (F-340)."""
+    from clubops.agent.planner import EventFacts
+    from clubops.agent.rules_check import TRIGGERS
+
+    assumed_none = {"speakers", "collaborating_clubs"}
+    fields = set(EventFacts.model_fields)
+    for key, (path, _test) in TRIGGERS.items():
+        name = path.removeprefix("spec").removeprefix(".")
+        assert not name or name in fields | assumed_none, f"trigger '{key}' reads {name}, which the agent cannot record"
+
+
+def test_empty_speakers_and_partner_clubs_mean_none_not_unknown():
+    from clubops.agent.rules_check import TRIGGERS
+
+    empty = spec()
+    assert TRIGGERS["speaker"][1](empty) is False
+    assert TRIGGERS["partner_club"][1](empty) is False
+
+
+def test_an_unsure_rule_the_code_cannot_tie_to_the_event_is_a_tip_not_a_check_this_row() -> None:
+    """F-346: "both" rules with only free-text triggers cluttered plans; they stay in Tips, event rules stay checked."""
+    req = Requirement(requirement_id="adviser-ok", kind=RequirementKind.APPROVAL, name="Adviser approval")
+    base = rule("kh-rule-unsure")
+
+    def labelled(item_id: str, applies_to: str | None, triggers: list[str]) -> Any:
+        details = RuleDetails(triggers=triggers, requirements=[req], applies_to=applies_to)  # type: ignore[arg-type]
+        return verified(base.model_copy(update={"item_id": item_id, "details": details}))
+
+    rules = [
+        labelled("kh-both-text", "both", ["any club or society activity"]),
+        labelled("kh-both-fact", "both", ["prizes"]),
+        labelled("kh-both-true", "both", ["prizes", "any club or society activity"]),
+        labelled("kh-event-text", "event", ["election week"]),
+        labelled("kh-none-text", None, ["election week"]),
+    ]
+    by_id = {v.item_id: v.verdict for v in check_rules(spec(), rules).verdicts}
+    assert by_id == {
+        "kh-both-text": Applicability.NOT_APPLICABLE,  # a tip
+        "kh-both-fact": Applicability.UNCERTAIN,  # an event fact is missing: still asked
+        "kh-both-true": Applicability.UNCERTAIN,  # prizes unknown, so not hidden by its free-text trigger
+        "kh-event-text": Applicability.UNCERTAIN,  # an event rule the code cannot test is never skipped (D-49)
+        "kh-none-text": Applicability.NOT_APPLICABLE,  # unlabelled: the old word-match fallback (F-339), unchanged
+    }
+    by_id = {v.item_id: v.verdict for v in check_rules(spec(has_prizes=True), rules).verdicts}
+    assert by_id["kh-both-true"] is Applicability.APPLIES  # a known fact still makes it an approval
+
+
+def test_a_rule_labelled_by_scope_is_judged_from_the_label_not_from_words() -> None:
+    """F-342: club-only rules leave the plan, "both" and unlabelled rules keep their old behaviour."""
+    req = Requirement(requirement_id="adviser-ok", kind=RequirementKind.APPROVAL, name="Adviser approval")
+    base = rule("kh-rule-scope")
+
+    def labelled(item_id: str, applies_to: str | None) -> Any:
+        details = RuleDetails(triggers=["prizes"], requirements=[req], applies_to=applies_to)  # type: ignore[arg-type]
+        return verified(base.model_copy(update={"item_id": item_id, "details": details}))
+
+    rules = [labelled("kh-club", "club"), labelled("kh-both", "both"), labelled("kh-none", None)]
+    result = check_rules(spec(has_prizes=True), rules)
+    by_id = {v.item_id: v.verdict for v in result.verdicts}
+    assert by_id == {
+        "kh-club": Applicability.NOT_APPLICABLE,
+        "kh-both": Applicability.APPLIES,
+        "kh-none": Applicability.APPLIES,
+    }
+
+
+def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
+    """F-350: a late date made the planner stop and ask whether OSA had coordinated it. Rules are warnings the
+    user reads; the plan does not wait on a permission question."""
+    from clubops.agent.planner import PROMPT_VERSION, SYSTEM
+
+    assert "Never ask whether the event is allowed" in SYSTEM
+    assert PROMPT_VERSION == "planner-v6"

@@ -51,6 +51,14 @@ def with_lead_time(item: KnowHowItem, days: int) -> KnowHowItem:
     return item.model_copy(update={"details": details.model_copy(update={"requirements": changed})})
 
 
+def with_applies_to(item: KnowHowItem, scope: str) -> KnowHowItem:
+    """A rule labelled as asked of each event, about running the club, or both (F-342)."""
+    details = item.details
+    if not isinstance(details, RuleDetails):
+        raise CapabilityError(ErrorCode.INVALID_INPUT, "only a rule has an applies-to label")
+    return item.model_copy(update={"details": details.model_copy(update={"applies_to": scope})})
+
+
 def rescoped(item: KnowHowItem, club_id: ClubId, *, shared: bool) -> KnowHowItem:
     """The same fact for every AUB club (``shared``) or for ``club_id`` only. A president decides (D-91)."""
     if shared:
@@ -203,6 +211,7 @@ class KnowHowStore:
         retire: bool = False,
         undo: bool = False,
         lead_time_days: int | None = None,
+        applies_to: str | None = None,
     ) -> KnowHowItem:
         """A cabinet member changes, retires or undoes a fact directly; no second person (D-138).
 
@@ -226,8 +235,9 @@ class KnowHowStore:
             changed = _rebuild(before, version=item.version + 1, status=status, supersedes=None, **stamp)
         elif retire:
             changed = _rebuild(item, status=ItemStatus.RETIRED, version=item.version + 1, valid_to=now.date(), **stamp)
-        elif statement is not None or lead_time_days is not None:
+        elif statement is not None or lead_time_days is not None or applies_to is not None:
             base = with_lead_time(item, lead_time_days) if lead_time_days is not None else item
+            base = with_applies_to(base, applies_to) if applies_to is not None else base
             changed = _rebuild(base, statement=statement or item.statement, version=item.version + 1, **stamp)
         else:
             raise CapabilityError(ErrorCode.INVALID_INPUT, "nothing to change")

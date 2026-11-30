@@ -89,8 +89,9 @@ TRIGGERS: dict[str, tuple[str, _Test]] = {
     "tickets": ("spec.admission", lambda s: None if s.admission is None else s.admission is Admission.TICKET),
     "external_sponsor": ("spec.funding", _funding_has(Funding.EXTERNAL_SPONSOR)),
     "club_account": ("spec.funding", _funding_has(Funding.CLUB_ACCOUNT)),
-    "speaker": ("spec.speakers", lambda s: True if s.speakers else None),
-    "partner_club": ("spec.collaborating_clubs", lambda s: True if s.collaborating_clubs else None),
+    # speakers and partner clubs: none recorded = none assumed; the planner says so in its steps
+    "speaker": ("spec.speakers", lambda s: bool(s.speakers)),
+    "partner_club": ("spec.collaborating_clubs", lambda s: bool(s.collaborating_clubs)),
     "usfc": ("spec.funding", _funding_has(Funding.USFC)),
     "expenses": ("spec.funding", _expenses),
     "budget_over_200": ("spec.estimated_budget", _budget_over(200)),
@@ -107,20 +108,41 @@ def _norm(trigger: str) -> str:
     return trigger.strip().lower().replace("-", "_").replace(" ", "_")
 
 
+def _plain(path: str) -> str:
+    """'spec.has_prizes' -> 'prizes'; a bare 'spec' is the rule that fits every event."""
+    name = path.removeprefix("spec").removeprefix(".").removeprefix("has_")
+    return name.replace("_", " ") or "every event"
+
+
 def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
     if not isinstance(rule.details, RuleDetails):
         raise TypeError(f"{rule.item_id} is not a rule")
     true_facts: list[str] = []
     false_facts: list[str] = []
     unknown: list[str] = []
+    soft: list[str] = []  # unknown only because a free-text trigger cannot be tested: not a missing event fact
+    club_only: list[str] = []
+    if rule.details.applies_to == "club":  # labelled by the model and the president, not guessed from words
+        return RuleVerdict(
+            item_id=rule.item_id,
+            item_version=rule.version,
+            verdict=Applicability.NOT_APPLICABLE,
+            reason="about running the club, not about this event",
+            facts_used=["spec"],
+        )
     for raw in rule.details.triggers:
         known = TRIGGERS.get(_norm(raw))
         if known is None:
-            unknown.append(
-                f"'{raw}' depends on the event description"
-                if _norm(raw) in MODEL_TRIGGERS
-                else f"'{raw}' needs a person to judge"
-            )
+            if _norm(raw) in MODEL_TRIGGERS:
+                unknown.append(f"'{raw}' depends on the event description")
+            elif "event" in raw.lower():  # may concern this event (a deadline, a cut-off): keep it visible
+                unknown.append(f"'{raw}' may concern this event; check it")
+                soft.append(unknown[-1])
+            elif rule.details.applies_to is None and " " in raw.strip():  # unlabelled free text about the club (F-339)
+                club_only.append(raw)
+            else:  # a key the code does not know yet: never silently skipped (D-49)
+                unknown.append(f"'{raw}' needs a person to judge")
+                soft.append(unknown[-1])
             continue
         path, test = known
         value = test(spec)
@@ -129,11 +151,25 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
         elif value is False:
             false_facts.append(path)
         else:
-            unknown.append(f"{path.removeprefix('spec.')} not known yet")
+            unknown.append(f"{path.removeprefix('spec.')} not known yet")  # planner reads this exact wording
     if true_facts:
-        verdict, reason, used = Applicability.APPLIES, "the event has: " + ", ".join(true_facts), true_facts
+        verdict, reason, used = (
+            Applicability.APPLIES,
+            "applies because of: " + ", ".join(_plain(f) for f in true_facts),
+            true_facts,
+        )
+    elif unknown and rule.details.applies_to == "both" and len(soft) == len(unknown):
+        # Labelled "unsure": the label says it may not be about this event, and the code cannot tie it to one.
+        # It is still shown in Tips, so it is not lost, but it is not a "check this" row in the approvals (F-346).
+        verdict, reason, used = (
+            Applicability.NOT_APPLICABLE,
+            "a general rule, shown in Tips rather than as an approval",
+            ["spec"],
+        )
     elif unknown:
         verdict, reason, used = Applicability.UNCERTAIN, "; ".join(unknown), false_facts
+    elif club_only and not false_facts:
+        verdict, reason, used = Applicability.NOT_APPLICABLE, "about running the club, not about this event", ["spec"]
     else:
         verdict, reason, used = Applicability.NOT_APPLICABLE, "none of its triggers fit the event", false_facts
     return RuleVerdict(

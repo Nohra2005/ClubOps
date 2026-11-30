@@ -178,3 +178,30 @@ def test_settings_are_read_from_private_env_values() -> None:
     settings = settings_from_env(values)
     assert settings.calendar_ids == {"running-club": "id-x"} and not settings.has_key  # the refresh token is missing
     assert settings_from_env({**values, "CLUBOPS_CALENDAR_REFRESH_TOKEN": "c"}).has_key
+
+
+def test_cancelling_an_approved_event_removes_it_from_google_and_stops_its_tasks(
+    client: TestClient, scripts: Scripts, google: FakeGoogle
+) -> None:
+    """F-341: an approved event could never be called off, so test events stayed on the real calendar."""
+    event_id = approve(client, scripts)
+    assert client.delete(f"/api/events/{event_id}", headers=HEADERS).status_code == 409  # cancel first
+    cancelled = client.post(f"/api/events/{event_id}/cancel", headers=HEADERS)
+    assert cancelled.status_code == 200 and cancelled.json()["status"] == "cancelled"
+    assert any(method == "DELETE" for method, _ in google.writes)
+    assert client.get("/api/calendar/sync").json()["waiting"] == 0
+    stale = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": 1}, headers=HEADERS)
+    assert stale.status_code == 409
+    assert client.delete(f"/api/events/{event_id}", headers=HEADERS).status_code == 204
+    assert client.get("/api/events").json() == []
+    assert client.get(f"/api/events/{event_id}").status_code == 404
+
+
+def test_a_planned_event_that_was_never_approved_can_be_deleted_and_never_reaches_google(
+    client: TestClient, scripts: Scripts, google: FakeGoogle
+) -> None:
+    sign_in(client)
+    event_id = str(client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"])
+    assert client.delete(f"/api/events/{event_id}", headers=HEADERS).status_code == 204
+    assert client.get("/api/events").json() == [] and google.writes == []
+    assert client.delete(f"/api/events/{event_id}", headers=HEADERS).status_code == 404

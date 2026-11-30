@@ -25,6 +25,7 @@ from clubops.contracts.planning import PlanRequest
 from clubops.contracts.rules import Applicability
 from clubops.holidays import working_days_before
 from clubops.knowhow.backends import SqliteBackend
+from clubops.knowhow.store import with_applies_to
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
 
@@ -87,6 +88,30 @@ def test_loading_twice_adds_nothing_and_a_changed_rule_becomes_a_new_version(tmp
         versions = backend.versions("kh-aub-proposal")
         assert [v.version for v in versions] == [1, 2]  # the old wording stays as history
         assert all(v.status is ItemStatus.VERIFIED for v in versions)
+    finally:
+        backend.close()
+
+
+def test_a_restart_keeps_the_event_club_label_of_a_rulebook_rule(tmp_path: Path) -> None:
+    """F-345: the app loads the rulebook at every start; that used to write the unlabelled version back."""
+    load(tmp_path, None)
+    backend = SqliteBackend(tmp_path / "general.db")
+    try:
+        first = backend.versions("kh-aub-proposal")[-1]
+        backend.append(with_applies_to(first, "club").model_copy(update={"version": 2}))
+    finally:
+        backend.close()
+    assert load(tmp_path, None) == (0, 0)  # a restart changes nothing
+    changed = tmp_path / "rules.json"
+    rules = json.loads(RULEBOOK.read_text())
+    next(r for r in rules if r["item_id"] == "kh-aub-proposal")["statement"] = "A reworded rule."
+    changed.write_text(json.dumps(rules))
+    assert load(tmp_path, None, changed) == (0, 1)
+    backend = SqliteBackend(tmp_path / "general.db")
+    try:
+        versions = backend.versions("kh-aub-proposal")
+        assert [v.version for v in versions] == [1, 2, 3]
+        assert isinstance(versions[-1].details, RuleDetails) and versions[-1].details.applies_to == "club"
     finally:
         backend.close()
 
@@ -250,3 +275,13 @@ def test_the_description_is_sent_as_data(tmp_path: Path, words: str) -> None:
     j(EVENT.model_copy(update={"description": words}), verified_rules())
     body = json.loads(seen[0].content)
     assert "<event_description>" in body["messages"][1]["content"]
+
+
+def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path) -> None:
+    """F-348: the judge asked for "uncertain" whenever the details were silent, so every optional activity the
+    event never mentions became a 'Check this' row. It now says: silent about an optional activity is not applicable."""
+    j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
+    j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert "never mentions" in system and 'not "uncertain"' in system
+    assert "rules-judge-v2" in j.version

@@ -87,6 +87,12 @@ class ApiStore:
             approved_revision=row[7],
         )
 
+    def delete_event(self, event_id: str) -> None:
+        with self._db:
+            self._db.execute("DELETE FROM api_events WHERE event_id = ?", (event_id,))
+            self._db.execute("DELETE FROM api_calendar WHERE event_id = ?", (event_id,))
+            self._db.execute("DELETE FROM api_tasks WHERE task_id LIKE ?", (event_id + "/%",))
+
     def events(self) -> list[PlannedEvent]:
         ids = [r[0] for r in self._db.execute("SELECT event_id FROM api_events").fetchall()]
         return [e for e in (self.event(i) for i in ids) if e is not None]

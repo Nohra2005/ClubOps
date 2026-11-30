@@ -690,10 +690,18 @@ Reference documents:
 
 ### C-41 Event chat and conversation history
 - Owner: christophe
-- Status: doing
+- Status: blocked
+- Progress (2026-11-30): Sample event/General history is implemented in #183 and synced with the dock. Live persistence and event context wait for the backend contract in #184.
 - Needs: C-06, C-05
 - What: Group conversations under their existing event or General. Start from Chat or an event, and reopen earlier conversations.
 - Done when: The sample workflow is verified and the live API persists private threads, resolves authorized event context, and uses previous turns in replies.
+
+### C-42 Bottom navigation dock
+- Owner: christophe
+- Status: review
+- Needs: C-40
+- What: Replace the global sidebar with the approved floating bottom dock and widen Chat.
+- Done when: The main routes fit desktop and phone, the composer clears the dock, and keyboard and reduced-motion navigation work.
 
 ## Joey: calendar, reminders, drafts
 

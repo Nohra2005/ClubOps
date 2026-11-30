@@ -28,7 +28,6 @@ from typing import Any, Literal
 import httpx
 import openpyxl
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Request, Response, UploadFile
-from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
@@ -39,6 +38,7 @@ from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.handover import guide_view
+from clubops.api.proposal_view import proposal_rows
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
 from clubops.api.security import (
     CSRF_HEADER,
@@ -55,7 +55,7 @@ from clubops.api.security import (
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent
-from clubops.calendar.items import event_items, impact_form_item
+from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError
 from clubops.chat.ask import ask as ask_question
@@ -65,7 +65,9 @@ from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceR
 from clubops.contracts.event import Audience, EventSpec, EventStatus, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
+    Answer,
     AskRequest,
+    AskWho,
     CaptureRequest,
     CaptureResult,
     ItemStatus,
@@ -73,6 +75,7 @@ from clubops.contracts.knowhow import (
     KnowHowItem,
     KnowHowProposal,
     ProposalOp,
+    RuleDetails,
     Scope,
     VerifyDecision,
     VerifyRequest,
@@ -87,6 +90,7 @@ from clubops.knowhow.handover import build_handover
 from clubops.knowhow.store import KnowHowStore, rescoped, with_lead_time
 from clubops.learning.capture import Candidate, Learner, price_list, rows_to_text
 from clubops.learning.documents import MAX_PIECES, DocumentError, read_pdf, split_text
+from clubops.learning.scope_labeller import ScopeLabeller
 from clubops.model.client import ModelClient
 from clubops.reports.runs import record_run
 from clubops.reports.usage import usage_details
@@ -153,7 +157,7 @@ class PlanBody(BaseModel):
 
 
 class ChatBody(BaseModel):
-    text: str = Field(min_length=3, max_length=500)
+    text: str = Field(min_length=1, max_length=500)
 
 
 class AnswerBody(BaseModel):
@@ -185,6 +189,8 @@ class DecisionBody(BaseModel):
     valid_to: str | None = Field(default=None, max_length=10)
     # A rule's notice period in days; absent keeps the number ClubOps found (F-309).
     lead_time_days: int | None = Field(default=None, ge=0, le=365)
+    # A rule: asked of each event, about running the club, or both; absent keeps the label ClubOps proposed.
+    applies_to: Literal["event", "club", "both"] | None = None
     opened_at: str | None = None
     decided_at: str | None = None
 
@@ -194,6 +200,10 @@ def _card_edits(candidate: KnowHowItem, body: DecisionBody) -> KnowHowItem:
     try:
         if body.lead_time_days is not None:
             candidate = with_lead_time(candidate, body.lead_time_days)
+        if body.applies_to is not None and isinstance(candidate.details, RuleDetails):
+            candidate = candidate.model_copy(
+                update={"details": candidate.details.model_copy(update={"applies_to": body.applies_to})}
+            )
         if body.valid_to is not None:
             end = date.fromisoformat(body.valid_to) if body.valid_to else None
             candidate = candidate.model_copy(update={"valid_to": end})
@@ -209,6 +219,7 @@ class EditBody(BaseModel):
     text: str = Field(min_length=3, max_length=1500)
     # A rule's notice period in days. Editing the words alone leaves the number the planner enforces (F-309).
     lead_time_days: int | None = Field(default=None, ge=0, le=365)
+    applies_to: Literal["event", "club", "both"] | None = None  # a rule: asked of each event, the club, or both
 
 
 class MemberBody(BaseModel):
@@ -326,17 +337,34 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, err: RequestValidationError) -> Response:
-        """Say plainly when a text is too long, so the page can show it (F-332); other problems stay as they were."""
-        for found in err.errors():
-            if found.get("type") == "string_too_long":
-                limit = (found.get("ctx") or {}).get("max_length")
-                used = len(str(found.get("input") or ""))
-                message = (
-                    f"That text is too long: the limit is {limit} characters and it has {used}. "
-                    "Send it in smaller parts."
-                )
-                return JSONResponse({"detail": message}, status_code=422)
-        return await request_validation_exception_handler(request, err)
+        """Say plainly what was wrong with a request, and log which field, never its text (F-332, F-336)."""
+        problems = err.errors()
+        fields = ", ".join(str(p["loc"][-1]) for p in problems if p.get("loc")) or "request"
+        logging.getLogger(__name__).warning(
+            "request refused: %s %s: %s (%s)", request.method, request.url.path, fields, problems[0].get("type")
+        )
+        found = problems[0]
+        name = str(found["loc"][-1]).replace("_", " ") if found.get("loc") else "request"
+        ctx = found.get("ctx") or {}
+        kind = found.get("type")
+        if kind == "string_too_long":
+            used = len(str(found.get("input") or ""))
+            message = (
+                f"That text is too long: the limit is {ctx.get('max_length')} characters and it has {used}. "
+                "Send it in smaller parts."
+            )
+        elif kind == "string_too_short":
+            low = ctx.get("min_length")
+            message = (
+                f"The {name} is empty. Type something and try again."
+                if low == 1
+                else f"The {name} needs at least {low} characters."
+            )
+        elif kind == "missing":
+            message = f"The {name} is missing. Fill it in and try again."
+        else:
+            message = f"The {name} is not valid. Check it and try again."
+        return JSONResponse({"detail": message}, status_code=422)
 
     @app.middleware("http")
     async def _csrf(request: Request, call_next: Callable[[Request], Any]) -> Response:
@@ -448,7 +476,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             out, all_tasks = [], []
             for e in api.events():
                 rows = views.tasks(e, changes, rules, today())
-                all_tasks += rows
+                record = directory.event(e.spec.event_id)
+                if record is None or record.status is not EventStatus.CANCELLED:
+                    all_tasks += rows  # a cancelled event no longer asks anything of the cabinet
                 out.append(views.summary(directory.event(e.spec.event_id), e, rows))
         out.sort(key=lambda s: s["start"] or "9999")
         return out, all_tasks
@@ -486,18 +516,19 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def list_events(member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
         return event_rows(member.club_id)[0]
 
-    def event_detail(club_id: str, event_id: str) -> dict[str, Any]:
+    def event_detail(club_id: str, event_id: str, requester_id: str) -> dict[str, Any]:
         with club(club_id) as (store, directory, _, api):
             event = api.event(event_id)
             if event is None or event.spec.club_id != club_id:
                 raise HTTPException(404, "No such event.")
             rules = {r.item_id: r for r in store.current(club_id, today(), kinds=[Kind.RULE])}
             rows = views.tasks(event, api.task_changes(), rules, today())
-            return views.detail(directory.event(event_id), event, rows, rules)
+            proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today())
+            return views.detail(directory.event(event_id), event, rows, rules, proposal)
 
     @app.get("/api/events/{event_id}")
     def get_event(event_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
-        return event_detail(member.club_id, event_id)
+        return event_detail(member.club_id, event_id, member.member_id)
 
     def run_plan(club_id: str, run_id: str, description: str, spec: EventSpec | None) -> None:
         with club(club_id) as (store, directory, runs, api):
@@ -622,7 +653,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(422, f"Those details don't fit together: {str(err).splitlines()[0]}") from None
             event.spec = spec
             api.save_event(event)
-        return event_detail(member.club_id, event_id)
+        return event_detail(member.club_id, event_id, member.member_id)
 
     @app.post("/api/events/{event_id}/approve-plan")
     def approve_plan(
@@ -635,6 +666,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             event = api.event(event_id)
             if event is None:
                 raise HTTPException(404, "No such event.")
+            record = directory.event(event_id)
+            if record is not None and record.status is EventStatus.CANCELLED:
+                raise HTTPException(409, "This event was cancelled, so its plan can't be approved.")
             if event.plan_outdated or body.revision != event.spec.revision:
                 raise HTTPException(409, "This plan changed. Reload it before approving.")
             spec, plan = event.spec, event.plan
@@ -651,17 +685,55 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             record = directory.event(event_id)
             if record is not None:
                 directory.put_event(record.model_copy(update={"status": EventStatus.APPROVED}))
-        return event_detail(member.club_id, event_id)
+        return event_detail(member.club_id, event_id, member.member_id)
+
+    @app.post("/api/events/{event_id}/cancel")
+    def cancel_event(
+        event_id: str,
+        background: BackgroundTasks,
+        member: Member = Depends(approve_plans),  # noqa: B008
+    ) -> dict[str, Any]:
+        """Call the event off: its tasks stop counting and its calendar items are removed from Google."""
+        with club(member.club_id) as (_, directory, _, api):
+            event = api.event(event_id)
+            record = directory.event(event_id)
+            if event is None or record is None:
+                raise HTTPException(404, "No such event.")
+            if record.status in (EventStatus.DONE, EventStatus.CLOSED):
+                raise HTTPException(409, "This event already happened, so it can't be cancelled.")
+            if record.status is not EventStatus.CANCELLED:
+                sent = [i for i in api.calendar() if i.event_id == event_id]
+                if sent:
+                    gone = cancel_items(sent)
+                    api.put_calendar(gone)
+                    if calendar_service.enqueue_approved(gone):
+                        background.add_task(calendar_service.drain)
+                directory.put_event(record.model_copy(update={"status": EventStatus.CANCELLED}))
+        return event_detail(member.club_id, event_id, member.member_id)
+
+    @app.delete("/api/events/{event_id}", status_code=204)
+    def delete_event(event_id: str, member: Member = Depends(approve_plans)) -> None:  # noqa: B008
+        """Remove an event that was never approved, or one that was cancelled. Finished events stay as history."""
+        with club(member.club_id) as (_, directory, _, api):
+            record = directory.event(event_id)
+            if api.event(event_id) is None or record is None:
+                raise HTTPException(404, "No such event.")
+            if record.status in (EventStatus.APPROVED, EventStatus.DONE, EventStatus.CLOSED):
+                raise HTTPException(409, "Cancel this event first. Finished events are kept as history.")
+            api.delete_event(event_id)
+            directory.delete_event(event_id)
 
     @app.patch("/api/tasks/{task_id:path}")
     def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
         event_id = task_id.split("/", 1)[0]
-        detail = event_detail(member.club_id, event_id)
+        detail = event_detail(member.club_id, event_id, member.member_id)
         if not any(t["task_id"] == task_id for t in detail["tasks"]):
             raise HTTPException(404, "No such task.")
         with club(member.club_id) as (_, _, _, api):
             api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
-        return next(t for t in event_detail(member.club_id, event_id)["tasks"] if t["task_id"] == task_id)
+        return next(
+            t for t in event_detail(member.club_id, event_id, member.member_id)["tasks"] if t["task_id"] == task_id
+        )
 
     # ----------------------------------------------------------- calendar
 
@@ -769,7 +841,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.post("/api/knowledge/{item_id}/edit")
     def edit_fact(item_id: str, body: EditBody, member: Member = Depends(knowledge_edit)) -> dict[str, Any]:  # noqa: B008
-        return _revise(member, item_id, statement=body.text.strip(), lead_time_days=body.lead_time_days)
+        return _revise(
+            member, item_id, statement=body.text.strip(), lead_time_days=body.lead_time_days, applies_to=body.applies_to
+        )
 
     @app.post("/api/knowledge/{item_id}/retire")
     def retire_fact(item_id: str, member: Member = Depends(knowledge_edit)) -> dict[str, Any]:  # noqa: B008
@@ -824,7 +898,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 edited = rescoped(edited or proposal.candidate, member.club_id, shared=body.shared)
                 if edited == proposal.candidate:
                     edited = None
-            if choice != "reject" and (body.lead_time_days is not None or body.valid_to is not None):
+            if choice != "reject" and (
+                body.lead_time_days is not None or body.valid_to is not None or body.applies_to is not None
+            ):
                 edited = _card_edits(edited or proposal.candidate, body)
                 if edited == proposal.candidate:
                     edited = None
@@ -1165,6 +1241,16 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     @app.post("/api/chat/ask")
     def ask(body: ChatBody, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
         """A cabinet click asks only the signed-in club's current approved knowledge."""
+        if len(body.text.strip()) < 3:  # "hi" is a greeting, not a failed request; no model call (F-335)
+            return Answer(
+                known=False,
+                text=(
+                    "Hi! Ask me about your club's rules, rooms, sponsors or past events. "
+                    "For example: How early do we book a room?"
+                ),
+                basis="none",
+                ask=AskWho(who="Your president"),
+            ).model_dump(mode="json") | {"kind": "unknown"}
         with club(member.club_id) as (store, _, _, _):
             answer = ask_question(
                 AskRequest(club_id=member.club_id, question=body.text, as_of=today()), store, model_client()
@@ -1283,7 +1369,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(409, "This e-mail is already being read, or was read for another club.")
         try:
             with club(member.club_id) as (store, _, _, _):
-                result = Learner(model_client(), store).learn(
+                result = Learner(model_client(), store, ScopeLabeller(model_client())).learn(
                     request,
                     today(),
                     load_settings().new_budget(),
@@ -1323,7 +1409,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def setup_capture(request: CaptureRequest) -> CaptureResult:
         """The public learner's capture: proposals only. Nothing is approved here (D-41)."""
         with club(request.club_id) as (store, _, _, _):
-            return Learner(model_client(), store).capture(request, today(), load_settings().new_budget())
+            return Learner(model_client(), store, ScopeLabeller(model_client())).capture(
+                request, today(), load_settings().new_budget()
+            )
 
     def setup_submit(proposed: KnowHowProposal) -> None:
         """Queue one proposal for Review, idempotently by id, and never verify it.

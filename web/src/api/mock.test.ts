@@ -138,3 +138,14 @@ describe('synthetic API safety boundaries', () => {
     expect((await api.fact('kh-demo-contact')).contact?.phone).toBeUndefined();
   });
 });
+
+describe('cancel and delete', () => {
+  it('cancels an approved event and deletes it only afterwards', async () => {
+    const api = client();
+    await api.approvePlan('ev-sunset-run', 1);
+    await expect(api.deleteEvent('ev-sunset-run')).rejects.toMatchObject({ status: 409 });
+    expect((await api.cancelEvent('ev-sunset-run')).status).toBe('cancelled');
+    await api.deleteEvent('ev-sunset-run');
+    expect((await api.events()).some((e) => e.event_id === 'ev-sunset-run')).toBe(false);
+  });
+});
