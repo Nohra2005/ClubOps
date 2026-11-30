@@ -30,6 +30,7 @@ RUN --mount=type=secret,id=clubops_build_ca \
     uv sync --locked --no-dev --no-editable --system-certs
 COPY scripts/load_rulebook.py scripts/add_member.py scripts/move_knowledge.py ./scripts/
 COPY data/rulebook/aub-rules.json ./data/rulebook/aub-rules.json
+COPY data/forms/ ./data/forms/
 COPY --from=frontend /build/web/dist ./web/dist/
 COPY web/Caddyfile web/start.sh web/serve.sh ./web/
 # Accommodate Windows CRLF checkouts without requiring a repository-wide rewrite.

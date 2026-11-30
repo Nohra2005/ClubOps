@@ -488,3 +488,11 @@ def test_the_proposal_tab_is_filled_from_the_event_and_leaves_secrets_blank(
     assert any(r["value"] for r in rows.values())
     secret = [r for label, r in rows.items() if "ID" in label or "phone" in label.lower()]
     assert secret and all(r["value"] == "" for r in secret)
+
+
+def test_the_image_ships_the_form_template_the_proposal_tab_reads() -> None:
+    """F-352: the template was missing from the image, so every event page failed on the live host."""
+    from clubops.api.proposal_view import TEMPLATE
+
+    assert TEMPLATE.is_file()
+    assert f"COPY {TEMPLATE.parent.as_posix()}/ ./{TEMPLATE.parent.as_posix()}/" in Path("Dockerfile").read_text()

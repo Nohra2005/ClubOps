@@ -20,7 +20,8 @@ from clubops.contracts.forms import DraftProposalRequest, FormTemplate
 from clubops.contracts.rules import RuleApplication
 from clubops.drafts.proposal import draft_proposal
 
-TEMPLATE = Path(__file__).resolve().parents[3] / "data" / "forms" / "osa_event_proposal_2026_2027.json"
+# Relative to the working directory, like the rulebook: the image runs from /app and copies data/forms there.
+TEMPLATE = Path("data/forms/osa_event_proposal_2026_2027.json")
 _FALLBACK_ADVISER = Person(first_name="-", last_name="-", aub_email="none@invalid.example")
 _BLANK_WHEN_NO_ADVISER = {"profile.adviser.name", "profile.adviser.aub_email"}
 
