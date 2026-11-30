@@ -9,7 +9,7 @@ export const fieldSelection = `
    iterations { id title startDate duration } completedIterations { id title startDate duration }
  } }`;
 export const itemSelection = `id isArchived content {
- __typename ... on DraftIssue { id title body } ... on Issue { title body } ... on PullRequest { title body }
+ __typename ... on DraftIssue { id title body } ... on Issue { title body number repository { nameWithOwner } } ... on PullRequest { title body }
 } fieldValues(first:20) { pageInfo { hasNextPage } nodes {
  ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2Field { id } } }
  ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2SingleSelectField { id } } }
