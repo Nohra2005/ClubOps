@@ -219,14 +219,14 @@ function Shell() {
                 </span>
                 <span className="user-name">
                   {me.user.name}
-                  <small>{roleLabels[me.role]}</small>
+                  <small>{me.role_name ?? roleLabels[me.role]}</small>
                 </span>
                 <ChevronDown size={14} />
               </summary>
               <div className="popover-panel">
                 <strong>{me.user.name}</strong>
                 <p>
-                  {roleLabels[me.role]} · {me.club.name}
+                  {me.role_name ?? roleLabels[me.role]} · {me.club.name}
                 </p>
                 <Link to="/settings">{isPresident ? 'Settings' : 'View club settings'}</Link>
                 {api.mode === 'demo' && (
