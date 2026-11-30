@@ -65,7 +65,24 @@ export interface Member {
   email: string;
   role: Role;
 }
+export const clubFeatures = [
+  'plan_events',
+  'approve_plans',
+  'tasks',
+  'drafts',
+  'chat',
+  'upload',
+  'review_approve',
+  'knowledge_edit',
+  'inbox',
+  'calendar_access',
+] as const;
+export type ClubFeature = (typeof clubFeatures)[number];
+
 export interface Me {
+  role_key?: string;
+  role_name?: string;
+  features?: ClubFeature[];
   user: Member;
   role: Role;
   club: Club;

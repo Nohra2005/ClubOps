@@ -8,6 +8,7 @@ export default defineConfig({
     'contracts.spec.ts',
     'google-connections.spec.ts',
     'role-learning.spec.ts',
+    'club-features.spec.ts',
     'demo-rehearsal.spec.ts',
     'session-http.spec.ts',
     'inbox-actions.spec.ts',

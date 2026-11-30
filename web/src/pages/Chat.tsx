@@ -67,7 +67,8 @@ function Reply({ reply, id }: { reply: ChatReply; id: string }) {
 }
 
 export default function Chat() {
-  const { api, me, canEdit, refresh } = useApp();
+  const { api, me, hasFeature, refresh } = useApp();
+  const canEdit = hasFeature('chat');
   const [search] = useSearchParams();
   const historyKey = `clubops.chat.demo.${me.club.id}.${me.user.member_id}`;
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
@@ -274,7 +275,7 @@ export default function Chat() {
             </>
           ) : (
             <p className="inline-note">
-              Adviser view is read only. Browse Knowledge for your club's approved facts.
+              Your role cannot send chat messages. Browse Knowledge for your club's approved facts.
             </p>
           )}
         </div>
