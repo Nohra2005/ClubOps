@@ -475,3 +475,16 @@ def test_a_restriction_is_a_warning_to_read_not_an_approval_or_a_task(
     assert "last-event-date" not in {a["approval_id"] for a in detail["approvals"]}
     assert "last-event-date" not in {t["task_id"] for t in detail["tasks"]}
     assert "last-event-date" in {w["warning_id"] for w in detail["warnings"]}
+
+
+def test_the_proposal_tab_is_filled_from_the_event_and_leaves_secrets_blank(
+    client: TestClient, scripts: Scripts
+) -> None:
+    """F-351: the form shows what the app knows (title, dates, requester name) and never invents an ID or phone."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    rows = {r["label"]: r for r in client.get(f"/api/events/{event_id}").json()["proposal"]}
+    assert rows, "the proposal tab must not be empty"
+    assert any(r["value"] for r in rows.values())
+    secret = [r for label, r in rows.items() if "ID" in label or "phone" in label.lower()]
+    assert secret and all(r["value"] == "" for r in secret)

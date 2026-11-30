@@ -1,0 +1,74 @@
+"""The Proposal tab: the OSA form filled from what the app already knows (J-12 drafter, issue #83).
+
+Nothing is invented. The student ID and phone are never stored, so they stay empty for the person to type;
+a missing adviser account leaves the adviser fields empty too.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from pydantic import SecretStr
+
+from clubops.contracts.club import CabinetSeat, ClubProfile, Person, RequesterDetails
+from clubops.contracts.common import CABINET_ROLES, Role
+from clubops.contracts.event import EventSpec
+from clubops.contracts.forms import DraftProposalRequest, FormTemplate
+from clubops.contracts.rules import RuleApplication
+from clubops.drafts.proposal import draft_proposal
+
+TEMPLATE = Path(__file__).resolve().parents[3] / "data" / "forms" / "osa_event_proposal_2026_2027.json"
+_FALLBACK_ADVISER = Person(first_name="-", last_name="-", aub_email="none@invalid.example")
+_BLANK_WHEN_NO_ADVISER = {"profile.adviser.name", "profile.adviser.aub_email"}
+
+
+def _person(name: str, email: str) -> Person:
+    first, _, last = name.strip().partition(" ")
+    return Person(first_name=first or "-", last_name=last, aub_email=email)
+
+
+def proposal_rows(spec: EventSpec, members: list[Any], requester_id: str, today: date) -> list[dict[str, Any]]:
+    """``members`` are the club's accounts (``api.security.Member``). Returns the rows the web tab shows."""
+    template = FormTemplate.model_validate(json.loads(TEMPLATE.read_text()))
+    adviser = next((m for m in members if m.role is Role.ADVISER), None)
+    profile = ClubProfile(
+        club_id=spec.club_id,
+        form_name=spec.club_id.replace("-", " ").title(),
+        adviser=_person(adviser.name, adviser.email) if adviser else _FALLBACK_ADVISER,
+        cabinet=[
+            CabinetSeat(role=m.role, member_id=m.member_id, person=_person(m.name, m.email), since=today)
+            for m in members
+            if m.role in CABINET_ROLES
+        ],
+        version=1,
+    )
+    # The drafter does not read the rule verdicts, so an empty application for this revision is enough.
+    rules = RuleApplication(
+        event_id=spec.event_id, spec_revision=spec.revision, rulebook=[], verdicts=[], requirements=[]
+    )
+    requester = RequesterDetails(member_id=requester_id, aub_id=SecretStr(""), phone=SecretStr(""))
+    draft = draft_proposal(
+        DraftProposalRequest(spec=spec, rules=rules, profile=profile, requester=requester, template=template)
+    )
+    rows = []
+    for field in template.fields:
+        answer = draft.answers.get(field.field_id)
+        if answer is None:  # a file to attach, not an answer
+            continue
+        value = answer.value
+        if value in ("", []) or (adviser is None and field.source in _BLANK_WHEN_NO_ADVISER):
+            value = None
+        if value is None:
+            rows.append({"field_id": field.field_id, "label": field.label, "value": "", "origin": "stated"})
+            continue
+        row = {
+            "field_id": field.field_id,
+            "label": field.label,
+            "value": ", ".join(value) if isinstance(value, list) else value,
+            "origin": answer.origin.value,
+        }
+        rows.append(row)
+    return rows
