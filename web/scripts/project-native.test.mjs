@@ -184,6 +184,7 @@ test('F-510: known added issues keep their content and assignments and map curre
     Object.assign(item.content, {
       id: 'issue-' + number,
       number,
+      ...(number === 169 ? { title: `${plan.cards[0].id}: contract dependency` } : {}),
       state: number === 128 ? 'CLOSED' : 'OPEN',
       assignees: { nodes: [{ id: 'user-joey' }] },
     });
@@ -212,6 +213,7 @@ test('F-510: known added issues keep their content and assignments and map curre
     false,
   );
   assert.deepEqual(project, before);
+  project.items.at(-1).content.title = 'Contract issue';
   project.items.at(-1).content.number = 999;
   assert.throws(() => planNative(project, plan, dates, {}), /Unexpected manual/);
   project.items.at(-1).content.number = 128;

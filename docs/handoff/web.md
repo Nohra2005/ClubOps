@@ -1170,3 +1170,15 @@ width, reserves space below the last control, and supports reduced motion.
 
 **Next:** Ship independently through its own PR. C-41's separate event history
 preview can adopt the same shell once it is synced with main.
+
+## 2026-11-30 - Christophe (C-31 contract issue title)
+
+**Did:** A read-only board refresh exposed an identity mismatch: issue #169's
+title begins with C-39, while the task mirror uses the same prefix for drafts.
+The board adapter now recognizes that specific dependency issue by repository
+and issue number, preserving its content and assignments. Other title collisions,
+unknown issues and duplicates retain their refusal checks.
+
+**Verified:** Native and GitHub adapter tests pass, including the known issue's
+task-like title and unchanged rejection of unknown or duplicated cards. Live
+reconciliation follows the final merged task source.

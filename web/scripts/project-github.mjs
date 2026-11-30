@@ -155,7 +155,11 @@ export function inspectProject(project, plan) {
     if (item.fieldValues?.pageInfo.hasNextPage)
       throw new Error('Too many item fields; refusing partial comparison');
     const id = /^([TCJ]-\d{2}): /.exec(item.content?.title ?? '')?.[1];
-    if (ids.has(id) && managed.get(id)?.id !== item.id)
+    const contractIssue =
+      item.content?.__typename === 'Issue' &&
+      item.content.number === 169 &&
+      item.content.repository?.nameWithOwner === plan.repository;
+    if (!contractIssue && ids.has(id) && managed.get(id)?.id !== item.id)
       throw new Error(`${id}: unmanaged or duplicate task card; reconcile it before syncing`);
   }
   const names = project.fields.nodes.map((field) => field.name);
