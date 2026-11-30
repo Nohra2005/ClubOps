@@ -516,3 +516,11 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Next:** Confirm the host runs the merged J-15 change with the intended model settings, then complete deployed acceptance and Tatiana's private 42-question evaluation.
 
 **Validation:** Non-secret configuration values checked; `git diff --check` passed. No live/model call or deployment performed; runtime tests were not repeated for this documentation-only addition.
+
+## 2026-11-30 - Joey: board reconciliation after J-25 (J-25, J-18)
+
+**Did:** Pulled main `2e06b3a`. Marked J-25 done: #178 was merged after Tatiana approved it, and the screens followed separately in C-43 #197. #197 was authored by Christophe and has no recorded review. J-01/J-03/J-09/J-21 unblock notes and the J-18 closure came from Tatiana's #207, so this PR keeps her wording and doesn't add duplicates.
+
+**State:** Docs-only. No live calendar write, Google call or deployment was made. J-01/J-03/J-09/J-21 stay blocked only on a cabinet-approved live session. J-18 is closed (poster not needed).
+
+**Next:** Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026), then Joey runs one live session on the deployed app: approve a plan, then create, move, retry, done/cancel and restart; check reminder recipients and timing; grant and revoke reader access for one member.

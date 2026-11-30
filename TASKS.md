@@ -166,7 +166,7 @@ Reference documents:
 - Owner: tatiana
 - Status: todo
 - Needs: T-26
-- What: Final report from the design log: problem, evaluation and results chapters, plus putting the whole report together (Christophe and Joey write their own sections in C-29 and J-13). Update `docs/evidence.md` so every number matches the new results. Poster: J-18. Demo: C-28.
+- What: Final report from the design log: problem, evaluation and results chapters, plus putting the whole report together (Christophe and Joey write their own sections in C-29 and J-13). Update `docs/evidence.md` so every number matches the new results. Demo: C-28.
 - Condition (2026-11-23, Tatiana): Dr. Mohanna accepts Google Testing mode if the report acknowledges the limitation (D-122). The report's limits section must say: only listed test users can sign in, the Gmail key expires every 7 days, and publishing needs Google's review plus a paid security check.
 - Done when: submitted by 30 November.
 
@@ -964,7 +964,8 @@ Reference documents:
 
 ### J-25 Club roles and permissions
 - Owner: joey
-- Status: review
+- Status: done
 - Needs: none
 - What: Per-club roles in the API layer (D-201): five fixed base roles and president-made custom roles, each a set of feature grants with a task label from the frozen `Role` enum; every mutating route checks a feature, president or operator; `/api/me` lists features; `/api/roles` CRUD; a custom role's calendar switch queues reader grant/revoke; new clubs come from a Google-verified request an operator approves; an additive start-up migration keeps every existing member working.
 - Done when: the backend PR is merged after Tatiana's review; the Settings and sign-up screens follow in a separate PR reviewed by Christophe.
+- Verified (2026-11-30): backend #178 merged on 28 Nov (15854e5) after Tatiana requested changes and then approved. The role-management, custom-role and club access-request screens followed separately in C-43 #197, merged on 30 Nov. Christophe authored #197 rather than reviewing it, and GitHub records no review on it. Deployed acceptance of roles and sign-up remains with C-18.
