@@ -14,7 +14,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from clubops.contracts.knowhow import ItemStatus, KnowHowItem
+from clubops.contracts.knowhow import ItemStatus, KnowHowItem, RuleDetails
 from clubops.knowhow.backends import SqliteBackend
 
 RULEBOOK = Path("data/rulebook/aub-rules.json")
@@ -22,6 +22,15 @@ RULEBOOK = Path("data/rulebook/aub-rules.json")
 
 def read_rulebook(path: Path = RULEBOOK) -> list[KnowHowItem]:
     return [KnowHowItem.model_validate(raw) for raw in json.loads(path.read_text(encoding="utf-8"))]
+
+
+def _text_of(item: KnowHowItem) -> dict[str, object]:
+    """What the file decides. The event / club / both label is not in the file: a model or a president sets it
+    afterwards, and a restart must not undo it (F-345)."""
+    core = item.model_dump(include={"title", "statement", "details", "status"})
+    if isinstance(item.details, RuleDetails):
+        core["details"].pop("applies_to", None)
+    return core
 
 
 def load(data_dir: Path, verified_by: str | None, path: Path = RULEBOOK) -> tuple[int, int]:
@@ -47,10 +56,10 @@ def load(data_dir: Path, verified_by: str | None, path: Path = RULEBOOK) -> tupl
                 added += 1
                 continue
             last = old[-1]
-            same = last.model_dump(include={"title", "statement", "details", "status"}) == rule.model_dump(
-                include={"title", "statement", "details", "status"}
-            )
-            if not same:
+            if _text_of(last) != _text_of(rule):
+                if isinstance(rule.details, RuleDetails) and isinstance(last.details, RuleDetails):
+                    label = rule.details.applies_to or last.details.applies_to  # a reworded rule keeps its label
+                    rule = rule.model_copy(update={"details": rule.details.model_copy(update={"applies_to": label})})
                 backend.append(rule.model_copy(update={"version": last.version + 1, "supersedes": None}))
                 updated += 1
     finally:
