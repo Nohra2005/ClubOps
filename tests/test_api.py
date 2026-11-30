@@ -427,10 +427,11 @@ def test_chat_excludes_inactive_store_facts(data_dir: Path, scripts: Scripts, ch
             assert fact.item_id not in [f["id"] for f in json.loads(model.user)["facts"]]
 
 
-def test_a_president_can_label_a_rule_in_review_and_club_rules_show_as_tips(
+def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips(
     client: TestClient, data_dir: Path, scripts: Scripts
 ) -> None:
-    """F-342: a rule about running the club leaves the plan's approvals and shows under Tips."""
+    """F-342, F-347: a rule about running the club leaves the plan's approvals; only a rule that may also bear on
+    an event shows under Tips, so the tab is not the whole bylaws."""
     from clubops.knowhow.backends import open_club_store_backend
     from tests.factories import rule
 
@@ -446,5 +447,44 @@ def test_a_president_can_label_a_rule_in_review_and_club_rules_show_as_tips(
     assert client.get("/api/knowledge/kh-rule-elections").json()["applies_to"] == "club"
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
-    assert "kh-rule-elections" in [t["item_id"] for t in detail["tips"]]
+    assert "kh-rule-elections" not in [t["item_id"] for t in detail["tips"]]
     assert "kh-rule-elections" not in {a["approval_id"] for a in detail["approvals"]}
+
+
+def test_a_restriction_is_a_warning_to_read_not_an_approval_or_a_task(
+    client: TestClient, data_dir: Path, scripts: Scripts
+) -> None:
+    """F-349: "no events after the last date" is a limit, not something to get approved. It shows once as a warning,
+    adds no task, and does not stop the plan being approved."""
+    from clubops.contracts.knowhow import Requirement, RequirementKind
+    from clubops.knowhow.backends import open_club_store_backend
+    from tests.factories import rule
+
+    limit = Requirement(
+        requirement_id="last-event-date", kind=RequirementKind.RESTRICTION, name="No events after the last date"
+    )
+    store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
+    store.submit(proposal(rule("kh-rule-last-date", limit), pid="p-8"))
+    store.close()
+
+    sign_in(client)
+    done = client.post("/api/review/p-8", json={"decision": "approve", "applies_to": "event"}, headers=HEADERS)
+    assert done.status_code == 200
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    assert "last-event-date" not in {a["approval_id"] for a in detail["approvals"]}
+    assert "last-event-date" not in {t["task_id"] for t in detail["tasks"]}
+    assert "last-event-date" in {w["warning_id"] for w in detail["warnings"]}
+
+
+def test_the_proposal_tab_is_filled_from_the_event_and_leaves_secrets_blank(
+    client: TestClient, scripts: Scripts
+) -> None:
+    """F-351: the form shows what the app knows (title, dates, requester name) and never invents an ID or phone."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    rows = {r["label"]: r for r in client.get(f"/api/events/{event_id}").json()["proposal"]}
+    assert rows, "the proposal tab must not be empty"
+    assert any(r["value"] for r in rows.values())
+    secret = [r for label, r in rows.items() if "ID" in label or "phone" in label.lower()]
+    assert secret and all(r["value"] == "" for r in secret)
