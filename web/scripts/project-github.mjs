@@ -157,7 +157,7 @@ export function inspectProject(project, plan) {
     const id = /^([TCJ]-\d{2}): /.exec(item.content?.title ?? '')?.[1];
     const contractIssue =
       item.content?.__typename === 'Issue' &&
-      item.content.number === 169 &&
+      [169, 184].includes(item.content.number) &&
       item.content.repository?.nameWithOwner === plan.repository;
     if (!contractIssue && ids.has(id) && managed.get(id)?.id !== item.id)
       throw new Error(`${id}: unmanaged or duplicate task card; reconcile it before syncing`);

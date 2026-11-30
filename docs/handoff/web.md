@@ -1182,3 +1182,7 @@ unknown issues and duplicates retain their refusal checks.
 **Verified:** Native and GitHub adapter tests pass, including the known issue's
 task-like title and unchanged rejection of unknown or duplicated cards. Live
 reconciliation follows the final merged task source.
+
+The live snapshot also contains #184, the C-41 server contract request. It is
+now explicitly registered to the API owner, like #169. Neither issue is removed
+or rewritten; a future C-41 task card stays a separate identity.

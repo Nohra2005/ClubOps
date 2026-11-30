@@ -178,13 +178,13 @@ test('status configuration retains every existing option ID; iterations preserve
 test('F-510: known added issues keep their content and assignments and map current state; unknown cards still refuse', () => {
   const { project, plan } = fixture();
   configure(project);
-  for (const number of [128, 129, 169]) {
+  for (const number of [128, 129, 169, 184]) {
     const item = JSON.parse(JSON.stringify(project.items.at(-1)));
     item.id = 'issue-item-' + number;
     Object.assign(item.content, {
       id: 'issue-' + number,
       number,
-      ...(number === 169 ? { title: `${plan.cards[0].id}: contract dependency` } : {}),
+      ...([169, 184].includes(number) ? { title: `${plan.cards[0].id}: contract dependency` } : {}),
       state: number === 128 ? 'CLOSED' : 'OPEN',
       assignees: { nodes: [{ id: 'user-joey' }] },
     });
@@ -194,12 +194,13 @@ test('F-510: known added issues keep their content and assignments and map curre
   const rows = planNative(project, plan, dates, {});
   assert.deepEqual(
     rows
-      .filter((row) => [128, 129, 169].includes(row.issue))
+      .filter((row) => [128, 129, 169, 184].includes(row.issue))
       .map((row) => [row.issue, row.owner, row.status]),
     [
       [128, 'christophe', 'Done'],
       [129, 'tatiana', 'In progress'],
       [169, 'tatiana', 'In progress'],
+      [184, 'tatiana', 'In progress'],
     ],
   );
   const ops = nativeOperations(project, rows);
@@ -218,7 +219,7 @@ test('F-510: known added issues keep their content and assignments and map curre
   assert.throws(() => planNative(project, plan, dates, {}), /Unexpected manual/);
   project.items.at(-1).content.number = 128;
   assert.throws(() => planNative(project, plan, dates, {}), /Unexpected manual/);
-  project.items.at(-1).content.number = 169;
+  project.items.at(-1).content.number = 184;
   project.items.at(-1).content.repository.nameWithOwner = 'other/repo';
   assert.throws(() => planNative(project, plan, dates, {}), /Unexpected manual/);
 });
