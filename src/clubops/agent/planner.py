@@ -64,6 +64,9 @@ class Tool(StrEnum):
     FINISH = "finish"
 
 
+DEFAULT_LENGTH = timedelta(hours=2)
+
+
 class EventFacts(Contract):
     """The event facts the model may fill from the user's words. Unknown stays empty."""
 
@@ -399,6 +402,12 @@ class Planner:
                     # Keep the clock time the user gave, in Beirut time. Other offsets are real instants: left alone.
                     if isinstance(when, datetime) and when.utcoffset() == timedelta(hours=3):
                         changes[key] = when.replace(tzinfo=BEIRUT)
+                # An event always has an end (approval needs one). With only a start, assume two hours; when the start
+                # moves, the length stays. The president can change it any time (F-355).
+                moved = changes.get("start")
+                if isinstance(moved, datetime) and "end" not in changes:
+                    length = spec.end - spec.start if spec.start and spec.end else DEFAULT_LENGTH
+                    changes["end"] = moved + length
                 try:
                     new = EventSpec.model_validate({**spec.model_dump(), **changes, "revision": spec.revision + 1})
                 except ValueError as err:

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -475,6 +475,20 @@ def test_a_time_with_the_summer_offset_keeps_its_clock_time_in_beirut(
     state = planner(memory, directory, script, step_limit=1).start(request(), "run-q3")
     assert state.spec.start is not None and state.spec.start.hour == 8
     assert state.spec.start.utcoffset().total_seconds() == 2 * 3600  # type: ignore[union-attr]
+
+
+def test_an_event_given_only_a_start_gets_an_end_and_keeps_its_length_when_moved(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-355: approving failed with "add the times" because the end was never set."""
+    first = datetime.fromisoformat("2026-12-19T08:00:00+02:00")
+    later = datetime.fromisoformat("2026-12-20T09:00:00+02:00")
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=EventFacts(start=first)),
+        step(Tool.UPDATE_EVENT, facts=EventFacts(start=later)),
+    )
+    state = planner(memory, directory, script, step_limit=2).start(request(), "run-q4")
+    assert state.spec.start == later and state.spec.end == later + timedelta(hours=2)
 
 
 def test_a_free_text_club_rule_is_not_an_event_approval_but_a_deadline_stays() -> None:
