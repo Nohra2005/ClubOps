@@ -138,7 +138,7 @@ function Shell() {
       />
       <div className="app-body">
         <header className="topbar">
-          <Link className="dock-brand" to="/events" aria-label="ClubOps home">
+          <Link className="dock-brand" to="/events">
             <span className="brand-symbol" aria-hidden="true">
               c<span>{'•'}</span>
             </span>

@@ -189,7 +189,14 @@
   min-height: 38px;
 }
 @media (max-width: 900px) {
-  .dock-brand > span:last-child,
+  .dock-brand > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
   .app-shell--dock .club-monogram,
   .app-shell--dock .topbar-divider {
     display: none;
