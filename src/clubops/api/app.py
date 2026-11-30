@@ -38,6 +38,7 @@ from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.handover import guide_view
+from clubops.api.proposal_view import proposal_rows
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
 from clubops.api.security import (
     CSRF_HEADER,
@@ -515,18 +516,19 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def list_events(member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
         return event_rows(member.club_id)[0]
 
-    def event_detail(club_id: str, event_id: str) -> dict[str, Any]:
+    def event_detail(club_id: str, event_id: str, requester_id: str) -> dict[str, Any]:
         with club(club_id) as (store, directory, _, api):
             event = api.event(event_id)
             if event is None or event.spec.club_id != club_id:
                 raise HTTPException(404, "No such event.")
             rules = {r.item_id: r for r in store.current(club_id, today(), kinds=[Kind.RULE])}
             rows = views.tasks(event, api.task_changes(), rules, today())
-            return views.detail(directory.event(event_id), event, rows, rules)
+            proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today())
+            return views.detail(directory.event(event_id), event, rows, rules, proposal)
 
     @app.get("/api/events/{event_id}")
     def get_event(event_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
-        return event_detail(member.club_id, event_id)
+        return event_detail(member.club_id, event_id, member.member_id)
 
     def run_plan(club_id: str, run_id: str, description: str, spec: EventSpec | None) -> None:
         with club(club_id) as (store, directory, runs, api):
@@ -651,7 +653,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(422, f"Those details don't fit together: {str(err).splitlines()[0]}") from None
             event.spec = spec
             api.save_event(event)
-        return event_detail(member.club_id, event_id)
+        return event_detail(member.club_id, event_id, member.member_id)
 
     @app.post("/api/events/{event_id}/approve-plan")
     def approve_plan(
@@ -683,7 +685,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             record = directory.event(event_id)
             if record is not None:
                 directory.put_event(record.model_copy(update={"status": EventStatus.APPROVED}))
-        return event_detail(member.club_id, event_id)
+        return event_detail(member.club_id, event_id, member.member_id)
 
     @app.post("/api/events/{event_id}/cancel")
     def cancel_event(
@@ -707,7 +709,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     if calendar_service.enqueue_approved(gone):
                         background.add_task(calendar_service.drain)
                 directory.put_event(record.model_copy(update={"status": EventStatus.CANCELLED}))
-        return event_detail(member.club_id, event_id)
+        return event_detail(member.club_id, event_id, member.member_id)
 
     @app.delete("/api/events/{event_id}", status_code=204)
     def delete_event(event_id: str, member: Member = Depends(approve_plans)) -> None:  # noqa: B008
@@ -724,12 +726,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     @app.patch("/api/tasks/{task_id:path}")
     def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
         event_id = task_id.split("/", 1)[0]
-        detail = event_detail(member.club_id, event_id)
+        detail = event_detail(member.club_id, event_id, member.member_id)
         if not any(t["task_id"] == task_id for t in detail["tasks"]):
             raise HTTPException(404, "No such task.")
         with club(member.club_id) as (_, _, _, api):
             api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
-        return next(t for t in event_detail(member.club_id, event_id)["tasks"] if t["task_id"] == task_id)
+        return next(
+            t for t in event_detail(member.club_id, event_id, member.member_id)["tasks"] if t["task_id"] == task_id
+        )
 
     # ----------------------------------------------------------- calendar
 

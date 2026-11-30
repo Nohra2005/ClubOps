@@ -197,7 +197,11 @@ def summary(record: EventRecord | None, event: PlannedEvent, task_rows: list[dic
 
 
 def detail(
-    record: EventRecord | None, event: PlannedEvent, task_rows: list[dict[str, Any]], rules: dict[str, KnowHowItem]
+    record: EventRecord | None,
+    event: PlannedEvent,
+    task_rows: list[dict[str, Any]],
+    rules: dict[str, KnowHowItem],
+    proposal: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     out = summary(record, event, task_rows)
     out.update(
@@ -208,7 +212,7 @@ def detail(
             "approvals": approvals(event, rules),
             "warnings": warnings(event, rules),
             "tasks": task_rows,
-            "proposal": [],  # T-16
+            "proposal": proposal or [],
             "drafts": {},
             "tips": [  # "both" rules the plan could not tie to this event; club-only rules stay in Knowledge (F-347)
                 {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
