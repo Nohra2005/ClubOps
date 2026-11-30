@@ -496,3 +496,26 @@ def test_the_image_ships_the_form_template_the_proposal_tab_reads() -> None:
 
     assert TEMPLATE.is_file()
     assert f"COPY {TEMPLATE.parent.as_posix()}/ ./{TEMPLATE.parent.as_posix()}/" in Path("Dockerfile").read_text()
+
+
+def test_the_proposal_tab_hides_rows_that_do_not_apply_and_never_fills_a_non_aub_email(template: Any) -> None:
+    """F-353: no tent or second-caterer rows when the event has no materials or catering; a Gmail sign-in is not
+    an AUB e-mail."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import proposal_rows
+    from clubops.contracts.common import Role
+    from tests.test_proposal_draft import request
+
+    spec = request(template).spec
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@gmail.com")
+    rows = {r["label"]: r["value"] for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
+    assert rows["Requester's AUB E-mail"] == ""
+    assert rows["Requester's First Name"] == "Alex"
+    assert "Does your event include catering?" in rows  # the question itself stays
+    assert not {
+        "Number of tents required",
+        "Catering Menu (Caterer - Menu)",
+        "Catering Option 2 (Caterer - Menu)",
+    } & set(rows)
