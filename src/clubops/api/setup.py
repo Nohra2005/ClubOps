@@ -24,7 +24,7 @@ from clubops.contracts.knowhow import CaptureRequest, CaptureResult, ItemStatus,
 QUESTIONS = (
     "What is your club or society's official name?",
     "Are you a club or a faculty society? If a society, which faculty?",
-    "Which department or office advises your club? Keep personal contact details in Cabinet, not here.",
+    "Who is your club adviser (name and AUB e-mail), and which department or office supports your club?",
     "Which cabinet roles handle which responsibilities? Use roles, not people's names or contact details.",
     "What are your signature events and activities?",
     "Which venues do you usually use, and for what?",

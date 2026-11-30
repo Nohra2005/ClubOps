@@ -538,3 +538,11 @@ def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_
     items = client.get("/api/calendar?month=2026-11").json()["items"]
     task_owners = {i["owner_role"] for i in items if i["item_id"].startswith(f"{event_id}/") and i["kind"] == "task"}
     assert {"president", "vice_president", "secretary"} <= task_owners
+
+
+def test_a_proposal_row_with_no_value_says_missing_not_you_said(client: TestClient, scripts: Scripts) -> None:
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    rows = client.get(f"/api/events/{event_id}").json()["proposal"]
+    blank = [r for r in rows if r["value"] == ""]
+    assert blank and all(r["origin"] == "missing" for r in blank)
