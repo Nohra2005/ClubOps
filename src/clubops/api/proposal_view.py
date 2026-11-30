@@ -74,7 +74,7 @@ def proposal_rows(spec: EventSpec, members: list[Any], requester_id: str, today:
         elif value is None and not field.required:
             continue
         if value is None:
-            rows.append({"field_id": field.field_id, "label": field.label, "value": "", "origin": "stated"})
+            rows.append({"field_id": field.field_id, "label": field.label, "value": "", "origin": "missing"})
             continue
         row = {
             "field_id": field.field_id,
