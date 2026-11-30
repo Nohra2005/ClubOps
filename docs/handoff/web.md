@@ -1161,3 +1161,12 @@ replay mode. No provider key was printed or guessed. Live provider configuration
 must be supplied privately; the no-redeploy constraint remains in force. No app
 source changed, so existing green main checks are reused; task-log validation is
 the only new local repository check. This record does not claim chat is repaired.
+
+## 2026-11-30 - Christophe (C-43 frontend role grants)
+
+**Did:** Kept the published role key, name and known grants from the active
+session. Chat, Review and Inbox now use their own grants when provided. Older
+sessions and the sample workspace keep their existing behavior.
+
+**Next:** Apply the remaining action grants and build the role management and
+sign-up screens. J-25's backend is in main via #178.

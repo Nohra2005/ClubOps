@@ -688,6 +688,14 @@ Reference documents:
 - What: Apply the approved Frost/Afterdark glass design across the shared shell, Events, Chat, Review, Knowledge, Calendar, Inbox, Settings, setup and sign-in. Provide a persistent theme switch, vivid accents and readable layered surfaces; preserve source/expiry/approval/cost/role context. Build on C-39's frontend; real turnover activation remains blocked on #169's owner contract.
 - Done when: a coherent desktop/phone interface is visually inspected, workflow/accessibility and required checks pass, and small commits are published for independent review. No backend contract or automatic model-call behavior changes.
 
+### C-43 Apply club role grants on the frontend
+- Owner: christophe
+- Status: doing
+- Needs: J-25
+- What: Align the interface with the per-club role grants, then add role management and club sign-up using the published API.
+- Progress (2026-11-30): The first slice handles session grants and Chat, Review, and Inbox. Remaining controls and role-management/sign-up screens follow separately.
+- Done when: Limited roles only see actions they can use, presidents can manage custom roles, and new clubs can request access.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
