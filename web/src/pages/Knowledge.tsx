@@ -312,7 +312,7 @@ export function KnowledgeFact() {
                   <p>
                     {item.contact.role} · {item.contact.office}
                   </p>
-                  {canEdit ? (
+                  {me.role !== 'adviser' ? (
                     <>
                       <p>
                         {item.contact.email && (
