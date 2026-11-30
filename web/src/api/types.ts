@@ -127,6 +127,13 @@ export interface Approval {
   uncertain: boolean;
   source: Source;
 }
+export interface Warning {
+  warning_id: string;
+  name: string;
+  why: string;
+  uncertain: boolean;
+  source: Source;
+}
 export interface Task {
   task_id: string;
   event_id?: string;
@@ -170,6 +177,7 @@ export interface EventDetail extends EventSummary {
   fields: EventFields;
   origins: Record<string, Provenance>;
   approvals: Approval[];
+  warnings?: Warning[];
   tasks: Task[];
   proposal: ProposalAnswer[];
   drafts: Partial<Record<DraftType, Draft>>;

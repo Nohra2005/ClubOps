@@ -389,6 +389,23 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
   );
 }
 
+// A warning is read, not done: "I've read this" is remembered in this browser only, per event (F-349).
+const seenKey = (eventId: string, warningId: string) => `clubops-warning:${eventId}:${warningId}`;
+function wasSeen(eventId: string, warningId: string): boolean {
+  try {
+    return localStorage.getItem(seenKey(eventId, warningId)) === '1';
+  } catch {
+    return false;
+  }
+}
+function markSeen(eventId: string, warningId: string) {
+  try {
+    localStorage.setItem(seenKey(eventId, warningId), '1');
+  } catch {
+    /* storage can be blocked; the warning simply shows again */
+  }
+}
+
 export default function EventDetail() {
   const { id = '' } = useParams();
   const { api, canEdit, notify, refresh } = useApp();
@@ -398,6 +415,7 @@ export default function EventDetail() {
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const tab = search.get('tab') ?? 'approvals';
+  const [seen, setSeen] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
@@ -478,6 +496,37 @@ export default function EventDetail() {
                       Change date
                     </button>
                   )}
+                </div>
+              </div>
+            )}
+            {(data.warnings ?? []).filter(
+              (w) => !seen.includes(w.warning_id) && !wasSeen(id, w.warning_id),
+            ).length > 0 && (
+              <div className="notice warning">
+                <div>
+                  <strong>Heads up: read these before you go ahead.</strong>
+                  <p>
+                    They are limits, not tasks. You can still approve the plan; if one really
+                    applies, ask your adviser first.
+                  </p>
+                  {(data.warnings ?? [])
+                    .filter((w) => !seen.includes(w.warning_id) && !wasSeen(id, w.warning_id))
+                    .map((w) => (
+                      <div className="warning-row" key={w.warning_id}>
+                        <strong>{w.name}</strong>
+                        {w.why && <p>{w.why}</p>}
+                        <SourceChip source={w.source} />{' '}
+                        <button
+                          className="button small"
+                          onClick={() => {
+                            markSeen(id, w.warning_id);
+                            setSeen([...seen, w.warning_id]);
+                          }}
+                        >
+                          I've read this
+                        </button>
+                      </div>
+                    ))}
                 </div>
               </div>
             )}
