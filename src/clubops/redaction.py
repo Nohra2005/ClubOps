@@ -1,8 +1,9 @@
-"""Hide personal data before any text reaches a model (D-09, D-36).
+"""Hide secrets before any text reaches a model (D-09, D-36, D-174).
 
-Replaced with placeholders: links (keeping only the website name), e-mail addresses, AUB ID
-numbers, and phone numbers (Lebanese and international). Names are kept on purpose: who
-decides what is part of the know-how (D-09).
+Replaced with placeholders: links (keeping only the website name) and AUB ID numbers.
+Names, e-mail addresses and phone numbers are kept on purpose: who to write to and call
+is the know-how itself (D-09, D-174). The phone and e-mail patterns stay below, unused,
+so the old behaviour can be switched back on in one line.
 
 Plain code, no model, so it is cheap, predictable and fully tested. It is deliberately careful
 not to touch ordinary numbers: money ranges ("1500-3000"), dates, times, years, prices,
@@ -49,8 +50,8 @@ class Redacted:
 
 
 def redact(text: str, keep_office_contacts: bool = False) -> Redacted:
-    """``keep_office_contacts``: leave links, e-mail addresses and phone numbers as written. Only for e-mails
-    forwarded from verified OSA senders: office forms and office numbers are the know-how itself (F-241)."""
+    """``keep_office_contacts``: leave links as written. Only for e-mails forwarded from verified OSA senders:
+    office forms are the know-how itself (F-241). E-mail addresses and phone numbers always pass (D-174)."""
     counts: Counter[Kind] = Counter()
     found: list[tuple[str, str]] = []
 
@@ -66,9 +67,5 @@ def redact(text: str, keep_office_contacts: bool = False) -> Redacted:
     out = _INVISIBLE.sub("", text)
     if not keep_office_contacts:
         out = sub(_URL, "other_pii", r"[LINK \1]", out)
-        out = sub(_EMAIL, "email", "[EMAIL]", out)
     out = sub(_AUB_ID, "aub_id", "[AUB_ID]", out)
-    if not keep_office_contacts:
-        out = sub(_PHONE_INTL, "phone", "[PHONE]", out)
-        out = sub(_PHONE_LB, "phone", "[PHONE]", out)
     return Redacted(text=out, counts=counts, found=found)

@@ -47,9 +47,9 @@ def test_each_template_returns_an_unsent_club_specific_draft(draft_type: DraftTy
     model = FakeModel()
     draft = draft_template(
         DraftRequest(club_id="math-club", event_id="ev-puzzle", draft_type=draft_type),
-        event_facts={"title": "Puzzle night", "contact": "alex@example.com"},
+        event_facts={"title": "Puzzle night", "contact": "ID 202312345"},
         examples=[
-            StyleExample("math-club", "Friendly note from a@example.com", True),
+            StyleExample("math-club", "Friendly note from 202312345", True),
             StyleExample("other-club", "Foreign style", True),
             StyleExample("math-club", "Unapproved private draft", False),
         ],
@@ -59,8 +59,8 @@ def test_each_template_returns_an_unsent_club_specific_draft(draft_type: DraftTy
     assert draft.subject is not None if draft_type is DraftType.SPONSOR_EMAIL else draft.subject is None
     assert model.prompt is not None
     payload = json.loads(model.prompt.user)
-    assert payload["verified_event_facts"]["contact"] == "[EMAIL]"
-    assert payload["style_examples"] == ["Friendly note from [EMAIL]"]
+    assert payload["verified_event_facts"]["contact"] == "ID [AUB_ID]"
+    assert payload["style_examples"] == ["Friendly note from [AUB_ID]"]
 
 
 def test_wrong_event_and_unsupplied_citation_are_rejected() -> None:

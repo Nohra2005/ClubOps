@@ -130,8 +130,9 @@ def test_a_fact_that_does_not_fit_the_contract_is_dropped(store: KnowHowStore, t
 
 def test_the_model_sees_redacted_text_only(store: KnowHowStore, tmp_path: Path) -> None:
     provider = Provider({"facts": []})
-    capture(store, tmp_path, provider, "Call the cafe manager on 76 123456 or cafe@example.com")
-    assert "76 123456" not in provider.prompts[0] and "cafe@example.com" not in provider.prompts[0]
+    capture(store, tmp_path, provider, "Call the cafe manager on 76 123456 or cafe@example.com, ID 202312345")
+    assert "202312345" not in provider.prompts[0]  # secrets are hidden...
+    assert "76 123456" in provider.prompts[0] and "cafe@example.com" in provider.prompts[0]  # ...contacts pass (D-174)
 
 
 def test_the_model_never_sees_the_forwarding_cabinet_address(store: KnowHowStore, tmp_path: Path) -> None:

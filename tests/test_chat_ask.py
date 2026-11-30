@@ -53,11 +53,11 @@ def known(citations: list[str]) -> Answer:
 def test_answer_uses_visible_verified_fact_and_redacts_question() -> None:
     fact = verified(item())
     model = FakeModel(known([fact.item_id]))
-    answer = ask(question(text="Who books Green Field? Email me at sample@aub.edu.lb"), FakeStore([fact]), model)  # type: ignore[arg-type]
+    answer = ask(question(text="Who books Green Field? My ID is 202312345"), FakeStore([fact]), model)  # type: ignore[arg-type]
     assert answer.known
     assert answer.citations == [fact.item_id]
-    assert "sample@aub.edu.lb" not in model.user
-    assert "[EMAIL]" in json.loads(model.user)["question"]
+    assert "202312345" not in model.user
+    assert "[AUB_ID]" in json.loads(model.user)["question"]
 
 
 def test_empty_or_other_club_facts_do_not_call_model() -> None:
@@ -135,22 +135,29 @@ def test_the_answer_limit_leaves_room_for_a_long_fact_list() -> None:
 
 
 def test_a_placeholder_is_filled_back_from_the_cited_fact_and_the_model_never_sees_the_number() -> None:
-    """F-321: the answer said "[PHONE]" because personal data is hidden from the model; the asker needs the number."""
-    fact = verified(item(statement="To book any room, cabinet members call +961 70 869 848."))
+    """F-321: the answer said "[LINK ...]" because links are hidden from the model; the asker needs the link."""
+    fact = verified(item(statement="To book any room, cabinet members open https://rooms.example.test/book/abc now."))
     model = FakeModel(
-        Answer(known=True, text="Call [PHONE] to book a room.", citations=[fact.item_id], basis="verified")
+        Answer(
+            known=True,
+            text="Open [LINK rooms.example.test] to book a room.",
+            citations=[fact.item_id],
+            basis="verified",
+        )
     )
     answer = ask(question(text="Who do we call to book a room?"), FakeStore([fact]), model)  # type: ignore[arg-type]
-    assert answer.text == "Call +961 70 869 848 to book a room."
-    assert "869" not in model.user and "[PHONE]" in model.user
+    assert answer.text == "Open https://rooms.example.test/book/abc to book a room."
+    assert "abc" not in model.user and "[LINK rooms.example.test]" in model.user
 
 
 def test_a_placeholder_that_two_numbers_could_fill_is_left_alone() -> None:
-    first = verified(item("kh-room-a", statement="Rooms: call +961 70 869 848."))
-    second = verified(item("kh-room-b", statement="Gym: call +961 71 123 456."))
-    model = FakeModel(Answer(known=True, text="Call [PHONE].", citations=["kh-room-a", "kh-room-b"], basis="verified"))
+    first = verified(item("kh-room-a", statement="Rooms: open https://x.example.test/rooms."))
+    second = verified(item("kh-room-b", statement="Gym: open https://x.example.test/gym."))
+    model = FakeModel(
+        Answer(known=True, text="Open [LINK x.example.test].", citations=["kh-room-a", "kh-room-b"], basis="verified")
+    )
     answer = ask(question(), FakeStore([first, second]), model)  # type: ignore[arg-type]
-    assert answer.text == "Call [PHONE]."
+    assert answer.text == "Open [LINK x.example.test]."
 
 
 class BrokenModel:

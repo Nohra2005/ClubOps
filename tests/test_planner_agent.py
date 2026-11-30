@@ -250,9 +250,12 @@ def test_when_the_model_cannot_be_reached_the_run_fails_cleanly(memory: KnowHowS
 
 def test_the_description_is_redacted_and_marked_as_data(memory: KnowHowStore, directory: Directory) -> None:
     script = Script(*full_plan())
-    planner(memory, directory, script).start(request("Run on 25 Oct, call 76 123456 or a@b.com"), "run-m4")
+    planner(memory, directory, script).start(
+        request("Run on 25 Oct, call 76 123456 or a@b.com, ID 202312345"), "run-m4"
+    )
     prompt = script.prompts[0]
-    assert "76 123456" not in prompt and "a@b.com" not in prompt
+    assert "202312345" not in prompt
+    assert "76 123456" in prompt and "a@b.com" in prompt  # contacts pass (D-174)
     assert "<user_description>" in prompt
 
 
