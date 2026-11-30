@@ -1223,3 +1223,10 @@ rule selection through classification and prompt changes. He reports she did not
 test Calendar connection in that attempt. No complete plan approval/task/calendar
 flow or phone acceptance is inferred from that report. Those checks remain in
 web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
+
+
+## 2026-12-01 - Christophe (C-26 live monitoring preparation)
+
+**Did:** Added a bounded Prometheus exporter for sanitized Caddy access records and existing monthly reporting metadata; no backend implementation or contract edits. Prepared pinned Grafana/Prometheus images, dashboard, alert rules and a host installer with private networking and rollback. C-26 stays doing until deployment, actual scrape, alert and screenshot verification.
+
+**Verified:** Thirteen exporter regressions and mypy pass. Full web quality passes (162 units, 43 tools). Caddy 2.11.7 validates the enabled logging configuration. Full Python suite: 1065 pass; the one output-directory harness failure passes with its required outside-repository temporary path. Existing shared environment reports schema differences; exact locked-environment verification and CI remain required. Azure accepted sign-in but the remote command failed; replacement helper reports safe error codes and awaits renewed authorization. No monitoring installation is claimed.

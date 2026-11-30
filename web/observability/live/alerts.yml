@@ -1,0 +1,24 @@
+groups:
+  - name: clubops-production
+    rules:
+      - alert: ClubOpsObserverDown
+        expr: up{job="clubops"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: ClubOps monitoring exporter is unavailable
+      - alert: ClubOpsApiErrors
+        expr: sum(rate(clubops_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: ClubOps API server errors exceed three per minute
+      - alert: ClubOpsObserverInputUnavailable
+        expr: clubops_access_log_read_ok == 0 or clubops_reports_read_ok == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: ClubOps monitoring cannot read its sanitized input
