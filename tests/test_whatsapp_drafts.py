@@ -29,9 +29,9 @@ def test_whatsapp_uses_only_approved_examples_from_this_club_and_redacts() -> No
     model = FakeModel()
     draft = draft_whatsapp(
         DraftRequest(club_id="math-club", event_id="ev-example", draft_type=DraftType.WHATSAPP_ANNOUNCEMENT),
-        event_facts={"title": "Puzzle night", "contact": "captain@example.com"},
+        event_facts={"title": "Puzzle night", "contact": "ID 202312345"},
         examples=[
-            StyleExample("math-club", "Hey team! Email a@example.com", True),
+            StyleExample("math-club", "Hey team! My ID 202312345", True),
             StyleExample("running-club", "Run with us!", True),
             StyleExample("math-club", "private draft", False),
         ],
@@ -40,8 +40,8 @@ def test_whatsapp_uses_only_approved_examples_from_this_club_and_redacts() -> No
     assert draft.state == "draft"
     assert model.prompt is not None
     payload = json.loads(model.prompt.user)
-    assert payload["style_examples"] == ["Hey team! Email [EMAIL]"]
-    assert payload["verified_event_facts"]["contact"] == "[EMAIL]"
+    assert payload["style_examples"] == ["Hey team! My ID [AUB_ID]"]
+    assert payload["verified_event_facts"]["contact"] == "ID [AUB_ID]"
     assert "Run with us!" not in model.prompt.user
     assert "private draft" not in model.prompt.user
 

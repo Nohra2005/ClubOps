@@ -517,10 +517,10 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 
 **Validation:** Non-secret configuration values checked; `git diff --check` passed. No live/model call or deployment performed; runtime tests were not repeated for this documentation-only addition.
 
-## 2026-11-30 - Joey: board reconciliation after J-25 and C-18 (J-25, J-01, J-03, J-09, J-21)
+## 2026-11-30 - Joey: board reconciliation after J-25 (J-25, J-18)
 
-**Did:** Pulled main `2e06b3a`. Marked J-25 done: #178 was merged after Tatiana approved it, and the screens followed separately in C-43 #197. #197 was authored by Christophe and has no recorded review. Recorded on J-01, J-03, J-09 and J-21 that the host blockers have cleared: T-46's second slice is in, C-35 is done, and C-18 deployed `c782aea` with Calendar Connected.
+**Did:** Pulled main `2e06b3a`. Marked J-25 done: #178 was merged after Tatiana approved it, and the screens followed separately in C-43 #197. #197 was authored by Christophe and has no recorded review. J-01/J-03/J-09/J-21 unblock notes and the J-18 closure came from Tatiana's #207, so this PR keeps her wording and doesn't add duplicates.
 
-**State:** Docs-only. No live calendar write, Google call or deployment was made. J-01/J-03/J-09/J-21 stay blocked only on a cabinet-approved live session. J-18 (poster) is dropped: the poster is no longer a deliverable.
+**State:** Docs-only. No live calendar write, Google call or deployment was made. J-01/J-03/J-09/J-21 stay blocked only on a cabinet-approved live session. J-18 is closed (poster not needed).
 
-**Next:** Get cabinet approval, then run one live session on the deployed app: approve a plan, then create, move, retry, done/cancel and restart; check reminder recipients and timing; grant and revoke reader access for one member.
+**Next:** Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026), then Joey runs one live session on the deployed app: approve a plan, then create, move, retry, done/cancel and restart; check reminder recipients and timing; grant and revoke reader access for one member.
