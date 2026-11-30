@@ -191,7 +191,14 @@ class ModelDecider:
     def __call__(self, prompt: str, budget: Budget) -> NextStep:
         step, _usage = self.client.complete(
             ModelRequest(
-                prompt_version=self.version, system=SYSTEM, user=prompt, max_tokens=1200, temperature=self.temperature
+                prompt_version=self.version,
+                system=SYSTEM,
+                user=prompt,
+                max_tokens=1200,
+                temperature=self.temperature,
+                # The facts inside NextStep grew (F-344): a strict schema this size made the provider hang
+                # until timeout, not refuse. Plain JSON with the shape in the instructions answers in seconds.
+                schema_in_prompt=True,
             ),
             NextStep,
             budget,

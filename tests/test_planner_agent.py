@@ -358,6 +358,33 @@ def test_the_model_decider_uses_the_model_client(tmp_path: Path) -> None:
     assert budget.steps == 1 and budget.spent_usd == Decimal("0.00088")
 
 
+def test_the_planner_asks_for_plain_json_with_the_shape_in_the_instructions(tmp_path: Path) -> None:
+    """F-344: a strict schema this size made the provider hang until timeout; plain JSON answers in seconds."""
+    seen: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        answer = json.dumps({"tool": "check-rules", "say": "Checking the rules"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": answer}}], "usage": {}})
+
+    settings = Settings(  # type: ignore[call-arg]
+        base_url="https://provider.test/v1",
+        api_key=SecretStr("sk-test"),
+        model="fake-model",
+        price_in_per_mtok=Decimal("1"),
+        price_out_per_mtok=Decimal("2"),
+        budget_usd_per_packet=Decimal("0.05"),
+        max_steps_per_plan=8,
+        mode=ModelMode.LIVE,
+        recordings_dir=tmp_path / "rec",
+        trace_path=tmp_path / "trace.jsonl",
+    )
+    budget = Budget(max_usd=Decimal("0.05"), max_steps=8)
+    ModelDecider(ModelClient(settings, transport=httpx.MockTransport(handle)))("prompt", budget)
+    assert [b["response_format"]["type"] for b in seen] == ["json_object"]
+    assert "Answer JSON matching this schema" in seen[0]["messages"][0]["content"]
+
+
 def test_the_prompt_stays_short(memory: KnowHowStore, directory: Directory) -> None:
     state = planner(memory, directory, Script(*full_plan())).start(request(), "run-p7")
     assert len(build_prompt(RunState.model_validate(state.model_dump()))) < 3000
