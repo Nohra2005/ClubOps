@@ -178,10 +178,10 @@ def detail(
             "tasks": task_rows,
             "proposal": [],  # T-16
             "drafts": {},
-            "tips": [  # rules about running the club, not asked of this event (shown here, not as approvals)
+            "tips": [  # "both" rules the plan could not tie to this event; club-only rules stay in Knowledge (F-347)
                 {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
                 for r in rules.values()
-                if isinstance(r.details, RuleDetails) and r.details.applies_to in ("club", "both")
+                if isinstance(r.details, RuleDetails) and r.details.applies_to == "both"
             ],
             "leaders": [],
             "route": "",
