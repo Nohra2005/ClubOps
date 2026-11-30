@@ -888,8 +888,8 @@ export default function EventDetail() {
             </Modal>
             <Modal open={rebuild} title="Rebuild this plan?" onClose={() => setRebuild(false)}>
               <p>
-                The agent will re-check the changed details. This starts a new AI run, with a limit
-                of 8 steps or $0.05.
+                The agent will re-check the changed details. This starts a new AI run, with a cost
+                limit of $0.05.
               </p>
               <p>Your saved draft stays available. The new plan needs your approval.</p>
               <ErrorNotice message={action.error} />

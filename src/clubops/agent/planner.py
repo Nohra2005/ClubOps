@@ -2,7 +2,7 @@
 
 The model chooses the next step from a fixed list of tools; plain code runs the tool and
 checks the result. The loop stops when the agent finishes, asks the user something, or hits
-its limits (8 steps or $0.05 per plan by default). Each step is one model call.
+its limits ($0.05 per plan by default; 60 steps as a safety ceiling). Each step is one model call.
 
 Safety lines the code enforces, whatever the model says:
 - the description is outside text: redacted and wrapped as data, never instructions;
