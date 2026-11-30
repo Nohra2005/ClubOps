@@ -24,6 +24,7 @@ from clubops.drafts.proposal import draft_proposal
 TEMPLATE = Path("data/forms/osa_event_proposal_2026_2027.json")
 _FALLBACK_ADVISER = Person(first_name="-", last_name="-", aub_email="none@invalid.example")
 _BLANK_WHEN_NO_ADVISER = {"profile.adviser.name", "profile.adviser.aub_email"}
+_AUB_EMAIL_FIELDS = {"requester.aub_email", "profile.adviser.aub_email"}
 
 
 def _person(name: str, email: str) -> Person:
@@ -62,6 +63,16 @@ def proposal_rows(spec: EventSpec, members: list[Any], requester_id: str, today:
         value = answer.value
         if value in ("", []) or (adviser is None and field.source in _BLANK_WHEN_NO_ADVISER):
             value = None
+        if field.source in _AUB_EMAIL_FIELDS and "aub.edu" not in str(value):
+            value = None  # a sign-in address that is not an AUB one must not go into a field asking for it
+        # A row that only matters for another answer (tents, a second caterer...) or is optional and empty is left out.
+        cond = field.required_if
+        if cond is not None:
+            shown = draft.answers.get(cond.field_id)
+            if shown is None or shown.value != cond.equals:
+                continue
+        elif value is None and not field.required:
+            continue
         if value is None:
             rows.append({"field_id": field.field_id, "label": field.label, "value": "", "origin": "stated"})
             continue
