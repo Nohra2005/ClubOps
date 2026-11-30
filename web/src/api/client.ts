@@ -1,3 +1,4 @@
+import { readRoles, type RoleInput } from '../roles/model';
 import type { TurnoverAction, TurnoverState } from '../turnover/model';
 import {
   readGoogleConnection,
@@ -254,10 +255,41 @@ export class ApiClient {
   handover(role: Role) {
     return this.request<HandoverGuide>(`/handover/${role}`);
   }
+  async clubRoles() {
+    return readRoles(await this.request<unknown>('/roles'));
+  }
+  createClubRole(input: RoleInput) {
+    return this.post<unknown>('/roles', input);
+  }
+  updateClubRole(key: string, input: RoleInput) {
+    return this.request<unknown>(`/roles/${encodeURIComponent(key)}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  }
+  deleteClubRole(key: string) {
+    return this.request<void>(`/roles/${encodeURIComponent(key)}`, { method: 'DELETE' });
+  }
+  async requestClub(input: { name: string; club_name: string; credential: string }) {
+    const result = await this.post<unknown>('/clubs/requests', input);
+    if (
+      !result ||
+      typeof result !== 'object' ||
+      typeof (result as { id?: unknown }).id !== 'string' ||
+      !(result as { id: string }).id.trim() ||
+      (result as { status?: unknown }).status !== 'pending'
+    ) {
+      throw new ApiError(
+        'The club request was not confirmed. Check with an operator before trying again.',
+        502,
+      );
+    }
+    return result;
+  }
   cabinet() {
     return this.request<Member[]>('/cabinet');
   }
-  addMember(member: Omit<Member, 'member_id'>) {
+  addMember(member: Omit<Member, 'member_id'> | { name: string; email: string; role_key: string }) {
     return this.post<Member>('/cabinet', member);
   }
   removeMember(id: string) {

@@ -10,13 +10,14 @@ import {
 import { createApi, getDemoSession, setDemoSession } from './api';
 import type { ApiClient } from './api/client';
 import type { DemoSession } from './api/mock';
-import type { Me } from './api/types';
+import type { ClubFeature, Me } from './api/types';
 import { useResource } from './hooks';
 
 interface Context {
   api: ApiClient;
   me: Me;
   canEdit: boolean;
+  hasFeature: (feature: ClubFeature) => boolean;
   isPresident: boolean;
   refresh: () => void;
   notify: (text: string) => void;
@@ -100,6 +101,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         api,
         me,
         canEdit: me.role !== 'adviser',
+        hasFeature: (feature) => me.role !== 'adviser' && (me.features?.includes(feature) ?? true),
         isPresident: me.role === 'president',
         refresh: user.reload,
         notify: setToast,

@@ -1170,3 +1170,26 @@ width, reserves space below the last control, and supports reduced motion.
 
 **Next:** Ship independently through its own PR. C-41's separate event history
 preview can adopt the same shell once it is synced with main.
+
+## 2026-11-30 - Christophe (C-43 frontend role grants)
+
+**Did:** Kept the published role key, name and known grants from the active
+session. Chat, Review and Inbox now use their own grants when provided. Older
+sessions and the sample workspace keep their existing behavior.
+
+**Next:** Apply the remaining action grants and build the role management and
+sign-up screens. J-25's backend is in main via #178.
+
+## 2026-11-30 - Christophe (C-43 role management and readiness)
+
+**Did:** Added custom role create/edit/delete, permission selection and role-key
+assignment when adding members. Added a Google-verified club request from the
+public sign-in page. Existing members show their actual role in HTTP mode,
+because the API does not publish a membership PATCH operation. Event planning,
+tasks, drafts, knowledge editing and Calendar controls use their documented grants.
+No role, request, grant or credential is persisted in browser storage.
+
+**Verified:** Synthetic HTTP flows cover a failed role save with retained values,
+successful edit, member creation with a custom role, deletion confirmation and
+a single Google-verified request despite duplicate callbacks. Real access approval
+and membership changes require the president or operator using the app.

@@ -524,7 +524,8 @@ Reference documents:
 
 ### C-25 OpenTelemetry traces (bonus)
 - Owner: christophe
-- Status: doing
+- Status: done
+- Progress (2026-11-30): The scoped exporter and local Jaeger demonstration already meet this task's local-trace and privacy-test completion condition. Existing evidence is in web/observability. Live tracing remains C-26 and producer integration, without a production monitoring claim.
 - Progress (2026-11-10): optional metadata-only OTLP/HTTP JSON exporter and isolated Jaeger demo implemented in the owned reports folder. Actual local readback/UI show one synthetic run, two steps and two calls; see web/observability/README.md and its evidence. Export defaults off, checks explicit correlation/windows, and allowlists public labels. C-20 real-provider validation and real agent/model producer hooks remain with the owners; no production tracing/monitoring claim, so this stays doing.
 - Needs: C-20
 - What: Export the existing trace records (metadata only: capability, prompt version, model, latency, tokens, cost, retries, status; never prompts or personal data) as OpenTelemetry spans, one trace per agent run with a span per step and per model call, so they can be viewed in a tool such as Jaeger or Langfuse. Off unless an exporter endpoint is set.
@@ -629,7 +630,8 @@ Reference documents:
 
 ### C-35 Inbox, forwarding and card screens (D-113 to D-116)
 - Owner: christophe
-- Status: doing
+- Status: done
+- Progress (2026-11-30): Published connection, Inbox capture and Restore/expiry screens are merged and covered by HTTP/browser tests. The user confirmed real Calendar Connected and working Inbox. Forwarding proof and broader provider/scheduler acceptance remain separately documented dependencies.
 - Progress (2026-11-28): #172's Calendar permissions fix is deployed at main c782aea. Chris reports Calendar Connected after the owner retry and Inbox working. Host verification confirms exact supplied ID/HTTPS callback, matching sign-in IDs and preserved runtime settings. This is connection acceptance; no calendar event creation or mailbox fetch was performed by the administrative checks. Broader C-35 scope remains open.
 - Progress (2026-11-26): #167 merged and deployed at main 4722838; Calendar/Gmail connection and free-fetch controls are in the served bundle. All five PR checks passed. OAuth settings verified in the recreated container; private president membership repaired. Gmail callback registration needs confirmation in Google's console (the supplied download omitted it). Actual account-owner phone sign-in and provider consent/fetch acceptance remain.
 - Progress (2026-11-24): audit merged #147/#148 against #128; finish expiry visibility, dated-text hints and approval draft protection. Knowledge expiry editing after approval awaits the API owner extending the published edit contract.
@@ -671,7 +673,8 @@ Reference documents:
 
 ### C-39 Cabinet turnover by term
 - Owner: christophe
-- Status: doing
+- Status: blocked
+- Progress (2026-11-30): The frontend and synthetic lifecycle are merged. Issue #169 still has no published atomic term/membership/session API. Real activation cannot be completed by frontend changes alone.
 - Progress (2026-11-26 follow-up): #170 previously passed all five CI checks; server contract #169 is still awaiting the owner. Improving the incoming brief with existing open work and sourced role references, preserving later access in Knowledge and explicit failed-read/acknowledgment states (D-254/F-509). Verified 949 Python tests (93.76% coverage), 158 frontend units/42 board tools, 14 targeted demo/reference cases and 6 HTTP boundary cases on desktop/phone; fresh PR CI is required after these updates.
 - Progress (2026-11-26): demo lifecycle and president Settings entry implemented; recurring tours, raw question prefixes and reference sign-off removed. Persistent real activation is waiting on Tatiana's contract request #169; HTTP cannot infer term authority from local state. Verified 949 Python tests, 158 web units/42 board tools, 58 demo, 116 HTTP and 8 real local API cases; desktop/phone captures reviewed. Frontend ready for review; C-39 stays doing until the persistent live transition is integrated.
 - Needs: C-19, C-37
@@ -690,10 +693,20 @@ Reference documents:
 
 ### C-42 Bottom navigation dock
 - Owner: christophe
-- Status: review
+- Status: done
+- Progress (2026-11-30): PR #198 is merged. Azure recovery verified image 92b860c, seven fresh SQLite backups and preserved host settings. Public pages return 200, protected session 401, and the served JavaScript/CSS contain the dock. Desktop/phone and reduced-motion checks pass.
 - Needs: C-40
 - What: Replace the global sidebar with the approved floating bottom dock and widen Chat.
 - Done when: The main routes fit desktop and phone, the composer clears the dock, and keyboard and reduced-motion navigation work.
+
+### C-43 Apply club role grants on the frontend
+- Owner: christophe
+- Status: review
+- Progress (2026-11-30): Completed role CRUD, custom-role selection on member creation, verified-Google club access requests, and per-feature controls. Existing membership-role editing has no published PATCH route, so HTTP displays the actual role. Remaining live acceptance and deployment are being verified in #197.
+- Needs: J-25
+- What: Align the interface with the per-club role grants, then add role management and club sign-up using the published API.
+- Progress (2026-11-30): The first slice handles session grants and Chat, Review, and Inbox. Remaining controls and role-management/sign-up screens follow separately.
+- Done when: Limited roles only see actions they can use, presidents can manage custom roles, and new clubs can request access.
 
 ## Joey: calendar, reminders, drafts
 

@@ -25,7 +25,8 @@ import { useAction, useResource } from '../hooks';
 import { formatDate, todayInBeirut } from '../lib';
 
 export default function Calendar() {
-  const { api, me, canEdit, isPresident, refresh } = useApp();
+  const { api, me, hasFeature, isPresident, refresh } = useApp();
+  const canEdit = hasFeature('tasks');
   const today = api.mode === 'demo' ? DEMO_TODAY : todayInBeirut();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [filter, setFilter] = useState('all');

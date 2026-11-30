@@ -240,7 +240,8 @@ export default function Knowledge() {
 
 export function KnowledgeFact() {
   const { id = '' } = useParams();
-  const { api, canEdit, isPresident, notify, refresh, me } = useApp();
+  const { api, hasFeature, isPresident, notify, refresh, me } = useApp();
+  const canEdit = hasFeature('knowledge_edit');
   const location = useLocation();
   const source = (location.state as { source?: Source } | null)?.source;
   const fact = useResource(() => api.fact(id), [api, id]);
@@ -311,7 +312,7 @@ export function KnowledgeFact() {
                   <p>
                     {item.contact.role} · {item.contact.office}
                   </p>
-                  {canEdit ? (
+                  {me.role !== 'adviser' ? (
                     <>
                       <p>
                         {item.contact.email && (

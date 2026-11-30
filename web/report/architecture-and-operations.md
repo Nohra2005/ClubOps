@@ -213,3 +213,23 @@ not successful phone login, the signed-in president view, Google consent, mailbo
 fetch, external calendar writes or recovery. Those flows still need actual
 acceptance records. No secrets, private databases or account values belong in the
 public receipt or this report.
+
+## 30 November deployment and measured planner usage
+
+The bottom dock is live at revision `92b860c`, with seven private SQLite
+backups and preserved host settings. The public JavaScript and CSS contain the
+dock. Login and SPA routes returned 200, and the session endpoint returned 401
+without sign-in. The user confirmed working live Chat, Calendar Connect and Inbox.
+
+A read-only report from the host's November planner metadata records nine runs,
+seven successful plans and two failed runs across 47 planner steps. Recorded
+planner spend was $0.0206742. Cost per successful plan, including failed spend,
+was approximately $0.00295. These are pilot records rather than a frozen
+evaluation, and they exclude costs without recorded planner metadata. Detailed
+trace metrics remain unavailable. The aggregate receipt is
+[host-planner-usage-2026-11.json](host-planner-usage-2026-11.json).
+
+Remaining presentation evidence includes the actual team rehearsal and narrated
+backup, fresh teammate setup, final evaluation results and approved report
+incorporation. No persistent cabinet turnover or event-conversation history
+claim is made while their API contracts are pending.

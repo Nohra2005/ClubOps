@@ -1,3 +1,4 @@
+import ClubRequest from '../roles/ClubRequest';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
@@ -8,6 +9,7 @@ import { ThemeToggle } from '../theme/ThemeToggle';
 
 /** Public route: it must remain reachable when /me is unauthorized or the server is down. */
 export default function Login() {
+  const [requestingClub, setRequestingClub] = useState(false);
   const [message, setMessage] = useState('');
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
   function google() {
@@ -35,7 +37,7 @@ export default function Login() {
           import.meta.env.VITE_DEV_LOGIN === '1' ? (
             <DevSignIn />
           ) : clientId ? (
-            <GoogleSignIn clientId={clientId} />
+            !requestingClub && <GoogleSignIn clientId={clientId} />
           ) : (
             <p role="status" className="inline-note">
               Google sign-in needs to be configured by your club administrator.
@@ -45,6 +47,9 @@ export default function Login() {
           <button className="button google-button" onClick={google}>
             <span className="google-g">G</span> Continue with Google
           </button>
+        )}
+        {apiMode === 'http' && clientId && (
+          <ClubRequest clientId={clientId} onOpenChange={setRequestingClub} />
         )}
         {message && (
           <p role="status" className="inline-note">

@@ -85,7 +85,8 @@ function EditEvent({
 }
 
 function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () => void }) {
-  const { api, canEdit } = useApp();
+  const { api, hasFeature } = useApp();
+  const canEdit = hasFeature('plan_events');
   const { id = '' } = useParams();
   const action = useAction();
   const [editing, setEditing] = useState(false);
@@ -156,7 +157,8 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
 }
 
 function RunPlanner({ event, onSaved }: { event: EventData; onSaved: () => void }) {
-  const { api, canEdit } = useApp();
+  const { api, hasFeature } = useApp();
+  const canEdit = hasFeature('plan_events');
   const action = useAction();
   const [leaders, setLeaders] = useState(event.leaders);
   const [route, setRoute] = useState(event.route);
@@ -282,7 +284,8 @@ function RunPlanner({ event, onSaved }: { event: EventData; onSaved: () => void 
 }
 
 function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void }) {
-  const { api, canEdit, notify, refresh } = useApp();
+  const { api, hasFeature, notify, refresh } = useApp();
+  const canEdit = hasFeature('upload');
   const action = useAction();
   const [answers, setAnswers] = useState<Record<string, string>>(
     event.after_event ?? {
@@ -373,7 +376,7 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
           <DraftCard
             type="impact_report"
             draft={event.drafts.impact_report}
-            canEdit={canEdit}
+            canEdit={hasFeature('drafts')}
             onGenerate={async (instruction) => {
               await api.draft(event.event_id, 'impact_report', instruction);
               onSaved();
@@ -408,7 +411,8 @@ function markSeen(eventId: string, warningId: string) {
 
 export default function EventDetail() {
   const { id = '' } = useParams();
-  const { api, canEdit, notify, refresh } = useApp();
+  const { api, hasFeature, notify, refresh } = useApp();
+  const canEdit = hasFeature('plan_events');
   const event = useResource(() => api.event(id), [api, id]);
   const members = useResource(() => api.cabinet(), [api]);
   const action = useAction();
@@ -610,7 +614,7 @@ export default function EventDetail() {
                           className={`task-row${task.state === 'done' ? ' task-done' : ''}`}
                           key={task.task_id}
                         >
-                          {canEdit ? (
+                          {hasFeature('tasks') ? (
                             <input
                               type="checkbox"
                               aria-label={`Mark ${task.title} done`}
@@ -643,7 +647,7 @@ export default function EventDetail() {
                             <span className="due-label">{formatDate(task.due)}</span>
                             <StatusBadge status={task.state} />
                           </div>
-                          {canEdit ? (
+                          {hasFeature('tasks') ? (
                             <select
                               aria-label={`Role for ${task.title}`}
                               value={task.owner_role}
@@ -761,7 +765,7 @@ export default function EventDetail() {
                       key={type}
                       type={type}
                       draft={data.drafts[type]}
-                      canEdit={canEdit}
+                      canEdit={hasFeature('drafts')}
                       onGenerate={async (instruction) => {
                         await api.draft(id, type, instruction);
                         event.reload();
@@ -790,7 +794,7 @@ export default function EventDetail() {
             {tab === 'after' && <AfterEvent event={data} onSaved={event.reload} />}
             <ErrorNotice message={action.error} />
             {data.agent_run && <AgentSteps run={data.agent_run} folded />}
-            {data.status === 'planned' && !data.plan_outdated && canEdit && (
+            {data.status === 'planned' && !data.plan_outdated && hasFeature('approve_plans') && (
               <ApproveBar
                 title="Ready for your cabinet's approval."
                 description={
@@ -833,19 +837,20 @@ export default function EventDetail() {
                 }}
               />
             )}
-            {canEdit && ['draft', 'planned', 'approved', 'cancelled'].includes(data.status) && (
-              <div className="form-actions">
-                {data.status === 'approved' ? (
-                  <button className="button" onClick={() => setCalling('cancel')}>
-                    Cancel event
-                  </button>
-                ) : (
-                  <button className="button" onClick={() => setCalling('delete')}>
-                    Delete event
-                  </button>
-                )}
-              </div>
-            )}
+            {hasFeature('approve_plans') &&
+              ['draft', 'planned', 'approved', 'cancelled'].includes(data.status) && (
+                <div className="form-actions">
+                  {data.status === 'approved' ? (
+                    <button className="button" onClick={() => setCalling('cancel')}>
+                      Cancel event
+                    </button>
+                  ) : (
+                    <button className="button" onClick={() => setCalling('delete')}>
+                      Delete event
+                    </button>
+                  )}
+                </div>
+              )}
             <Modal
               open={calling !== null}
               title={calling === 'cancel' ? 'Cancel this event?' : 'Delete this event?'}
