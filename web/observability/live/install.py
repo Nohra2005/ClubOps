@@ -5,10 +5,12 @@ Existing production.env is never edited. Configurations are backed up before cha
 """
 
 import json
+import base64
 import os
 import secrets
 import shutil
 import subprocess
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -65,6 +67,15 @@ def install() -> None:
         original.write_text(merged)
         command(*dc, 'run', '--rm', '--no-deps', '--entrypoint','caddy','app','validate','--config','/app/web/Caddyfile','--adapter','caddyfile')
         command(*dc, 'up', '-d', '--force-recreate', 'app')
+        probe = "import urllib.request,urllib.error;\ntry: urllib.request.urlopen('http://127.0.0.1:8000/api/me',timeout=3)\nexcept urllib.error.HTTPError as e: assert e.code==401\nelse: raise RuntimeError('Expected unauthenticated API denial')"
+        for attempt in range(30):
+            try:
+                command(*dc, 'exec', '-T', 'app', '/app/.venv/bin/python', '-c', probe)
+                break
+            except RuntimeError:
+                if attempt == 29:
+                    raise
+                time.sleep(2)
         text = caddy.read_text()
         if '# ClubOps monitoring' not in text:
             assert text.count('reverse_proxy app:10000') == 1
@@ -74,7 +85,19 @@ def install() -> None:
         command(*dc, 'exec', '-T', 'https', 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile')
         # Allow the first real scrape. No paid request or club-data write is made.
         time.sleep(20)
-        print(json.dumps({'monitoring_installed':True,'app_image':image,'production_environment_untouched':True,'public_ports_added':0}))
+        receipt = {'monitoring_installed':True,'app_image':image,'production_environment_untouched':True,'public_ports_added':0}
+        # Optional encrypted credential delivery. Only the local task key can decrypt it;
+        # plaintext credentials never enter Azure operation output or command arguments.
+        public_key = os.environ.get('CLUBOPS_MONITORING_RECEIPT_PUBLIC_KEY')
+        if public_key:
+            with tempfile.NamedTemporaryFile() as keyfile:
+                keyfile.write(base64.b64decode(public_key, validate=True))
+                keyfile.flush()
+                encrypted = subprocess.run(['openssl','pkeyutl','-encrypt','-pubin','-inkey',keyfile.name,
+                    '-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],
+                    input=values['CLUBOPS_MONITORING_PASSWORD'].encode(),capture_output=True,check=True)
+            receipt['encrypted_admin_password'] = base64.b64encode(encrypted.stdout).decode()
+        print(json.dumps(receipt))
     except Exception:
         shutil.copy2(backup, original)
         shutil.copy2(proxy_backup, caddy)
