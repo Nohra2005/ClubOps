@@ -47,7 +47,8 @@ function ReviewItem({
   highlighted: boolean;
   scopeChanged: (id: string, changed: boolean) => void;
 }) {
-  const { api, canEdit, isPresident, notify } = useApp();
+  const { api, hasFeature, isPresident, notify } = useApp();
+  const canEdit = hasFeature('review_approve');
   const action = useAction();
   const ref = useRef<HTMLElement>(null);
   const openedAt = useRef('');
@@ -479,7 +480,8 @@ function ReviewItem({
 }
 
 export default function Review() {
-  const { api, canEdit, refresh, notify } = useApp();
+  const { api, hasFeature, refresh, notify } = useApp();
+  const canEdit = hasFeature('review_approve');
   const [search, setSearch] = useSearchParams();
   const filter = (search.get('filter') ?? 'all') as ReviewFilter;
   const review = useResource(() => api.review(filter), [api, filter]);

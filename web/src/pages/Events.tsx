@@ -58,7 +58,8 @@ function EventCard({ event }: { event: EventSummary }) {
 }
 
 export default function Events() {
-  const { api, me, canEdit } = useApp();
+  const { api, me, hasFeature } = useApp();
+  const canEdit = hasFeature('plan_events');
   const events = useResource(() => api.events(), [api]);
   const [filter, setFilter] = useState('all');
   const list = events.value ?? [];

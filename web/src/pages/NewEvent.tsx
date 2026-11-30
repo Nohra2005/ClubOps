@@ -10,7 +10,8 @@ import { PageHeading, ErrorNotice, Loading } from '../components/ui';
 import { useAction } from '../hooks';
 
 export default function NewEvent() {
-  const { api, me, canEdit, refresh } = useApp();
+  const { api, me, hasFeature, refresh } = useApp();
+  const canEdit = hasFeature('plan_events');
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const descriptionKey = `clubops.unsent-event.${me.club.id}.${me.user.member_id}`;

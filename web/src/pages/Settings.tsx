@@ -1,3 +1,4 @@
+import RoleSettings from '../roles/RoleSettings';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -26,8 +27,14 @@ import { useAction, useResource } from '../hooks';
 import ForwardingPanel from '../inbox/ForwardingPanel';
 
 export default function Settings() {
-  const { api, canEdit, isPresident, notify, refresh } = useApp();
+  const { api, me, canEdit, hasFeature, isPresident, notify, refresh } = useApp();
   const members = useResource(() => api.cabinet(), [api]);
+  const modernRoles = api.mode === 'http' && me.features !== undefined;
+  const roleDirectory = useResource(
+    () => (modernRoles && isPresident ? api.clubRoles() : Promise.resolve(undefined)),
+    [api, isPresident, modernRoles],
+  );
+  const [roleKey, setRoleKey] = useState('treasurer');
   const usage = useResource(() => api.usage(), [api]);
   const documents = useResource(() => api.knowledge('documents'), [api]);
   const calendar = useResource(() => api.calendar('2026-10'), [api]);
@@ -111,7 +118,7 @@ export default function Settings() {
                       <strong>{member.name}</strong>
                       <span>{member.email}</span>
                     </div>
-                    {isPresident ? (
+                    {isPresident && !modernRoles ? (
                       <select
                         aria-label={`Role for ${member.name}`}
                         value={member.role}
@@ -133,7 +140,9 @@ export default function Settings() {
                         ))}
                       </select>
                     ) : (
-                      <span className="role-label">{roleLabels[member.role]}</span>
+                      <span className="role-label">
+                        {member.role_name ?? roleLabels[member.role]}
+                      </span>
                     )}
                     {isPresident && (
                       <button
@@ -149,6 +158,14 @@ export default function Settings() {
               </div>
             </Resource>
           </section>
+          {isPresident && modernRoles && (
+            <RoleSettings
+              onChanged={() => {
+                roleDirectory.reload();
+                members.reload();
+              }}
+            />
+          )}
           <section className={api.mode === 'demo' ? 'panel' : undefined} id="calendar">
             {api.mode === 'demo' && (
               <div className="panel-header">
@@ -196,7 +213,7 @@ export default function Settings() {
               </div>
               <Mail size={20} className="section-line-icon" />
             </div>
-            {isPresident && (
+            {hasFeature('chat') && (
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -236,7 +253,7 @@ export default function Settings() {
                 <h2>Source documents</h2>
                 <p>Keep the source and its year. Re-check anything that may be outdated.</p>
               </div>
-              {isPresident && (
+              {hasFeature('upload') && (
                 <>
                   <input
                     className="sr-only"
@@ -394,7 +411,11 @@ export default function Settings() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            const result = await action.run(() => api.addMember({ name, email, role }));
+            const result = await action.run(() =>
+              api.addMember(
+                modernRoles ? { name, email, role_key: roleKey } : { name, email, role },
+              ),
+            );
             if (result.ok) {
               setAdding(false);
               setName('');
@@ -431,18 +452,39 @@ export default function Settings() {
             </label>
             <label className="field wide">
               <span>Role</span>
-              <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-                {roles.map((role) => (
-                  <option key={role} value={role}>
-                    {roleLabels[role]}
-                  </option>
-                ))}
+              <select
+                value={modernRoles ? roleKey : role}
+                onChange={(e) =>
+                  modernRoles ? setRoleKey(e.target.value) : setRole(e.target.value as Role)
+                }
+                disabled={modernRoles && !roleDirectory.value}
+              >
+                {modernRoles ? (
+                  <>
+                    {roleDirectory.value?.roles.map((role) => (
+                      <option key={role.key} value={role.key}>
+                        {role.name}
+                      </option>
+                    ))}
+                    <option value="adviser">Adviser</option>
+                  </>
+                ) : (
+                  roles.map((role) => (
+                    <option key={role} value={role}>
+                      {roleLabels[role]}
+                    </option>
+                  ))
+                )}
               </select>
             </label>
           </div>
+          <ErrorNotice message={roleDirectory.error} retry={roleDirectory.reload} />
           <ErrorNotice message={action.error} />
           <div className="form-actions">
-            <button className="button primary" disabled={action.pending}>
+            <button
+              className="button primary"
+              disabled={action.pending || (modernRoles && !roleDirectory.value)}
+            >
               Add member
             </button>
             <button className="button" type="button" onClick={() => setAdding(false)}>

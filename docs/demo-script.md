@@ -1,11 +1,15 @@
 # ClubOps: five-minute demo (C-28)
 
 Owner: Christophe. Prepared 10 November; updated 26 November 2026.
-Azure deployment was last verified at revision `6749fb0` (deployment receipt in
-PR #168). **Final demo acceptance is still pending:** actual backend/model/role
-demonstrations and the timed team rehearsal must be completed before submission.
-The local recording below is a silent, synthetic **UI rehearsal**, not that final
-recording. Cabinet turnover in PR #170 is a separate prototype, described below.
+Azure deployment was verified at `92b860c` on 30 November, including the bottom
+navigation dock. All five main checks passed. Seven SQLite backups preceded
+replacement, and host settings were preserved. The user confirmed working chat,
+Calendar Connect and Inbox. Role-management rollout is tracked in #197.
+
+**Final team acceptance remains pending.** The local recording below is a
+silent synthetic UI rehearsal. Real turnover still awaits #169 and persistent
+event conversation history awaits #184. Use the live event planner, sourced
+answers and explicit Review actions as the presentation's core.
 
 ## Choose the right run
 

@@ -1,6 +1,6 @@
 /** Published /api/me view validation; server cookies/roles remain the authorization boundary. */
 import { ApiError } from './errors';
-import { roles, type Me, type Role } from './types';
+import { clubFeatures, roles, type ClubFeature, type Me, type Role } from './types';
 
 function incompatible(): never {
   throw new ApiError('ClubOps could not confirm your workspace. Please try again or sign in.', 502);
@@ -34,6 +34,12 @@ function count(value: unknown): number {
   return value;
 }
 
+function features(value: unknown): ClubFeature[] {
+  if (!Array.isArray(value) || value.some((item: unknown) => typeof item !== 'string'))
+    return incompatible();
+  return clubFeatures.filter((feature) => value.includes(feature));
+}
+
 export function readMe(value: unknown): Me {
   const data = object(value);
   const user = object(data.user);
@@ -47,6 +53,9 @@ export function readMe(value: unknown): Me {
       role: role(user.role),
     },
     role: role(data.role),
+    ...(data.role_key === undefined ? {} : { role_key: identity(data.role_key) }),
+    ...(data.role_name === undefined ? {} : { role_name: identity(data.role_name) }),
+    ...(data.features === undefined ? {} : { features: features(data.features) }),
     club: {
       id: identity(club.id),
       name: text(club.name),

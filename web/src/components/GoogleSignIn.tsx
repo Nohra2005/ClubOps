@@ -3,7 +3,19 @@ import { createApi } from '../api';
 import { loadGoogleIdentity } from '../google-identity';
 import { ErrorNotice } from './ui';
 
-export function GoogleSignIn({ clientId }: { clientId: string }) {
+export function GoogleSignIn({
+  clientId,
+  onCredential,
+  onSuccess,
+  pendingLabel = 'Opening your cabinet workspace...',
+}: {
+  clientId: string;
+  onCredential?: (credential: string) => Promise<unknown>;
+  onSuccess?: () => void;
+  pendingLabel?: string;
+}) {
+  const handlers = useRef({ onCredential, onSuccess });
+  handlers.current = { onCredential, onSuccess };
   const container = useRef<HTMLDivElement>(null);
   const sending = useRef(false);
   const [pending, setPending] = useState(false);
@@ -26,8 +38,12 @@ export function GoogleSignIn({ clientId }: { clientId: string }) {
             setPending(true);
             setError('');
             try {
-              await createApi().signInGoogle(credential);
-              if (active) window.location.assign('/events');
+              if (handlers.current.onCredential) await handlers.current.onCredential(credential);
+              else await createApi().signInGoogle(credential);
+              if (active) {
+                if (handlers.current.onSuccess) handlers.current.onSuccess();
+                else window.location.assign('/events');
+              }
             } catch (cause) {
               if (active)
                 setError(
@@ -67,7 +83,7 @@ export function GoogleSignIn({ clientId }: { clientId: string }) {
         style={{ pointerEvents: pending ? 'none' : undefined }}
       />
       {!ready && !error && <p role="status">Loading Google sign-in…</p>}
-      {pending && <p role="status">Opening your cabinet workspace…</p>}
+      {pending && <p role="status">{pendingLabel}</p>}
       <ErrorNotice message={error} />
       {error && !ready && (
         <button className="button" onClick={() => setAttempt((value) => value + 1)}>
