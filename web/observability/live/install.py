@@ -28,6 +28,13 @@ def command(*args: str) -> str:
 
 def install() -> None:
     os.umask(0o077)
+    # The deployment archive is extracted under a private umask. These files
+    # contain only committed public configuration; non-root image users must
+    # be able to read their bind mounts. Credentials remain outside CONFIG.
+    os.chmod(CONFIG, 0o755)
+    for public in CONFIG.rglob('*'):
+        assert not public.is_symlink()
+        os.chmod(public, 0o755 if public.is_dir() else 0o644)
     original = BASE / 'compose.yaml'
     caddy = BASE / 'Caddyfile'
     dc = ['docker', 'compose', '-p', 'clubops-prod', '-f', str(original)]
