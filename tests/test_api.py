@@ -427,10 +427,11 @@ def test_chat_excludes_inactive_store_facts(data_dir: Path, scripts: Scripts, ch
             assert fact.item_id not in [f["id"] for f in json.loads(model.user)["facts"]]
 
 
-def test_a_president_can_label_a_rule_in_review_and_club_rules_show_as_tips(
+def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips(
     client: TestClient, data_dir: Path, scripts: Scripts
 ) -> None:
-    """F-342: a rule about running the club leaves the plan's approvals and shows under Tips."""
+    """F-342, F-347: a rule about running the club leaves the plan's approvals; only a rule that may also bear on
+    an event shows under Tips, so the tab is not the whole bylaws."""
     from clubops.knowhow.backends import open_club_store_backend
     from tests.factories import rule
 
@@ -446,5 +447,5 @@ def test_a_president_can_label_a_rule_in_review_and_club_rules_show_as_tips(
     assert client.get("/api/knowledge/kh-rule-elections").json()["applies_to"] == "club"
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
-    assert "kh-rule-elections" in [t["item_id"] for t in detail["tips"]]
+    assert "kh-rule-elections" not in [t["item_id"] for t in detail["tips"]]
     assert "kh-rule-elections" not in {a["approval_id"] for a in detail["approvals"]}
