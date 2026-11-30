@@ -1209,3 +1209,17 @@ reconciliation follows the final merged task source.
 The live snapshot also contains #184, the C-41 server contract request. It is
 now explicitly registered to the API owner, like #169. Neither issue is removed
 or rewritten; a future C-41 task card stays a separate identity.
+
+
+## 2026-11-30 - Christophe (final publication and acceptance boundary)
+
+**Did:** C-43 merged through #197 with all five required checks passing and
+Azure deployed b86515f after seven consistent SQLite backups. Host configuration
+was preserved. Public pages return 200 and protected /api/me returns 401.
+The C-31 receipt formatting correction changes no board data or application code.
+
+**Acceptance:** Chris reports Tatiana opened event creation and fixed unrelated
+rule selection through classification and prompt changes. He reports she did not
+test Calendar connection in that attempt. No complete plan approval/task/calendar
+flow or phone acceptance is inferred from that report. Those checks remain in
+web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.

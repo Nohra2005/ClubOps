@@ -4,6 +4,12 @@ The shipped core includes event planning, sources and Review, knowledge with
 expiry, Google sign-in, Calendar and Inbox connections, and the bottom dock.
 The user has confirmed the live Chat, Calendar connection and Inbox.
 
+Chris reports that Tatiana tested event creation and corrected unrelated rule
+selection through classification and prompt changes. This is partial event-flow
+acceptance; it does not confirm a complete approved plan, phone use, tasks or
+Calendar connection in that test. Earlier Calendar/Inbox confirmations remain
+separate historical evidence.
+
 ## Remaining work that requires another input
 
 | Task      | Current result                                        | Required next evidence                                                       |
