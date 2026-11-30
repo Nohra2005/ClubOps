@@ -585,6 +585,7 @@ Reference documents:
 ### C-31 GitHub Projects board and weekly sprints (bonus)
 - Owner: christophe
 - Status: doing
+- Verified refresh (2026-11-30): pinned merged main b86515f. Read-back confirms 104 task cards, seven issue cards, 56 native-field changes and zero remaining mutations. Existing content and assignments retained. Receipt: web/board/evidence/native-fields-2026-11-30.json. Weekly meeting evidence remains a separate acceptance.
 - Progress (2026-11-30): The final board preview exposed issue #169's C-39 title as a false duplicate. A narrowly identified issue exemption preserves manual content while allowing the managed task draft to be synced.
 - Progress (2026-11-27): synced with main b3ce74e after #168, preserving both handoff histories; root gates pass (949 tests, 93.76%) and web quality/build passes (151 units and 43 board-tool tests). Fresh PR-head CI and independent review remain required.
 - Live refresh (2026-11-26): one bulk run from merged main 4722838 verified 98 task cards plus six issues; five task cards added, 118 mirror updates, 59 native-field updates and zero remaining native changes. #128 is Done/Christophe; #129 and #169 are In progress/Tatiana. Existing content, assignments, views and iterations preserved. Receipt: web/board/evidence/native-fields-2026-11-26.json. Unmerged #153/#170 statuses are not promoted; team review remains open.
