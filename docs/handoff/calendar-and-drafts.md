@@ -538,3 +538,9 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Did:** Added automatic backoff for Google event writes rejected with 429 or recognized 403 rate limits. The existing queue retains a write if all attempts fail.
 
 **Validation:** Mocked Google responses exercise successful recovery, exhausted retries and ordinary permission denials.
+
+## 2026-12-01 - Joey: J-27 private Google task delivery
+
+**Did:** Added a separate verified private organizer calendar for task and reminder invitations. The retry queue moves legacy shared copies while shared club events remain visible.
+
+**Next:** Before deploying, provision the unshared organizer calendar, configure the club mapping on the VM, and have a president run Calendar Sync. Verify two different roles see only their own tasks.

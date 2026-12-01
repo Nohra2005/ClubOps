@@ -36,7 +36,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Events | `GET /api/runs/{run_id}` | live |
 | Events | `POST /api/runs/{run_id}/answer {text}` | live |
 | Events | `POST /api/runs/{run_id}/continue` | live (new path, not in the UI spec) |
-| Events | `GET /api/events/{id}` | live; `warnings` lists restriction rules (read, not approved); `proposal` is the OSA form filled from the event and cabinet (ID and phone blank); `drafts`, `leaders`, `route` are empty until J-07; no nested `agent_run` (use the run endpoint) |
+| Events | `GET /api/events/{id}` | live; `warnings` lists restriction rules (read, not approved); `not_needed` lists event rules the plan dropped, with why (`lifted`: removed by a cabinet answer, F-546); `proposal` is the OSA form filled from the event and cabinet (ID and phone blank); `drafts`, `leaders`, `route` are empty until J-07; no nested `agent_run` (use the run endpoint) |
 | Events | `PATCH /api/events/{id} {fields}` | live for title, date, time, end_time, venue, audience (`AUB students only` / `AUB and outside guests`), has_prizes, catering (`yes`/`no`), description |
 | Events | `POST /api/events/{id}/rebuild` | live (202, background) |
 | Events | `POST /api/events/{id}/approve-plan {revision}` | live |

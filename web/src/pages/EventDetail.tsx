@@ -755,6 +755,37 @@ export default function EventDetail() {
                       ))}
                   </p>
                 )}
+                {(data.not_needed ?? []).some((r) => r.lifted) && (
+                  <div className="lifted-list">
+                    <h3>Dropped because of your answers</h3>
+                    {(data.not_needed ?? [])
+                      .filter((r) => r.lifted)
+                      .map((r) => (
+                        <p key={r.item_id}>
+                          <strong>{r.title}</strong>: {r.why}
+                          {r.quote && <> (you said: “{r.quote}”)</>}{' '}
+                          <SourceChip source={r.source} />
+                        </p>
+                      ))}
+                    <p>Wrong? Change the answer and plan again; the rule comes back.</p>
+                  </div>
+                )}
+                {(data.not_needed ?? []).some((r) => !r.lifted) && (
+                  <details className="not-needed">
+                    <summary>
+                      Not needed for this event (
+                      {(data.not_needed ?? []).filter((r) => !r.lifted).length})
+                    </summary>
+                    {(data.not_needed ?? [])
+                      .filter((r) => !r.lifted)
+                      .map((r) => (
+                        <p key={r.item_id}>
+                          <strong>{r.title}</strong>: not needed because {r.why}
+                          {r.quote && <> (“{r.quote}”)</>}
+                        </p>
+                      ))}
+                  </details>
+                )}
               </section>
             )}
             {tab === 'tasks' && (

@@ -9,7 +9,15 @@ What the backend gives the calendar part, and what the calendar part does with i
 1. **ClubOps is the boss.** Google Calendar is a copy. Changes are made in ClubOps; an edit made in Google is overwritten at the next sync.
 2. **Only approved plans, or trusted mail.** Event items are sent after a cabinet member approves the plan, never before. Deadline tasks from an OSA e-mail are added without a click, but only when the mail passed every check (D-138, below).
 3. **One ID, one item.** `item_id` never changes. Sending the same `item_id` again updates the item; it never makes a duplicate.
-4. **Reminders go to the role holder.** The person who holds `owner_role` gets the reminder; everyone sees the shared club calendar. `all_cabinet` means every cabinet member.
+4. **Reminders go to the role holder.** The person who holds `owner_role` gets the reminder. `all_cabinet` means every cabinet member. The shared Google calendar carries club events. When a private task calendar is configured, tasks and their reminders are sent as invitations only to their assigned recipients.
+
+## Private Google task calendar setup
+
+Create a secondary Google calendar owned by the account used for Calendar sync. Keep it unshared, with one owner and no user, group, domain or public grants. It is an organizer calendar. The owner can administer its entries, and cabinet members see only their invitations in their personal Google calendars. Use a dedicated organizer account if the task collection must also be separate from a cabinet member's personal Google account.
+
+Set `CLUBOPS_GOOGLE_TASK_CALENDAR_IDS_JSON` on the host using the same club keys as the shared calendar map. Use a different calendar ID for each club, separate from all shared calendars. The existing Calendar connection can send invitations if its account owns both calendars. Keep calendar IDs private.
+
+After setting the mapping, a person who can approve plans clicks **Retry now** on the app Calendar screen to move existing task copies. Sync checks the private calendar's sharing settings, removes shared task and reminder copies, and sends the private invitations. The durable queue retains failed moves. Verify with two different cabinet roles before calling the migration complete.
 
 ## A calendar item
 
