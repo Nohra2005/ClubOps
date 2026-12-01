@@ -56,9 +56,10 @@ def test_a_president_can_set_the_label_on_a_rule_and_the_old_version_stays(tmp_p
     assert len(store.history("kh-r-4")) == 2
 
 
-def test_an_unsure_rule_is_labelled_event_so_it_still_reaches_plans() -> None:
-    """F-522: since D-187 "both" goes to Tips only, so "unsure" must not mean "both" or the rule leaves every plan."""
-    from clubops.learning.scope_labeller import PROMPT_VERSION, SYSTEM
-
-    assert 'when unsure answer "event"' in SYSTEM and 'unsure answer "both"' not in SYSTEM
-    assert PROMPT_VERSION != "rule-scope-v1"  # old answers were given under the old meaning of "both"
+def test_an_unsure_label_is_left_for_the_president_never_saved_as_both_or_event() -> None:
+    """F-522: since D-187 "both" goes to Tips only, so "unsure" saved as "both" dropped the rule from every plan, and
+    saved as "event" it could bring general rules back onto events. It stays unlabelled; Review asks."""
+    model = FakeModel(
+        Labels(labels=[Label(item_id="kh-r-a", applies_to="unsure"), Label(item_id="kh-r-b", applies_to="both")])
+    )
+    assert ScopeLabeller(model).label([rule("kh-r-a"), rule("kh-r-b")]) == {"kh-r-b": "both"}  # type: ignore[arg-type]

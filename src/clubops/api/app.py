@@ -946,6 +946,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 edited = rescoped(edited or proposal.candidate, member.club_id, shared=body.shared)
                 if edited == proposal.candidate:
                     edited = None
+            details = proposal.candidate.details
+            if (
+                choice != "reject"
+                and proposal.op is not ProposalOp.RETIRE
+                and isinstance(details, RuleDetails)
+                and details.applies_to is None
+                and body.applies_to is None
+            ):  # F-522: a label nobody chose would drop the rule from plans or put general rules on events
+                raise HTTPException(
+                    422,
+                    "ClubOps wasn't sure: is this rule about each event or about running the club? Pick one.",
+                )
             if choice != "reject" and (
                 body.lead_time_days is not None or body.valid_to is not None or body.applies_to is not None
             ):
