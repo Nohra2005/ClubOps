@@ -11,7 +11,7 @@ from clubops.capabilities.runner import CapabilityError
 from clubops.contracts.common import ErrorCode, Role
 from clubops.contracts.knowhow import ItemStatus, ProposalOp, Scope, VerifyDecision, VerifyRequest
 from clubops.knowhow.store import AUTO_MEMBER, KnowHowStore
-from tests.factories import CLUB, NOW, TODAY, actor, item, proposal, verified
+from tests.factories import CLUB, NOW, TODAY, actor, contact_fact, item, proposal, verified
 
 
 def _known(store, **overrides):  # type: ignore[no-untyped-def]
@@ -212,3 +212,17 @@ def test_a_rule_card_shows_its_notice_period_so_it_can_be_corrected() -> None:
 
     assert views.review_card(proposal(rule()))["lead_time_days"] == 14
     assert "lead_time_days" not in views.review_card(proposal(item("kh-plain")))
+
+
+def test_knowledge_shows_the_contact_card_of_a_club_contact() -> None:
+    """F-524: the Contacts tab gets the name, role, e-mail and phone the page already knows how to show (D-271)."""
+    fact = verified(contact_fact())
+    out = views.knowledge(fact, [fact], TODAY)
+    assert out["contact"] == {
+        "name": "Rami Synthetic",
+        "role": "events",
+        "office": "Synthetic Water Co",
+        "email": "rami@example.com",
+        "phone": "+961 76 123 456",
+    }
+    assert "contact" not in views.knowledge(verified(item()), [], TODAY)

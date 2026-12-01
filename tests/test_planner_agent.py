@@ -28,7 +28,7 @@ from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
-from tests.factories import CLUB, NOW, item, rule, verified
+from tests.factories import CLUB, NOW, contact_fact, item, rule, verified
 
 TODAY = date(2026, 10, 1)
 START = datetime(2026, 10, 25, 6, 0, tzinfo=UTC)
@@ -275,6 +275,15 @@ def test_search_memory_also_finds_similar_past_events(memory: KnowHowStore, dire
     state = planner(memory, directory, script).start(request(), "run-n5")
     found = next(n for n in state.notes if n.startswith("memory 'fun run'"))
     assert "Spring fun run" in found and "6 to 9 AM worked best" in found
+
+
+def test_search_memory_gives_the_contact_from_the_club_list(memory: KnowHowStore, directory: Directory) -> None:
+    """F-524: the planner sees who to reach even when the fact's statement is cut at 140 letters (D-271)."""
+    memory.backend.append(verified(contact_fact()))
+    script = Script(full_plan()[0], step(Tool.SEARCH_MEMORY, query="water sponsor"), *full_plan()[2:])
+    state = planner(memory, directory, script).start(request(), "run-c1")
+    found = next(n for n in state.notes if n.startswith("memory 'water sponsor'"))
+    assert "Rami Synthetic (events), rami@example.com, +961 76 123 456" in found
 
 
 def test_a_deadline_on_a_holiday_moves_to_the_day_before(memory: KnowHowStore, directory: Directory) -> None:

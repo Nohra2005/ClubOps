@@ -1,6 +1,6 @@
-"""Contacts (D-10), assets (D-12) and event history (D-21), stored next to the know-how.
+"""Assets (D-12) and event history (D-21), stored next to the know-how. Contacts are know-how facts (D-271).
 
-Same layout as the know-how store (D-23): AUB-wide entries (``club_id is None``, e.g. OSA offices,
+Same layout as the know-how store (D-23): AUB-wide entries (``club_id is None``, e.g.
 official forms) live in the shared ``general.db``; a club's own entries live in its own file.
 A directory opened for one club refuses to write another club's entries.
 """
@@ -15,13 +15,12 @@ from pydantic import BaseModel
 
 from clubops.capabilities.runner import CapabilityError
 from clubops.contracts.common import ClubId, ErrorCode, EventId
-from clubops.contracts.directory import Asset, Contact
+from clubops.contracts.directory import Asset
 from clubops.contracts.event import EventRecord
 
 M = TypeVar("M", bound=BaseModel)
 
 _SCHEMA = """
-CREATE TABLE IF NOT EXISTS contacts (id TEXT PRIMARY KEY, club_id TEXT, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS assets   (id TEXT PRIMARY KEY, club_id TEXT, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events   (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, on_date TEXT NOT NULL,
                                      body TEXT NOT NULL);
@@ -66,15 +65,6 @@ class Directory:
     def _rows(db: sqlite3.Connection, table: str, model: type[M]) -> list[M]:
         rows = db.execute(f"SELECT body FROM {table} ORDER BY id").fetchall()  # noqa: S608 (fixed table names)
         return [model.model_validate_json(r[0]) for r in rows]
-
-    # ------------------------------------------------------------ contacts
-
-    def put_contact(self, contact: Contact) -> None:
-        self._put("contacts", contact.contact_id, contact.club_id, contact)
-
-    def contacts(self) -> list[Contact]:
-        """AUB-wide contacts first, then the club's own."""
-        return [*self._rows(self._general, "contacts", Contact), *self._rows(self._club, "contacts", Contact)]
 
     # -------------------------------------------------------------- assets
 

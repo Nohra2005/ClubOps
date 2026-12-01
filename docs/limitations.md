@@ -36,35 +36,34 @@ claimed fixed until it is merged and deployed.
    and e-mail addresses were replaced with these placeholders before the text reached the model, so facts
    learned then were saved that way. New facts keep them (D-174, D-267), but old facts were not rewritten:
    the number is only recovered if someone re-teaches the fact or edits it in Review.
-7. **The separate contacts list is not used.** Storage has a contacts table (D-10, `knowhow/directory.py`),
-   but nothing in the app writes to it and the planner never reads it. Contacts reach the planner only
-   as approved know-how items (people, offices, partners) that it finds with `search-memory`.
-8. **One model, one provider.** Every model call goes to Claude Haiku 5.5 through OpenRouter (D-90). A passing
+   Contacts learned before 1 December also have no contact card (person, role, e-mail, phone, D-271); their
+   names and numbers stay in the fact text, which the planner and chatbot still read.
+7. **One model, one provider.** Every model call goes to Claude Haiku 5.5 through OpenRouter (D-90). A passing
     provider error is retried twice (D-97); if OpenRouter or that model is down, planning, learning and chat
     stop. The client accepts any OpenAI-compatible provider, but there is no automatic switch to another one.
-9. **A plan can stop early.** Each plan has a $0.05 cost cap and a 60-step ceiling. A plan that hits the cap
+8. **A plan can stop early.** Each plan has a $0.05 cost cap and a 60-step ceiling. A plan that hits the cap
     stops and must be continued by a person; it is not finished silently.
 
 ## Evaluation
 
-10. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic
+9. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic
     events and 13 ASME events, 3 runs each, on one model. Most real data comes from the Running Club;
     ASME has less. These numbers show direction, not statistical significance, and may not carry over to
     other clubs.
-11. **Labels come from the clubs, not OSA.** Which approvals each event needs was labelled by club
+10. **Labels come from the clubs, not OSA.** Which approvals each event needs was labelled by club
     presidents (D-83, eval/README.md). OSA did not review those labels.
-12. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
+11. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
 
 ## Operations
 
-13. **Deploys are manual.** No CI job deploys. The operator runs a tested script on the Azure VM
+12. **Deploys are manual.** No CI job deploys. The operator runs a tested script on the Azure VM
     (`clubops-prod`) through the Azure serial console: it backs up the databases, builds a merged commit, and
     switches only if the new container is healthy, keeping the old image to roll back to.
-14. **One small server and SQLite.** The app runs as one API worker behind Caddy on one VM, with SQLite
+13. **One small server and SQLite.** The app runs as one API worker behind Caddy on one VM, with SQLite
     files on its disk. There is no second server and no automatic failover.
-15. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
+14. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
     only the normal traces and error messages; reproducing it needs the debug log switched on and the run
     repeated.
 
