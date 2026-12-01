@@ -852,7 +852,7 @@ Reference documents:
 
 ### J-15 Chatbot with sources (was T-17)
 - Owner: joey
-- Status: doing
+- Status: done
 - Needs: none
 - What: Answer a cabinet member's question only from the club's approved facts and the AUB rules, following the frozen `ask` contract (`AskRequest` -> `Answer` in `src/clubops/contracts/knowhow.py`). Find candidate facts with the store's search (`KnowHowStore.search`), give them to the model, and check its answer in code: every citation must be one of the facts given; no facts found, or the model unsure, means `known: false` with who to ask (`ask`) and where to look (`look_in`), never a made-up answer (D-49). Redact the question before the model (`clubops.redaction`). Use the model client and its budget (`clubops.model`). Code in `src/clubops/chat/` (yours); wire it to `POST /api/chat/ask` in place of the placeholder (tell Tatiana). Develop with made-up facts and questions; Tatiana runs the real 42-question test (private) and tells you the score.
 - Done when: the chatbot answers on the app with sources, says "not sure" with who to ask when it should, and Tatiana's 42-question run is recorded.
@@ -862,6 +862,7 @@ Reference documents:
 - Progress (2026-11-24): wired the cabinet-only app endpoint to chat/ask.py with the signed-in club store; source labels show valid_to or No end date. Both expiry filters remain. Private 42-question evaluation and deployed acceptance remain pending.
 - Progress (2026-11-24, Tatiana): the private 42-question run is recorded in `results/chatbot-evaluation.md` (41 counted: 13 correct, 1 partly, 0 wrong, 0 invented, 11 of 11 correct "not sure", 16 missed because the club facts are not in the store). Deployed acceptance remains pending.
 - Unblocked (2026-11-30): the chat route is wired, not a placeholder (see 2026-11-24), and the host has a working model key: planner and chat runs are recorded live. Joey's part left: deployed acceptance, i.e. ask the live app a source-backed question and a "not sure" question and record both.
+- Verified (2026-12-01): deployed acceptance on the live app, signed in as a Running Club cabinet member (secretary, `chat` feature) through `POST /api/chat/ask`. (1) "How many days before an event must the OSA event proposal be submitted?" returned `known: true` with two cited AUB Financial Policy facts (2 weeks excluding weekends/holidays; 6 weeks for major events), each labelled "No end date". (2) A question with no matching fact (Sunday pool hours in finals week) returned `known: false` with no citations, an `ask` (AUB Recreation / Athletics facilities office) and a `look_in`. The 42-question run is recorded in `results/chatbot-evaluation.md`. Note: the first answer attributes the 2-week rule to the proposal form, but its quote is about the expense form and poster request. This is citation quality for T-26, not a failure of this gate. `docs/api.md` still calls the route a placeholder; that table is Tatiana's to update.
 
 ### J-16 Secret scanning in CI (bonus)
 - Owner: joey

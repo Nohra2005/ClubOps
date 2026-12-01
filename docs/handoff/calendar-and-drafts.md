@@ -524,3 +524,11 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **State:** Docs-only. No live calendar write, Google call or deployment was made. J-01/J-03/J-09/J-21 stay blocked only on a cabinet-approved live session. J-18 is closed (poster not needed).
 
 **Next:** Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026), then Joey runs one live session on the deployed app: approve a plan, then create, move, retry, done/cancel and restart; check reminder recipients and timing; grant and revoke reader access for one member.
+
+## 2026-12-01 - Joey: J-15 deployed acceptance
+
+**Did:** On the live app (signed in as a Running Club cabinet member), asked one question backed by a source and one with no source through `POST /api/chat/ask`. The first answered with two cited AUB Financial Policy facts. The second returned `known: false` with who to ask and where to look. With Tatiana's recorded 42-question run, J-15 is done.
+
+**State:** Two small paid model calls; no other live writes. Two things to pass on: the first answer pairs the 2-week rule with the proposal form while its quote is about the expense/poster request (citation quality, for T-26); and `docs/api.md` still calls chat a placeholder (Tatiana's table).
+
+**Next:** Calendar session: Tatiana retries the 3 stuck items (7 Dec approvals) and a plan approved after D-176 is used for the J-03 recipient check. J-13 needs a cost estimate for the defence-off/on run.
