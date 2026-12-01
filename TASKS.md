@@ -1030,10 +1030,10 @@ Reference documents:
 - What: Retry transient Google Calendar rate-limit responses during calendar writes.
 - Done when: rate-limited writes retry with bounded backoff and exhausted writes remain pending.
 
-### J-27 Separate Google events from private task delivery
+### J-27 Document shared Google Calendar task visibility
 
 - Owner: joey
-- Status: review
+- Status: done
 - Needs: J-26
-- What: Keep events on the shared Google calendar and send tasks from a separate private organizer calendar to their assignees. Queue existing shared task copies for removal.
-- Done when: a private organizer calendar is configured and the migration and role-specific delivery pass a cabinet acceptance check.
+- What: Keep one shared Google calendar and document that its readers can see tasks for other roles. The app's My Tasks and All views provide filtering.
+- Done when: the visibility difference is documented and the private-calendar setup is removed.

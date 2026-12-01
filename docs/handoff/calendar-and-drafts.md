@@ -539,8 +539,6 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 
 **Validation:** Mocked Google responses exercise successful recovery, exhausted retries and ordinary permission denials.
 
-## 2026-12-01 - Joey: J-27 private Google task delivery
+## 2026-12-01 - Joey: J-27 shared Google Calendar limitation
 
-**Did:** Added a separate verified private organizer calendar for task and reminder invitations. The retry queue moves legacy shared copies while shared club events remain visible.
-
-**Next:** Before deploying, provision the unshared organizer calendar, configure the club mapping on the VM, and have a president run Calendar Sync. Verify two different roles see only their own tasks.
+**Did:** Recorded the team's decision to keep one shared Google calendar. Removed PR #248's private-calendar requirement. ClubOps provides the My Tasks and All filters.

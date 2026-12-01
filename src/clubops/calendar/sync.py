@@ -121,14 +121,12 @@ class CalendarSync:
         reminder_calendars: Mapping[str, Mapping[Role, str]] | None = None,
         *,
         readers: frozenset[str] = frozenset(),
-        task_calendars: Mapping[str, str] | None = None,
         cabinet_emails: frozenset[str] = frozenset(),
     ) -> None:
         self.gateway = gateway
         self.calendars = calendars
         self.reminder_calendars = reminder_calendars
         self.readers = frozenset(a.strip().lower() for a in readers)  # see the shared calendar already (F-527)
-        self.task_calendars = task_calendars or {}
         self.cabinet_emails = cabinet_emails
 
     def sync(
@@ -138,14 +136,13 @@ class CalendarSync:
         approved: bool,
         role_emails: Mapping[Role, str],
         trusted_mail: bool = False,
-        remove_shared_copy: bool = False,
     ) -> SyncResult:
         if not approved and not (trusted_mail and item.origin is ItemOrigin.MAIL and item.kind is ItemKind.TASK):
             raise ValueError("calendar sync requires an approved plan")
         if len(item.reminders) > 5:
             raise ValueError("at most five reminders are supported per item")
         if self.reminder_calendars is None:
-            return self._sync_cabinet(item, role_emails, remove_shared_copy=remove_shared_copy)
+            return self._sync_cabinet(item, role_emails)
         calendar_id = self.calendars[item.club_id]
         missing: tuple[Role, ...] = ()
         role_calendars = self.reminder_calendars[item.club_id]
@@ -183,10 +180,8 @@ class CalendarSync:
             raise SyncError(google_reason(exc)) from exc
         return SyncResult(synced=True, missing_roles=missing)
 
-    def _sync_cabinet(
-        self, item: CalendarItem, role_emails: Mapping[Role, str], *, remove_shared_copy: bool
-    ) -> SyncResult:
-        """Recipients come only from the backend's current cabinet directory."""
+    def _sync_cabinet(self, item: CalendarItem, role_emails: Mapping[Role, str]) -> SyncResult:
+        """One shared calendar; recipients come only from the backend's current cabinet directory."""
         if item.owner_role != "all_cabinet" and item.owner_role not in CABINET_ROLES:
             raise ValueError("calendar tasks go to cabinet roles only")
         missing: tuple[Role, ...] = ()
@@ -207,29 +202,17 @@ class CalendarSync:
                     recipients.add(str(_EMAIL.validate_python(address)))
                 except ValidationError:
                     raise ValueError("invalid cabinet address configuration") from None
-        shared_id = self.calendars[item.club_id]
-        task_calendar = self.task_calendars.get(item.club_id) if item.kind is ItemKind.TASK else None
-        if task_calendar == shared_id:
-            raise ValueError("the private task calendar must differ from the shared calendar")
-        if task_calendar is None:
-            # One channel per person (F-527): readers already see shared items.
-            recipients = {a for a in recipients if a.lower() not in self.readers}
+        # One channel per person (F-527): whoever already sees the shared calendar is not invited a second time.
+        recipients = {a for a in recipients if a.lower() not in self.readers}
         audience: dict[str, object] = {
             "attendees": [{"email": address} for address in sorted(recipients)],
             "guestsCanInviteOthers": False,
             "guestsCanModify": False,
             "guestsCanSeeOtherGuests": False,
         }
-        if task_calendar:
-            audience["visibility"] = "private"
-        calendar_id = task_calendar or shared_id
+        calendar_id = self.calendars[item.club_id]
         primary_id = google_id(item.club_id, item.item_id)
         try:
-            if task_calendar and remove_shared_copy:
-                self.gateway.delete(shared_id, primary_id)
-                for index in range(5):
-                    old_reminder = google_id(item.club_id, item.item_id, f"reminder-{index}")
-                    self.gateway.delete(shared_id, old_reminder, notify=False)
             if item.status is ItemStatus.CANCELLED:
                 self.gateway.delete(calendar_id, primary_id)
             else:
