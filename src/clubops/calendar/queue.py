@@ -15,7 +15,6 @@ from clubops.contracts.calendar import (
     DeadlineItems,
     DeadlineTasksRequest,
     HeldDeadline,
-    ItemKind,
     ItemOrigin,
     ItemStatus,
 )
@@ -45,30 +44,6 @@ class SyncQueue:
                 "club_id TEXT NOT NULL, source_key TEXT NOT NULL, held_json TEXT NOT NULL, "
                 "PRIMARY KEY (club_id, source_key))"
             )
-            db.execute(
-                "CREATE TABLE IF NOT EXISTS calendar_private_routes ("
-                "club_id TEXT PRIMARY KEY, calendar_id TEXT NOT NULL)"
-            )
-            db.execute(
-                "CREATE TABLE IF NOT EXISTS shared_task_cleanup (club_id TEXT, item_id TEXT, "
-                "PRIMARY KEY (club_id, item_id))"
-            )
-
-    def private_route(self, club_id: str) -> str | None:
-        with closing(sqlite3.connect(self.path)) as db:
-            row = db.execute("SELECT calendar_id FROM calendar_private_routes WHERE club_id=?", (club_id,)).fetchone()
-        return str(row[0]) if row else None
-
-    def prepare_private_route(self, club_id: str, calendar_id: str) -> None:
-        """Durably queue every legacy task for movement before sending any private tasks."""
-        with closing(sqlite3.connect(self.path)) as db, db:
-            created = db.execute("INSERT OR IGNORE INTO calendar_private_routes VALUES (?, ?)", (club_id, calendar_id))
-            if created.rowcount == 0:
-                return
-            for item in self._items(db, club_id):
-                if item.kind is ItemKind.TASK:
-                    self._save(db, item)
-                    db.execute("INSERT INTO shared_task_cleanup VALUES (?, ?)", (club_id, item.item_id))
 
     @staticmethod
     def _save(db: sqlite3.Connection, item: CalendarItem) -> None:
@@ -185,8 +160,6 @@ class SyncQueue:
     ) -> list[tuple[CalendarItem, SyncResult]]:
         """Send what waits, for one club when ``club_id`` is given (each club has its own Google key, T-46)."""
         synced: list[tuple[CalendarItem, SyncResult]] = []
-        with closing(sqlite3.connect(self.path)) as db:
-            cleanup = set(db.execute("SELECT club_id, item_id FROM shared_task_cleanup"))
         for item in self.pending(club_id):
             try:
                 result = sync.sync(
@@ -194,7 +167,6 @@ class SyncQueue:
                     approved=item.origin is not ItemOrigin.MAIL,
                     trusted_mail=item.origin is ItemOrigin.MAIL,
                     role_emails=roles_for_club(item.club_id),
-                    remove_shared_copy=(item.club_id, item.item_id) in cleanup,
                 )
             except (SyncError, ValueError) as exc:  # one bad item never stops the rest of the club's queue (F-526)
                 _log.warning("calendar item %s/%s not synced: %s", item.club_id, item.item_id, exc)
@@ -208,9 +180,6 @@ class SyncQueue:
                 db.execute(
                     "DELETE FROM pending_calendar WHERE club_id=? AND item_id=? AND item_json=?",
                     (item.club_id, item.item_id, item.model_dump_json()),
-                )
-                db.execute(
-                    "DELETE FROM shared_task_cleanup WHERE club_id=? AND item_id=?", (item.club_id, item.item_id)
                 )
             synced.append((item, result))
         return synced
