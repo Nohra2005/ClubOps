@@ -1,4 +1,4 @@
-# Presentation readiness, 30 November
+# Presentation readiness, updated 1 December
 
 The shipped core includes event planning, sources and Review, knowledge with
 expiry, Google sign-in, Calendar and Inbox connections, and the bottom dock.
@@ -10,6 +10,13 @@ acceptance; it does not confirm a complete approved plan, phone use, tasks or
 Calendar connection in that test. Earlier Calendar/Inbox confirmations remain
 separate historical evidence.
 
+Monitoring acceptance was recorded on 1 December against deployed revision
+`ccc6fda337d03fe050a8f7681bc189605e692986`: six authenticated Grafana panels
+returned samples, a public request appeared within a minute, and the observer
+alert fired and recovered. See the [sanitized receipt](observability/live/production-check.json).
+This dated observation does not establish the current running revision. The report
+screenshot, detailed model metrics and outbound email alerts remain unavailable.
+
 ## Remaining work that requires another input
 
 | Task      | Current result                                        | Required next evidence                                                       |
@@ -19,7 +26,7 @@ separate historical evidence.
 | C-20      | Real November planner report is available             | Owner-produced token, latency and feature trace coverage                     |
 | C-21/C-33 | President interview and starter checklist implemented | Actual ASME onboarding acceptance                                            |
 | C-22      | Evaluation depends on T-26                            | Frozen results and thresholds from Tatiana, plus assigned workflow ownership |
-| C-26      | Local metadata tracing exists                         | Chosen live monitoring account and producer integration                      |
+| C-26      | Six-panel live monitoring acceptance recorded         | Report screenshot and feature-owner detailed model metrics                   |
 | C-28/C-15 | Timed synthetic screenplay and silent backup exist    | Team rehearsal, narration and live demo acceptance                           |
 | C-29      | Owned report/setup sections prepared                  | Joey's successful fresh setup and Tatiana's report incorporation             |
 | C-30      | Rubric evidence guide prepared                        | Final evaluation/report and independent final assessment                     |

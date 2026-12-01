@@ -1247,6 +1247,14 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 
 **Verified:** Regression covers reload success, restart fallback and restart failure propagation.
 
+
+## 2026-12-01 - Christophe (C-26 live monitoring verified)
+
+**Did:** Deployed green main `ccc6fda` after consistent SQLite backups while preserving the existing host environment. Grafana is live behind HTTPS with the six-panel overview. Login requires the private administrator credentials. No new public ports, paid model requests, or production club-data mutations were used for acceptance.
+
+**Verified:** `web/observability/live/production-check.json` records authenticated access, anonymous dashboard denial, successful queries and samples for all six widgets, real-request ingestion within a minute, and observer-down alert firing/recovery. Browser automation was not used for acceptance at Chris's request. Credentials and raw host diagnostics remain ignored and private.
+
+**Remaining:** C-26 stays doing for a report screenshot and the detailed-model producer metrics that remain under C-20/feature owners. Outbound email notifications are not configured. Recorded planner spend is not a complete provider billing total.
 ## 2026-12-01 - Christophe (C-44, PR #242 integration)
 
 **Did:** At Chris's request, picked up Tatiana's late-task PR #242. Its eight failing HTTP cases came from fixtures that did not recognize the new read-only `/api/tasks/late` request. Added that exact route to the rehearsal and role fixture and session request allowlist; unexpected actions and writes remain refused.
@@ -1257,6 +1265,20 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 
 **Open questions / blockers:** Chris confirmed overdue notifications only. Removing advance task reminders touches Joey's Calendar ownership; owner agreement is pending under AGENTS.md. The integration correction alone does not remove those reminders.
 
+## 2026-12-01 - Christophe (C-30 course-brief evidence audit)
+
+**Did:** Read all six pages of the supplied course PDF through text extraction. Added web/FINAL_EVIDENCE_AUDIT.md and linked it from the owned grading guide, with the seven suggested weights, final deliverables, bonus boundaries and concrete missing evidence/owners at main 592fef2. No grading score, poster visual assessment or independent final review is claimed.
+
+**State:** Documentation-only change; local formatting, link targets, task validation and diff checks are checked before publication. Full CI runs on the PR. Other owners' evidence/rubric/result documents remain unchanged. C-30 stays doing because T-27/C-22/C-29 are incomplete. Separately, refreshed monitoring PR #238 now passes all five checks and awaits independent review.
+
+**Next:** Final evaluation tables and trace samples, bounded poster/report claims and an actual reproduction command need owner follow-up before a final independent assessment. No new design decision, production changes or browser control.
+## 2026-12-01 - Christophe (C-26 evidence reconciliation)
+
+**Did:** Synced #238 with main 592fef2, preserving both appended handoff entries. Refreshed owned readiness, report and grading documents against the committed live receipt. Dated acceptance is separate from the unverified current runtime; screenshot, detailed-model coverage and outbound notifications remain absent. C-26 stays doing. No new design decision or application behavior.
+
+**State:** Documentation checks and fresh PR-head CI are required before merge. C-44's earlier integration is now merged in #242 after all five checks passed; its advance-reminder owner dependency remains open. No production changes or browser control.
+
+**Next:** Obtain independent review of #238 once the refreshed checks pass.
 ## 2026-12-01 - C-45 calendar filters
 
 **Did:** Made My Tasks the default. It shows club events plus the current role's tasks and applicable all-cabinet tasks. All shows all items. Calendar events and tasks use distinct colors.
