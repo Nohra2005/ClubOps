@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.9.0 \u00b7 capability verify 0.1.2 \u00b7 generated",
+  "$comment": "clubops 0.10.0 \u00b7 capability verify 0.1.2 \u00b7 generated",
   "$defs": {
     "DecisionDetails": {
       "additionalProperties": false,

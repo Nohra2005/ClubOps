@@ -103,6 +103,16 @@ class Speaker(Contract):
     topic: str = Field(max_length=200)
 
 
+class CabinetAnswer(Contract):
+    """A cabinet answer, kept whole with its question outside the free-text description (F-548)."""
+
+    question: str = Field(min_length=1, max_length=400)
+    answer: str = Field(min_length=1, max_length=1000)
+    about: str | None = Field(
+        default=None, max_length=120, description="the requirement_id of the approval it settles; None for a fact"
+    )
+
+
 class EventSpec(Contract):
     event_id: EventId
     club_id: ClubId
@@ -129,6 +139,9 @@ class EventSpec(Contract):
     estimated_budget: Money | None = None
     collaborating_clubs: list[ClubId] = Field(default_factory=list)
     confirmed_by: MemberId | None = Field(default=None, description="set when a cabinet member confirms the spec")
+    answers: list[CabinetAnswer] = Field(
+        default_factory=list, max_length=40, description="the cabinet's answers; kept across edits and rebuilds"
+    )
 
     @model_validator(mode="after")
     def _invariants(self) -> Self:

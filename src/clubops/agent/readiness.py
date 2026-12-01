@@ -15,9 +15,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, Field
-
-from clubops.contracts.event import Admission, AttendanceRange, Audience, EventSpec, EventType, Funding
+from clubops.contracts.event import Admission, AttendanceRange, Audience, CabinetAnswer, EventSpec, EventType, Funding
 from clubops.contracts.knowhow import RequirementKind
 from clubops.contracts.rules import Applicability, DerivedRequirement, RuleApplication, RuleVerdict
 from clubops.redaction import redact
@@ -78,8 +76,11 @@ def only_for_osa(d: DerivedRequirement, rules: RuleApplication) -> bool:
     return d.uncertain and bool(open_) and all(for_osa(v) for v in open_)
 
 
-def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
-    """Approvals that are only an open question. Limits (restrictions) are warnings and never block (F-349)."""
+def open_questions(
+    rules: RuleApplication | None, statuses: dict[str, str], answered: set[str] | None = None
+) -> list[dict[str, Any]]:
+    """Approvals that are only an open question. Limits (restrictions) are warnings and never block (F-349).
+    One the cabinet already answered is never asked again, whatever the rule check made of the answer (F-548)."""
     if rules is None:
         return []
     verdicts = {v.item_id: v for v in rules.verdicts}
@@ -89,6 +90,8 @@ def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> l
         if not d.uncertain or req.kind is RequirementKind.RESTRICTION or only_for_osa(d, rules):
             continue
         if statuses.get(req.requirement_id, "needed") != "needed":  # marked "ask OSA" or "not needed"
+            continue
+        if req.requirement_id in (answered or set()):
             continue
         rule = next((verdicts[i] for i in d.from_items if i in verdicts and verdicts[i].question), None)
         row = {
@@ -103,110 +106,99 @@ def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> l
     return out
 
 
-def blockers(
-    spec: EventSpec,
-    rules: RuleApplication | None,
-    statuses: dict[str, str],
-    history: list[PlanningAnswer] | None = None,
-) -> list[dict[str, Any]]:
-    facts = missing_facts(spec)
-    for row in facts:
-        if any(
-            row["key"] in a.keys or question_identity(row["question"]) == question_identity(a.question)
-            for a in history or []
-        ):
-            row["question"] = f"We saved your earlier reply. Please clarify this detail: {row['question']}"
-    return facts + open_questions(rules, statuses)
+def blockers(spec: EventSpec, rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
+    return missing_facts(spec) + open_questions(rules, statuses, {x.about for x in spec.answers if x.about})
 
 
 def answered_tag(name: str) -> str:
-    """How an answer names the approval it settles; the rule judge looks for exactly this (F-538)."""
+    """How answers given before F-548 named their approval inside the description; still read for older events."""
     return "Q (about: " + " ".join(name.replace("(", " ").replace(")", " ").split())[:120] + "):"
 
 
-class PlanningAnswer(BaseModel):
-    """Private, persisted planning context. The description stays editable independently."""
+def with_answers(spec: EventSpec, answers: list[tuple[str, str]], about: list[str | None] | None = None) -> EventSpec:
+    """Keep each answer whole with its question in the event's own list, never inside the description (F-531, F-548).
 
-    question: str
-    answer: str
-    keys: list[str] = Field(default_factory=list)
-    approval: str | None = None
+    The description was capped at 2000 characters, so each round cut off earlier answers and the judge's date line
+    cut off the newest; an edit of the description could drop them all. `about` is the requirement_id of the
+    approval a "Before you approve" answer settles (F-538): a newer answer about the same thing replaces the older."""
+    names = about or [None] * len(answers)
+    new = [
+        CabinetAnswer(question=redact(q).text.strip()[:400], answer=redact(a).text.strip()[:1000], about=n)
+        for (q, a), n in zip(answers, names, strict=True)
+        if a.strip() and q.strip()
+    ]
+    if not new:
+        return spec
+    replaced = {(x.about or x.question) for x in new}
+    kept = [x for x in spec.answers if (x.about or x.question) not in replaced]
+    return spec.model_copy(update={"answers": [*kept, *new][-40:], "revision": spec.revision + 1})
 
-    @classmethod
-    def recorded(cls, question: str, answer: str, keys: list[str], approval: str | None = None) -> PlanningAnswer:
-        return cls(
-            question=redact(question).text.strip(), answer=redact(answer).text.strip(), keys=keys, approval=approval
-        )
 
-    def line(self) -> str:
-        tag = answered_tag(self.approval) if self.approval else "Q:"
-        return f"{tag} {' '.join(self.question.split())}\nA: {' '.join(self.answer.split())}"
+def answers_text(spec: EventSpec) -> str:
+    """The answers as the models read them; empty when there are none."""
+    if not spec.answers:
+        return ""
+    return ANSWERS + "".join(
+        f"\n{f'Q (about: {x.about}):' if x.about else 'Q:'} {x.question}\nA: {x.answer}" for x in spec.answers
+    )
+
+
+def migrate_inline_answers(spec: EventSpec, rules: RuleApplication | None) -> EventSpec:
+    """Recover older answers before edits replace the event description."""
+    original, marker, old = (spec.description or "").partition("\n" + ANSWERS + "\n")
+    if not marker:
+        return spec
+    approvals = {
+        answered_tag(row.requirement.name): row.requirement.requirement_id
+        for row in (rules.requirements if rules else [])
+    }
+    entries = re.split(r"(?m)^Q(?: \(about: ([^\n]*)\))?: ", old)
+    updated = spec
+    existing = {answer.about or question_identity(answer.question) for answer in spec.answers}
+    for name, body in zip(entries[1::2], entries[2::2], strict=True):
+        question, separator, answer = body.partition("\nA: ")
+        approval = approvals.get(f"Q (about: {name}):") if name else None
+        if separator and (approval or question_identity(question)) not in existing:
+            updated = with_answers(updated, [(question, answer)], [approval])
+    return updated.model_copy(update={"description": original or None, "revision": spec.revision})
 
 
 def question_identity(question: str) -> str:
     return " ".join(re.findall(r"\w+", question.casefold()))
 
 
-def merge_answers(history: list[PlanningAnswer], new: list[PlanningAnswer]) -> list[PlanningAnswer]:
-    """A correction to the same question replaces the old answer."""
-    answers = {question_identity(row.question): row for row in [*history, *new] if row.answer}
-    return list(answers.values())
-
-
-def describe_answers(description: str, history: list[PlanningAnswer], extra: list[str] | None = None) -> str:
-    """Render the complete Q&A for planning and rule judging, outside the description's storage limit."""
-    lines = [*[answer.line() for answer in history], *(extra or [])]
-    return description + f"\n{ANSWERS}\n" + "\n".join(lines) if lines else description
-
-
-def answer_facts(spec: EventSpec, history: list[PlanningAnswer]) -> EventSpec:
-    """Record unambiguous replies to a single required fact without running another model call."""
+def answer_fact(spec: EventSpec, key: str, question: str, answer: str) -> EventSpec:
+    """Record an unambiguous reply to one still-missing proposal field."""
     missing = {row["key"]: row["question"] for row in missing_facts(spec)}
+    if key not in missing:
+        return spec
+    text = question_identity(answer)
     changes: dict[str, Any] = {}
-    for row in history:
-        if len(row.keys) != 1 or row.keys[0] not in missing:
-            continue
-        key = row.keys[0]
-        text = question_identity(row.answer)
-        if (
-            key in {"has_catering", "needs_materials"}
-            and text in {"yes", "no"}
-            and question_identity(row.question).endswith(question_identity(missing[key]))
-        ):
-            changes[key] = text == "yes"
-        elif key == "admission" and text in {"free", "free entry", "no charge", "ticket", "by ticket"}:
-            changes[key] = Admission.TICKET if "ticket" in text else Admission.FREE
-        elif key == "audience" and text in {
-            "aub only",
-            "aub students only",
-            "aub and outside guests",
-            "outside guests welcome",
-        }:
-            changes[key] = Audience.AUB_ONLY if "only" in text else Audience.AUB_AND_GUESTS
-        elif key == "expected_attendance" and (match := re.fullmatch(r"(\d{1,5})(?: people)?", text)):
-            number = int(match[1])
-            if number:
-                changes[key] = AttendanceRange(low=number, high=number)
-        elif key == "funding":
-            funding = {
-                "no expenses": Funding.NO_EXPENSES,
-                "each person pays": Funding.PARTICIPANTS_PAY,
-                "each person pays for themselves": Funding.PARTICIPANTS_PAY,
-            }.get(text)
-            if funding is not None:
-                changes[key] = [funding]
+    if (
+        key in {"has_catering", "needs_materials"}
+        and text in {"yes", "no"}
+        and question_identity(question).endswith(question_identity(missing[key]))
+    ):
+        changes[key] = text == "yes"
+    elif key == "admission" and text in {"free", "free entry", "no charge", "ticket", "by ticket"}:
+        changes[key] = Admission.TICKET if "ticket" in text else Admission.FREE
+    elif key == "audience" and text in {
+        "aub only",
+        "aub students only",
+        "aub and outside guests",
+        "outside guests welcome",
+    }:
+        changes[key] = Audience.AUB_ONLY if "only" in text else Audience.AUB_AND_GUESTS
+    elif key == "expected_attendance" and (match := re.fullmatch(r"(\d{1,5})(?: people)?", text)):
+        number = int(match[1])
+        if number:
+            changes[key] = AttendanceRange(low=number, high=number)
+    elif key == "funding":
+        funding = {
+            "no expenses": Funding.NO_EXPENSES,
+            "each person pays": Funding.PARTICIPANTS_PAY,
+            "each person pays for themselves": Funding.PARTICIPANTS_PAY,
+        }.get(text)
+        if funding is not None:
+            changes[key] = [funding]
     return EventSpec.model_validate({**spec.model_dump(), **changes}) if changes else spec
-
-
-def legacy_description(description: str) -> tuple[str, list[PlanningAnswer]]:
-    """Read answers already stored inline by earlier versions."""
-    original, marker, old = description.partition("\n" + ANSWERS + "\n")
-    if not marker:
-        return description, []
-    entries = re.split(r"(?m)^Q(?: \(about: ([^\n]*)\))?: ", old)
-    history = []
-    for approval, body in zip(entries[1::2], entries[2::2], strict=True):
-        question, separator, answer = body.partition("\nA: ")
-        if separator:
-            history.append(PlanningAnswer.recorded(question, answer, [], approval))
-    return original, history

@@ -663,9 +663,11 @@ def test_the_rule_check_reads_the_cabinet_s_answers(memory: KnowHowStore, direct
     p = planner(memory, directory, script, rules=rules)
     state = p.start(request(), "run-ans")
     p.answer(state, "No, each person pays for themselves")
-    # kept with its question (F-531); the judge gets today's date (F-532) apart from the event's own date (F-539)
+    # kept with its question (F-531, F-548); the judge gets today's date (F-532) apart from the event's own (F-539)
     said = seen[-1].description or ""
-    assert "Q: Does the club pay for anything?\nA: No, each person pays for themselves" in said
+    assert [(a.question, a.answer) for a in seen[-1].answers] == [
+        ("Does the club pay for anything?", "No, each person pays for themselves")
+    ]
     assert said.startswith("(Planned on 2026-10-01, today; the event is on 2026-10-25.)")
 
 
@@ -679,7 +681,7 @@ def test_a_long_question_is_shown_and_kept_whole(memory: KnowHowStore, directory
     waiting = p.start(request(), "run-long")
     assert waiting.run.steps[-1].text == question
     done = p.answer(waiting, "Only our logo; sidewalks; the captain")
-    assert done.answer_history[0].line().startswith(f"Q: {question}\nA: Only our logo")
+    assert done.spec.answers[-1].question == question
 
 
 def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(
@@ -699,31 +701,9 @@ def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(
     p = planner(memory, directory, script, step_limit=16)
     state = p.answer(p.start(request(), "run-f530"), "no")
     assert state.run.status is RunStatus.DONE
-    assert state.answer_history[0].line() == "Q: Is the total event budget over $1,000?\nA: no"
+    assert [(a.question, a.answer) for a in state.spec.answers] == [("Is the total event budget over $1,000?", "no")]
     assert state.rules is not None and state.rules.spec_revision == state.spec.revision
     assert any(s.tool == "finish" and s.state is StepState.FAILED for s in state.run.steps)
-
-
-def test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail(
-    memory: KnowHowStore, directory: Directory
-) -> None:
-    question = "Is entry free or by ticket?"
-    script = Script(
-        step(Tool.ASK_USER, question=question, question_keys=["admission"]),
-        step(Tool.ASK_USER, question=question, question_keys=["admission"]),
-        step(
-            Tool.ASK_USER,
-            question="Is it ticketed and how much does it cost?",
-            question_keys=["admission", "ticket_price"],
-        ),
-        step(Tool.ASK_USER, question="How much is a ticket?", question_keys=["ticket_price"]),
-    )
-    p = planner(memory, directory, script)
-    state = p.answer(p.start(request(), "run-adaptive"), "By ticket")
-    assert state.spec.admission is Admission.TICKET and state.spec.ticket_price is None
-    assert [s.state for s in state.run.steps[-3:-1]] == [StepState.FAILED, StepState.FAILED]
-    assert state.run.steps[-1].text == "How much is a ticket?"
-    assert f"Q: {question}\nA: By ticket" in script.prompts[-1]
 
 
 def test_a_start_time_left_at_midnight_is_asked_before_finishing(memory: KnowHowStore, directory: Directory) -> None:
@@ -789,3 +769,58 @@ def test_a_plan_without_habits_still_has_the_standard_steps_and_no_late_step_bre
     late = event_steps(spec, [], START.date())  # planned on the event day itself
     assert {t.task_id for t in late} == {"announcement", "day-before-reminder", "impact-report"}
     assert all(t.due >= START.date() for t in late)  # due today at the latest, never overdue by design
+
+
+def test_prizes_are_not_asked_and_related_club_facts_go_with_the_rules() -> None:
+    """F-549: "prizes?" was listed as unknown for every event, so a plain meeting was asked about prizes.
+    F-550: a taught fact is picked for the rule it speaks to, an unrelated one is not."""
+    from clubops.agent.planner import related_facts
+
+    spec = EventSpec(event_id="ev-meeting", club_id=CLUB, revision=1)
+    from clubops.contracts.agent import AgentRun
+
+    run = AgentRun(
+        run_id="run-meeting",
+        club_id=CLUB,
+        status=RunStatus.RUNNING,
+        steps=[],
+        steps_used=0,
+        step_limit=8,
+        cost_usd=Decimal("0"),
+        cost_limit_usd=Decimal("0.05"),
+    )
+    state = RunState(
+        run=run,
+        description=Untrusted(content="", source=SourceRef(kind=SourceKind.USER_INPUT, source_id="x", observed_at=NOW)),
+        today=date(2026, 10, 1),
+        spec=spec,
+    )
+    assert "has_prizes" not in build_prompt(state)
+    election = rule("kh-no-election-week").model_copy(
+        update={"title": "No events during election week", "statement": "No events then."}
+    )
+    fact = item("kh-election-week", title="Election week 2026-2027", statement="Elections are in October.")
+    other = item("kh-book-green-field")
+    assert related_facts([election], [election, fact, other]) == [fact]
+
+
+def test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    question = "Is entry free or by ticket?"
+    script = Script(
+        step(Tool.ASK_USER, question=question, question_keys=["admission"]),
+        step(Tool.ASK_USER, question=question, question_keys=["admission"]),
+        step(
+            Tool.ASK_USER,
+            question="Is it ticketed and how much does it cost?",
+            question_keys=["admission", "ticket_price"],
+        ),
+        step(Tool.ASK_USER, question="How much is a ticket?", question_keys=["ticket_price"]),
+    )
+    p = planner(memory, directory, script)
+    state = p.answer(p.start(request(), "run-adaptive"), "By ticket")
+    assert state.spec.admission is Admission.TICKET and state.spec.ticket_price is None
+    assert [s.state for s in state.run.steps[-3:-1]] == [StepState.FAILED, StepState.FAILED]
+    assert state.run.steps[-1].text == "How much is a ticket?"
+    assert f"Q: {question}\nA: By ticket" in script.prompts[-1]

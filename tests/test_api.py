@@ -231,8 +231,8 @@ def test_a_run_waits_for_an_answer_then_carries_on(client: TestClient, scripts: 
     assert after["status"] == "done"
     assert len(client.get("/api/events").json()) == 1
     metrics = client.get("/api/usage").json()["run_metrics"]
-    assert metrics["successful_plans"] == 1 and metrics["planner_steps"] == 7
-    assert metrics["cost_usd"] == pytest.approx(0.007)
+    assert metrics["successful_plans"] == 1 and metrics["planner_steps"] == 5
+    assert metrics["cost_usd"] == pytest.approx(0.005)
 
 
 def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: Scripts) -> None:
@@ -326,10 +326,10 @@ def test_usage_adds_up_the_agent_runs(client: TestClient, scripts: Scripts) -> N
     sign_in(client)
     plan(client, scripts)
     usage = client.get("/api/usage").json()
-    # 6 calls: the two refused finishes are calls too (the self-check, D-276)
-    assert usage["month"] == "2026-10" and usage["calls"] == 6 and usage["cost_usd"] == pytest.approx(0.006)
+    # 4 calls: open rules are asked in "Before you approve", so finish is not refused for them (D-285)
+    assert usage["month"] == "2026-10" and usage["calls"] == 4 and usage["cost_usd"] == pytest.approx(0.004)
     assert usage["run_metrics"]["successful_plans"] == 1
-    assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.006)
+    assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.004)
     assert usage["trace_metrics_available"] is False
 
 
@@ -625,7 +625,7 @@ def test_an_open_rule_shows_its_question_not_a_bare_check_this(client: TestClien
 
 
 def test_answers_in_the_before_you_approve_box_join_the_event_and_rebuild_the_plan(
-    client: TestClient, scripts: Scripts, data_dir: Path
+    client: TestClient, scripts: Scripts
 ) -> None:
     """F-531: an answer is kept with its question in the event, and the plan is rebuilt so the rules read it."""
     sign_in(client)
@@ -640,15 +640,11 @@ def test_answers_in_the_before_you_approve_box_join_the_event_and_rebuild_the_pl
     assert r.status_code == 202, r.text
     assert client.get(f"/api/runs/{r.json()['run_id']}").json()["status"] == "done"
     detail = client.get(f"/api/events/{event_id}").json()
-    store = ApiStore(data_dir, "running-club")
-    saved = store.event(event_id)
-    store.close()
-    assert saved and [(a.question, a.answer) for a in saved.answers] == [(question, "no")]
-    assert detail["fields"]["description"] == "Fun run on Green Field, open to friends"
+    assert detail["answers"] == [{"question": question, "answer": "no"}]  # kept apart from the text (F-548)
     assert not detail["plan_outdated"]
 
 
-def test_a_rule_answer_names_the_approval_it_settles(client: TestClient, scripts: Scripts, data_dir: Path) -> None:
+def test_a_rule_answer_names_the_approval_it_settles(client: TestClient, scripts: Scripts) -> None:
     """F-538: the judge could not tell which rule an answer settled, so it asked again in new words. A rule row's
     answer is now kept under the approval's name, which the judge looks for; a fact's answer stays a plain Q."""
     sign_in(client)
@@ -661,102 +657,10 @@ def test_a_rule_answer_names_the_approval_it_settles(client: TestClient, scripts
     ]
     r = client.post(f"/api/events/{event_id}/answers", json={"answers": answers}, headers=HEADERS)
     assert r.status_code == 202, r.text
-    store = ApiStore(data_dir, "running-club")
-    saved = store.event(event_id)
-    store.close()
-    assert saved and [(a.approval, a.answer) for a in saved.answers] == [
-        (row["label"], "OSA said it is not needed"),
-        (None, "Green Field"),
-    ]
-
-
-def test_rescheduling_and_answering_retains_confirmed_facts(client: TestClient, scripts: Scripts) -> None:
-    sign_in(client)
-    incomplete = FACTS.model_copy(update={"admission": None, "expected_attendance": None})
-    initial = [step(Tool.UPDATE_EVENT, facts=incomplete), *PLAN[1:]]
-    event_id = client.get(f"/api/runs/{plan(client, scripts, initial)}").json()["event_id"]
-    url = f"/api/events/{event_id}"
-    assert client.patch(url, json={"fields": {"date": "2026-11-18"}}, headers=HEADERS).status_code == 200
-    rows = client.get(url).json()["before_approval"]
-    answers = {"admission": "Free entry", "expected_attendance": "35 people"}
-    body = {
-        "answers": [
-            {"key": row["key"], "question": row["question"], "answer": answers[row["key"]]}
-            for row in rows
-            if row["key"] in answers
-        ]
-    }
-    assert len(body["answers"]) == 2
-    scripts.queue.append(PLAN)  # Stale original date and attendance in the model's proposed update.
-    response = client.post(f"{url}/answers", json=body, headers=HEADERS)
-    assert response.status_code == 202, response.text
-    run_id = response.json()["run_id"]
-    assert client.get(f"/api/runs/{run_id}").json()["status"] == "done"
-    rebuilt = client.get(url).json()
-    assert rebuilt["fields"]["date"] == "2026-11-18"
-    assert {row["key"] for row in rebuilt["before_approval"]}.isdisjoint(answers)
-    assert client.post(f"{url}/answers", json=body, headers=HEADERS).json() == {"run_id": run_id}
-
-
-def test_legacy_answers_survive_editing_the_description(client: TestClient, scripts: Scripts, data_dir: Path) -> None:
-    sign_in(client)
-    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
-    store = ApiStore(data_dir, "running-club")
-    try:
-        event = store.event(event_id)
-        assert event is not None
-        event.spec = event.spec.model_copy(
-            update={
-                "description": (
-                    "Original description\nAnswers from the cabinet:\nQ: Who brings supplies?\nA: The captain"
-                ),
-            }
-        )
-        store.save_event(event)
-        response = client.patch(
-            f"/api/events/{event_id}", json={"fields": {"description": "A" * 2000}}, headers=HEADERS
-        )
-        assert response.status_code == 200, response.text
-        edited = store.event(event_id)
-        assert edited is not None
-        assert len(edited.spec.description or "") == 2000
-        assert [answer.line() for answer in edited.answers] == ["Q: Who brings supplies?\nA: The captain"]
-    finally:
-        store.close()
-
-
-def test_an_old_rebuild_cannot_overwrite_a_newer_edit_or_answer(
-    client: TestClient, scripts: Scripts, data_dir: Path
-) -> None:
-    sign_in(client)
-    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
-    url = f"/api/events/{event_id}"
-    scripts.queue.append([step(Tool.ASK_USER, question="Who is bringing supplies?")])
-    older = client.post(f"{url}/rebuild", headers=HEADERS).json()["run_id"]
-    assert client.get(f"/api/runs/{older}").json()["status"] == "waiting_for_user"
-
-    assert client.patch(url, json={"fields": {"date": "2026-11-18"}}, headers=HEADERS).status_code == 200
-    scripts.queue.append(PLAN)
-    row = client.get(url).json()["before_approval"][0]
-    newer = client.post(
-        f"{url}/answers",
-        json={"answers": [{"key": row["key"], "question": row["question"], "answer": "New cabinet answer"}]},
-        headers=HEADERS,
-    ).json()["run_id"]
-    assert client.get(f"/api/runs/{newer}").json()["status"] == "done"
-
-    scripts.queue.append(PLAN)
-    stale = client.post(f"/api/runs/{older}/answer", json={"text": "The captain"}, headers=HEADERS)
-    assert stale.json()["status"] == "failed"
-    assert "event changed" in stale.json()["steps"][-1]["text"]
-    assert client.get(url).json()["fields"]["date"] == "2026-11-18"
-    store = ApiStore(data_dir, "running-club")
-    try:
-        saved = store.event(event_id)
-        assert saved is not None and saved.run_id == newer
-        assert [a.answer for a in saved.answers] == ["New cabinet answer"]
-    finally:
-        store.close()
+    kept = client.get(f"/api/events/{event_id}").json()["answers"]
+    assert [a["answer"] for a in kept] == ["OSA said it is not needed", "Green Field"]
+    # F-548: answered once, never asked again, even when the rule check leaves it open
+    assert row["key"] not in {b["key"] for b in client.get(f"/api/events/{event_id}").json()["before_approval"]}
 
 
 def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scripts: Scripts) -> None:
@@ -841,3 +745,94 @@ def test_write_draft_works_live_is_kept_and_can_be_edited(data_dir: Path, script
         assert unwritten.status_code == 404
         assert c.post("/api/events/nope/drafts/announcement", json={}, headers=HEADERS).status_code == 404
         assert len(model.prompts) == 2
+
+
+def test_rescheduling_and_answering_retains_confirmed_facts(client: TestClient, scripts: Scripts) -> None:
+    sign_in(client)
+    incomplete = FACTS.model_copy(update={"admission": None, "expected_attendance": None})
+    initial = [step(Tool.UPDATE_EVENT, facts=incomplete), *PLAN[1:]]
+    event_id = client.get(f"/api/runs/{plan(client, scripts, initial)}").json()["event_id"]
+    url = f"/api/events/{event_id}"
+    assert client.patch(url, json={"fields": {"date": "2026-11-18"}}, headers=HEADERS).status_code == 200
+    rows = client.get(url).json()["before_approval"]
+    answers = {"admission": "Free entry", "expected_attendance": "35 people"}
+    body = {
+        "answers": [
+            {"key": row["key"], "question": row["question"], "answer": answers[row["key"]]}
+            for row in rows
+            if row["key"] in answers
+        ]
+    }
+    assert len(body["answers"]) == 2
+    scripts.queue.append(PLAN)  # Stale original date and attendance in the model's proposed update.
+    response = client.post(f"{url}/answers", json=body, headers=HEADERS)
+    assert response.status_code == 202, response.text
+    run_id = response.json()["run_id"]
+    assert client.get(f"/api/runs/{run_id}").json()["status"] == "done"
+    rebuilt = client.get(url).json()
+    assert rebuilt["fields"]["date"] == "2026-11-18"
+    assert {row["key"] for row in rebuilt["before_approval"]}.isdisjoint(answers)
+    assert client.post(f"{url}/answers", json=body, headers=HEADERS).json() == {"run_id": run_id}
+
+
+def test_legacy_answers_survive_editing_the_description(client: TestClient, scripts: Scripts, data_dir: Path) -> None:
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    store = ApiStore(data_dir, "running-club")
+    try:
+        event = store.event(event_id)
+        assert event is not None
+        event.spec = event.spec.model_copy(
+            update={
+                "description": (
+                    "Original description\nAnswers from the cabinet:\nQ: Who brings supplies?\nA: The captain"
+                ),
+            }
+        )
+        store.save_event(event)
+        response = client.patch(
+            f"/api/events/{event_id}", json={"fields": {"description": "A" * 2000}}, headers=HEADERS
+        )
+        assert response.status_code == 200, response.text
+        edited = store.event(event_id)
+        assert edited is not None
+        assert len(edited.spec.description or "") == 2000
+        assert [(answer.question, answer.answer) for answer in edited.spec.answers] == [
+            ("Who brings supplies?", "The captain")
+        ]
+    finally:
+        store.close()
+
+
+def test_an_old_rebuild_cannot_overwrite_a_newer_edit_or_answer(
+    client: TestClient, scripts: Scripts, data_dir: Path
+) -> None:
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    url = f"/api/events/{event_id}"
+    scripts.queue.append([step(Tool.ASK_USER, question="Who is bringing supplies?")])
+    older = client.post(f"{url}/rebuild", headers=HEADERS).json()["run_id"]
+    assert client.get(f"/api/runs/{older}").json()["status"] == "waiting_for_user"
+
+    assert client.patch(url, json={"fields": {"date": "2026-11-18"}}, headers=HEADERS).status_code == 200
+    scripts.queue.append(PLAN)
+    row = client.get(url).json()["before_approval"][0]
+    newer = client.post(
+        f"{url}/answers",
+        json={"answers": [{"key": row["key"], "question": row["question"], "answer": "New cabinet answer"}]},
+        headers=HEADERS,
+    ).json()["run_id"]
+    assert client.get(f"/api/runs/{newer}").json()["status"] == "done"
+
+    scripts.queue.append(PLAN)
+    stale = client.post(f"/api/runs/{older}/answer", json={"text": "The captain"}, headers=HEADERS)
+    assert stale.json()["status"] == "failed"
+    assert "event changed" in stale.json()["steps"][-1]["text"]
+    assert client.get(url).json()["fields"]["date"] == "2026-11-18"
+    store = ApiStore(data_dir, "running-club")
+    try:
+        saved = store.event(event_id)
+        assert saved is not None and saved.run_id == newer
+        assert [a.answer for a in saved.spec.answers] == ["New cabinet answer"]
+    finally:
+        store.close()

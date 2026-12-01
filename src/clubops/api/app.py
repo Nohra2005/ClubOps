@@ -35,7 +35,7 @@ from pydantic import BaseModel, Field
 
 from clubops import late_tasks as late
 from clubops.agent.planner import ModelDecider, Planner, RunState, planned_record
-from clubops.agent.readiness import PlanningAnswer, answer_facts, blockers, merge_answers, question_identity
+from clubops.agent.readiness import answer_fact, blockers, with_answers
 from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
@@ -639,9 +639,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def get_event(event_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
         return event_detail(member.club_id, event_id, member.member_id)
 
-    def run_plan(
-        club_id: str, run_id: str, description: str, spec: EventSpec | None, answers: list[PlanningAnswer] | None = None
-    ) -> None:
+    def run_plan(club_id: str, run_id: str, description: str, spec: EventSpec | None) -> None:
         with club(club_id) as (store, directory, runs, api):
 
             def save(state: RunState) -> None:
@@ -659,8 +657,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     PlanEventRequest(club_id=club_id, description=words, today=today()),
                     run_id,
                     spec,
-                    answers=answers,
-                    approval_statuses=api.approval_statuses(spec.event_id) if spec else None,
                     defer_record=True,
                 )
                 finish(state, runs, api)
@@ -681,7 +677,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     approved_by=old.approved_by if old else None,
                     approved_at=old.approved_at if old else None,
                     approved_revision=old.approved_revision if old else None,
-                    answers=merge_answers(old.answers if old else [], state.answer_history),
                 ),
                 expected_revision=state.base_revision,
                 record=planned_record(state.spec),
@@ -720,9 +715,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(404, "No such event.")
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         starting[run_id] = member.club_id
-        background.add_task(
-            run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec, event.answers
-        )
+        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec)
         return {"run_id": run_id}
 
     @app.post("/api/events/{event_id}/answers", status_code=202)
@@ -741,38 +734,25 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(404, "No such event.")
             if record is not None and record.status in (EventStatus.DONE, EventStatus.CLOSED, EventStatus.CANCELLED):
                 raise HTTPException(409, "This event is over or cancelled, so its plan can't change.")
-            rows = blockers(event.spec, event.rules, api.approval_statuses(event_id), event.answers)
-            submitted = []
-            for answer in body.answers:
-                row = next(
-                    (
-                        r
-                        for r in rows
-                        if r["key"] == answer.key
-                        or question_identity(r["question"]) == question_identity(answer.question)
-                    ),
-                    None,
-                )
-                previous = next(
-                    (a for a in event.answers if question_identity(a.question) == question_identity(answer.question)),
-                    None,
-                )
-                keys = [row["key"]] if row else previous.keys if previous else []
-                approval = row["label"] if row and "approval_id" in row else previous.approval if previous else None
-                submitted.append(PlanningAnswer.recorded(answer.question, answer.answer, keys, approval))
-            history = merge_answers(event.answers, submitted)
-            if history == event.answers and event.run_id and not event.plan_outdated:
-                return {"run_id": event.run_id}
+            # A rule answer keeps its approval's id, so it is never asked again: if still open it goes to OSA (F-548).
+            ids = {d.requirement.requirement_id for d in (event.rules.requirements if event.rules else [])}
             revision = event.spec.revision
-            event.answers = history
-            event.spec = answer_facts(event.spec.model_copy(update={"revision": revision + 1}), submitted)
+            spec = with_answers(
+                event.spec,
+                [(a.question, a.answer) for a in body.answers],
+                [a.key if a.key in ids else None for a in body.answers],
+            )
+            if spec.answers == event.spec.answers and event.run_id and not event.plan_outdated:
+                return {"run_id": event.run_id}
+            for answer in body.answers:
+                if answer.key is not None:
+                    spec = answer_fact(spec, answer.key, answer.question, answer.answer)
+            event.spec = spec
             if not api.save_event(event, expected_revision=revision):
                 raise HTTPException(409, "The event changed. Reload it before submitting answers.")
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         starting[run_id] = member.club_id
-        background.add_task(
-            run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec, event.answers
-        )
+        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec)
         return {"run_id": run_id}
 
     def load_run(member: Member, run_id: str) -> RunState:
