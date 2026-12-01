@@ -15,7 +15,6 @@ from fastapi.testclient import TestClient
 from scripts.load_rulebook import load
 
 from clubops.agent.planner import EventFacts, NextStep, Planner, RunState, Tool
-from clubops.agent.readiness import answered_tag
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
 from clubops.api.setup import QUESTIONS
@@ -231,8 +230,8 @@ def test_a_run_waits_for_an_answer_then_carries_on(client: TestClient, scripts: 
     assert after["status"] == "done"
     assert len(client.get("/api/events").json()) == 1
     metrics = client.get("/api/usage").json()["run_metrics"]
-    assert metrics["successful_plans"] == 1 and metrics["planner_steps"] == 7
-    assert metrics["cost_usd"] == pytest.approx(0.007)
+    assert metrics["successful_plans"] == 1 and metrics["planner_steps"] == 5
+    assert metrics["cost_usd"] == pytest.approx(0.005)
 
 
 def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: Scripts) -> None:
@@ -326,10 +325,10 @@ def test_usage_adds_up_the_agent_runs(client: TestClient, scripts: Scripts) -> N
     sign_in(client)
     plan(client, scripts)
     usage = client.get("/api/usage").json()
-    # 6 calls: the two refused finishes are calls too (the self-check, D-276)
-    assert usage["month"] == "2026-10" and usage["calls"] == 6 and usage["cost_usd"] == pytest.approx(0.006)
+    # 4 calls: open rules are asked in "Before you approve", so finish is not refused for them (D-285)
+    assert usage["month"] == "2026-10" and usage["calls"] == 4 and usage["cost_usd"] == pytest.approx(0.004)
     assert usage["run_metrics"]["successful_plans"] == 1
-    assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.006)
+    assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.004)
     assert usage["trace_metrics_available"] is False
 
 
@@ -640,7 +639,7 @@ def test_answers_in_the_before_you_approve_box_join_the_event_and_rebuild_the_pl
     assert r.status_code == 202, r.text
     assert client.get(f"/api/runs/{r.json()['run_id']}").json()["status"] == "done"
     detail = client.get(f"/api/events/{event_id}").json()
-    assert f"Q: {question}\nA: no" in detail["fields"]["description"]
+    assert detail["answers"] == [{"question": question, "answer": "no"}]  # kept apart from the text (F-548)
     assert not detail["plan_outdated"]
 
 
@@ -657,9 +656,10 @@ def test_a_rule_answer_names_the_approval_it_settles(client: TestClient, scripts
     ]
     r = client.post(f"/api/events/{event_id}/answers", json={"answers": answers}, headers=HEADERS)
     assert r.status_code == 202, r.text
-    said = client.get(f"/api/events/{event_id}").json()["fields"]["description"]
-    assert f"{answered_tag(row['label'])} {row['question']}\nA: OSA said it is not needed" in said
-    assert "Q: Where will it take place?\nA: Green Field" in said
+    kept = client.get(f"/api/events/{event_id}").json()["answers"]
+    assert [a["answer"] for a in kept] == ["OSA said it is not needed", "Green Field"]
+    # F-548: answered once, never asked again, even when the rule check leaves it open
+    assert row["key"] not in {b["key"] for b in client.get(f"/api/events/{event_id}").json()["before_approval"]}
 
 
 def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scripts: Scripts) -> None:
