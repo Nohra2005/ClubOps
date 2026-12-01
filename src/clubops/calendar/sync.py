@@ -20,8 +20,8 @@ _EMAIL = TypeAdapter(EmailStr)
 
 
 class CalendarGateway(Protocol):
-    def put(self, calendar_id: str, event_id: str, body: dict[str, object]) -> None: ...
-    def delete(self, calendar_id: str, event_id: str) -> None: ...
+    def put(self, calendar_id: str, event_id: str, body: dict[str, object], *, notify: bool = True) -> None: ...
+    def delete(self, calendar_id: str, event_id: str, *, notify: bool = True) -> None: ...
 
 
 class SyncError(Exception):
@@ -113,10 +113,13 @@ class CalendarSync:
         gateway: CalendarGateway,
         calendars: Mapping[str, str],
         reminder_calendars: Mapping[str, Mapping[Role, str]] | None = None,
+        *,
+        readers: frozenset[str] = frozenset(),
     ) -> None:
         self.gateway = gateway
         self.calendars = calendars
         self.reminder_calendars = reminder_calendars
+        self.readers = frozenset(a.strip().lower() for a in readers)  # see the shared calendar already (F-527)
 
     def sync(
         self,
@@ -188,6 +191,8 @@ class CalendarSync:
                     recipients.add(str(_EMAIL.validate_python(address)))
                 except ValidationError:
                     raise ValueError("invalid cabinet address configuration") from None
+        # One channel per person (F-527): whoever already sees the shared calendar is not invited a second time.
+        recipients = {a for a in recipients if a.lower() not in self.readers}
         audience: dict[str, object] = {
             "attendees": [{"email": address} for address in sorted(recipients)],
             "guestsCanInviteOthers": False,
@@ -205,9 +210,9 @@ class CalendarSync:
                 reminder_id = google_id(item.club_id, item.item_id, f"reminder-{index}")
                 if item.status is ItemStatus.OPEN and index < len(item.reminders):
                     body = _reminder_body(item, _notification_at(item, item.reminders[index]))
-                    self.gateway.put(calendar_id, reminder_id, {**body, **audience})
+                    self.gateway.put(calendar_id, reminder_id, {**body, **audience}, notify=False)
                 else:
-                    self.gateway.delete(calendar_id, reminder_id)
+                    self.gateway.delete(calendar_id, reminder_id, notify=False)
         except (OSError, httpx.HTTPError) as exc:
             raise SyncError(google_reason(exc)) from exc
         return SyncResult(synced=True, missing_roles=missing)
@@ -220,30 +225,29 @@ class GoogleCalendarGateway:
         self.access_token = access_token
         self.transport = transport
 
-    def _request(self, method: str, calendar_id: str, event_id: str, body: dict[str, object] | None) -> None:
+    def _request(
+        self, method: str, calendar_id: str, event_id: str, body: dict[str, object] | None, notify: bool
+    ) -> None:
         from urllib.parse import quote
 
+        send = {"sendUpdates": "all" if notify else "none"}  # reminder events never e-mail (F-527)
         url = f"https://www.googleapis.com/calendar/v3/calendars/{quote(calendar_id, safe='')}/events"
         headers = {"Authorization": f"Bearer {self.access_token}"}
         with httpx.Client(transport=self.transport, timeout=15) as client:
             if method == "DELETE":
-                response = client.delete(f"{url}/{event_id}", headers=headers, params={"sendUpdates": "all"})
+                response = client.delete(f"{url}/{event_id}", headers=headers, params=send)
                 if response.status_code not in (204, 404, 410):
                     response.raise_for_status()
                 return
-            response = client.put(f"{url}/{event_id}", headers=headers, json=body, params={"sendUpdates": "all"})
+            response = client.put(f"{url}/{event_id}", headers=headers, json=body, params=send)
             if response.status_code == 404:
-                response = client.post(
-                    url, headers=headers, json={"id": event_id, **(body or {})}, params={"sendUpdates": "all"}
-                )
+                response = client.post(url, headers=headers, json={"id": event_id, **(body or {})}, params=send)
                 if response.status_code == 409:
-                    response = client.put(
-                        f"{url}/{event_id}", headers=headers, json=body, params={"sendUpdates": "all"}
-                    )
+                    response = client.put(f"{url}/{event_id}", headers=headers, json=body, params=send)
             response.raise_for_status()
 
-    def put(self, calendar_id: str, event_id: str, body: dict[str, object]) -> None:
-        self._request("PUT", calendar_id, event_id, body)
+    def put(self, calendar_id: str, event_id: str, body: dict[str, object], *, notify: bool = True) -> None:
+        self._request("PUT", calendar_id, event_id, body, notify)
 
-    def delete(self, calendar_id: str, event_id: str) -> None:
-        self._request("DELETE", calendar_id, event_id, None)
+    def delete(self, calendar_id: str, event_id: str, *, notify: bool = True) -> None:
+        self._request("DELETE", calendar_id, event_id, None, notify)
