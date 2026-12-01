@@ -459,7 +459,7 @@ def test_one_time_things_and_one_persons_view_are_not_know_how(
     assert result.proposals == [] and result.sources_skipped == 1
 
 
-# ------------------------------------------- teaching on purpose (F-550..F-552)
+# ------------------------------------------- teaching on purpose (F-553..F-555)
 
 SPEAKERS = "add a task for all cabinet members before each weekly run to bring speakers, so each pace group has music"
 SPEAKER_HABIT = {
@@ -468,7 +468,7 @@ SPEAKER_HABIT = {
     "statement": "Before each weekly run, every cabinet member brings a speaker so each pace group has music.",
     "quote": "before each weekly run to bring speakers",
     "lasting": "lasting",
-    "stated_as": "suggestion",  # how a model may label a request, which code dropped before (F-550)
+    "stated_as": "suggestion",  # how a model may label a request, which code dropped before (F-553)
     "source": 0,
     "about": "club",
     "details": {
@@ -483,7 +483,7 @@ SPEAKER_HABIT = {
 def test_a_teaching_on_purpose_is_kept_even_when_worded_as_a_request(
     store: KnowHowStore, tmp_path: Path, judged: dict[str, str]
 ) -> None:
-    """A cabinet member's "add a task before each weekly run" came back as "no new fact" (F-550)."""
+    """A cabinet member's "add a task before each weekly run" came back as "no new fact" (F-553)."""
     [p] = capture(store, tmp_path, Provider({"facts": [{**SPEAKER_HABIT, **judged}]}), SPEAKERS).proposals
     assert p.candidate.kind is Kind.PROCEDURE and p.candidate.club_id == CLUB
     assert p.candidate.valid_to == (date(2026, 12, 31) if judged.get("lasting") == "one_time" else None)
@@ -504,7 +504,7 @@ ELECTION = "For 2026-2027 election week was in October, merge it with the no eve
 def test_a_teaching_that_changes_a_known_fact_shows_it_and_becomes_an_update(
     store: KnowHowStore, tmp_path: Path
 ) -> None:
-    """ "Merge it with the election week rule" came back as "no new fact": the extractor never saw the rule (F-551)."""
+    """ "Merge it with the election week rule" came back as "no new fact": the extractor never saw the rule (F-554)."""
     store.backend.append(
         verified(item("kh-election-week", title="No events in election week", statement="No events in election week."))
     )
@@ -533,7 +533,7 @@ def test_mail_is_not_shown_known_facts(store: KnowHowStore, tmp_path: Path) -> N
 
 
 def test_when_the_model_fails_teaching_says_so_instead_of_no_fact(app_client: tuple[TestClient, Provider]) -> None:
-    """A failed model call answered "I didn't find a fact" and the teaching was lost in silence (F-552)."""
+    """A failed model call answered "I didn't find a fact" and the teaching was lost in silence (F-555)."""
     c, provider = app_client
     provider.answers.append("not json at all")
     reply = c.post("/api/chat/teach", json={"text": SPEAKERS}, headers=HEADERS)

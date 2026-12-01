@@ -44,7 +44,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-EXTRACT_VERSION = "learn-extract-v9"  # v9: teaching (F-550); v8: trigger list (F-544); v7: contacts
+EXTRACT_VERSION = "learn-extract-v9"  # v9: teaching (F-553); v8: trigger list (F-544); v7: contacts
 MATCH_VERSION = "learn-match-v1"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
@@ -530,7 +530,7 @@ class Learner:
         texts = [p for p in prepared if p.text.strip()]
         taught = " ".join(p.text for p in texts if p.source.source.kind is SourceKind.USER_INPUT)
         # A teaching may change a fact the club knows: the model sees the closest ones to write the whole new
-        # version (F-551). Plain search, no model call.
+        # version (F-554). Plain search, no model call.
         known = self.store.search(request.club_id, taught, limit=6, today=today) if taught else []
         if texts and self.client is not None:
             try:
@@ -696,7 +696,7 @@ class Learner:
         if _norm(fact.quote) not in _norm(src.text):
             return None  # the quote is not in the source: an invented fact
         # A cabinet member teaching on purpose decides what the club keeps (Review is the check): their "suggestion"
-        # or one-off fact is not dropped, a one-off fact only ends with its term (F-550). From mail, chats and
+        # or one-off fact is not dropped, a one-off fact only ends with its term (F-553). From mail, chats and
         # documents, one occasion or one person's view is not know-how (F-167).
         on_purpose = src.source.source.kind is SourceKind.USER_INPUT
         if fact.stated_as == "question" or (
