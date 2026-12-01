@@ -93,6 +93,41 @@ def test_loading_twice_adds_nothing_and_a_changed_rule_becomes_a_new_version(tmp
         backend.close()
 
 
+def test_a_changed_source_alone_reaches_a_running_store(tmp_path: Path) -> None:
+    """F-533: the loader compared text only, so a fixed citation in the file never reached the live store."""
+    load(tmp_path, None)
+    changed = tmp_path / "rules.json"
+    rules = json.loads(RULEBOOK.read_text())
+    next(r for r in rules if r["item_id"] == "kh-aub-safety")["sources"][0]["locator"] = "Another label"
+    changed.write_text(json.dumps(rules))
+    assert load(tmp_path, None, changed) == (0, 1)
+    backend = SqliteBackend(tmp_path / "general.db")
+    try:
+        assert backend.versions("kh-aub-safety")[-1].sources[0].locator == "Another label"
+    finally:
+        backend.close()
+
+
+def test_each_rule_shows_its_own_source_with_a_readable_name() -> None:
+    """F-533: the chip shows a rule's first source. The proposal row showed the Financial Policy and the safety row
+    a bare "poster-display-request.pdf" path, which read as the wrong document."""
+    rules = {r.item_id: r for r in read_rulebook()}
+    for r in rules.values():
+        for s in r.sources:
+            assert s.locator and not re.search(r"\.(pdf|aspx)$|^aub\.edu|docid", s.locator), (r.item_id, s.locator)
+    assert rules["kh-aub-proposal"].sources[0].source_id == "osa-event-proposal-2026-2027"
+    assert rules["kh-aub-safety"].sources[0].locator.startswith("OSA Student Activity")  # type: ignore[union-attr]
+
+
+def test_catering_and_the_major_event_budget_are_about_what_the_club_serves_and_spends() -> None:
+    """F-535, F-536: a self-paid breakfast at a restaurant got the catering list and the $1,000 question."""
+    rules = {r.item_id: r for r in read_rulebook()}
+    food, major = rules["kh-aub-food"].details, rules["kh-aub-major-event"].details
+    assert isinstance(food, RuleDetails) and "catering" in (food.applies_when or "")
+    assert "buying their own" in (food.applies_when or "")
+    assert isinstance(major, RuleDetails) and "the club spends" in (major.applies_when or "")
+
+
 def test_a_restart_keeps_the_event_club_label_of_a_rulebook_rule(tmp_path: Path) -> None:
     """F-345: the app loads the rulebook at every start; that used to write the unlabelled version back."""
     load(tmp_path, None)

@@ -52,7 +52,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v9"  # v9: ask what the OSA proposal needs, the start time too (D-276)
+PROMPT_VERSION = "planner-v10"  # v10: catering is food the event serves, not food people buy (F-535)
 MAX_NOTES = 12
 
 
@@ -85,7 +85,11 @@ class EventFacts(Contract):
         description="how the club covers the costs; participants_pay when each person pays for themselves, "
         "no_expenses when nothing costs money",
     )
-    has_catering: bool | None = None
+    has_catering: bool | None = Field(
+        default=None,
+        description="the event serves food or drinks from a caterer or supplier (OSA form: catering); false when "
+        "people buy their own food, for example at a restaurant (F-535)",
+    )
     has_prizes: bool | None = None
     has_sales: bool | None = None
     needs_materials: bool | None = None

@@ -27,7 +27,8 @@ def read_rulebook(path: Path = RULEBOOK) -> list[KnowHowItem]:
 def _text_of(item: KnowHowItem) -> dict[str, object]:
     """What the file decides. The event / club / both label is not in the file: a model or a president sets it
     afterwards, and a restart must not undo it (F-345)."""
-    core = item.model_dump(include={"title", "statement", "details", "status"})
+    # sources too: a fixed citation must reach a running store, not only the file (F-533)
+    core = item.model_dump(include={"title", "statement", "details", "status", "sources"})
     if isinstance(item.details, RuleDetails):
         core["details"].pop("applies_to", None)
     return core
