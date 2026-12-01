@@ -77,7 +77,7 @@ export default function Calendar() {
       (filter === 'all' ||
         item.kind === 'event' ||
         item.owner_role === me.role ||
-        (item.owner_role === 'all_cabinet' && me.role !== 'member')),
+        (item.owner_role === 'all_cabinet' && !['member', 'adviser'].includes(me.role))),
   );
   const move = (amount: number) => {
     const next = new Date(year, monthNumber - 1 + amount, 1);
