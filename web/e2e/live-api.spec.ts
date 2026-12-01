@@ -14,7 +14,20 @@ test('plans through the real API, requires approval, and retains the approved re
   await page.getByLabel('Describe your event').fill('Synthetic campus fun run on Green Field');
   await page.getByRole('button', { name: 'Plan it', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Campus fun run', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeVisible();
+  const approve = page.getByRole('button', { name: 'Approve plan', exact: true });
+  await expect(approve).toBeVisible();
+  // F-530: open rule questions block approval until answered or sent to OSA (D-276).
+  const box = page.getByRole('region', { name: 'Before you approve' });
+  await expect(box).toBeVisible();
+  await expect(approve).toBeDisabled();
+  const askOsa = box.getByRole('button', { name: 'Ask OSA', exact: true });
+  while ((await askOsa.count()) > 0) {
+    const left = await askOsa.count();
+    await askOsa.first().click();
+    await expect(askOsa).toHaveCount(left - 1);
+  }
+  await expect(box).toHaveCount(0);
+  await expect(approve).toBeEnabled();
   const eventId = new URL(page.url()).pathname.split('/').at(-1)!;
   const before = await context.request.get('/api/calendar?month=2026-11');
   expect(
