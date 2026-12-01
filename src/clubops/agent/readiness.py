@@ -14,13 +14,12 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from clubops.contracts.event import Admission, EventSpec, EventType
+from clubops.contracts.event import Admission, CabinetAnswer, EventSpec, EventType
 from clubops.contracts.knowhow import RequirementKind
 from clubops.contracts.rules import Applicability, DerivedRequirement, RuleApplication, RuleVerdict
 from clubops.redaction import redact
 
 BEIRUT = ZoneInfo("Asia/Beirut")
-MAX_DESCRIPTION = 2000
 ANSWERS = "Answers from the cabinet:"
 
 # Event facts the OSA proposal requires (data/forms/osa_event_proposal_2026_2027.json), with the question to ask.
@@ -76,8 +75,11 @@ def only_for_osa(d: DerivedRequirement, rules: RuleApplication) -> bool:
     return d.uncertain and bool(open_) and all(for_osa(v) for v in open_)
 
 
-def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
-    """Approvals that are only an open question. Limits (restrictions) are warnings and never block (F-349)."""
+def open_questions(
+    rules: RuleApplication | None, statuses: dict[str, str], answered: set[str] | None = None
+) -> list[dict[str, Any]]:
+    """Approvals that are only an open question. Limits (restrictions) are warnings and never block (F-349).
+    One the cabinet already answered is never asked again, whatever the rule check made of the answer (F-548)."""
     if rules is None:
         return []
     verdicts = {v.item_id: v for v in rules.verdicts}
@@ -87,6 +89,8 @@ def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> l
         if not d.uncertain or req.kind is RequirementKind.RESTRICTION or only_for_osa(d, rules):
             continue
         if statuses.get(req.requirement_id, "needed") != "needed":  # marked "ask OSA" or "not needed"
+            continue
+        if req.requirement_id in (answered or set()):
             continue
         rule = next((verdicts[i] for i in d.from_items if i in verdicts and verdicts[i].question), None)
         row = {
@@ -102,29 +106,37 @@ def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> l
 
 
 def blockers(spec: EventSpec, rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
-    return missing_facts(spec) + open_questions(rules, statuses)
+    return missing_facts(spec) + open_questions(rules, statuses, {x.about for x in spec.answers if x.about})
 
 
 def answered_tag(name: str) -> str:
-    """How an answer names the approval it settles; the rule judge looks for exactly this (F-538)."""
+    """How answers given before F-548 named their approval inside the description; still read for older events."""
     return "Q (about: " + " ".join(name.replace("(", " ").replace(")", " ").split())[:120] + "):"
 
 
 def with_answers(spec: EventSpec, answers: list[tuple[str, str]], about: list[str | None] | None = None) -> EventSpec:
-    """Keep each answer with its question inside the event, so a bare "no" still says what it answers (F-531).
+    """Keep each answer whole with its question in the event's own list, never inside the description (F-531, F-548).
 
-    `about` names the approval a "Before you approve" answer settles, written as "Q (about: <name>):", so the rule
-    judge knows which rule was answered and sends it to OSA instead of asking the cabinet again (F-538).
-    The answers stay when the plan is rebuilt; the description is shortened, never the answers."""
+    The description was capped at 2000 characters, so each round cut off earlier answers and the judge's date line
+    cut off the newest; an edit of the description could drop them all. `about` is the requirement_id of the
+    approval a "Before you approve" answer settles (F-538): a newer answer about the same thing replaces the older."""
     names = about or [None] * len(answers)
-    lines = "".join(
-        f"\n{answered_tag(n) if n else 'Q:'} {redact(q).text.strip()}\nA: {redact(a).text.strip()}"
+    new = [
+        CabinetAnswer(question=redact(q).text.strip()[:400], answer=redact(a).text.strip()[:1000], about=n)
         for (q, a), n in zip(answers, names, strict=True)
-        if a.strip()
-    )
-    if not lines:
+        if a.strip() and q.strip()
+    ]
+    if not new:
         return spec
-    head = "" if ANSWERS in (spec.description or "") else "\n" + ANSWERS
-    block = (head + lines)[: MAX_DESCRIPTION - 1]
-    base = (spec.description or "")[: MAX_DESCRIPTION - len(block)]
-    return spec.model_copy(update={"description": base + block, "revision": spec.revision + 1})
+    replaced = {(x.about or x.question) for x in new}
+    kept = [x for x in spec.answers if (x.about or x.question) not in replaced]
+    return spec.model_copy(update={"answers": [*kept, *new][-40:], "revision": spec.revision + 1})
+
+
+def answers_text(spec: EventSpec) -> str:
+    """The answers as the models read them; empty when there are none."""
+    if not spec.answers:
+        return ""
+    return ANSWERS + "".join(
+        f"\n{f'Q (about: {x.about}):' if x.about else 'Q:'} {x.question}\nA: {x.answer}" for x in spec.answers
+    )
