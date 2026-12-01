@@ -5,6 +5,7 @@ import { useApp } from '../AppContext';
 import { storage } from '../api';
 import { type ChatMessage, type ChatReply } from '../api/types';
 import { Feedback } from '../components/Feedback';
+import { AiActivity } from '../components/AiActivity';
 import {
   PageHeading,
   ErrorNotice,
@@ -105,7 +106,7 @@ export default function Chat() {
         : 'smooth',
       block: 'end',
     });
-  }, [messages, historyKey, api.mode]);
+  }, [messages, historyKey, api.mode, action.pending]);
   async function send(content = text, inputMode = mode) {
     if (!content.trim() || sending.current || !canEdit) return;
     sending.current = true;
@@ -310,6 +311,7 @@ export default function Chat() {
             </button>
           </div>
           <ErrorNotice message={action.error} />
+          {action.pending && <AiActivity label="Preparing proposed lessons…" />}
         </form>
       </Modal>
     </>

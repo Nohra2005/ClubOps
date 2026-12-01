@@ -116,6 +116,28 @@ describe('published 0.2.0 contract responses', () => {
     expect(Object.keys(draftTypes)).toEqual(draftSchema.$defs.DraftType.enum);
   });
 
+  it('shows live activity only while planning or submitting, never while a poll is paused', () => {
+    const working = readAgentRun(run, run.run_id);
+    expect(renderToStaticMarkup(<AgentSteps run={working} />)).toContain('Working on your plan');
+    expect(renderToStaticMarkup(<AgentSteps run={working} connectionPaused />)).not.toContain(
+      'Working on your plan',
+    );
+    const waiting = readAgentRun(
+      {
+        ...run,
+        status: 'waiting_for_user',
+        steps: [{ ...run.steps[0], state: 'question', text: 'Where?' }],
+      },
+      run.run_id,
+    );
+    expect(
+      renderToStaticMarkup(<AgentSteps run={waiting} pending onAnswer={() => {}} />),
+    ).toContain('Sending your answer');
+    expect(renderToStaticMarkup(<AgentSteps run={waiting} onAnswer={() => {}} />)).not.toContain(
+      'Working on your plan',
+    );
+  });
+
   it.each(Object.entries(runStatuses))(
     'renders the published run state %s as %s',
     (wire, screen) => {
