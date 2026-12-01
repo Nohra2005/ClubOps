@@ -457,6 +457,7 @@ function BeforeYouApprove({
                   <button
                     type="button"
                     className="button small"
+                    title="Keeps it on the approvals list as a question to ask OSA yourself. Nothing is sent to OSA."
                     disabled={action.pending}
                     onClick={async () => {
                       const result = await action.run(() =>
@@ -481,7 +482,11 @@ function BeforeYouApprove({
               const result = await action.run(() =>
                 api.answerQuestions(
                   event.event_id,
-                  given.map((r) => ({ question: r.question, answer: answers[r.key].trim() })),
+                  given.map((r) => ({
+                    key: r.key,
+                    question: r.question,
+                    answer: answers[r.key].trim(),
+                  })),
                 ),
               );
               if (result.ok) {
@@ -699,7 +704,11 @@ export default function EventDetail() {
                               <strong>{formatDate(row.deadline)}</strong>
                             </>
                           )}
-                          {row.uncertain && <StatusBadge status="uncertain" />}
+                          {row.uncertain && (
+                            <StatusBadge
+                              status={row.status === 'ask_osa' ? 'ask_osa' : 'uncertain'}
+                            />
+                          )}
                         </div>
                         {canEdit && (
                           <button

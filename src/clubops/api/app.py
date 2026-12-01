@@ -198,6 +198,7 @@ class ApprovalBody(BaseModel):
 class QuestionAnswer(BaseModel):
     question: str = Field(min_length=1, max_length=400)
     answer: str = Field(min_length=1, max_length=1000)
+    key: str | None = Field(default=None, max_length=200, description="the box row's key: an approval id for a rule")
 
 
 class AnswersBody(BaseModel):
@@ -679,7 +680,16 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(404, "No such event.")
             if record is not None and record.status in (EventStatus.DONE, EventStatus.CLOSED, EventStatus.CANCELLED):
                 raise HTTPException(409, "This event is over or cancelled, so its plan can't change.")
-            event.spec = with_answers(event.spec, [(a.question, a.answer) for a in body.answers])
+            # A rule answer names its approval, so the judge sends it to OSA if still open, never re-asks (F-538).
+            names = {
+                d.requirement.requirement_id: d.requirement.name
+                for d in (event.rules.requirements if event.rules else [])
+            }
+            event.spec = with_answers(
+                event.spec,
+                [(a.question, a.answer) for a in body.answers],
+                [names.get(a.key or "") for a in body.answers],
+            )
             api.save_event(event)
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         starting[run_id] = member.club_id

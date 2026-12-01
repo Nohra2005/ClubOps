@@ -44,7 +44,7 @@ from clubops.contracts.event import (
 )
 from clubops.contracts.knowhow import Kind, KnowHowItem, ProcedureDetails, RelationshipDetails, Scope
 from clubops.contracts.planning import Plan, PlanRequest
-from clubops.contracts.rules import Applicability, RuleApplication
+from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 from clubops.holidays import move_off_holidays
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
@@ -274,14 +274,25 @@ def _facts_recorded(state: RunState) -> bool:
     return any(n.startswith(f"refused {Tool.UPDATE_EVENT}") for n in state.notes)
 
 
+def _open_note(unsure: list[RuleVerdict]) -> str:
+    """Open rules with a question are for the cabinet; the rest only OSA can settle, never asked (F-538)."""
+    cabinet = [v for v in unsure if v.question]
+    note = " (open, ask: " + "; ".join(f"{v.item_id} - {v.question}" for v in cabinet[:3]) + ")" if cabinet else ""
+    if len(cabinet) < len(unsure):
+        note += f". {len(unsure) - len(cabinet)} left for OSA to settle: do not ask the cabinet about them"
+    return note
+
+
 def _for_judge(state: RunState) -> EventSpec:
     """The rule judge reads the event with today's date, so it never asks about a date that has passed (F-532).
+    Today and the event's own date are named apart: the judge took today for the event's date (F-539).
 
     Answers to the agent's questions are already in the description with their question (F-531); an answer given
     with the request has no question and is added here."""
     spec = state.spec
     extra = [redact(a).text for a in state.answers if not a.startswith("Q: ")]
-    text = f"(Planned on {state.today.isoformat()}.)\n{spec.description or ''}"
+    on = f"the event is on {spec.start.date().isoformat()}" if spec.start else "the event's date is not known yet"
+    text = f"(Planned on {state.today.isoformat()}, today; {on}.)\n{spec.description or ''}"
     if extra:
         text += "\nAnswers from the cabinet:\n" + "\n".join(extra)
     return spec.model_copy(update={"description": text[:2000]})
@@ -492,10 +503,7 @@ class Planner:
                     if none
                 ]
                 note = f"rules: {applies} apply, {len(unsure)} not sure, {len(result.requirements)} things needed"
-                if unsure:
-                    note += (
-                        " (open, ask: " + "; ".join(f"{v.item_id} - {v.question or v.reason}" for v in unsure[:3]) + ")"
-                    )
+                note += _open_note(unsure)
                 if any(v.reason.startswith("the model's reading failed") for v in result.verdicts):
                     note += ". The model's reading of the rules failed: checked from the facts only"
                 if assumed:  # shown in the steps panel: the president can edit the details to change it
@@ -612,7 +620,9 @@ class Planner:
         state: RunState, tool: str, text: str, s: StepState, *, model_ms: int | None = None, tool_ms: int | None = None
     ) -> RunState:
         run = state.run
-        step = AgentStep(n=len(run.steps) + 1, tool=tool, text=text[:200], state=s, model_ms=model_ms, tool_ms=tool_ms)
+        # A question is shown and answered whole (F-537); other steps are one short line.
+        text = text[:400] if s is StepState.QUESTION else text[:200]
+        step = AgentStep(n=len(run.steps) + 1, tool=tool, text=text, state=s, model_ms=model_ms, tool_ms=tool_ms)
         return state.model_copy(update={"run": run.model_copy(update={"steps": [*run.steps, step]})})
 
     @staticmethod

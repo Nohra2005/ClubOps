@@ -199,7 +199,7 @@ export class ApiClient {
   rebuild(id: string) {
     return this.post<{ run_id: string }>(`/events/${encodeURIComponent(id)}/rebuild`);
   }
-  answerQuestions(id: string, answers: { question: string; answer: string }[]) {
+  answerQuestions(id: string, answers: { key?: string; question: string; answer: string }[]) {
     return this.post<{ run_id: string }>(`/events/${encodeURIComponent(id)}/answers`, { answers });
   }
   approvePlan(id: string, revision: number) {

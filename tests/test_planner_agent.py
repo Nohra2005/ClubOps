@@ -655,10 +655,23 @@ def test_the_rule_check_reads_the_cabinet_s_answers(memory: KnowHowStore, direct
     p = planner(memory, directory, script, rules=rules)
     state = p.start(request(), "run-ans")
     p.answer(state, "No, each person pays for themselves")
-    # kept with its question (F-531), and the judge also gets today's date (F-532)
+    # kept with its question (F-531); the judge gets today's date (F-532) apart from the event's own date (F-539)
     said = seen[-1].description or ""
     assert "Q: Does the club pay for anything?\nA: No, each person pays for themselves" in said
-    assert said.startswith("(Planned on 2026-10-01.)")
+    assert said.startswith("(Planned on 2026-10-01, today; the event is on 2026-10-25.)")
+
+
+def test_a_long_question_is_shown_and_kept_whole(memory: KnowHowStore, directory: Directory) -> None:
+    """F-537: a grouped question was cut at 200 characters (it ended "...has passed, h"), on screen and in the
+    answer kept with it. A question is kept whole; other steps stay one short line."""
+    question = "Will the materials use the club's logo? Does the run use public roads? " * 4 + "Who leads it?"
+    assert 200 < len(question) <= 400
+    script = Script(step(Tool.ASK_USER, question=question), *full_plan())
+    p = planner(memory, directory, script)
+    waiting = p.start(request(), "run-long")
+    assert waiting.run.steps[-1].text == question
+    done = p.answer(waiting, "Only our logo; sidewalks; the captain")
+    assert f"Q: {question}\nA: Only our logo" in (done.spec.description or "")
 
 
 def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(

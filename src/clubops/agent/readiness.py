@@ -16,11 +16,12 @@ from zoneinfo import ZoneInfo
 
 from clubops.contracts.event import Admission, EventSpec, EventType
 from clubops.contracts.knowhow import RequirementKind
-from clubops.contracts.rules import RuleApplication
+from clubops.contracts.rules import Applicability, DerivedRequirement, RuleApplication, RuleVerdict
 from clubops.redaction import redact
 
 BEIRUT = ZoneInfo("Asia/Beirut")
 MAX_DESCRIPTION = 2000
+ANSWERS = "Answers from the cabinet:"
 
 # Event facts the OSA proposal requires (data/forms/osa_event_proposal_2026_2027.json), with the question to ask.
 _FACTS: tuple[tuple[str, str, str], ...] = (
@@ -64,6 +65,17 @@ def missing_facts(spec: EventSpec) -> list[dict[str, Any]]:
     return out
 
 
+def for_osa(v: RuleVerdict) -> bool:
+    """An open rule only OSA can settle: no question for the cabinet, only who to ask (F-538). The judge gives this
+    when a date has passed or the cabinet's answer still leaves the rule open, so the cabinet is never asked again."""
+    return v.verdict is Applicability.UNCERTAIN and not v.question and bool(v.ask)
+
+
+def only_for_osa(d: DerivedRequirement, rules: RuleApplication) -> bool:
+    open_ = [v for v in rules.verdicts if v.item_id in d.from_items and v.verdict is Applicability.UNCERTAIN]
+    return d.uncertain and bool(open_) and all(for_osa(v) for v in open_)
+
+
 def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
     """Approvals that are only an open question. Limits (restrictions) are warnings and never block (F-349)."""
     if rules is None:
@@ -72,7 +84,7 @@ def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> l
     out = []
     for d in rules.requirements:
         req = d.requirement
-        if not d.uncertain or req.kind is RequirementKind.RESTRICTION:
+        if not d.uncertain or req.kind is RequirementKind.RESTRICTION or only_for_osa(d, rules):
             continue
         if statuses.get(req.requirement_id, "needed") != "needed":  # marked "ask OSA" or "not needed"
             continue
@@ -93,14 +105,26 @@ def blockers(spec: EventSpec, rules: RuleApplication | None, statuses: dict[str,
     return missing_facts(spec) + open_questions(rules, statuses)
 
 
-def with_answers(spec: EventSpec, answers: list[tuple[str, str]]) -> EventSpec:
+def answered_tag(name: str) -> str:
+    """How an answer names the approval it settles; the rule judge looks for exactly this (F-538)."""
+    return "Q (about: " + " ".join(name.replace("(", " ").replace(")", " ").split())[:120] + "):"
+
+
+def with_answers(spec: EventSpec, answers: list[tuple[str, str]], about: list[str | None] | None = None) -> EventSpec:
     """Keep each answer with its question inside the event, so a bare "no" still says what it answers (F-531).
 
+    `about` names the approval a "Before you approve" answer settles, written as "Q (about: <name>):", so the rule
+    judge knows which rule was answered and sends it to OSA instead of asking the cabinet again (F-538).
     The answers stay when the plan is rebuilt; the description is shortened, never the answers."""
-    lines = "".join(f"\nQ: {redact(q).text.strip()}\nA: {redact(a).text.strip()}" for q, a in answers if a.strip())
+    names = about or [None] * len(answers)
+    lines = "".join(
+        f"\n{answered_tag(n) if n else 'Q:'} {redact(q).text.strip()}\nA: {redact(a).text.strip()}"
+        for (q, a), n in zip(answers, names, strict=True)
+        if a.strip()
+    )
     if not lines:
         return spec
-    head = "" if "Answers from the cabinet:" in (spec.description or "") else "\nAnswers from the cabinet:"
+    head = "" if ANSWERS in (spec.description or "") else "\n" + ANSWERS
     block = (head + lines)[: MAX_DESCRIPTION - 1]
     base = (spec.description or "")[: MAX_DESCRIPTION - len(block)]
     return spec.model_copy(update={"description": base + block, "revision": spec.revision + 1})
