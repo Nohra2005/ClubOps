@@ -169,6 +169,12 @@ class RuleDetails(Contract):
         description="event: asked of each event; club: about running the club, shown as a tip; both: unsure or both; "
         "empty: not labelled yet",
     )
+    applies_when: str | None = Field(
+        default=None,
+        max_length=300,
+        description="one plain line, taken from the rule's own source text, saying which events the rule is about; "
+        "the rule judge reads it (D-182)",
+    )
 
 
 Details = Annotated[

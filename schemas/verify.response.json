@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.3.0 \u00b7 capability verify 0.1.1 \u00b7 generated",
+  "$comment": "clubops 0.4.0 \u00b7 capability verify 0.1.2 \u00b7 generated",
   "$defs": {
     "DecisionDetails": {
       "additionalProperties": false,
@@ -793,6 +793,20 @@
           "default": null,
           "description": "event: asked of each event; club: about running the club, shown as a tip; both: unsure or both; empty: not labelled yet",
           "title": "Applies To"
+        },
+        "applies_when": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "one plain line, taken from the rule's own source text, saying which events the rule is about; the rule judge reads it (D-182)",
+          "title": "Applies When"
         },
         "kind": {
           "const": "rule",

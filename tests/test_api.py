@@ -572,3 +572,14 @@ def test_an_approval_can_be_marked_done_or_not_needed_and_a_dismissed_one_loses_
 
     back = client.post(url, json={"status": "needed"}, headers=HEADERS).json()
     assert any(t.get("requirement_id") == target for t in back["tasks"])
+
+
+def test_an_open_rule_shows_its_question_not_a_bare_check_this(client: TestClient, scripts: Scripts) -> None:
+    """D-184: an approval row the plan could not settle carries the question that settles it, and adds no task."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    open_rows = [a for a in detail["approvals"] if a["uncertain"]]
+    assert open_rows, "the synthetic event leaves at least one rule open"
+    assert all(a["question"].endswith("?") for a in open_rows)
+    assert not {a["approval_id"] for a in open_rows} & {t["task_id"] for t in detail["tasks"]}

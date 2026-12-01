@@ -62,7 +62,7 @@ def rule(  # noqa: PLR0917 (one row of data per call)
         "club_id": None,
         "title": title,
         "statement": statement,
-        "details": {"kind": "rule", "triggers": triggers, "requirements": reqs},
+        "details": {"kind": "rule", "triggers": triggers, "requirements": reqs, "applies_when": APPLIES_WHEN[slug]},
         "tags": [*tags, code.lower()],
         "sources": refs,
         "support": {"events": [], "source_count": len(refs)},
@@ -72,6 +72,40 @@ def rule(  # noqa: PLR0917 (one row of data per call)
         "version": 1,
     }
 
+
+# Which events each rule is about, in one plain line (D-182). Every line is taken from the rule's own statement and
+# source quotes, never added from elsewhere; tests/test_rulebook.py checks that its words come from them.
+APPLIES_WHEN = {
+    "proposal": "every club or society event",
+    "adviser": "every event proposal, which goes to the club's adviser",
+    "expense-form": "the club has revenues or expenses for the event, monetary or not (items given by sponsors are "
+    "not listed)",
+    "receipts": "the club has receipts or invoices for the event",
+    "majority-vote": "the club's expenses for the event are over $200",
+    "major-event": "the event is a conference, gala dinner or rally paper, or its budget is over $1,000",
+    "sponsor-document": "the event has a sponsor giving money, goods, a discount, vouchers or a service",
+    "sponsor-ban": "the event has sponsors",
+    "prizes": "the event gives prizes",
+    "poster-approval": "posters or flyers are posted, or the event is promoted on Instagram",
+    "communications-officer-materials": "the club makes promotional materials (posters, flyers, social media content)",
+    "records-within-one-week": "key documentation and approved records of the event",
+    "logo-use": "the club's material or digital communication would use AUB's logo or branding, or a logo of a "
+    "non-AUB entity",
+    "no-mass-email": "the club would promote the event, or send reminders, by mass e-mail",
+    "hostler-booking": "the event needs exclusive use of Hostler / CHSC facilities (Green Field, track, pool, courts)",
+    "room-booking": "the event needs a room reserved (West Hall auditoriums A, B, C, Bathish, room 310)",
+    "non-aub-guests": "guests from outside AUB come to the event",
+    "tickets": "the event is a ticketed event, a trip or a tournament",
+    "collaboration": "the event is a collaboration with other student organizations or departments",
+    "external-org": "the event is a collaboration with an NGO or other non-AUB organization",
+    "speakers": "the event has public speakers or performers",
+    "food": "the event has food or drinks, with items and suppliers to list",
+    "safety": "the event has activities with water, big crowds, roads or physical risk",
+    "filming": "official filming or photography on AUB premises to promote the event",
+    "usfc": "the event uses USFC funding",
+    "fundraiser": "the event is a fundraiser for a beneficiary",
+    "impact-report": "every event, after it ends",
+}
 
 TWO_WEEKS = 10  # "2 weeks before the event, excluding weekends/holidays" = 10 working days
 

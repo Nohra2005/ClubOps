@@ -121,3 +121,26 @@ def test_catering_branch_of_52_field_form_stays_pending_without_facts(template: 
     assert all(draft.answers[f"q{i}"].value is None for i in range(44, 53))
     assert all(draft.answers[f"q{i}"].sources == [] for i in range(44, 53))
     assert {issue.code for issue in validate_answers(template, draft)} == {"form.required"}
+
+
+def test_each_person_pays_for_themselves_is_no_expenses_on_the_form() -> None:
+    """D-181: the new funding value is not an OSA form choice; the club covers nothing, so the form says No expenses.
+    A club source next to it is kept as it is."""
+    from clubops.contracts.forms import FormField
+    from clubops.drafts.proposal import _event_value
+
+    field = FormField.model_validate(
+        {
+            "field_id": "q27",
+            "label": "How do you plan to cover the expenses of your event?",
+            "type": "multi_choice",
+            "required": True,
+            "choices": ["Club Account", "External Sponsor", "Faculty/Department Aid", "USFC", "No expenses"],
+            "source": "event.funding",
+        }
+    )
+    base = {"event_id": "ev-synthetic-walk", "club_id": "math-club", "revision": 1}
+    alone = EventSpec(**base, funding=[Funding.PARTICIPANTS_PAY])
+    mixed = EventSpec(**base, funding=[Funding.CLUB_ACCOUNT, Funding.PARTICIPANTS_PAY])
+    assert _event_value(alone, field) == ["No expenses"]
+    assert _event_value(mixed, field) == ["Club Account"]

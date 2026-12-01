@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from clubops.capabilities.plan import derive_requirements
-from clubops.contracts.event import Admission, Audience, EventSpec, EventType, Funding, VenueKind
+from clubops.contracts.event import CLUB_PAYS_NOTHING, Admission, Audience, EventSpec, EventType, Funding, VenueKind
 from clubops.contracts.knowhow import KnowHowItem, RuleDetails
 from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 
@@ -30,17 +30,22 @@ def _funding_has(source: Funding) -> _Test:
     return lambda s: None if not s.funding else source in s.funding
 
 
+def _club_pays_nothing(s: EventSpec) -> bool:
+    """No expenses, or each person pays for themselves: the club handles no money (D-181)."""
+    return bool(s.funding) and set(s.funding) <= CLUB_PAYS_NOTHING
+
+
 def _budget_over(limit: int) -> _Test:
     def test(s: EventSpec) -> bool | None:
         if s.estimated_budget is None:
-            return False if s.funding == [Funding.NO_EXPENSES] else None
+            return False if _club_pays_nothing(s) else None
         return s.estimated_budget.currency == "USD" and s.estimated_budget.amount > limit
 
     return test
 
 
 def _expenses(s: EventSpec) -> bool | None:
-    if s.funding == [Funding.NO_EXPENSES]:
+    if _club_pays_nothing(s):
         return False
     if Funding.CLUB_ACCOUNT in s.funding or (s.estimated_budget is not None and s.estimated_budget.amount > 0):
         return True
@@ -114,6 +119,13 @@ def _plain(path: str) -> str:
     return name.replace("_", " ") or "every event"
 
 
+def question_for(rule: KnowHowItem) -> str:
+    """The plain question an open rule puts to the cabinet when nobody wrote a better one (D-184)."""
+    about = rule.details.applies_when if isinstance(rule.details, RuleDetails) and rule.details.applies_when else None
+    text = f"Is this true for the event: {about}?" if about else f"Does this rule concern the event: {rule.title}?"
+    return text[:300]
+
+
 def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
     if not isinstance(rule.details, RuleDetails):
         raise TypeError(f"{rule.item_id} is not a rule")
@@ -178,6 +190,7 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
         verdict=verdict,
         reason=reason[:400],
         facts_used=sorted(set(used)),
+        question=question_for(rule) if verdict is Applicability.UNCERTAIN else None,
     )
 
 

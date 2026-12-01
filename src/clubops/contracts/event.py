@@ -60,6 +60,11 @@ class Funding(StrEnum):  # form Q27
     FACULTY_AID = "faculty_department_aid"
     USFC = "usfc"
     NO_EXPENSES = "no_expenses"
+    PARTICIPANTS_PAY = "participants_pay"  # each person pays for themselves; the club handles no money (D-181)
+
+
+# Funding that costs the club nothing: no expense form, no receipts, no sponsors, no USFC money (D-181).
+CLUB_PAYS_NOTHING = frozenset({Funding.NO_EXPENSES, Funding.PARTICIPANTS_PAY})
 
 
 class VenueKind(StrEnum):
@@ -134,8 +139,8 @@ class EventSpec(Contract):
             raise ValueError("ticket_price only applies to ticketed events")
         if any(not 1 <= g <= 17 for g in self.sdgs) or len(set(self.sdgs)) != len(self.sdgs):
             raise ValueError("sdgs are distinct integers 1..17")
-        if Funding.NO_EXPENSES in self.funding and len(self.funding) > 1:
-            raise ValueError("'no_expenses' excludes other funding sources")
+        if Funding.NO_EXPENSES in self.funding and not set(self.funding) <= CLUB_PAYS_NOTHING:
+            raise ValueError("'no_expenses' excludes the club's funding sources")
         return self
 
     @property

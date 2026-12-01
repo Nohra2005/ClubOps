@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.3.0 \u00b7 capability intake 0.1.0 \u00b7 generated",
+  "$comment": "clubops 0.4.0 \u00b7 capability intake 0.2.0 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -334,7 +334,8 @@
         "external_sponsor",
         "faculty_department_aid",
         "usfc",
-        "no_expenses"
+        "no_expenses",
+        "participants_pay"
       ],
       "title": "Funding",
       "type": "string"

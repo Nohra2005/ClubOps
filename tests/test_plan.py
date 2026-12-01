@@ -99,10 +99,13 @@ def test_passed_lead_time_makes_plan_infeasible_with_earliest_date() -> None:
     assert {t.state for t in plan.tasks} == {TaskState.OVERDUE}
 
 
-def test_uncertain_requirement_task_says_to_confirm() -> None:
+def test_an_open_rule_is_a_question_not_a_task() -> None:
+    """F-362: an open rule became a "(to confirm)" task, so forms the event never needed filled the plan and the
+    calendar. It is now a question for the cabinet (D-184); the re-check after the answer makes it a task or not."""
     rules = application(verdict("kh-rule-guests", Applicability.UNCERTAIN))
     plan = plan_backward(PlanRequest(spec=SPEC, rules=rules, today=date(2026, 10, 5))).data
-    assert plan is not None and plan.tasks[0].title.endswith("(to confirm)")
+    assert plan is not None and plan.tasks == []
+    assert rules.requirements[0].uncertain  # still listed, as an open question, in the approvals
 
 
 def test_rules_for_older_spec_revision_are_rejected() -> None:

@@ -328,6 +328,13 @@ Reference documents:
 - What: Decision of 28 Nov: the Running Club and ASME run on real data; every other club in the demo is synthetic. The host's data folder is empty apart from the 27 AUB rules, so Running Club tips, contacts and sponsors show nothing. Tatiana copies the Running Club's approved facts (38 approved on 7 Nov) from her own data folder to the host and gets ASME's approved facts the same way (ASME's consent confirmed first, then a leak check, see T-44). Christophe puts the files on the host after a SQLite backup. The files never go into the repository or a chat.
 - Done when: on the deployed app the Running Club's Knowledge tabs show its approved facts, ASME's tabs show its own, and no fact crosses clubs; the synthetic clubs hold only made-up data.
 
+### T-52 Planner and rules correctness: the model reads every rule (F-361, F-362, D-181 to D-185)
+- Owner: tatiana
+- Status: review
+- Needs: none
+- What: A Running Club event where each person pays for themselves showed the sponsor rules, the USFC limits and the expense form as needed. Fix in the architecture: a funding value for "each person pays" (contract change), facts recorded before rules, the model reads every rule with an "applies when" line taken from the rule's own sources and must quote the event, and an open rule asks one question instead of "Check this" and adds no task. The wrong rules themselves (poster approval for every event, Hostler vs WebReserve, route venues, a room contact as a rule) are a separate PR after this one.
+- Done when: merged after the 5 CI checks, and a live check of 3 events (cost reported before and after) shows no sponsor, USFC or expense rows for the self-paid event.
+
 ## Christophe: frontend
 
 ### C-01 Read the UI spec and pick the stack

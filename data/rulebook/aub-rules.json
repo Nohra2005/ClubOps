@@ -18,7 +18,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "every club or society event"
   },
   "tags": [
    "proposal",
@@ -61,7 +62,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "every event proposal, which goes to the club's adviser"
   },
   "tags": [
    "proposal",
@@ -105,7 +107,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the club has revenues or expenses for the event, monetary or not (items given by sponsors are not listed)"
   },
   "tags": [
    "money",
@@ -153,7 +156,8 @@
      "kind": "document",
      "name": "Receipts and invoices within 1 week after the event"
     }
-   ]
+   ],
+   "applies_when": "the club has receipts or invoices for the event"
   },
   "tags": [
    "money",
@@ -197,7 +201,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the club's expenses for the event are over $200"
   },
   "tags": [
    "money",
@@ -239,7 +244,8 @@
      "name": "Submit the proposal 6 weeks before (major event)",
      "lead_time_days": 42
     }
-   ]
+   ],
+   "applies_when": "the event is a conference, gala dinner or rally paper, or its budget is over $1,000"
   },
   "tags": [
    "proposal",
@@ -283,7 +289,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event has a sponsor giving money, goods, a discount, vouchers or a service"
   },
   "tags": [
    "sponsors",
@@ -324,7 +331,8 @@
      "kind": "restriction",
      "name": "Check no sponsor is an energy drink, alcohol, cigarette or bar brand"
     }
-   ]
+   ],
+   "applies_when": "the event has sponsors"
   },
   "tags": [
    "sponsors",
@@ -365,7 +373,8 @@
      "kind": "document",
      "name": "E-mail winners' names, IDs and amounts; prizes on the expense form"
     }
-   ]
+   ],
+   "applies_when": "the event gives prizes"
   },
   "tags": [
    "prizes",
@@ -408,7 +417,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "posters or flyers are posted, or the event is promoted on Instagram"
   },
   "tags": [
    "publicity",
@@ -456,7 +466,8 @@
      "kind": "restriction",
      "name": "Promotional materials follow the publicity policy; the Communications Officer designs or supervises them"
     }
-   ]
+   ],
+   "applies_when": "the club makes promotional materials (posters, flyers, social media content)"
   },
   "tags": [
    "publicity",
@@ -497,7 +508,8 @@
      "kind": "document",
      "name": "Key documentation and approved records sent to OSA within one week of approval"
     }
-   ]
+   ],
+   "applies_when": "key documentation and approved records of the event"
   },
   "tags": [
    "records",
@@ -538,7 +550,8 @@
      "kind": "restriction",
      "name": "No AUB logo without Communications approval; no non-AUB logos"
     }
-   ]
+   ],
+   "applies_when": "the club's material or digital communication would use AUB's logo or branding, or a logo of a non-AUB entity"
   },
   "tags": [
    "publicity",
@@ -587,7 +600,8 @@
      "kind": "restriction",
      "name": "Promote through the events site, screens or social media"
     }
-   ]
+   ],
+   "applies_when": "the club would promote the event, or send reminders, by mass e-mail"
   },
   "tags": [
    "publicity",
@@ -629,7 +643,8 @@
      "name": "Hostler / CHSC facility request",
      "lead_time_days": 14
     }
-   ]
+   ],
+   "applies_when": "the event needs exclusive use of Hostler / CHSC facilities (Green Field, track, pool, courts)"
   },
   "tags": [
    "venue",
@@ -673,7 +688,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event needs a room reserved (West Hall auditoriums A, B, C, Bathish, room 310)"
   },
   "tags": [
    "venue",
@@ -723,7 +739,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "guests from outside AUB come to the event"
   },
   "tags": [
    "guests",
@@ -771,7 +788,8 @@
      "kind": "document",
      "name": "Excel of participants, tracking numbers and amounts paid"
     }
-   ]
+   ],
+   "applies_when": "the event is a ticketed event, a trip or a tournament"
   },
   "tags": [
    "money",
@@ -814,7 +832,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event is a collaboration with other student organizations or departments"
   },
   "tags": [
    "partners",
@@ -857,7 +876,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event is a collaboration with an NGO or other non-AUB organization"
   },
   "tags": [
    "partners",
@@ -900,7 +920,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event has public speakers or performers"
   },
   "tags": [
    "speakers",
@@ -950,7 +971,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event has food or drinks, with items and suppliers to list"
   },
   "tags": [
    "food",
@@ -1000,7 +1022,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event has activities with water, big crowds, roads or physical risk"
   },
   "tags": [
    "safety",
@@ -1043,7 +1066,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "official filming or photography on AUB premises to promote the event"
   },
   "tags": [
    "publicity",
@@ -1084,7 +1108,8 @@
      "kind": "restriction",
      "name": "USFC money cannot pay for catering, prizes or salaries"
     }
-   ]
+   ],
+   "applies_when": "the event uses USFC funding"
   },
   "tags": [
    "money",
@@ -1125,7 +1150,8 @@
      "kind": "document",
      "name": "Proof of payment to the beneficiary (in the impact report)"
     }
-   ]
+   ],
+   "applies_when": "the event is a fundraiser for a beneficiary"
   },
   "tags": [
    "money",
@@ -1167,7 +1193,8 @@
      "kind": "form",
      "name": "Post-Event Impact Report after the event"
     }
-   ]
+   ],
+   "applies_when": "every event, after it ends"
   },
   "tags": [
    "after-event",

@@ -51,7 +51,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v6"
+PROMPT_VERSION = "planner-v7"
 MAX_NOTES = 12
 
 
@@ -79,7 +79,11 @@ class EventFacts(Contract):
     audience: Audience | None = None
     expected_attendance: AttendanceRange | None = None
     admission: Admission | None = None
-    funding: list[Funding] | None = None
+    funding: list[Funding] | None = Field(
+        default=None,
+        description="how the club covers the costs; participants_pay when each person pays for themselves, "
+        "no_expenses when nothing costs money",
+    )
     has_catering: bool | None = None
     has_prizes: bool | None = None
     has_sales: bool | None = None
@@ -131,13 +135,16 @@ SYSTEM = """You plan events for an AUB student club inside ClubOps. At each turn
 Tools:
 - update-event: record event facts the user gave (date/time with +03:00, venue, audience, prizes, food...).
   Never guess a fact; leave unknown ones out. If only the day is known, record start as that day at
-  00:00+03:00: deadlines only need the day, so don't ask for the time.
+  00:00+03:00: deadlines only need the day, so don't ask for the time. Money: funding says how the club
+  covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
 - search-memory: look up the club's approved know-how (rules, contacts, lessons) and similar past events
   with a few words.
-- check-rules: check which AUB rules apply to the event as known now.
+- check-rules: check which AUB rules apply to the event as known now. First record the facts the description
+  gives with update-event: rules are read against them.
 - plan-tasks: compute tasks and due dates backward from the event date (after check-rules).
 - ask-user: ask ONE short question when a fact needed for the rules or dates is missing
-  (date, venue, who can come, prizes, food, sales, funding). Prefer asking to guessing.
+  (date, venue, who can come, prizes, food, sales, funding). Prefer asking to guessing. When a rule is open,
+  ask its question.
   Never ask whether the event is allowed, approved or coordinated with an office: rules are shown to the
   user as warnings, and the user decides.
 - finish: when the plan is ready. Never invent a rule, a contact or a date.
@@ -147,8 +154,8 @@ Answer with JSON only: {"tool": ..., "say": "<one plain line>", "query"?, "facts
 
 SELF_CHECK = "Before finishing:"
 BEIRUT = ZoneInfo("Asia/Beirut")
-MAX_QUESTIONS = 2  # a plan asks at most two questions; the rest are stated as assumptions (F-337)
 ASKABLE = ("venue", "audience", "has_prizes", "has_catering")  # facts a user can usually answer
+MAX_QUESTIONS = 2  # a plan asks at most two questions; the rest are stated as assumptions (F-337)
 
 
 def _facts_from_answer(question: str, answer: str) -> dict[str, bool]:
@@ -219,7 +226,7 @@ def build_prompt(state: RunState) -> str:
     known = {k: v for k, v in known.items() if v not in ([], "")}
     missing = [
         f for f in ("start", "venue", "audience", "has_prizes", "has_catering") if getattr(state.spec, f) is None
-    ]
+    ] + (["funding"] if not state.spec.funding else [])
     words = redact(state.description.content).text
     parts = [
         f"Today: {state.today.isoformat()}",
@@ -234,6 +241,22 @@ def build_prompt(state: RunState) -> str:
     if state.answers:
         parts.append("User's answers:\n" + "\n".join(f"- {redact(a).text}" for a in state.answers))
     return "\n".join(parts)
+
+
+def _facts_recorded(state: RunState) -> bool:
+    """Facts first (D-185): the description's facts are recorded (or there were none to record) before rules."""
+    if state.spec.revision > 1 or not state.description.content.strip():
+        return True
+    return any(n.startswith(f"refused {Tool.UPDATE_EVENT}") for n in state.notes)
+
+
+def _with_answers(state: RunState) -> EventSpec:
+    """The rule judge reads the user's answers as part of the description, so it can quote them."""
+    if not state.answers:
+        return state.spec
+    words = "\n".join(redact(a).text for a in state.answers)
+    text = f"{state.spec.description or ''}\nAnswers from the cabinet:\n{words}"[:2000]
+    return state.spec.model_copy(update={"description": text})
 
 
 def _plan_is_current(state: RunState) -> bool:
@@ -418,8 +441,15 @@ class Planner:
                 return state, self._search(spec, step.query or "")
 
             case Tool.CHECK_RULES:
+                if not _facts_recorded(state):
+                    # Facts first (D-185): rules read before the description's facts are recorded turn every
+                    # unknown fact into an open rule (F-361).
+                    raise Refused(
+                        "Record the facts the description gives with update-event first; then check the rules",
+                        shown="Recording the event facts first",
+                    )
                 rules = self.store.current(club, state.today, kinds=[Kind.RULE])
-                result = self.rules(spec, rules, budget)
+                result = self.rules(_with_answers(state), rules, budget)
                 applies = sum(v.verdict is Applicability.APPLIES for v in result.verdicts)
                 unsure = [v for v in result.verdicts if v.verdict is Applicability.UNCERTAIN]
                 assumed = [
@@ -429,7 +459,9 @@ class Planner:
                 ]
                 note = f"rules: {applies} apply, {len(unsure)} not sure, {len(result.requirements)} things needed"
                 if unsure:
-                    note += " (not sure: " + "; ".join(f"{v.item_id} - {v.reason}" for v in unsure[:3]) + ")"
+                    note += (
+                        " (open, ask: " + "; ".join(f"{v.item_id} - {v.question or v.reason}" for v in unsure[:3]) + ")"
+                    )
                 if assumed:  # shown in the steps panel: the president can edit the details to change it
                     note += f". Assumed: no {' and no '.join(assumed)} (edit details to change)"
                 return state.model_copy(update={"rules": result}), note
@@ -481,19 +513,20 @@ class Planner:
         if not _plan_is_current(state) or spec.start is None:
             raise Refused("Can't finish yet: no plan for the latest event details")
         missing = [f for f in ASKABLE if getattr(spec, f) is None]
-        # only a "not sure" rule that one of the missing facts would settle is worth a question (F-337)
+        # only an open rule that one of the missing facts would settle is worth a question (F-337)
         unsure = [
             v
             for v in (state.rules.verdicts if state.rules else [])
             if v.verdict is Applicability.UNCERTAIN and any(f"{f} not known yet" in v.reason for f in missing)
         ]
         if unsure and not any(n.startswith(f"refused finish: {SELF_CHECK}") for n in state.notes):
-            # Self-check, plain code, once per run: a "not sure" rule a question could settle is worth asking
-            # about before finishing (the agent may still finish if the user can't know).
-            reasons = "; ".join(f"{v.item_id} - {v.reason}" for v in unsure[:3])
+            # Self-check, plain code, once per run: an open rule a question could settle is worth asking about
+            # before finishing (the agent may still finish if the user can't know). Each open rule carries the
+            # question that settles it (D-184); what stays open is shown as that question, never as a task.
+            questions = "; ".join(f"{v.item_id} - {v.question or v.reason}" for v in unsure[:3])
             raise Refused(
-                f"{SELF_CHECK} {len(unsure)} rules are not sure and {', '.join(missing)} not known; ask the user ONE "
-                f"question that would settle one, or finish if they can't know ({reasons})"[:400],
+                f"{SELF_CHECK} {len(unsure)} rules are open and {', '.join(missing)} not known; ask the user ONE "
+                f"question that would settle one, or finish if they can't know ({questions})"[:400],
                 shown="Checking one open point before finishing",
             )
         self.directory.put_event(

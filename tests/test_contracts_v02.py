@@ -189,3 +189,16 @@ def test_a_profile_is_a_club_unless_it_says_society() -> None:
     ClubProfile(**base, kind=GroupKind.SOCIETY, faculty="MSFEA")
     with pytest.raises(ValidationError):
         ClubProfile(**base, faculty="MSFEA")  # a club has no faculty
+
+
+def test_each_person_pays_for_themselves_fits_with_no_expenses_but_no_expenses_excludes_club_money() -> None:
+    """D-181: a funding value for "each person pays for themselves"; 'no_expenses' still excludes the club's sources."""
+    import pytest as _pytest
+
+    from clubops.contracts.event import EventSpec, Funding
+
+    base = {"event_id": "ev-synthetic-walk", "club_id": "math-club", "revision": 1}
+    EventSpec(**base, funding=[Funding.PARTICIPANTS_PAY, Funding.NO_EXPENSES])
+    EventSpec(**base, funding=[Funding.PARTICIPANTS_PAY, Funding.CLUB_ACCOUNT])
+    with _pytest.raises(ValueError, match="no_expenses"):
+        EventSpec(**base, funding=[Funding.NO_EXPENSES, Funding.CLUB_ACCOUNT])
