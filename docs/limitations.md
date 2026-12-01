@@ -27,10 +27,11 @@ claimed fixed until it is merged and deployed.
 
 ## Planning and knowledge
 
-5. **An event with no known start time is planned at 00:00.** When the time is missing, the planner records
-   the start as midnight (`src/clubops/agent/planner.py`, the "time is unknown" message). The decided fix
-   (the planner asks for the time, and Approve is blocked until missing proposal fields are answered or
-   marked "ask OSA") is not merged yet.
+5. **Until the planned fix lands, an event with no known start time is planned at 00:00.** On main
+   (`2da7823`) the planner still records a missing time as midnight (`src/clubops/agent/planner.py`, the
+   "time is unknown" message). The fix was decided on 1 December: the planner asks for the time, and
+   Approve is blocked until every missing proposal field is answered or marked "ask OSA". This item will be
+   removed when that fix is merged.
 6. **Facts learned before 30 November may show `[PHONE]` or `[EMAIL]`.** Until D-174 (30 Nov), phone numbers
    and e-mail addresses were replaced with these placeholders before the text reached the model, so facts
    learned then were saved that way. New facts keep them (D-174, D-267), but old facts were not rewritten:
