@@ -58,7 +58,7 @@ claimed fixed until it is merged and deployed.
 
 ## Operations
 
-12. **Deploys are manual.** No CI job deploys. The operator runs a tested script on the Azure VM
+12. **Deploys are manual.** No CI job deploys. The operator runs `scripts/deploy_vm.sh` (D-275) on the Azure VM
     (`clubops-prod`) through the Azure serial console: it backs up the databases, builds a merged commit, and
     switches only if the new container is healthy, keeping the old image to roll back to.
 13. **One small server and SQLite.** The app runs as one API worker behind Caddy on one VM, with SQLite
