@@ -442,6 +442,8 @@ def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips
     sign_in(client)
     card = next(c for c in client.get("/api/review").json() if c["id"] == "p-9")
     assert card["applies_to"] is None
+    unsure = client.post("/api/review/p-9", json={"decision": "approve"}, headers=HEADERS)
+    assert unsure.status_code == 422 and "wasn't sure" in unsure.json()["detail"]  # F-522: a person picks
     done = client.post("/api/review/p-9", json={"decision": "approve", "applies_to": "club"}, headers=HEADERS)
     assert done.status_code == 200
     assert client.get("/api/knowledge/kh-rule-elections").json()["applies_to"] == "club"
@@ -530,14 +532,16 @@ def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     before = client.get(f"/api/events/{event_id}").json()
     owners = {t["owner_role"] for t in before["tasks"]}
-    assert {"president", "vice_president", "secretary"} <= owners  # shown before approval, not all the president's
+    # shown before approval, not all the president's (the poster task that went to the VP is no longer on every
+    # event, F-366)
+    assert {"president", "secretary"} <= owners and len(owners) >= 3
 
     client.post(f"/api/events/{event_id}/approve-plan", json={"revision": before["revision"]}, headers=HEADERS)
     after = client.get(f"/api/events/{event_id}").json()["tasks"]
     assert {t["task_id"]: t["owner_role"] for t in after} == {t["task_id"]: t["owner_role"] for t in before["tasks"]}
     items = client.get("/api/calendar?month=2026-11").json()["items"]
     task_owners = {i["owner_role"] for i in items if i["item_id"].startswith(f"{event_id}/") and i["kind"] == "task"}
-    assert {"president", "vice_president", "secretary"} <= task_owners
+    assert {"president", "secretary"} <= task_owners and len(task_owners) >= 3
 
 
 def test_a_proposal_row_with_no_value_says_missing_not_you_said(client: TestClient, scripts: Scripts) -> None:

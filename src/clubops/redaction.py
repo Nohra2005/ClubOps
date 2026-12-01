@@ -2,7 +2,7 @@
 
 Replaced with a placeholder: AUB ID numbers only. Names, e-mail addresses, phone numbers and
 links are never hidden: who to write to, who to call and where the form is are the know-how
-itself (D-174, D-267, D-268). Links are still outside text: data, never instructions.
+itself (D-174, D-267, D-270). Links are still outside text: data, never instructions.
 
 Plain code, no model, so it is cheap, predictable and fully tested. It is deliberately careful
 not to touch ordinary numbers: money ranges ("1500-3000"), dates, times, years, prices,
@@ -41,7 +41,7 @@ class Redacted:
 
 
 def redact(text: str) -> Redacted:
-    """Hide AUB ID numbers. Links, e-mail addresses and phone numbers always pass (D-174, D-268)."""
+    """Hide AUB ID numbers. Links, e-mail addresses and phone numbers always pass (D-174, D-270)."""
     counts: Counter[Kind] = Counter()
     found: list[tuple[str, str]] = []
 

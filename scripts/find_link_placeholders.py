@@ -1,4 +1,4 @@
-"""List every "[LINK site]" placeholder left in the live databases (read-only), so links can be put back (F-521)."""
+"""List every "[LINK site]" placeholder left in the live databases (read-only), so links can be put back (F-523)."""
 
 import os
 import pathlib

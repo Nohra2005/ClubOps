@@ -172,7 +172,7 @@ def test_the_model_never_sees_the_forwarding_cabinet_address(store: KnowHowStore
 
 
 def test_a_link_in_a_chat_is_learned_whole(store: KnowHowStore, tmp_path: Path) -> None:
-    """F-521: links in chats and documents became "[LINK site]" before learning, so the fact lost the link."""
+    """F-523: links in chats and documents became "[LINK site]" before learning, so the fact lost the link."""
     link = "https://forms.example.test/r/Run123?lang=en"
     text = f"{BLK} Sign-up form: {link}"
     fact = {**LESSON, "statement": f"Tell Cafe B ten days before a run. Sign-up form: {link}", "quote": BLK}

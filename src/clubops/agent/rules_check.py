@@ -61,13 +61,14 @@ def _major(s: EventSpec) -> bool | None:
     return False if over is False and s.event_type is not None else None
 
 
-_HOSTLER_WORDS = ("hostler", "chsc", "track", "pool", "court", "green field")
-
-
 def _hostler(s: EventSpec) -> bool | None:
+    """Only the Green Field is a Hostler facility by its kind. A name that mentions CHSC or the track may be just a
+    meeting point (F-366), so other campus places and routes are left to the model, which reads the rule's line."""
     if s.venue is None:
         return None
-    return s.venue.kind is VenueKind.GREEN_FIELD or any(w in s.venue.name.lower() for w in _HOSTLER_WORDS)
+    if s.venue.kind is VenueKind.GREEN_FIELD:
+        return True
+    return None if s.venue.kind in (VenueKind.OTHER_ON_CAMPUS, VenueKind.ROUTE) else False
 
 
 def _indoor_room(s: EventSpec) -> bool | None:
@@ -75,7 +76,7 @@ def _indoor_room(s: EventSpec) -> bool | None:
         return None
     if s.venue.kind in (VenueKind.WEST_HALL, VenueKind.CLASSROOM):
         return True
-    return None if s.venue.kind is VenueKind.OTHER_ON_CAMPUS else False
+    return None if s.venue.kind is VenueKind.OTHER_ON_CAMPUS else False  # a route or the Green Field is no room
 
 
 # Triggers only the event description can settle; the model judge decides them.

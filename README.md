@@ -107,10 +107,9 @@ The checked-in replay example uses only synthetic data and no API key; real priv
 | [Evaluation](eval/README.md) | Datasets, baselines, metrics, held-out protocol |
 | [Data provenance](docs/data-provenance.md) | Where data comes from, consent, redaction |
 | [Rubric map](docs/rubric-map.md) · [Evidence ledger](docs/evidence.md) | Where each course requirement and each claim is backed |
+| [Known limitations](docs/limitations.md) | What ClubOps cannot do or does not do well yet |
 | [Decisions](docs/adr/) · [Contributing](CONTRIBUTING.md) | Why things are the way they are; how we work |
 
 ## Limitations
 
-Most real data comes from one club, the AUB Running Club; ASME (an engineering society) is the second, with less data. Model answers are tested with scripted and recorded answers; quality with a real model is measured in the final evaluation (T-26).
-
-The OSA event proposal is a Microsoft Form that needs an AUB sign-in. ClubOps prepares every answer, but it cannot fill or submit that form: Microsoft Forms has no way for an app to do so, and sending a proposal is a binding step a person must take (D-177). The president copies each answer into the form and presses submit.
+The full, honest list is in [docs/limitations.md](docs/limitations.md). The main ones: ClubOps uses Google (sign-in, Calendar, Gmail), not AUB's official Microsoft 365; the Google app stays in Testing mode, so only listed test users can sign in and the Google connections expire every 7 days; ClubOps prepares the OSA proposal answers but cannot fill or submit the Microsoft Form; OSA, not ClubOps, decides approvals and payments; the evaluation samples are small and mostly from one club.

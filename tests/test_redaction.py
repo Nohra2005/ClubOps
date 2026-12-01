@@ -1,4 +1,4 @@
-"""Redaction hides AUB IDs only; links, phones, e-mails and names pass (D-174, D-268); ordinary numbers are left alone.
+"""Redaction hides AUB IDs only; links, phones, e-mails and names pass (D-174, D-270); ordinary numbers are left alone.
 
 All numbers, addresses and IDs here are made up.
 """
@@ -41,7 +41,7 @@ def test_aub_id_is_hidden_but_the_email_and_link_stay() -> None:
 
 
 def test_a_full_link_is_kept_so_the_planner_and_chat_can_give_it() -> None:
-    """F-521: links became "[LINK site]" before learning, so nobody could get the form link back."""
+    """F-523: links became "[LINK site]" before learning, so nobody could get the form link back."""
     link = "https://forms.example.test/r/AbC123?embed=1#top"
     out = redact(f"Register here: {link}.")
     assert out.text == f"Register here: {link}." and not out.counts

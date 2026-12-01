@@ -403,3 +403,17 @@ def test_an_answer_cut_off_at_the_length_limit_says_so(tmp_path: Path) -> None:
     assert exc.value.code is ErrorCode.MALFORMED_MODEL_OUTPUT
     assert "cut off" in exc.value.message
     assert exc.value.usage is not None and exc.value.usage.tokens_out == 5
+
+
+@pytest.mark.parametrize("mode", [ModelMode.LIVE, ModelMode.RECORD])
+@pytest.mark.parametrize("price", ["price_in_per_mtok", "price_out_per_mtok"])
+def test_a_missing_price_refuses_a_paid_call_so_the_cost_cap_cannot_read_zero(
+    tmp_path: Path, mode: ModelMode, price: str
+) -> None:
+    """F-521: with a price at 0 every cost read $0 and the per-plan cap never stopped a run."""
+    transport, seen = provider()
+    client = ModelClient(settings(tmp_path, mode, **{price: Decimal("0")}), transport=transport)
+    with pytest.raises(CapabilityError) as exc:
+        client.complete(REQUEST, Verdict, Budget(Decimal("0.05"), 8))
+    assert exc.value.code is ErrorCode.INTERNAL and "PRICE" in exc.value.message
+    assert seen == []

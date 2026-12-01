@@ -154,7 +154,7 @@ def test_a_placeholder_that_two_numbers_could_fill_is_left_alone() -> None:
 
 
 def test_the_chat_model_sees_the_full_link_and_can_give_it() -> None:
-    """F-521: a learned link reached the chat model as "[LINK site]", so the answer could never contain it."""
+    """F-523: a learned link reached the chat model as "[LINK site]", so the answer could never contain it."""
     link = "https://rooms.example.test/book/abc?x=1"
     fact = verified(item(statement=f"To book any room, cabinet members open {link} now."))
     model = FakeModel(Answer(known=True, text=f"Open {link}.", citations=[fact.item_id], basis="verified"))

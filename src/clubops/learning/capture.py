@@ -43,7 +43,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-EXTRACT_VERSION = "learn-extract-v5"  # v5: keeps names, e-mails and phones (D-267); v4: deadlines (F-316)
+EXTRACT_VERSION = "learn-extract-v6"  # v6: a contact is not a rule (F-369); v5: keeps contacts (D-267)
 MATCH_VERSION = "learn-match-v1"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
@@ -326,7 +326,9 @@ are always "aub". Details by kind:
 - decision: {"decision": "...", "rationale": "..."}
 - rhythm: {"month": 1-12, "recurs": "yearly"|"fall"|"spring"}
 - obligation: {"owed_to": "...", "due_rule": "..."}
-- rule (only official AUB rules, e.g. from an OSA e-mail): {"triggers": ["..."], "requirements":
+- rule (only official AUB rules, e.g. from an OSA e-mail, that ask for a form, approval, document, lead time or
+  restriction; who to call or how to book something is a relationship or procedure, never a rule):
+  {"triggers": ["..."], "requirements":
   [{"requirement_id": "a-slug", "kind": "form"|"approval"|"document"|"lead_time"|"restriction", "name": "...",
   "lead_time_days": 14}]}
 Also list dated deadlines the source gives (a form due, an application closing, a date something must be
