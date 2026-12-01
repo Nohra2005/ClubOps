@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.8.0 \u00b7 capability draft-proposal 0.2.1 \u00b7 generated",
+  "$comment": "clubops 0.9.0 \u00b7 capability draft-proposal 0.2.1 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -47,6 +47,44 @@
       ],
       "title": "Audience",
       "type": "string"
+    },
+    "CabinetAnswer": {
+      "additionalProperties": false,
+      "description": "A cabinet answer, kept whole with its question outside the free-text description (F-547).",
+      "properties": {
+        "about": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the requirement_id of the approval it settles; None for a fact",
+          "title": "About"
+        },
+        "answer": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Answer",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "answer"
+      ],
+      "title": "CabinetAnswer",
+      "type": "object"
     },
     "CabinetSeat": {
       "additionalProperties": false,
@@ -177,6 +215,15 @@
             }
           ],
           "default": null
+        },
+        "answers": {
+          "description": "the cabinet's answers; kept across edits and rebuilds",
+          "items": {
+            "$ref": "#/$defs/CabinetAnswer"
+          },
+          "maxItems": 40,
+          "title": "Answers",
+          "type": "array"
         },
         "audience": {
           "anyOf": [

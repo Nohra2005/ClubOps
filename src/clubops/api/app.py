@@ -717,15 +717,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(404, "No such event.")
             if record is not None and record.status in (EventStatus.DONE, EventStatus.CLOSED, EventStatus.CANCELLED):
                 raise HTTPException(409, "This event is over or cancelled, so its plan can't change.")
-            # A rule answer names its approval, so the judge sends it to OSA if still open, never re-asks (F-538).
-            names = {
-                d.requirement.requirement_id: d.requirement.name
-                for d in (event.rules.requirements if event.rules else [])
-            }
+            # A rule answer keeps its approval's id, so it is never asked again: if still open it goes to OSA (F-547).
+            ids = {d.requirement.requirement_id for d in (event.rules.requirements if event.rules else [])}
             event.spec = with_answers(
                 event.spec,
                 [(a.question, a.answer) for a in body.answers],
-                [names.get(a.key or "") for a in body.answers],
+                [a.key if a.key in ids else None for a in body.answers],
             )
             api.save_event(event)
         run_id = f"run-{uuid.uuid4().hex[:12]}"

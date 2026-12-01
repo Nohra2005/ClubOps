@@ -319,6 +319,8 @@ def detail(
             "approvals": approvals(event, rules, statuses),
             # what still stops approval: proposal facts and open questions (D-276, F-530)
             "before_approval": blockers(event.spec, event.rules, statuses or {}),
+            # answers kept with the event across edits and rebuilds (F-547)
+            "answers": [{"question": x.question, "answer": x.answer} for x in event.spec.answers],
             "warnings": warnings(event, rules),
             "not_needed": not_needed(event, rules),
             "tasks": task_rows,

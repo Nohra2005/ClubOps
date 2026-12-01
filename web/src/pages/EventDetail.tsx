@@ -410,22 +410,28 @@ function markSeen(eventId: string, warningId: string) {
   }
 }
 
-/** What still stops approval, asked with an answer box each; a rule question can go to OSA (D-276, F-530). */
-function BeforeYouApprove({
-  event,
-  canEdit,
-  onAskOsa,
-}: {
-  event: EventData;
-  canEdit: boolean;
-  onAskOsa: () => void;
-}) {
+/** What still stops approval, asked once with an answer box each (D-276, F-530). Answers are kept with the
+ * event, so a rebuild or an edit never asks them again (F-547); "Ask OSA" was removed (D-284). */
+function BeforeYouApprove({ event, canEdit }: { event: EventData; canEdit: boolean }) {
   const { api, notify } = useApp();
   const action = useAction();
   const navigate = useNavigate();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const rows = event.before_approval ?? [];
-  if (rows.length === 0) return null;
+  const kept = event.answers ?? [];
+  const keptAnswers = kept.length > 0 && (
+    <details className="before-approval-answers">
+      <summary>Your answers ({kept.length}), kept for every update of the plan</summary>
+      <ul>
+        {kept.map((a, i) => (
+          <li key={i}>
+            <strong>{a.question}</strong> {a.answer}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+  if (rows.length === 0) return keptAnswers || null;
   const given = rows.filter((r) => (answers[r.key] ?? '').trim());
   return (
     <section className="notice warning before-approval" aria-label="Before you approve">
@@ -433,7 +439,8 @@ function BeforeYouApprove({
         <strong>Before you approve: {rows.length} open.</strong>
         <p>
           The OSA proposal needs these. Answer what you know; the agent updates the plan with your
-          answers (one AI run, cost limit $0.05). A rule question you can't answer can go to OSA.
+          answers (one AI run, cost limit $0.05). Each is asked once: if you don't know, say so (for
+          example &quot;ask OSA&quot;) and it moves to the approvals list as a question for OSA.
         </p>
         {rows.map((row) => (
           <div className="before-approval-row" key={row.key}>
@@ -453,26 +460,11 @@ function BeforeYouApprove({
                   disabled={action.pending}
                   onChange={(e) => setAnswers({ ...answers, [row.key]: e.target.value })}
                 />
-                {row.approval_id && (
-                  <button
-                    type="button"
-                    className="button small"
-                    title="Keeps it on the approvals list as a question to ask OSA yourself. Nothing is sent to OSA."
-                    disabled={action.pending}
-                    onClick={async () => {
-                      const result = await action.run(() =>
-                        api.approval(event.event_id, row.approval_id!, 'ask_osa'),
-                      );
-                      if (result.ok) onAskOsa();
-                    }}
-                  >
-                    Ask OSA
-                  </button>
-                )}
               </div>
             )}
           </div>
         ))}
+        {keptAnswers}
         <ErrorNotice message={action.error} />
         {canEdit && (
           <button
@@ -630,7 +622,7 @@ export default function EventDetail() {
                 </div>
               </div>
             )}
-            <BeforeYouApprove event={data} canEdit={canEdit} onAskOsa={event.reload} />
+            <BeforeYouApprove event={data} canEdit={canEdit} />
             <FilterTabs
               value={tab}
               onChange={(tab) => setSearch({ tab })}
