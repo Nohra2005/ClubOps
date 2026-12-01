@@ -1256,3 +1256,9 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Next:** Verify the new PR-head CI before merging #242.
 
 **Open questions / blockers:** Chris confirmed overdue notifications only. Removing advance task reminders touches Joey's Calendar ownership; owner agreement is pending under AGENTS.md. The integration correction alone does not remove those reminders.
+
+## 2026-12-01 - C-45 calendar filters
+
+**Did:** Made My Tasks the default. It shows club events plus the current role's tasks and applicable all-cabinet tasks. All shows all items. Calendar events and tasks use distinct colors.
+
+**Validation:** Added coverage to the HTTP calendar regression for both filters.

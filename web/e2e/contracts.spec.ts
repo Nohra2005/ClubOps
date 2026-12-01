@@ -516,6 +516,20 @@ test('HTTP calendar omits cancelled items and handles nullable times and member 
           open,
           {
             ...open,
+            item_id: 'ev-calendar-example/event',
+            event_id: 'ev-calendar-example',
+            kind: 'event',
+            title: 'Synthetic club event',
+            owner_role: 'all_cabinet',
+          },
+          {
+            ...open,
+            item_id: 'club/own-example',
+            title: 'Synthetic president task',
+            owner_role: 'president',
+          },
+          {
+            ...open,
             item_id: 'club/cancelled-example',
             title: 'Synthetic cancelled reminder',
             status: 'cancelled',
@@ -525,6 +539,14 @@ test('HTTP calendar omits cancelled items and handles nullable times and member 
     }),
   );
   await page.goto('/calendar');
+  await expect(page.getByRole('button', { name: /^Synthetic club event/ })).toHaveClass(
+    /calendar-event/,
+  );
+  await expect(page.getByRole('button', { name: /^Synthetic president task/ })).toHaveClass(
+    /calendar-task/,
+  );
+  await expect(page.getByRole('button', { name: /^Synthetic open reminder/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Synthetic open reminder/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Synthetic cancelled reminder/ })).toHaveCount(0);
   await page.getByRole('button', { name: /^Synthetic open reminder/ }).click();
