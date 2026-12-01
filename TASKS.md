@@ -739,6 +739,14 @@ Reference documents:
 - What: Make long planning questions and answers readable, and keep event warnings in a reopenable reminders panel scoped to the current user and event.
 - Done when: frontend checks pass, warning sources remain accessible, and deployment is verified.
 
+
+### C-45 Filter the club calendar by task assignment
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Open the club calendar on My Tasks with all events and tasks assigned to the current role. Give tasks and events distinct colors and keep all tasks available under All.
+- Done when: the HTTP calendar regression covers both filters and verifies the item styles.
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

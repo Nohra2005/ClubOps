@@ -1287,3 +1287,8 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **State:** Frontend lint, formatting, 165 units, 43 tools, types and build pass. PR/CI and deployment remain pending. No browser automation or live acceptance was performed. C-46 stays doing until deployed.
 
 **Next:** Reconcile concurrent event page work, run fresh CI, merge and deploy per Chris's standing instruction.
+## 2026-12-01 - C-45 calendar filters
+
+**Did:** Made My Tasks the default. It shows club events plus the current role's tasks and applicable all-cabinet tasks. All shows all items. Calendar events and tasks use distinct colors.
+
+**Validation:** Added coverage to the HTTP calendar regression for both filters.
