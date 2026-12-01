@@ -2857,6 +2857,11 @@ kbd {
   color: var(--blue);
   border-left: 2px solid var(--blue);
 }
+.calendar-task {
+  background: var(--green-soft);
+  color: var(--success);
+  border-left: 2px solid var(--success);
+}
 .calendar-item:hover {
   background: var(--surface-soft);
 }
