@@ -289,6 +289,8 @@ export interface ReviewCard {
   why?: string;
   /** A rule's notice period in days (the longest one). */
   lead_time_days?: number;
+  /** A rule's scope; null when ClubOps wasn't sure and the president must pick (F-522). Absent on facts. */
+  applies_to?: 'event' | 'club' | 'both' | null;
 }
 export interface ReviewDecision {
   decision: string;
@@ -298,6 +300,8 @@ export interface ReviewDecision {
   valid_to?: string;
   /** A rule's notice period in days; absent keeps ClubOps' guess. */
   lead_time_days?: number;
+  /** A rule's scope, picked by the president when ClubOps wasn't sure. */
+  applies_to?: 'event' | 'club' | 'both';
   reason?: string;
   opened_at: string;
   decided_at: string;

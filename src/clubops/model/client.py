@@ -190,6 +190,12 @@ class ModelClient:
                 ErrorCode.INTERNAL,
                 "model not configured: set CLUBOPS_BASE_URL, CLUBOPS_API_KEY and CLUBOPS_MODEL",
             )
+        if s.price_in_per_mtok <= 0 or s.price_out_per_mtok <= 0:  # F-521: never count a live call as $0
+            raise CapabilityError(
+                ErrorCode.INTERNAL,
+                "model prices not set: set CLUBOPS_PRICE_IN_PER_MTOK and CLUBOPS_PRICE_OUT_PER_MTOK above 0, "
+                "or every cost reads $0 and the per-plan cap never stops a run",
+            )
         body: dict[str, Any] = {
             "model": s.model,
             "messages": request.messages(),

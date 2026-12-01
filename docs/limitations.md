@@ -1,7 +1,7 @@
 # Known limitations
 
 What ClubOps does not do, or does not do well yet, stated plainly. Each item was checked against the code
-or the docs on 1 December 2026 (main `046f791`). A fix in progress is marked as such; nothing here is
+or the docs on 1 December 2026 (main `b96f2a1`). A fix in progress is marked as such; nothing here is
 claimed fixed until it is merged and deployed.
 
 ## Outside our control (AUB, OSA, Google, Microsoft)
@@ -28,7 +28,7 @@ claimed fixed until it is merged and deployed.
 ## Planning and knowledge
 
 5. **Until the planned fix lands, an event with no known start time is planned at 00:00.** On main
-   (`046f791`) the planner still records a missing time as midnight (`src/clubops/agent/planner.py`, the
+   (`b96f2a1`) the planner still records a missing time as midnight (`src/clubops/agent/planner.py`, the
    "time is unknown" message). The fix was decided on 1 December: the planner asks for the time, and
    Approve is blocked until every missing proposal field is answered or marked "ask OSA". This item will be
    removed when that fix is merged.

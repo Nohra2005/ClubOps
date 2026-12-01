@@ -60,6 +60,10 @@ function ReviewItem({
   const [lead, setLead] = useState(
     card.lead_time_days === undefined ? '' : String(card.lead_time_days),
   );
+  // F-522: ClubOps wasn't sure what a rule is about; a person picks before approving.
+  const askScope = card.applies_to === null && card.op !== 'retire';
+  const [scope, setScope] = useState<'' | 'event' | 'club' | 'both'>('');
+  const scopeMissing = askScope && scope === '';
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
@@ -88,6 +92,7 @@ function ReviewItem({
       ...(scopeChoice && isPresident && !card.shared_locked ? { shared } : {}),
       ...(endChanged ? { valid_to: end } : {}),
       ...(leadChanged ? { lead_time_days: Number(lead) } : {}),
+      ...(askScope && scope ? { applies_to: scope } : {}),
     };
     const result = await action.run(() => api.decide(card.id, payload));
     if (result.ok) {
@@ -197,6 +202,26 @@ function ReviewItem({
         </p>
       )}
       {card.why && <p className="inline-note">Why: {card.why}</p>}
+      {askScope && (
+        <label className="field">
+          <span>
+            ClubOps wasn&apos;t sure: is this rule about each event or about running the club?
+          </span>
+          <span>
+            <select
+              value={scope}
+              disabled={action.pending || !canDecide}
+              onChange={(event) => setScope(event.target.value as typeof scope)}
+              aria-label="What this rule is about"
+            >
+              <option value="">Pick one before approving</option>
+              <option value="event">Each event: check it on every plan</option>
+              <option value="club">Running the club: keep it out of plans</option>
+              <option value="both">A general rule for everything: show it in Tips only</option>
+            </select>
+          </span>
+        </label>
+      )}
       {showLead && (
         <label className="field">
           <span>Notice period (days)</span>
@@ -312,7 +337,7 @@ function ReviewItem({
             <>
               <button
                 className="button small primary"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => decide('keep_a')}
               >
                 Keep A
@@ -326,7 +351,7 @@ function ReviewItem({
               </button>
               <button
                 className="button small"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => setDialog('both')}
               >
                 Both are true
@@ -336,14 +361,14 @@ function ReviewItem({
             <>
               <button
                 className="button small primary"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => decide('merge')}
               >
                 <GitMerge size={12} /> {card.op === 'update' ? 'Replace old' : 'Merge'}
               </button>
               <button
                 className="button small"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => decide('keep_both')}
               >
                 {card.op === 'update' ? 'Add as new rule' : 'Keep both'}
@@ -388,7 +413,7 @@ function ReviewItem({
             <>
               <button
                 className="button small primary"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => decide('approve')}
               >
                 <Check size={12} />
@@ -396,7 +421,7 @@ function ReviewItem({
               </button>
               <button
                 className="button small"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => setDialog('edit')}
               >
                 Edit then approve
