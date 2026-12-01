@@ -211,6 +211,15 @@ export interface Tip {
   statement: string;
   source: Source;
 }
+/** A rule the plan dropped, with why (F-546). `lifted`: a cabinet answer removed an every-event rule. */
+export interface NotNeeded {
+  item_id: string;
+  title: string;
+  why: string;
+  quote: string;
+  lifted: boolean;
+  source: Source;
+}
 export interface Leader {
   id: string;
   name: string;
@@ -224,6 +233,8 @@ export interface EventDetail extends EventSummary {
   /** Absent in the demo data; when present, open questions are listed here, not in approvals. */
   before_approval?: BeforeApproval[];
   warnings?: Warning[];
+  /** Absent in the demo data. */
+  not_needed?: NotNeeded[];
   tasks: Task[];
   proposal: ProposalAnswer[];
   drafts: Partial<Record<DraftType, Draft>>;

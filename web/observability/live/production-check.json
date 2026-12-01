@@ -1,0 +1,57 @@
+{
+  "observed_at_utc": "2026-12-01T16:14:01.825620+00:00",
+  "deployed_revision": "ccc6fda337d03fe050a8f7681bc189605e692986",
+  "fresh_host_execution_verified": true,
+  "sqlite_backup_verified": true,
+  "host_environment_preserved": true,
+  "production_environment_untouched": true,
+  "dashboard": {
+    "grafana_database_healthy": true,
+    "anonymous_dashboard_denied": true,
+    "authenticated_dashboard_access": true,
+    "public_request_visible_within_minute": true,
+    "panel_count": 6,
+    "panels": [
+      {
+        "title": "Monitoring status",
+        "query_succeeded": true,
+        "has_samples": true,
+        "observer_up": true
+      },
+      {
+        "title": "Server errors",
+        "query_succeeded": true,
+        "has_samples": true
+      },
+      {
+        "title": "Planner spend this month",
+        "query_succeeded": true,
+        "has_samples": true
+      },
+      {
+        "title": "Successful plans this month",
+        "query_succeeded": true,
+        "has_samples": true
+      },
+      {
+        "title": "API response time",
+        "query_succeeded": true,
+        "has_samples": true
+      },
+      {
+        "title": "Active alerts",
+        "query_succeeded": true,
+        "has_samples": true
+      }
+    ],
+    "url": "https://clubops-aub-chris.swedencentral.cloudapp.azure.com/monitoring/d/clubops-production"
+  },
+  "observer_down_alert_fired": true,
+  "observer_recovered": true,
+  "reports_read_ok": true,
+  "log_read_ok": true,
+  "detailed_model_metrics_available": false,
+  "outbound_notifications_configured": false,
+  "browser_used_for_acceptance": false,
+  "report_screenshot_captured": false
+}

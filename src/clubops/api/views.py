@@ -12,6 +12,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from clubops.agent.readiness import blockers, only_for_osa
+from clubops.agent.rules_judge import every_event
 from clubops.api.store import PlannedEvent
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
@@ -207,6 +208,31 @@ def approvals(
     return out
 
 
+def not_needed(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+    """Event rules the plan dropped, with why, so a wrong drop is easy to spot (F-546). Club-only rules and "both"
+    rules (shown in Tips) are left out. `lifted`: an every-event rule a quoted cabinet answer removed (F-540)."""
+    if event.rules is None:
+        return []
+    out = []
+    for v in event.rules.verdicts:
+        item = rules.get(v.item_id)
+        if v.verdict is not Applicability.NOT_APPLICABLE or item is None or not isinstance(item.details, RuleDetails):
+            continue
+        if item.details.applies_to in ("club", "both"):
+            continue
+        out.append(
+            {
+                "item_id": v.item_id,
+                "title": item.title,
+                "why": v.reason,
+                "quote": v.quote or "",
+                "lifted": every_event(item),
+                "source": source(item),
+            }
+        )
+    return sorted(out, key=lambda r: not r["lifted"])
+
+
 def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
     """Limits the event may break (a last date, a blocked week). They are read and acknowledged, never a task, and
     they never stop the plan from being approved: the president decides, usually with the adviser (F-349)."""
@@ -294,6 +320,7 @@ def detail(
             # what still stops approval: proposal facts and open questions (D-276, F-530)
             "before_approval": blockers(event.spec, event.rules, statuses or {}, event.answers),
             "warnings": warnings(event, rules),
+            "not_needed": not_needed(event, rules),
             "tasks": task_rows,
             "proposal": proposal or [],
             "drafts": {WEB_DRAFT[d.draft_type]: draft(d) for d in drafts or []},

@@ -558,7 +558,9 @@ Reference documents:
 ### C-26 Live monitoring of the deployed app (bonus)
 - Owner: christophe
 - Status: doing
+- Progress (2026-12-01 documentation): Synced evidence PR #238 with main, retaining both handoff histories. Updated owned readiness, report and grading documents to cite the dated six-panel live acceptance receipt. Current runtime verification, the report screenshot and detailed-model producer coverage remain separate outstanding work.
 - Progress (2026-11-30): Implementing a private Grafana/Prometheus stack on the existing VM, sanitized web-server route metrics, recorded planner aggregates, explicit detailed-model coverage and alerting. Backend producer hooks remain a separate ownership boundary.
+- Live verification (2026-12-01): main `ccc6fda` deployed after consistent SQLite backups. Six authenticated Grafana widgets return real samples; a real public request appears within a minute; the observer-down alert fires and recovers. Sanitized receipt: `web/observability/live/production-check.json`. No browser used for acceptance, as Chris requested. Report screenshot and detailed-model producer traces remain outstanding, so status stays doing.
 - Needs: C-18
 - What: Monitoring that works on the deployed app itself, not only locally. Christophe picks one, both have a free plan and need no extra server: **(a) Grafana Cloud** (hosted Prometheus + Grafana): the app pushes its metrics and traces with OpenTelemetry (this also delivers C-25) — request count and latency per endpoint; model calls, tokens, cost, retries and failures per feature; agent runs by outcome and steps used — with a dashboard (latency, cost per plan, error rate, runs at their limit) and one alert rule; or **(b) Sentry**: errors and slow requests from the API and the web app, with an e-mail alert. Either way: no names, e-mails, prompts or event text in any label or event (scrubbed before sending), keys only in the host's settings, and the dashboard or alert setup exported into the repo.
 - Done when: using the deployed app makes numbers or errors appear in the tool within a minute; a test checks nothing personal is sent; a screenshot goes in the report.
@@ -602,6 +604,7 @@ Reference documents:
 ### C-30 Make the repo easy to grade (was T-34)
 - Owner: christophe
 - Status: doing
+- Progress (2026-12-01): Read all six pages of the supplied course brief and recorded a preliminary final-evidence audit at main 592fef2 in web/FINAL_EVIDENCE_AUDIT.md. Identified missing final results/trace samples, stale make eval references, unbounded safety wording and remaining real acceptance/report dependencies. No final grade or independent assessment is claimed; other owners' documents are unchanged.
 - Progress (2026-11-26): prepare owned web/GRADING_GUIDE.md against the course PDF's seven suggested rubric weights, with actual files, free reproduction commands and explicit missing acceptance/results. README/evidence/rubric edits remain with their owner; final evidence and a genuinely fresh review are still pending dependencies. No grade or independent-review completion is claimed.
 - Needs: T-27, C-22, C-29
 - What: The grader is likely an AI agent reading the repo. Add a "How to grade this project" section at the top of the README: each rubric item → the file that proves it → the command that reproduces it (see `docs/plan.md`). Then have a fresh AI session, with no context, grade the repo against the rubric and fix every gap it finds.
@@ -1011,3 +1014,11 @@ Reference documents:
 - Needs: none
 - What: Retry transient Google Calendar rate-limit responses during calendar writes.
 - Done when: rate-limited writes retry with bounded backoff and exhausted writes remain pending.
+
+### J-27 Separate Google events from private task delivery
+
+- Owner: joey
+- Status: review
+- Needs: J-26
+- What: Keep events on the shared Google calendar and send tasks from a separate private organizer calendar to their assignees. Queue existing shared task copies for removal.
+- Done when: a private organizer calendar is configured and the migration and role-specific delivery pass a cabinet acceptance check.
