@@ -1,5 +1,10 @@
 # How to assess ClubOps
 
+The [1 December evidence audit](FINAL_EVIDENCE_AUDIT.md) checks the six-page course
+brief against main `592fef2`, with owners and completion evidence for remaining
+gaps. It is a preliminary audit; final evaluation and independent assessment
+remain outstanding.
+
 Prepared 26 November 2026 for C-30, against merged main `4722838`. This is an
 evidence route, not a completed independent review or a predicted grade. The final
 report (T-27), final evaluation gates (C-22) and fresh setup acceptance (C-29) remain
