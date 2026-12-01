@@ -532,3 +532,9 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **State:** Two small paid model calls; no other live writes. Two things to pass on: the first answer pairs the 2-week rule with the proposal form while its quote is about the expense/poster request (citation quality, for T-26); and `docs/api.md` still calls chat a placeholder (Tatiana's table).
 
 **Next:** Calendar session: Tatiana retries the 3 stuck items (7 Dec approvals) and a plan approved after D-176 is used for the J-03 recipient check. J-13 needs a cost estimate for the defence-off/on run.
+
+## 2026-12-01 - Joey: J-26 calendar rate limits
+
+**Did:** Added automatic backoff for Google event writes rejected with 429 or recognized 403 rate limits. The existing queue retains a write if all attempts fail.
+
+**Validation:** Mocked Google responses exercise successful recovery, exhausted retries and ordinary permission denials.

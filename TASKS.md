@@ -988,3 +988,11 @@ Reference documents:
 - What: Per-club roles in the API layer (D-201): five fixed base roles and president-made custom roles, each a set of feature grants with a task label from the frozen `Role` enum; every mutating route checks a feature, president or operator; `/api/me` lists features; `/api/roles` CRUD; a custom role's calendar switch queues reader grant/revoke; new clubs come from a Google-verified request an operator approves; an additive start-up migration keeps every existing member working.
 - Done when: the backend PR is merged after Tatiana's review; the Settings and sign-up screens follow in a separate PR reviewed by Christophe.
 - Verified (2026-11-30): backend #178 merged on 28 Nov (15854e5) after Tatiana requested changes and then approved. The role-management, custom-role and club access-request screens followed separately in C-43 #197, merged on 30 Nov. Christophe authored #197 rather than reviewing it, and GitHub records no review on it. Deployed acceptance of roles and sign-up remains with C-18.
+
+### J-26 Retry Google Calendar rate limits
+
+- Owner: joey
+- Status: done
+- Needs: none
+- What: Retry transient Google Calendar rate-limit responses during calendar writes.
+- Done when: rate-limited writes retry with bounded backoff and exhausted writes remain pending.
