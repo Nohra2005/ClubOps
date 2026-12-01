@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from collections.abc import Callable, Mapping
 from contextlib import closing
@@ -18,6 +19,8 @@ from clubops.contracts.calendar import (
     ItemStatus,
 )
 from clubops.contracts.common import Role
+
+_log = logging.getLogger(__name__)
 
 
 class SyncQueue:
@@ -155,7 +158,8 @@ class SyncQueue:
                     trusted_mail=item.origin is ItemOrigin.MAIL,
                     role_emails=roles_for_club(item.club_id),
                 )
-            except SyncError as exc:
+            except (SyncError, ValueError) as exc:  # one bad item never stops the rest of the club's queue (F-526)
+                _log.warning("calendar item %s/%s not synced: %s", item.club_id, item.item_id, exc)
                 with closing(sqlite3.connect(self.path)) as db, db:
                     db.execute(
                         "UPDATE pending_calendar SET last_error=? WHERE club_id=? AND item_id=?",

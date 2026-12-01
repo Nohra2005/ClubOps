@@ -1,6 +1,7 @@
 import { readRoles, type RoleInput } from '../roles/model';
 import type { TurnoverAction, TurnoverState } from '../turnover/model';
 import {
+  readCalendarSync,
   readGoogleConnection,
   readGoogleAuthorization,
   readInboxFetch,
@@ -245,6 +246,12 @@ export class ApiClient {
   }
   calendar(month: string) {
     return this.request<CalendarData>(`/calendar?month=${month}`);
+  }
+  async calendarSync() {
+    return readCalendarSync(await this.request<unknown>('/calendar/sync'));
+  }
+  async retryCalendarSync() {
+    return readCalendarSync(await this.post<unknown>('/calendar/sync'));
   }
   knowledge(tab: KnowledgeTab | '', q = '') {
     return this.request<KnowledgeItem[]>(`/knowledge?tab=${tab}&q=${encodeURIComponent(q)}`);

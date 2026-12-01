@@ -68,3 +68,20 @@ export function readInboxFetch(value: unknown) {
     not_for_a_club: count('not_for_a_club'),
   };
 }
+export interface CalendarSyncStatus {
+  connected: boolean;
+  waiting: number;
+  problem: string | null;
+}
+export function readCalendarSync(value: unknown): CalendarSyncStatus {
+  const row = record(value);
+  if (
+    typeof row.connected !== 'boolean' ||
+    !Number.isSafeInteger(row.waiting) ||
+    Number(row.waiting) < 0 ||
+    !(row.problem === null || typeof row.problem === 'string')
+  )
+    throw new ApiError('Calendar sync status could not be confirmed. Refresh the page.', 502);
+  // Only the count and the server's short reason are shown (F-526); no item data is accepted here.
+  return { connected: row.connected, waiting: row.waiting as number, problem: row.problem };
+}

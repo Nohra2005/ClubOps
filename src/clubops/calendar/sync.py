@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
@@ -25,6 +26,34 @@ class CalendarGateway(Protocol):
 
 class SyncError(Exception):
     """Google is unavailable; the caller should retain a pending sync job."""
+
+
+_CODE = re.compile(r"[A-Za-z_]{1,64}")
+
+
+def google_reason(exc: Exception) -> str:
+    """Google's status and short reason code, kept so a person can see why an item waits (F-526).
+
+    Only the status number and Google's fixed reason code are kept, never Google's free text, which can quote an
+    address. Over 5xx, 429 and usage limits a retry can work; other 4xx answers need a person to fix something."""
+    if not isinstance(exc, httpx.HTTPStatusError):
+        return "Google could not be reached; retry later"
+    status = exc.response.status_code
+    code = ""
+    try:
+        error = exc.response.json().get("error", {})
+        found = (error.get("errors") or [{}])[0].get("reason") or error.get("status") or ""
+        code = found if isinstance(found, str) and _CODE.fullmatch(found) else ""
+    except (ValueError, AttributeError, IndexError):
+        pass
+    said = f"Google answered {status}" + (f" ({code})" if code else "")
+    if status >= 500 or status == 429 or "limit" in code.lower():
+        return f"{said}; retry later"
+    if status == 401:
+        return f"{said}: the Calendar key was refused; connect Google Calendar again"
+    if status in (403, 404):
+        return f"{said}: this Google account cannot write to the club calendar; check the calendar and its owner"
+    return f"{said}: Google refused this item; it waits until it is changed or removed"
 
 
 @dataclass(frozen=True)
@@ -137,7 +166,7 @@ class CalendarSync:
                 for old_calendar in {calendar_id, *role_calendars.values()} - active_targets:
                     self.gateway.delete(old_calendar, reminder_id)
         except (OSError, httpx.HTTPError) as exc:
-            raise SyncError("calendar not synced; retry later") from exc
+            raise SyncError(google_reason(exc)) from exc
         return SyncResult(synced=True, missing_roles=missing)
 
     def _sync_cabinet(self, item: CalendarItem, role_emails: Mapping[Role, str]) -> SyncResult:
@@ -180,7 +209,7 @@ class CalendarSync:
                 else:
                     self.gateway.delete(calendar_id, reminder_id)
         except (OSError, httpx.HTTPError) as exc:
-            raise SyncError("calendar not synced; retry later") from exc
+            raise SyncError(google_reason(exc)) from exc
         return SyncResult(synced=True, missing_roles=missing)
 
 

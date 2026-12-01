@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from datetime import date, datetime
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import pytest
 
 from clubops.calendar.items import cabinet_elections_item, cancel_items, event_items, impact_form_item, osa_rule_checks
 from clubops.calendar.queue import SyncQueue
-from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway, SyncError, google_id
+from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway, SyncError, google_id, google_reason
 from clubops.contracts.calendar import CalendarItem, ItemKind, ItemStatus, Reminder
 from clubops.contracts.common import Role
 from clubops.contracts.event import EventSpec
@@ -176,3 +177,51 @@ def test_approved_plan_becomes_role_tasks_and_stale_plan_is_rejected() -> None:
     assert all(i.status is ItemStatus.CANCELLED for i in cancel_items(items))
     with pytest.raises(ValueError, match="stale"):
         event_items(spec.model_copy(update={"revision": 3}), plan, approved=True)
+
+
+def _google_error(status: int, body: object) -> httpx.HTTPStatusError:
+    request = httpx.Request("PUT", "https://www.googleapis.com/calendar/v3/calendars/x/events/y")
+    return httpx.HTTPStatusError("failed", request=request, response=httpx.Response(status, json=body, request=request))
+
+
+@pytest.mark.parametrize(
+    ("status", "reason", "says"),
+    [
+        (403, "rateLimitExceeded", "retry later"),
+        (403, "forbidden", "cannot write to the club calendar"),
+        (404, "notFound", "cannot write to the club calendar"),
+        (401, "authError", "connect Google Calendar again"),
+        (400, "invalid", "refused this item"),
+        (503, "backendError", "retry later"),
+    ],
+)
+def test_google_status_and_reason_are_kept_without_its_free_text(status: int, reason: str, says: str) -> None:
+    """F-526: every Google error became "retry later" and the real reason was thrown away."""
+    body = {"error": {"code": status, "message": "Invalid attendee tp01@example.test", "errors": [{"reason": reason}]}}
+    text = google_reason(_google_error(status, body))
+    assert text.startswith(f"Google answered {status} ({reason})") and says in text
+    assert "example.test" not in text  # Google's free text can quote an address; only the code is kept
+
+
+def test_an_odd_google_reason_or_body_is_dropped_but_the_status_is_kept() -> None:
+    assert google_reason(_google_error(400, {"error": {"errors": [{"reason": "<script>"}]}})).startswith(
+        "Google answered 400:"
+    )
+    assert google_reason(_google_error(502, ["not", "a", "dict"])) == "Google answered 502; retry later"
+
+
+def test_one_bad_item_does_not_stop_the_queue_and_keeps_its_own_reason(tmp_path: Path) -> None:
+    """F-526: a ValueError on one item stopped the club's whole queue with a generic message."""
+    gateway = FakeGateway()
+    sync = CalendarSync(gateway, {"math-club": "shared"})
+    queue = SyncQueue(tmp_path / "calendar.sqlite")
+    bad = task().model_copy(update={"item_id": "ev-example/a-member-task", "owner_role": Role.MEMBER})
+    queue.enqueue(bad, approved=True)
+    queue.enqueue(task(), approved=True)
+    synced = queue.drain(sync, lambda _: {Role.PRESIDENT: "president@example.com", Role.EVENTS: "events@example.com"})
+    assert [item.item_id for item, _ in synced] == ["ev-example/book-room"]
+    assert [item.item_id for item in queue.pending()] == ["ev-example/a-member-task"]
+    with sqlite3.connect(queue.path) as db:
+        assert db.execute("SELECT last_error FROM pending_calendar").fetchall() == [
+            ("calendar tasks go to cabinet roles only",)
+        ]

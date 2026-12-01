@@ -28,6 +28,7 @@ class FakeGoogle:
     def __init__(self) -> None:
         self.down = False
         self.revoked = False
+        self.refuse: dict[str, object] | None = None  # a Google error body sent with 403
         self.writes: list[tuple[str, str]] = []
 
     def transport(self) -> httpx.MockTransport:
@@ -38,6 +39,8 @@ class FakeGoogle:
                 return httpx.Response(200, json={"access_token": "short-lived"})
             if self.down:
                 return httpx.Response(503, json={})
+            if self.refuse is not None:
+                return httpx.Response(403, json=self.refuse)
             self.writes.append((request.method, request.url.path))
             return httpx.Response(200, json={})
 
@@ -110,6 +113,23 @@ def test_a_google_outage_keeps_the_items_and_a_retry_sends_each_once(
     assert client.post("/api/calendar/sync", headers=HEADERS).json()["waiting"] == 0
     assert google.writes == first  # nothing is sent twice; the stable ids keep one copy in Google
     assert len(google.event_ids()) == len({p for _, p in first if _ == "PUT"})
+
+
+def test_google_s_own_reason_reaches_the_calendar_status_and_retry_clears_it(
+    client: TestClient, scripts: Scripts, google: FakeGoogle
+) -> None:
+    """F-526: a permanent Google refusal showed only "retry later"; the status now says what Google answered."""
+    google.refuse = {"error": {"code": 403, "message": "te02@mail.aub.edu", "errors": [{"reason": "forbidden"}]}}
+    approve(client, scripts)
+    status = client.get("/api/calendar/sync").json()
+    assert status["waiting"] >= 2 and status["problem"].startswith("Google answered 403 (forbidden)")
+    assert "mail.aub.edu" not in str(status)  # Google's free text never reaches the browser
+    google.refuse = None
+    assert client.post("/api/calendar/sync", headers=HEADERS).json() == {
+        "connected": True,
+        "waiting": 0,
+        "problem": None,
+    }
 
 
 def test_a_revoked_key_is_reported_and_the_work_stays_queued(

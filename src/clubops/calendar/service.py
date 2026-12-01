@@ -332,10 +332,10 @@ class CalendarService:
         """Own-club status only: is it connected, how many items wait, and the last problem."""
         with closing(sqlite3.connect(self.queue.path)) as db:
             rows = db.execute("SELECT last_error FROM pending_calendar WHERE club_id = ?", (club_id,)).fetchall()
-        errors = [str(r[0]) for r in rows if r[0]]
+        errors = list(dict.fromkeys(str(r[0]) for r in rows if r[0]))  # each item's own reason, once (F-526)
         connection = self.connection(club_id)
         return {
             "connected": connection["state"] == "connected",
             "waiting": len(rows),
-            "problem": self.problems.get(club_id) or (errors[0] if errors else None),
+            "problem": self.problems.get(club_id) or (" · ".join(errors[:3]) if errors else None),
         }
