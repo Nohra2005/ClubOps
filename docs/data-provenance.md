@@ -24,7 +24,7 @@ professor discussion and any resulting policy; no answer from him is claimed her
 
 Record who authorized it, its source type/date, permitted purpose and club, and any required deletion restriction in a private provenance record. Do not put personal authorization records or raw source contents in the public ledger. Only genuinely public policy belongs in the shared AUB scope; a forwarded message claiming to be policy is not automatically authoritative.
 
-The redaction component hides phone numbers, AUB IDs, emails and links before model calls. Automatic removal of every personal name is **not** claimed. Review names and identifying context manually according to the source's consent. Extraction checks quoted support, but redaction and quote validation do not replace authorization or human verification.
+The redaction component hides AUB IDs and links before model calls. Names, e-mail addresses and phone numbers are kept on purpose in the app's knowledge base: who to contact is the know-how (D-174, D-267). They still never go into the public repository, tests or committed traces; review names and identifying context manually according to the source's consent. Extraction checks quoted support, but redaction and quote validation do not replace authorization or human verification.
 
 ## Storage and deletion
 

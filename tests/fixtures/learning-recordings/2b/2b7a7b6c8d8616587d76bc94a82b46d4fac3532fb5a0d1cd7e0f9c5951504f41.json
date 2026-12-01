@@ -1,7 +1,7 @@
 {
- "key": "771f004d5c5ca272408e15d129ea872bb0a97b884a6eff71f0124c1e27e524f5",
+ "key": "2b7a7b6c8d8616587d76bc94a82b46d4fac3532fb5a0d1cd7e0f9c5951504f41",
  "model": "fake-model",
- "prompt_version": "learn-extract-v4",
+ "prompt_version": "learn-extract-v5",
  "text": "{\"facts\": [{\"kind\": \"procedure\", \"title\": \"Synthetic studio reservation\", \"statement\": \"Reserve the synthetic studio with form A.\", \"quote\": \"Reserve the synthetic studio with form A.\", \"lasting\": \"lasting\", \"stated_as\": \"fact\", \"source\": 0, \"details\": {\"kind\": \"procedure\", \"goal\": \"Reserve the synthetic studio\", \"steps\": [{\"order\": 1, \"action\": \"Reserve the synthetic studio with form A.\", \"actor_role\": null, \"channel\": null, \"lead_time_days\": null}], \"applies_when\": []}}]}",
  "tokens_in": 500,
  "tokens_out": 100

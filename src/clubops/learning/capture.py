@@ -43,7 +43,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-EXTRACT_VERSION = "learn-extract-v4"  # v4: also lists dated deadlines (F-316)
+EXTRACT_VERSION = "learn-extract-v5"  # v5: keeps names, e-mails and phones (D-267); v4: deadlines (F-316)
 MATCH_VERSION = "learn-match-v1"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
@@ -305,7 +305,8 @@ class Matching(Contract):
 EXTRACT_SYSTEM = """You help an AUB student club keep its know-how. Read the sources and list the durable facts
 they state: how things are done, who to contact, what worked or failed, deadlines, prices, rules.
 Only facts the source states; nothing you infer or know from elsewhere. Skip greetings, one-off logistics
-("meet at 5 today") and anything about a person's private life.
+("meet at 5 today") and anything about a person's private life. Keep names, e-mail addresses and phone numbers
+exactly as written: who to contact is the know-how.
 Judge every fact honestly, the code uses this to drop what is not know-how:
 - "lasting": "lasting" if it holds year after year (how a booking works, a sponsor's habit); "this_term" if it
   only holds this semester (a shared account, this term's schedule); "one_time" if it was for one occasion.
