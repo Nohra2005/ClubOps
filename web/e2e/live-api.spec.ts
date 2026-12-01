@@ -16,16 +16,14 @@ test('plans through the real API, requires approval, and retains the approved re
   await expect(page.getByRole('heading', { name: 'Campus fun run', exact: true })).toBeVisible();
   const approve = page.getByRole('button', { name: 'Approve plan', exact: true });
   await expect(approve).toBeVisible();
-  // F-530: open rule questions block approval until answered or sent to OSA (D-276).
+  // F-530: open rule questions block approval until answered (D-276); an answer is never asked again (F-547).
   const box = page.getByRole('region', { name: 'Before you approve' });
   await expect(box).toBeVisible();
   await expect(approve).toBeDisabled();
-  const askOsa = box.getByRole('button', { name: 'Ask OSA', exact: true });
-  while ((await askOsa.count()) > 0) {
-    const left = await askOsa.count();
-    await askOsa.first().click();
-    await expect(askOsa).toHaveCount(left - 1);
-  }
+  await expect(box.getByRole('button', { name: 'Ask OSA', exact: true })).toHaveCount(0);
+  for (const input of await box.getByRole('textbox').all()) await input.fill("Don't know, ask OSA");
+  await box.getByRole('button', { name: /and update the plan$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Campus fun run', exact: true })).toBeVisible();
   await expect(box).toHaveCount(0);
   await expect(approve).toBeEnabled();
   const eventId = new URL(page.url()).pathname.split('/').at(-1)!;

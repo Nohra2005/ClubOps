@@ -75,8 +75,11 @@ def only_for_osa(d: DerivedRequirement, rules: RuleApplication) -> bool:
     return d.uncertain and bool(open_) and all(for_osa(v) for v in open_)
 
 
-def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
-    """Approvals that are only an open question. Limits (restrictions) are warnings and never block (F-349)."""
+def open_questions(
+    rules: RuleApplication | None, statuses: dict[str, str], answered: set[str] | None = None
+) -> list[dict[str, Any]]:
+    """Approvals that are only an open question. Limits (restrictions) are warnings and never block (F-349).
+    One the cabinet already answered is never asked again, whatever the rule check made of the answer (F-547)."""
     if rules is None:
         return []
     verdicts = {v.item_id: v for v in rules.verdicts}
@@ -86,6 +89,8 @@ def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> l
         if not d.uncertain or req.kind is RequirementKind.RESTRICTION or only_for_osa(d, rules):
             continue
         if statuses.get(req.requirement_id, "needed") != "needed":  # marked "ask OSA" or "not needed"
+            continue
+        if req.requirement_id in (answered or set()):
             continue
         rule = next((verdicts[i] for i in d.from_items if i in verdicts and verdicts[i].question), None)
         row = {
@@ -101,7 +106,7 @@ def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> l
 
 
 def blockers(spec: EventSpec, rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
-    return missing_facts(spec) + open_questions(rules, statuses)
+    return missing_facts(spec) + open_questions(rules, statuses, {x.about for x in spec.answers if x.about})
 
 
 def answered_tag(name: str) -> str:

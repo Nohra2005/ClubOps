@@ -658,6 +658,8 @@ def test_a_rule_answer_names_the_approval_it_settles(client: TestClient, scripts
     assert r.status_code == 202, r.text
     kept = client.get(f"/api/events/{event_id}").json()["answers"]
     assert [a["answer"] for a in kept] == ["OSA said it is not needed", "Green Field"]
+    # F-547: answered once, never asked again, even when the rule check leaves it open
+    assert row["key"] not in {b["key"] for b in client.get(f"/api/events/{event_id}").json()["before_approval"]}
 
 
 def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scripts: Scripts) -> None:
