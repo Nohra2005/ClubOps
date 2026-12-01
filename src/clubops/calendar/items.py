@@ -51,7 +51,7 @@ def event_items(spec: EventSpec, plan: Plan, *, approved: bool) -> list[Calendar
                 kind=ItemKind.TASK,
                 title=task.title,
                 date=task.due,
-                owner_role=task.owner_role or Role.PRESIDENT,
+                owner_role="all_cabinet" if task.calendar_all_cabinet else task.owner_role or Role.PRESIDENT,
                 reminders=[Reminder(before_days=2), Reminder(on_day_at="08:00:00")],
             )
         )

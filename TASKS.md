@@ -337,6 +337,21 @@ Reference documents:
 - Progress (2026-12-01): #222 merged and deployed (9493a8b). The first live run fell back to keywords without saying so (F-363); the follow-up checks the answer row by row, says when the reading failed, and clears the answer box per question (F-364).
 
 - Progress (2026-12-01, later): general rules labelled "club" or "both" stay in Tips and are no longer read against each event (F-365, D-187).
+### T-53 Preserve planning answers and capture taught club habits
+- Owner: tatiana
+- Status: review
+- Needs: none
+- What: Keep interview and approval answers when a plan is rebuilt, and capture recurring club instructions taught in chat as procedures for Review.
+- Done when: regression tests cover rescheduling after answering and applying an approved recurring reminder to a matching plan.
+
+### T-63 Deliver approved cabinet-wide reminders
+
+- Owner: tatiana
+- Status: review
+- Needs: none
+- What: Preserve explicit whole-cabinet calendar delivery from approved recurring procedures through the plan and calendar projection.
+- Done when: a taught day-before cabinet reminder creates an approved cabinet-wide calendar item, with one task lead.
+
 ## Christophe: frontend
 
 ### C-01 Read the UI spec and pick the stack

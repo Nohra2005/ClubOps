@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.9.0 \u00b7 capability verify 0.1.2 \u00b7 generated",
+  "$comment": "clubops 0.10.0 \u00b7 capability verify 0.1.2 \u00b7 generated",
   "$defs": {
     "DecisionDetails": {
       "additionalProperties": false,
@@ -1007,6 +1007,12 @@
             }
           ],
           "default": null
+        },
+        "calendar_all_cabinet": {
+          "default": false,
+          "description": "send the calendar task to the whole cabinet",
+          "title": "Calendar All Cabinet",
+          "type": "boolean"
         },
         "channel": {
           "anyOf": [
