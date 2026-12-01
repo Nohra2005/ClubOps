@@ -178,6 +178,16 @@ export interface Task {
   /** The approved club habit this task comes from. */
   from_item?: string;
 }
+/** A task past its due date and not done, for the home page (D-282). */
+export interface LateTask {
+  task_id: string;
+  event_id: string;
+  event: string;
+  title: string;
+  owner_role: Role;
+  due: string;
+  days_late: number;
+}
 export interface ProposalAnswer {
   field_id: string;
   label: string;
