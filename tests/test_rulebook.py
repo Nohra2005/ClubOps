@@ -500,7 +500,10 @@ def test_only_a_quoted_cabinet_answer_lifts_an_every_event_rule(tmp_path: Path) 
 def test_a_dropped_rule_is_listed_with_why_and_a_lifted_one_shows_the_cabinet_quote(tmp_path: Path) -> None:
     """F-546: a rule dropped from the plan vanished, so a wrong drop (a misread answer) could not be seen. Dropped
     event rules are listed on the event with why; one a cabinet answer lifted comes first, with the quote."""
-    said = with_answers(EVENT, [("Do you need the proposal?", "OSA told us no proposal is needed for this run")])
+    history = [
+        PlanningAnswer.recorded("Do you need the proposal?", "OSA told us no proposal is needed for this run", [])
+    ]
+    said = EVENT.model_copy(update={"description": describe_answers(EVENT.description or "", history)})
     lift = {"verdict": "not_applicable", "quote": "no proposal is needed for this run"}
     j, _ = judge(tmp_path, answer(**{"kh-aub-proposal": lift}))
     result = j(said, verified_rules())
