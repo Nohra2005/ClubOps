@@ -58,7 +58,7 @@ const setupQuestions = [
   "What is your club or society's official name?",
   'Are you a club or a faculty society? If a society, which faculty?',
   'Who is your club adviser (name and AUB e-mail), and which department or office supports your club?',
-  "The standard OSA cabinet roles are already known. Do you have a sub-cabinet or committees beyond them? Which roles, and what does each handle? Use roles, not people's names or contact details.",
+  'The standard OSA cabinet roles are already known. Do you have a sub-cabinet or committees beyond them? Which roles, and who holds each (name, e-mail, phone)?',
   'What are your signature events and activities?',
   'Which venues do you usually use, and for what?',
   'Which organizations sponsor or partner with your club, and who is your contact there (name and e-mail)?',

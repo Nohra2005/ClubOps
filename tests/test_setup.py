@@ -226,4 +226,4 @@ def test_roles_question_asks_only_for_extra_roles_and_keeps_saved_positions() ->
     assert len(QUESTIONS) == 10
     roles = QUESTIONS[3]
     assert "sub-cabinet" in roles and "committees" in roles and "standard OSA cabinet roles" in roles
-    assert "not people's names" in roles
+    assert "name, e-mail, phone" in roles and "not people's names" not in roles  # names are wanted (D-267)

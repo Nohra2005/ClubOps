@@ -1,7 +1,7 @@
 """Contacts (D-10) and assets (D-12). Cabinet-only reference data, kept outside the know-how items.
 
-Contact details (phone, e-mail) are never sent to a model or quoted in answers: know-how items
-point to a contact with ``contact_ref`` and the UI shows the details to the cabinet only.
+The UI shows contact details to the cabinet. Names, e-mails and phone numbers written in a know-how
+item are kept as written (D-174, D-267); this list is not yet given to the planner or the chatbot.
 """
 
 from __future__ import annotations

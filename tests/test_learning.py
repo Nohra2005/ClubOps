@@ -25,6 +25,7 @@ from clubops.contracts.common import Role, SourceKind, SourceRef, Untrusted
 from clubops.contracts.knowhow import CaptureRequest, ItemStatus, ProposalOp, VerifyDecision, VerifyRequest
 from clubops.knowhow.store import KnowHowStore
 from clubops.learning.capture import (
+    EXTRACT_SYSTEM,
     Learner,
     injection_flags,
     outdated_note,
@@ -133,6 +134,26 @@ def test_the_model_sees_redacted_text_only(store: KnowHowStore, tmp_path: Path) 
     capture(store, tmp_path, provider, "Call the cafe manager on 76 123456 or cafe@example.com, ID 202312345")
     assert "202312345" not in provider.prompts[0]  # secrets are hidden...
     assert "76 123456" in provider.prompts[0] and "cafe@example.com" in provider.prompts[0]  # ...contacts pass (D-174)
+
+
+def test_a_contact_name_and_number_are_kept_in_the_fact(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-520: the learner is told to keep who to contact, and the stored fact keeps it word for word (D-267)."""
+    assert "Keep names, e-mail addresses and phone numbers" in EXTRACT_SYSTEM
+    text = "For the water sponsor, call Rami Synthetic on 76 123456 or rami@example.com."
+    fact = {
+        "kind": "relationship",
+        "title": "Water sponsor contact",
+        "statement": "Call Rami Synthetic on 76 123456 or rami@example.com for the water sponsor.",
+        "quote": "call Rami Synthetic on 76 123456 or rami@example.com",
+        "about": "club",
+        "lasting": "lasting",
+        "stated_as": "fact",
+        "source": 0,
+        "details": {"party_name": "Water sponsor", "party_type": "sponsor", "offers": ["water"]},
+    }
+    [p] = capture(store, tmp_path, Provider({"facts": [fact]}), text).proposals
+    for kept in ("Rami Synthetic", "76 123456", "rami@example.com"):
+        assert kept in p.candidate.statement and kept in p.candidate.sources[0].quote
 
 
 def test_the_model_never_sees_the_forwarding_cabinet_address(store: KnowHowStore, tmp_path: Path) -> None:
