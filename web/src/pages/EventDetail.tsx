@@ -137,7 +137,9 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         ) : (
           <>
             <p className={!answer.value ? 'missing-value' : ''}>
-              {answer.value || 'Needs your input'}
+              {api.mode === 'http' && answer.field_id === 'q05'
+                ? 'Enter your AUB ID directly in the OSA form. ClubOps does not save it.'
+                : answer.value || 'Needs your input'}
             </p>
             {answer.source ? (
               <SourceChip source={answer.source} />
@@ -148,7 +150,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         )}
         <ErrorNotice message={action.error} />
       </div>
-      {canEdit && !editing && (
+      {canEdit && api.mode === 'demo' && !editing && (
         <button
           className="icon-button"
           aria-label={`Edit ${answer.label}`}
@@ -440,7 +442,7 @@ function EventReminders({ warnings, storageKey }: { warnings: Warning[]; storage
         </span>
         <ChevronDown size={18} />
       </button>
-      {open && (
+      <div className={`reminders-disclosure${open ? ' is-open' : ''}`} inert={!open}>
         <div className="event-reminders-list">
           {warnings.map((w) => (
             <article key={w.warning_id}>
@@ -450,7 +452,7 @@ function EventReminders({ warnings, storageKey }: { warnings: Warning[]; storage
             </article>
           ))}
         </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -546,7 +548,7 @@ export default function EventDetail() {
   const { id = '' } = useParams();
   const { api, me, hasFeature, notify, refresh } = useApp();
   const canEdit = hasFeature('plan_events');
-  const event = useResource(() => api.event(id), [api, id]);
+  const event = useResource(() => api.event(id), [api, id], true);
   const members = useResource(() => api.cabinet(), [api]);
   const action = useAction();
   const navigate = useNavigate();
@@ -555,7 +557,7 @@ export default function EventDetail() {
   const [editing, setEditing] = useState(false);
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
-  const data = event.value;
+  const data = event.value?.event_id === id ? event.value : undefined;
   const reloaded = () => {
     event.reload();
     refresh();
@@ -565,7 +567,11 @@ export default function EventDetail() {
       <Link to="/events" className="back-link">
         <ArrowLeft size={14} /> All events
       </Link>
-      <Resource loading={event.loading} error={event.error} retry={event.reload}>
+      <Resource
+        loading={!data && event.loading}
+        error={!data ? event.error : undefined}
+        retry={event.reload}
+      >
         {data && (
           <>
             <PageHeading
@@ -668,6 +674,13 @@ export default function EventDetail() {
                     <p>Check why each item applies and the source behind it.</p>
                   </div>
                 </div>
+                {event.error && (
+                  <ErrorNotice
+                    message="Could not refresh the event. Your displayed information may be out of date."
+                    retry={event.reload}
+                  />
+                )}
+                <ErrorNotice message={action.error} />
                 <div className="approval-list">
                   {data.approvals
                     .filter((row) => row.status !== 'not_needed')
@@ -737,7 +750,10 @@ export default function EventDetail() {
                               const result = await action.run(() =>
                                 api.approval(id, row.approval_id, 'not_needed'),
                               );
-                              if (result.ok) event.reload();
+                              if (result.ok) {
+                                notify('Approval moved to Removed approvals.');
+                                event.reload();
+                              }
                             }}
                           >
                             ✕
@@ -747,29 +763,35 @@ export default function EventDetail() {
                     ))}
                 </div>
                 {data.approvals.some((row) => row.status === 'not_needed') && (
-                  <p className="removed-note">
-                    Removed:{' '}
-                    {data.approvals
-                      .filter((row) => row.status === 'not_needed')
-                      .map((row) => (
-                        <span key={row.approval_id}>
-                          {row.name}{' '}
-                          <button
-                            type="button"
-                            className="link-button"
-                            disabled={action.pending}
-                            onClick={async () => {
-                              const result = await action.run(() =>
-                                api.approval(id, row.approval_id, 'needed'),
-                              );
-                              if (result.ok) event.reload();
-                            }}
-                          >
-                            Restore
-                          </button>{' '}
-                        </span>
-                      ))}
-                  </p>
+                  <section className="removed-approvals" aria-label="Removed approvals">
+                    <h3>Removed approvals</h3>
+                    <p>These no longer appear in your plan. You can restore them if needed.</p>
+                    <ul>
+                      {data.approvals
+                        .filter((row) => row.status === 'not_needed')
+                        .map((row) => (
+                          <li key={row.approval_id}>
+                            <span>{row.name}</span>
+                            <button
+                              type="button"
+                              className="button small"
+                              disabled={action.pending}
+                              onClick={async () => {
+                                const result = await action.run(() =>
+                                  api.approval(id, row.approval_id, 'needed'),
+                                );
+                                if (result.ok) {
+                                  notify('Approval restored.');
+                                  event.reload();
+                                }
+                              }}
+                            >
+                              Restore
+                            </button>{' '}
+                          </li>
+                        ))}
+                    </ul>
+                  </section>
                 )}
                 {(data.not_needed ?? []).some((r) => r.lifted) && (
                   <div className="lifted-list">
@@ -954,6 +976,12 @@ export default function EventDetail() {
                 {api.mode === 'demo' && (
                   <p className="inline-note">
                     Use sample information in this demo. This draft is never submitted to OSA.
+                  </p>
+                )}
+                {api.mode === 'http' && (
+                  <p className="inline-note">
+                    Copy these answers into the OSA form and make any corrections there. To update
+                    event details in ClubOps, use Edit details and rebuild the plan.
                   </p>
                 )}
                 {data.proposal.map((answer) => (

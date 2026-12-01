@@ -1292,3 +1292,11 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** Made My Tasks the default. It shows club events plus the current role's tasks and applicable all-cabinet tasks. All shows all items. Calendar events and tasks use distinct colors.
 
 **Validation:** Added coverage to the HTTP calendar regression for both filters.
+
+## 2026-12-02 - Christophe (C-47 event interactions)
+
+**Did:** Source links retain the originating event and tab; event approval refresh retains the current event while loading and exposes failures. Removed approvals are presented as a labeled list with Restore and action feedback. Added disclosure and row transitions honoring reduced motion. Draft server failures show a sanitized HTTP status; no server diagnostic is exposed. Chris identified the AUB ID proposal edit as the unavailable action: live proposal editing is unpublished and the ID is entered directly in OSA's form (D-276); removed the misleading edit controls in HTTP mode and added guidance.
+
+**State:** Frontend checks and synthetic HTTP regression are pending CI. Proposal field edits, pace leaders and feedback use demo-only operations; no live endpoint was invented. WhatsApp draft has a live route according to D-279, but the reported live failure's cause is unverified. No paid model call was made for diagnosis. No browser control.
+
+**Next:** Complete CI and deploy per Chris's instruction. Determine which unavailable action Chris saw and obtain sanitized error status for the live draft failure; server-side work belongs to its owner.

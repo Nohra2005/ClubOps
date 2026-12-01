@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   AlertCircle,
   ArrowRight,
@@ -53,6 +53,7 @@ export function OriginTag({ origin }: { origin: Origin }) {
   return <span className={`origin origin-${origin}`}>{originLabels[origin]}</span>;
 }
 export function SourceChip({ source }: { source: Source }) {
+  const location = useLocation();
   const Icon =
     source.kind === 'email'
       ? Mail
@@ -65,7 +66,7 @@ export function SourceChip({ source }: { source: Source }) {
     <Link
       className="source-chip"
       to={`/knowledge/${encodeURIComponent(source.item_id)}`}
-      state={{ source }}
+      state={{ source, returnTo: location.pathname + location.search }}
       title={source.quote}
     >
       <Icon size={11} />

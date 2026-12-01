@@ -554,6 +554,56 @@ test('HTTP calendar omits cancelled items and handles nullable times and member 
   await expect(page.getByRole('dialog')).toContainText('A club-wide reminder.');
 });
 
+test('event source returns to the event and removed approvals remain visible and restorable', async ({
+  page,
+}) => {
+  const workspace = createWorkspace('running-club');
+  const event = workspace.events.find((item) => item.event_id === 'ev-sunset-run')!;
+  event.agent_run = undefined;
+  event.warnings = [
+    {
+      warning_id: 'w-synthetic',
+      name: 'Synthetic restriction',
+      why: 'Check the date.',
+      uncertain: false,
+      source: event.approvals[0].source,
+    },
+  ];
+  const row = event.approvals[0];
+  await page.route('**/api/cabinet', (route) => route.fulfill({ json: workspace.members }));
+  await page.route('**/api/knowledge/**', (route) =>
+    route.fulfill({ status: 404, json: { detail: 'missing' } }),
+  );
+  await page.route('**/api/events/**', async (route) => {
+    if (route.request().method() === 'POST') {
+      row.status = route.request().postDataJSON().status;
+      return route.fulfill({ json: event });
+    }
+    return route.fulfill({ json: event });
+  });
+  await page.goto('/events/ev-sunset-run?tab=approvals');
+  await page.getByRole('region', { name: 'Event reminders' }).locator('.source-chip').click();
+  await page.getByRole('link', { name: 'Back to event' }).click();
+  await expect(page).toHaveURL(/\/events\/ev-sunset-run\?tab=approvals/);
+  await page
+    .getByRole('button', { name: `Remove, not needed for this event: ${row.name}` })
+    .click();
+  const removed = page.getByRole('region', { name: 'Removed approvals' });
+  await expect(removed).toContainText(row.name);
+  await expect(page.getByRole('heading', { name: event.title })).toBeVisible();
+  await removed.getByRole('button', { name: 'Restore' }).click();
+  await expect(
+    page.getByRole('button', { name: `Remove, not needed for this event: ${row.name}` }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Proposal', exact: true }).click();
+  await expect(
+    page.getByText('Enter your AUB ID directly in the OSA form. ClubOps does not save it.'),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Edit Requester.s AUB ID number/i })).toHaveCount(
+    0,
+  );
+});
+
 test('HTTP draft rejects a sent result and then accepts a matching published draft', async ({
   page,
 }) => {

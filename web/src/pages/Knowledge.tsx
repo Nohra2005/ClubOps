@@ -244,6 +244,12 @@ export function KnowledgeFact() {
   const canEdit = hasFeature('knowledge_edit');
   const location = useLocation();
   const source = (location.state as { source?: Source } | null)?.source;
+  const origin = (location.state as { returnTo?: unknown } | null)?.returnTo;
+  const returnTo =
+    typeof origin === 'string' && /^\/events(?:\/|\?|$)/.test(origin) && !origin.startsWith('//')
+      ? origin
+      : '/knowledge';
+  const backLabel = returnTo === '/knowledge' ? 'Knowledge' : 'Back to event';
   const fact = useResource(() => api.fact(id), [api, id]);
   const action = useAction();
   const [editing, setEditing] = useState(false);
@@ -254,8 +260,8 @@ export function KnowledgeFact() {
   if (fact.error && source?.quote)
     return (
       <>
-        <Link to="/knowledge" className="back-link">
-          <ArrowLeft size={14} /> Knowledge
+        <Link to={returnTo} className="back-link">
+          <ArrowLeft size={14} /> {backLabel}
         </Link>
         <PageHeading
           title={source.label}
@@ -271,8 +277,8 @@ export function KnowledgeFact() {
     );
   return (
     <>
-      <Link to="/knowledge" className="back-link">
-        <ArrowLeft size={14} /> Knowledge
+      <Link to={returnTo} className="back-link">
+        <ArrowLeft size={14} /> {backLabel}
       </Link>
       <Resource loading={fact.loading} error={fact.error} retry={fact.reload}>
         {item && (

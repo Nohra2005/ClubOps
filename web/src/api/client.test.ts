@@ -3,6 +3,21 @@ import { ApiClient, httpTransport } from './client';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('real API boundary', () => {
+  it('reports a draft service status without exposing upstream diagnostics', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('private provider details', { status: 503 })),
+    );
+    await expect(
+      new ApiClient(httpTransport(), 'http').draft('ev-example', 'announcement'),
+    ).rejects.toMatchObject({
+      status: 503,
+      message: expect.stringContaining('HTTP 503'),
+    });
+    await expect(
+      new ApiClient(httpTransport(), 'http').draft('ev-example', 'announcement'),
+    ).rejects.not.toThrow('private provider details');
+  });
   it('rejects unsupported and oversized documents before transport, while accepting XLSX', async () => {
     const transport = vi.fn().mockResolvedValue({ item_id: 'kh-synthetic-document' });
     const api = new ApiClient(transport, 'http');
