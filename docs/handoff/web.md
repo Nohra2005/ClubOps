@@ -1234,3 +1234,8 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Follow-up:** The official Caddy binary passed a real loopback request test: synthetic query, cookie, authorization and custom-header markers are absent from the emitted log, while the constant route and method remain. Exact uv.lock environment passes schema, Ruff/format and mypy checks; full locked suite is running. PR #211 is open. Azure remote-command creation returns HTTP 400 BadRequest; the temporary command limit is being investigated without changing the app.
 
 **Locked verification:** 1065 passed, one optional skip, 93.10% coverage; schemas, Ruff/format and mypy pass under uv.lock. Two additional aggregation/HTTP endpoint tests pass (15 monitoring regressions total). Caddy query/header privacy proof is committed. Installer now waits for unauthenticated API denial and can return administrator access encrypted to a task-local public key; plaintext is never emitted. Remote command HTTP 400 remains under diagnosis; controller now checks only completed ClubOps helper artifacts before retry.
+
+
+## 2026-12-01 - Christophe (C-26 simple overview)
+
+**Did:** Reduced the default Grafana dashboard from fourteen panels to six at Chris's request. Preserved the datasource, metrics and alert rules. Status is exporter availability, costs/outcomes are recorded planner metadata, and no-traffic/error states remain explicit. Live installation remains blocked on VM command execution and SSH; no deployment or monitoring completion is claimed here.

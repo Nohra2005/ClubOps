@@ -4,11 +4,15 @@ Grafana and Prometheus run alongside ClubOps on its existing VM. No new public
 ports or external monitoring account are needed. Configuration is prepared;
 installation and live evidence must be verified before C-26 is marked done.
 
-The dashboard is provisioned from `grafana/dashboards/clubops.json`. It shows
-API throughput, route latency, server errors, month-to-date recorded planner
-spend, cost per successful plan, outcomes, at-limit runs and available model
-metadata. `alerts.yml` defines observer-down, server-error and input-read alerts.
-These are local alert states; outbound email notification is not configured.
+The main dashboard has six widgets: monitoring status, server error rate,
+recorded planner spend this month, successful plans this month, API response-time
+trend, and active alert count. Status refers to the exporter, not a synthetic
+claim that every app feature works. Missing data stays unavailable; an idle API
+shows "No traffic" rather than an invented error rate. Detailed model/route
+series remain available in Prometheus without crowding the overview.
+
+`alerts.yml` defines observer-down, server-error and input-read alerts. These are
+local alert states; outbound email notification is not configured.
 
 `request-log.caddy` maps routes and methods to fixed categories and removes the
 entire request, response headers and user/error identifiers before writing a
