@@ -29,6 +29,7 @@ DIGITAL = ("document", "aub-communications-digital", "aub.edu.lb/communications/
 ROOMS = ("document", "osa-room-reservation", "aub.edu.lb/SAO/activities/Pages/RoomReservation.aspx")
 IMPACT = ("form", "osa-impact-report-2026-2027", "Microsoft Form, Post-Event Impact Report 2026/27")
 PRESIDENT = ("user_input", "running-club-president-2026-10", "stated by the Running Club president")
+PRESIDENT_DEC = ("user_input", "running-club-president-2026-12", "stated by the Running Club president, 1 Dec 2026")
 BYLAWS = ("document", "osa-clubs-societies-bylaws-2026", "AUB OSA, Clubs & Societies Bylaws (2026)")
 
 Source = tuple[str, str, str]
@@ -86,14 +87,16 @@ APPLIES_WHEN = {
     "sponsor-document": "the event has a sponsor giving money, goods, a discount, vouchers or a service",
     "sponsor-ban": "the event has sponsors",
     "prizes": "the event gives prizes",
-    "poster-approval": "posters or flyers are posted, or the event is promoted on Instagram",
+    "poster-approval": "posters are posted or flyers distributed for the event",
     "communications-officer-materials": "the club makes promotional materials (posters, flyers, social media content)",
     "records-within-one-week": "key documentation and approved records of the event",
     "logo-use": "the club's material or digital communication would use AUB's logo or branding, or a logo of a "
     "non-AUB entity",
     "no-mass-email": "the club would promote the event, or send reminders, by mass e-mail",
-    "hostler-booking": "the event needs exclusive use of Hostler / CHSC facilities (Green Field, track, pool, courts)",
-    "room-booking": "the event needs a room reserved (West Hall auditoriums A, B, C, Bathish, room 310)",
+    "hostler-booking": "the event needs exclusive use of Hostler / CHSC facilities (Green Field, track, pool, "
+    "courts), not a meeting point at CHSC",
+    "room-booking": "the event needs a room reserved on WebReserve (West Hall auditoriums A, B, C, Bathish, room 310), "
+    "not Hostler / CHSC facilities",
     "non-aub-guests": "guests from outside AUB come to the event",
     "tickets": "the event is a ticketed event, a trip or a tournament",
     "collaboration": "the event is a collaboration with other student organizations or departments",
@@ -237,13 +240,14 @@ RULES = [
         "poster-approval",
         "Posters and flyers need the OSA stamp",
         "Posters need OSA approval and a stamp before posting (official boards only, max A3, 75 per event); "
-        "flyer distribution needs approval in advance. Sponsor logos max 3 x 3 cm. Every club event is "
-        "promoted on the club's Instagram, and any Instagram post counts as a poster: attach it to the proposal.",
-        ["always"],
+        "flyer distribution needs approval in advance. Sponsor logos max 3 x 3 cm. Not every event has posters "
+        "or flyers. Any Instagram post for the event goes in the proposal.",
+        ["publicity"],
         [req("poster-approval", "approval", "OSA approval and stamp for posters and flyers", TWO_WEEKS, True)],
         [
             (POSTERS, "OSA approval + stamp before posting; submitted to West Hall 112."),
             (PRESIDENT, "Every club event is promoted on Instagram; any Instagram post should be in the proposal."),
+            (PRESIDENT_DEC, "Poster and flyer approval is not for every event."),
         ],
         ["publicity"],
     ),
@@ -330,22 +334,31 @@ RULES = [
         "hostler-booking",
         "Hostler facilities are requested 2 weeks ahead",
         "Hostler / CHSC facilities (Green Field, track, pool, courts) are requested at least 2 weeks ahead; "
-        "clubs come last in priority and may be bumped; one supervisor per 20 participants.",
+        "clubs come last in priority and may be bumped; one supervisor per 20 participants. It is not a WebReserve "
+        "room booking, and meeting at CHSC before a run or walk is not a facility booking.",
         ["hostler_venue"],
         [req("hostler-booking", "approval", "Hostler / CHSC facility request", 14)],
-        [(SPORTS, "Exclusive use: request >= 2 weeks ahead through the director of university sports")],
+        [
+            (SPORTS, "Exclusive use: request >= 2 weeks ahead through the director of university sports"),
+            (
+                PRESIDENT_DEC,
+                "Hostler is not a WebReserve room booking; a meeting point at CHSC is not a facility booking.",
+            ),
+        ],
         ["venue", "sports"],
     ),
     rule(
         "ROOM",
         "room-booking",
         "Rooms are reserved through WebReserve",
-        "Rooms for an event are reserved through AUB WebReserve (West Hall auditoriums A, B, C, Bathish, room 310).",
+        "Rooms for an event are reserved through AUB WebReserve (West Hall auditoriums A, B, C, Bathish, room 310). "
+        "Hostler / CHSC facilities are not booked on WebReserve: see the Hostler rule.",
         ["indoor_room"],
         [req("room-booking", "approval", "Reserve the room on WebReserve", TWO_WEEKS, True)],
         [
             (FORM, "For facility reservation, please refer to the following link: webreserve"),
             (ROOMS, "Click here to reserve any room"),
+            (PRESIDENT_DEC, "Hostler is not a WebReserve room booking."),
         ],
         ["venue"],
     ),

@@ -74,10 +74,14 @@ class VenueKind(StrEnum):
     OTHER_ON_CAMPUS = "other_on_campus"
     OFF_CAMPUS = "off_campus"
     ONLINE = "online"
+    ROUTE = "route"  # a run or walk from one place to another (D-189)
 
 
 class Venue(Contract):
-    kind: VenueKind
+    kind: VenueKind = Field(
+        description="route: a run or walk from a start point to an end point; name it 'start to end'. Its start is "
+        "a meeting point, not a booked facility"
+    )
     name: str = Field(max_length=120)
 
 

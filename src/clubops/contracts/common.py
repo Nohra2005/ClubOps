@@ -20,7 +20,7 @@ from typing import Annotated, Generic, Literal, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-SCHEMA_VERSION = "0.4.0"  # 0.4.0: Funding.participants_pay, rule applies_when, verdict quote/question (D-181..D-184)
+SCHEMA_VERSION = "0.5.0"  # 0.5.0: VenueKind.route (D-189). 0.4.0: participants_pay, applies_when (D-181..D-184)
 
 # --------------------------------------------------------------------------- ids
 
