@@ -3,8 +3,8 @@
 Same idea as the Calendar connect (D-155): the person who owns the inbox account presses Connect, Google asks for
 ``gmail.readonly`` only, and the refresh key is kept encrypted on the host. The inbox belongs to the whole host, not
 to one club, so only an operator (``CLUBOPS_OPERATOR_EMAILS``) may connect or disconnect it. Fetching is free (no
-model call): it only lists mail and applies the free checks of ``inbox_intake``. Reading a mail into Review stays a
-separate click that costs one model call."""
+model call): it only lists mail and applies the free checks of ``inbox_intake``. Reading a mail costs one model call: a
+person's click, or the daily read (D-272)."""
 
 from __future__ import annotations
 
