@@ -51,7 +51,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v7"
+PROMPT_VERSION = "planner-v8"  # v8: route venues (D-189)
 MAX_NOTES = 12
 
 
@@ -137,6 +137,8 @@ Tools:
   Never guess a fact; leave unknown ones out. If only the day is known, record start as that day at
   00:00+03:00: deadlines only need the day, so don't ask for the time. Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
+  An event that goes from one place to another is a venue of kind route named "start to end"; its start is
+  a meeting point, not a booked facility.
 - search-memory: look up the club's approved know-how (rules, contacts, lessons) and similar past events
   with a few words.
 - check-rules: check which AUB rules apply to the event as known now. First record the facts the description

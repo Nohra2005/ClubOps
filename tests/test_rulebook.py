@@ -168,7 +168,7 @@ def test_code_settles_what_the_facts_say() -> None:
     assert v["food"] is Applicability.NOT_APPLICABLE
     assert v["major-event"] is Applicability.NOT_APPLICABLE
     assert v["room-booking"] is Applicability.NOT_APPLICABLE
-    assert v["poster-approval"] is Applicability.APPLIES  # every club event is promoted on Instagram (D-96)
+    assert v["poster-approval"] is Applicability.UNCERTAIN  # only the description can say there are posters (F-366)
 
 
 def test_an_event_with_no_expenses_needs_no_expense_form() -> None:
@@ -243,6 +243,7 @@ def test_the_model_settles_what_only_the_description_says(tmp_path: Path) -> Non
         answer(
             **{
                 "kh-aub-filming": {"verdict": "applies", "quote": "filmed by a drone"},
+                "kh-aub-poster-approval": {"verdict": "applies", "quote": "posters around campus"},
                 "kh-aub-safety": "not_applicable",
             }
         ),
@@ -362,7 +363,8 @@ def test_when_the_model_fails_the_rules_stay_not_sure(tmp_path: Path) -> None:
     j, _ = judge(tmp_path, "this is not json")
     v = {x.item_id: x.verdict for x in j(EVENT, verified_rules()).verdicts}
     assert v["kh-aub-logo-use"] is Applicability.UNCERTAIN  # depends on the description, so only the model can tell
-    assert v["kh-aub-poster-approval"] is Applicability.APPLIES  # settled by code: every event is promoted (D-96)
+    assert v["kh-aub-proposal"] is Applicability.APPLIES  # settled by code: every event needs a proposal
+    assert v["kh-aub-poster-approval"] is Applicability.UNCERTAIN  # posters depend on the description (F-366)
 
 
 def test_no_model_call_when_the_money_is_spent(tmp_path: Path) -> None:
@@ -423,3 +425,68 @@ def test_a_failed_reading_says_so_on_every_rule_it_meant_to_read(tmp_path: Path)
     v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
     assert v["kh-aub-filming"].reason.startswith("the model's reading failed (its answer was too long)")
     assert v["kh-aub-proposal"].reason == "applies because of: every event"  # settled by code: nothing to say
+
+
+# ------------------------------------------------- wrong entries (F-366..F-369)
+
+ROUTE_RUN = spec(
+    description="Morning run: meet at the CHSC gate, run to the lighthouse and walk back; each person pays",
+    start=START,
+    venue=Venue(kind=VenueKind.ROUTE, name="CHSC gate to the lighthouse"),
+    funding=[Funding.PARTICIPANTS_PAY],
+    audience=Audience.AUB_ONLY,
+)
+
+
+def by_slug(slug: str) -> KnowHowItem:
+    return next(r for r in read_rulebook() if r.item_id == f"kh-aub-{slug}")
+
+
+def test_poster_approval_is_not_for_every_event(tmp_path: Path) -> None:
+    """F-366: the poster and flyer stamp was an "always" rule, so every plan got it. Only the description can say
+    there are posters or flyers: the model reads it, and an event with none drops it."""
+    rule = by_slug("poster-approval")
+    assert isinstance(rule.details, RuleDetails) and rule.details.triggers != ["always"]
+    assert verdicts(ROUTE_RUN)["poster-approval"] is not Applicability.APPLIES
+    j, _ = judge(tmp_path, answer(**{"kh-aub-poster-approval": "not_applicable"}))
+    v = {x.item_id: x.verdict for x in j(ROUTE_RUN, verified_rules()).verdicts}
+    assert v["kh-aub-poster-approval"] is Applicability.NOT_APPLICABLE
+
+
+def test_a_chsc_meeting_point_is_not_a_hostler_booking_and_no_route_needs_a_room() -> None:
+    """F-366/F-367: the venue name "CHSC..." made Hostler apply by keyword, though CHSC was only where the run
+    met. Only the Green Field is a Hostler facility by its kind; other places are read by the model. A route never
+    needs a WebReserve room."""
+    v = verdicts(ROUTE_RUN)
+    assert v["hostler-booking"] is not Applicability.APPLIES
+    assert v["room-booking"] is Applicability.NOT_APPLICABLE
+    named = verdicts(spec(venue=Venue(kind=VenueKind.OTHER_ON_CAMPUS, name="CHSC gate")))
+    assert named["hostler-booking"] is not Applicability.APPLIES
+    assert verdicts(spec(venue=Venue(kind=VenueKind.GREEN_FIELD, name="Green Field")))["hostler-booking"] is (
+        Applicability.APPLIES
+    )
+
+
+def test_hostler_and_webreserve_rules_say_they_are_different_bookings() -> None:
+    """F-367: the rule lines the model reads keep Hostler / CHSC facilities apart from WebReserve rooms."""
+    host, room = by_slug("hostler-booking"), by_slug("room-booking")
+    assert isinstance(host.details, RuleDetails) and isinstance(room.details, RuleDetails)
+    assert "meeting point" in (host.details.applies_when or "")
+    assert "not Hostler" in (room.details.applies_when or "")
+
+
+def test_a_route_is_a_venue_kind_the_planner_can_record() -> None:
+    """F-368: a run from one place to another did not fit one venue; the planner now records it as a route."""
+    from clubops.agent.planner import SYSTEM, EventFacts
+
+    facts = EventFacts.model_validate({"venue": {"kind": "route", "name": "CHSC gate to the lighthouse"}})
+    assert facts.venue is not None and facts.venue.kind is VenueKind.ROUTE
+    assert "kind route" in SYSTEM
+    assert "meeting point" in json.dumps(EventFacts.model_json_schema())
+
+
+def test_the_learner_is_told_a_contact_is_not_a_rule() -> None:
+    """F-369: "call this number to book a room" was learned as a rule, so it showed as an approval on every plan."""
+    from clubops.learning.capture import EXTRACT_SYSTEM
+
+    assert "who to call or how to book something is a relationship or procedure, never a rule" in EXTRACT_SYSTEM
