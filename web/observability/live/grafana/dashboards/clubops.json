@@ -1,8 +1,8 @@
 {
   "uid": "clubops-production",
-  "title": "ClubOps ? Production",
+  "title": "ClubOps - Overview",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "timezone": "Asia/Beirut",
   "refresh": "15s",
@@ -14,7 +14,7 @@
   "panels": [
     {
       "id": 1,
-      "title": "Observer available",
+      "title": "Monitoring status",
       "type": "stat",
       "gridPos": {
         "x": 0,
@@ -37,7 +37,22 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "Unavailable"
+          "noValue": "Unavailable",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Offline",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Online",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -52,11 +67,12 @@
           "displayMode": "list",
           "placement": "bottom"
         }
-      }
+      },
+      "description": "The monitoring exporter is reachable. This is separate from application availability."
     },
     {
-      "id": 2,
-      "title": "API requests since observer start",
+      "id": 3,
+      "title": "Server errors",
       "type": "stat",
       "gridPos": {
         "x": 6,
@@ -71,49 +87,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(clubops_http_requests_total)",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      }
-    },
-    {
-      "id": 3,
-      "title": "API server error fraction ? 5m",
-      "type": "stat",
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(clubops_http_requests_total{status=~\"5..\"}[5m])) / sum(rate(clubops_http_requests_total[5m]))",
+          "expr": "(sum(rate(clubops_http_requests_total{status=~\"5..\"}[5m])) or vector(0)) / sum(rate(clubops_http_requests_total[5m]))",
           "legendFormat": "",
           "instant": true
         }
@@ -121,7 +95,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
-          "noValue": "Unavailable"
+          "noValue": "No traffic"
         },
         "overrides": []
       },
@@ -136,141 +110,16 @@
           "displayMode": "list",
           "placement": "bottom"
         }
-      }
-    },
-    {
-      "id": 4,
-      "title": "Detailed model coverage ? 1 available / 0 missing",
-      "type": "stat",
-      "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 4
       },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "clubops_detailed_model_metrics_available",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      }
-    },
-    {
-      "id": 5,
-      "title": "API p95 latency by route",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le,route) (rate(clubops_http_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "{{route}}",
-          "instant": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      }
-    },
-    {
-      "id": 6,
-      "title": "API requests per second by route",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 4,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by(route) (rate(clubops_http_requests_total[5m]))",
-          "legendFormat": "{{route}}",
-          "instant": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      }
+      "description": "Share of API requests returning a server error over the last five minutes."
     },
     {
       "id": 7,
-      "title": "Month-to-date planner spend",
+      "title": "Planner spend this month",
       "type": "stat",
       "gridPos": {
-        "x": 0,
-        "y": 12,
+        "x": 12,
+        "y": 0,
         "w": 6,
         "h": 4
       },
@@ -304,15 +153,16 @@
           "displayMode": "list",
           "placement": "bottom"
         }
-      }
+      },
+      "description": "Recorded planner metadata only, using the current Beirut calendar month."
     },
     {
       "id": 8,
-      "title": "Successful plans ? month",
+      "title": "Successful plans this month",
       "type": "stat",
       "gridPos": {
-        "x": 6,
-        "y": 12,
+        "x": 18,
+        "y": 0,
         "w": 6,
         "h": 4
       },
@@ -346,100 +196,17 @@
           "displayMode": "list",
           "placement": "bottom"
         }
-      }
+      },
+      "description": "Recorded planner metadata only, using the current Beirut calendar month."
     },
     {
-      "id": 9,
-      "title": "Spend per successful plan ? month",
-      "type": "stat",
-      "gridPos": {
-        "x": 12,
-        "y": 12,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "clubops_month_cost_per_successful_plan_usd",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyUSD",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      }
-    },
-    {
-      "id": 10,
-      "title": "Runs currently at a limit ? month",
-      "type": "stat",
-      "gridPos": {
-        "x": 18,
-        "y": 12,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "clubops_month_runs{outcome=\"at_limit\"}",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      }
-    },
-    {
-      "id": 11,
-      "title": "Recorded run outcomes ? month",
+      "id": 5,
+      "title": "API response time",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 16,
-        "w": 12,
+        "y": 4,
+        "w": 18,
         "h": 8
       },
       "datasource": {
@@ -449,14 +216,14 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "clubops_month_runs",
-          "legendFormat": "{{outcome}}",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(clubops_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "95th percentile",
           "instant": false
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "s",
           "noValue": "Unavailable"
         },
         "overrides": []
@@ -472,100 +239,17 @@
           "displayMode": "list",
           "placement": "bottom"
         }
-      }
-    },
-    {
-      "id": 12,
-      "title": "Recorded model calls ? month",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 16,
-        "w": 12,
-        "h": 8
       },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "clubops_month_model_calls",
-          "legendFormat": "{{feature}}",
-          "instant": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      }
-    },
-    {
-      "id": 13,
-      "title": "Model tokens in/out ? month",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "clubops_month_model_tokens_in + clubops_month_model_tokens_out",
-          "legendFormat": "{{feature}}",
-          "instant": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      }
+      "description": "API response time measured at the web proxy; this is not model-only latency."
     },
     {
       "id": 14,
-      "title": "Active monitoring alerts",
-      "type": "timeseries",
+      "title": "Active alerts",
+      "type": "stat",
       "gridPos": {
-        "x": 12,
-        "y": 24,
-        "w": 12,
+        "x": 18,
+        "y": 4,
+        "w": 6,
         "h": 8
       },
       "datasource": {
@@ -575,15 +259,28 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "ALERTS{alertstate=\"firing\"}",
-          "legendFormat": "{{alertname}}",
-          "instant": false
+          "expr": "sum(ALERTS{alertstate=\"firing\"}) or vector(0)",
+          "legendFormat": "",
+          "instant": true
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "Unavailable"
+          "noValue": "Unavailable",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
         },
         "overrides": []
       },
