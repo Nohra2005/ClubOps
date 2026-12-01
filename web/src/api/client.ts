@@ -315,6 +315,11 @@ export class ApiClient {
     );
   }
   approval(event_id: string, approval_id: string, status: string) {
+    if (this.mode === 'http')
+      return this.post<EventDetail>(
+        `/events/${encodeURIComponent(event_id)}/approvals/${encodeURIComponent(approval_id)}`,
+        { status },
+      );
     return this.extension('approval', { event_id, approval_id, status });
   }
   saveProposal(event_id: string, field_id: string, value: string) {

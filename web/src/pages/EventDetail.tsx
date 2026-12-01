@@ -556,45 +556,90 @@ export default function EventDetail() {
                   </div>
                 </div>
                 <div className="approval-list">
-                  {data.approvals.map((row) => (
-                    <div
-                      className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
-                      key={row.approval_id}
-                    >
-                      <div>
-                        <h3>{row.name}</h3>
-                        <p>{row.why}</p>
-                        <SourceChip source={row.source} />
+                  {data.approvals
+                    .filter((row) => row.status !== 'not_needed')
+                    .map((row) => (
+                      <div
+                        className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
+                        key={row.approval_id}
+                      >
+                        <div>
+                          <h3>{row.name}</h3>
+                          <p>{row.why}</p>
+                          <SourceChip source={row.source} />
+                        </div>
+                        <div className="approval-deadline">
+                          <span>Due</span>
+                          <strong>{formatDate(row.deadline)}</strong>
+                          {row.uncertain && <StatusBadge status="uncertain" />}
+                        </div>
+                        {canEdit ? (
+                          <div className="approval-actions">
+                            <label className="approval-check">
+                              <input
+                                type="checkbox"
+                                checked={row.status === 'done'}
+                                disabled={action.pending}
+                                onChange={async (e) => {
+                                  const result = await action.run(() =>
+                                    api.approval(
+                                      id,
+                                      row.approval_id,
+                                      e.target.checked ? 'done' : 'needed',
+                                    ),
+                                  );
+                                  if (result.ok) event.reload();
+                                }}
+                              />
+                              <span className="sr-only">Done: {row.name}</span>
+                            </label>
+                            <button
+                              type="button"
+                              className="icon-choice"
+                              aria-label={`Remove, not needed for this event: ${row.name}`}
+                              title="Not needed for this event"
+                              disabled={action.pending}
+                              onClick={async () => {
+                                const result = await action.run(() =>
+                                  api.approval(id, row.approval_id, 'not_needed'),
+                                );
+                                if (result.ok) event.reload();
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ) : (
+                          <StatusBadge status={row.status} />
+                        )}
                       </div>
-                      <div className="approval-deadline">
-                        <span>Due</span>
-                        <strong>{formatDate(row.deadline)}</strong>
-                        {row.uncertain && <StatusBadge status="uncertain" />}
-                      </div>
-                      {canEdit ? (
-                        <label className="field">
-                          <span className="sr-only">Status for {row.name}</span>
-                          <select
-                            value={row.status}
+                    ))}
+                </div>
+                {data.approvals.some((row) => row.status === 'not_needed') && (
+                  <p className="removed-note">
+                    Removed:{' '}
+                    {data.approvals
+                      .filter((row) => row.status === 'not_needed')
+                      .map((row) => (
+                        <span key={row.approval_id}>
+                          {row.name}{' '}
+                          <button
+                            type="button"
+                            className="link-button"
                             disabled={action.pending}
-                            onChange={async (e) => {
+                            onClick={async () => {
                               const result = await action.run(() =>
-                                api.approval(id, row.approval_id, e.target.value),
+                                api.approval(id, row.approval_id, 'needed'),
                               );
                               if (result.ok) event.reload();
                             }}
                           >
-                            <option value="needed">Needed</option>
-                            <option value="requested">Requested</option>
-                            <option value="granted">Granted</option>
-                          </select>
-                        </label>
-                      ) : (
-                        <StatusBadge status={row.status} />
-                      )}
-                    </div>
-                  ))}
-                </div>
+                            Restore
+                          </button>{' '}
+                        </span>
+                      ))}
+                  </p>
+                )}
               </section>
             )}
             {tab === 'tasks' && (
