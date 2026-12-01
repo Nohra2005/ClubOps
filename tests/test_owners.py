@@ -65,3 +65,24 @@ def test_nobody_known_falls_back_to_the_president_and_the_result_is_stable() -> 
 def test_the_roster_ignores_the_adviser_and_plain_members() -> None:
     held = [Role.ADVISER, Role.MEMBER, Role.SECRETARY, Role.PRESIDENT, Role.SECRETARY]
     assert cabinet_roster(held) == [Role.PRESIDENT, Role.SECRETARY]
+
+
+def test_a_safety_task_never_falls_to_the_treasurer_when_nobody_holds_events() -> None:
+    """Live retest item 14 (F-543): with no events or vice-president role, the EHSRM recommendation went to the
+    least-loaded role, the treasurer. A narrow role only gets the tasks meant for it."""
+    roster = [Role.PRESIDENT, Role.SECRETARY, Role.TREASURER, Role.COMMUNICATIONS]
+    tasks = [task("osa-proposal", 0), task("adviser-approval", 1), task("safety-recommendation", 2), task("x-new", 3)]
+    owners = assign_owners(tasks, roster)
+    assert owners["safety-recommendation"] in {Role.PRESIDENT, Role.SECRETARY}
+    assert owners["x-new"] in {Role.PRESIDENT, Role.SECRETARY}
+    assert assign_owners([task("expense-form")], roster) == {"expense-form": Role.TREASURER}
+
+
+def test_the_standard_steps_go_to_the_roles_that_talk_to_members() -> None:
+    steps = [
+        PlanTask(task_id=t, title=t, due=date(2026, 12, 1), state=TaskState.TODO)
+        for t in ("announcement", "day-before-reminder")
+    ]
+    owners = assign_owners(steps, [Role.PRESIDENT, Role.TREASURER, Role.COMMUNICATIONS])
+    assert set(owners.values()) <= {Role.COMMUNICATIONS, Role.PRESIDENT}
+    assert owners["announcement"] is Role.COMMUNICATIONS

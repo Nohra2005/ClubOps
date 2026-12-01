@@ -664,7 +664,7 @@ def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scrip
     assert r.status_code == 422 and "Start time" in r.json()["detail"]
 
 
-# ----------------------------------------------------------------- drafts (J-07, D-278)
+# ----------------------------------------------------------------- drafts (J-07, D-279)
 
 
 class DraftModel:
@@ -696,7 +696,7 @@ class DraftModel:
 
 
 def test_write_draft_works_live_is_kept_and_can_be_edited(data_dir: Path, scripts: Scripts) -> None:
-    """The Drafts tab said "not connected to the server" for every type (F-537): one click is one model call,
+    """The Drafts tab said "not connected to the server" for every type (F-541): one click is one model call,
     the draft is kept with the event, and a person's edit costs nothing."""
     model = DraftModel()
     with make_client(data_dir, scripts, model_client=lambda: model) as c:

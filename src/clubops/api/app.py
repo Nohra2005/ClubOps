@@ -787,7 +787,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             owned = plan.model_copy(
                 update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
             )
-            items = [*event_items(spec, owned, approved=True), impact_form_item(spec.club_id, event_id, spec.end)]
+            # the impact report keeps its own calendar item, reminded until done; the plan's task only names its owner
+            report = owners.get("impact-report", Role.PRESIDENT)
+            calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
+            items = [
+                *event_items(spec, calendar_plan, approved=True),
+                impact_form_item(spec.club_id, event_id, spec.end, report),
+            ]
             kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
             items += cancel_items(
                 [
@@ -1310,7 +1316,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             api.put_draft(draft)  # kept, so the event's Drafts tab still shows it after a reload
         return {"draft": views.draft(draft), "review_count": len(ids)}
 
-    # ------------------------------------------------------------- drafts (J-07, D-278)
+    # ------------------------------------------------------------- drafts (J-07, D-279)
 
     drafts_member = Depends(drafts)
 
@@ -1329,6 +1335,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         if event is None or event.spec.club_id != member.club_id:
             raise HTTPException(404, "No such event.")
         facts = {k: v for k, v in views.fields(event.spec).items() if v}
+        habits = [t.title for t in (event.plan.tasks if event.plan else []) if t.from_item]
+        if habits:  # e.g. the reminder tells people to bring what the club always asks for (D-280)
+            facts["club_habits"] = "; ".join(habits)[:1000]
         if not facts.get("title"):
             raise HTTPException(422, "Give the event a title before writing a draft.")
         instruction = (body.instruction or "").strip()

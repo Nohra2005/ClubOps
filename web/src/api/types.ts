@@ -173,6 +173,10 @@ export interface Task {
   state: TaskState;
   requirement_id?: string;
   source?: Source;
+  /** The draft on the Drafts tab that does this task (written only on a click). */
+  draft_type?: DraftType;
+  /** The approved club habit this task comes from. */
+  from_item?: string;
 }
 export interface ProposalAnswer {
   field_id: string;

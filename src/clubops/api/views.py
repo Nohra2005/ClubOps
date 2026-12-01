@@ -146,6 +146,10 @@ def tasks(
             "owner_role": owner or (owners or {}).get(t.task_id, t.owner_role or Role.PRESIDENT).value,
             "state": str(current),
         }
+        if t.draft_type is not None:
+            row["draft_type"] = WEB_DRAFT[t.draft_type]
+        if t.from_item:
+            row["from_item"] = t.from_item
         if t.requirement_id:
             row["requirement_id"] = t.requirement_id
             item = rules.get(by_req.get(t.requirement_id, ""))
