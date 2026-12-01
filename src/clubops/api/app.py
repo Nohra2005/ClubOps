@@ -66,6 +66,7 @@ from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus
 from clubops.contracts.calendar import ItemStatus as CalendarStatus
 from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceRef, Untrusted
+from clubops.contracts.drafts import Draft, DraftRequest, DraftType
 from clubops.contracts.event import Audience, EventSpec, EventStatus, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
@@ -84,6 +85,8 @@ from clubops.contracts.knowhow import (
     VerifyDecision,
     VerifyRequest,
 )
+from clubops.drafts.templates import draft_template
+from clubops.drafts.whatsapp import WHATSAPP_DRAFTS, draft_whatsapp
 from clubops.gmail_connect import GmailConnectError, GmailService, GmailSettings, gmail_settings_from_env
 from clubops.inbox.capture import PendingInbox
 from clubops.inbox.guards import InboxLedger
@@ -96,6 +99,7 @@ from clubops.knowhow.store import KnowHowStore, rescoped, with_lead_time
 from clubops.learning.capture import Candidate, Learner, price_list, rows_to_text
 from clubops.learning.documents import MAX_PIECES, DocumentError, read_pdf, split_text
 from clubops.learning.scope_labeller import ScopeLabeller
+from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
 from clubops.reports.runs import record_run
 from clubops.reports.usage import usage_details
@@ -165,6 +169,14 @@ class RestoreBody(BaseModel):
 
 class PlanBody(BaseModel):
     description: str = Field(min_length=3, max_length=4000)
+
+
+class DraftBody(BaseModel):
+    instruction: str | None = Field(default=None, max_length=1000)
+
+
+class DraftTextBody(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
 
 
 class ChatBody(BaseModel):
@@ -576,7 +588,15 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 event, api.task_changes(), rules, today(), owners=owners_of(club_id, event), statuses=statuses
             )
             proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today())
-            return views.detail(directory.event(event_id), event, rows, rules, proposal=proposal, statuses=statuses)
+            return views.detail(
+                directory.event(event_id),
+                event,
+                rows,
+                rules,
+                proposal=proposal,
+                statuses=statuses,
+                drafts=api.drafts(event_id),
+            )
 
     @app.get("/api/events/{event_id}")
     def get_event(event_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
@@ -777,7 +797,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             owned = plan.model_copy(
                 update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
             )
-            items = [*event_items(spec, owned, approved=True), impact_form_item(spec.club_id, event_id, spec.end)]
+            # the impact report keeps its own calendar item, reminded until done; the plan's task only names its owner
+            report = owners.get("impact-report", Role.PRESIDENT)
+            calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
+            items = [
+                *event_items(spec, calendar_plan, approved=True),
+                impact_form_item(spec.club_id, event_id, spec.end, report),
+            ]
             kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
             items += cancel_items(
                 [
@@ -1290,14 +1316,74 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if record is not None:
                 directory.put_event(record.model_copy(update={"status": EventStatus.CLOSED, "outcome": text[:1000]}))
         ids = learn(member, [untrusted(text, SourceKind.RETROSPECTIVE, f"after-event/{event_id}")], event_id)
-        draft = {
-            "type": "impact_report",
-            "text": f"Impact report: {event.spec.title or event_id}\n\n{text}",
-            "template_version": "plain-v1",
-            "based_on": [],
-            "state": "draft",
-        }
-        return {"draft": draft, "review_count": len(ids)}
+        draft = Draft(
+            event_id=event_id,
+            draft_type=DraftType.IMPACT_REPORT,
+            template_version="plain-v1",
+            body=f"Impact report: {event.spec.title or event_id}\n\n{text}"[:5000],
+        )
+        with club(member.club_id) as (_, _, _, api):
+            api.put_draft(draft)  # kept, so the event's Drafts tab still shows it after a reload
+        return {"draft": views.draft(draft), "review_count": len(ids)}
+
+    # ------------------------------------------------------------- drafts (J-07, D-279)
+
+    drafts_member = Depends(drafts)
+
+    def draft_kind(name: str) -> DraftType:
+        for kind, web in views.WEB_DRAFT.items():
+            if name in (web, kind.value):
+                return kind
+        raise HTTPException(404, "Unknown draft type.")
+
+    @app.post("/api/events/{event_id}/drafts/{draft_type}")
+    def write_draft(event_id: str, draft_type: str, body: DraftBody, member: Member = drafts_member) -> dict[str, Any]:
+        """One click, one model call under the per-plan cap; the result stays a draft nobody sends (D-41)."""
+        kind = draft_kind(draft_type)
+        with club(member.club_id) as (_, _, _, api):
+            event = api.event(event_id)
+        if event is None or event.spec.club_id != member.club_id:
+            raise HTTPException(404, "No such event.")
+        facts = {k: v for k, v in views.fields(event.spec).items() if v}
+        habits = [t.title for t in (event.plan.tasks if event.plan else []) if t.from_item]
+        if habits:  # e.g. the reminder tells people to bring what the club always asks for (D-280)
+            facts["club_habits"] = "; ".join(habits)[:1000]
+        if not facts.get("title"):
+            raise HTTPException(422, "Give the event a title before writing a draft.")
+        instruction = (body.instruction or "").strip()
+        request = DraftRequest(
+            club_id=member.club_id,
+            event_id=event_id,
+            draft_type=kind,
+            instruction=untrusted(instruction, SourceKind.USER_INPUT, f"draft/{event_id}") if instruction else None,
+        )
+        budget = Budget(max_usd=Decimal("0.05"), max_steps=1)
+        writer = draft_whatsapp if kind in WHATSAPP_DRAFTS else draft_template
+        try:
+            draft = writer(request, event_facts=facts, examples=[], model=model_client(), budget=budget)
+        except ValueError:  # the model answered for another event, type or template: never shown
+            raise HTTPException(502, "The draft came back wrong. Try again.") from None
+        finally:
+            if budget.steps:
+                with club(member.club_id) as (_, _, _, api):
+                    api.record_usage(f"draft-{uuid.uuid4().hex[:12]}", clock(), budget.steps, budget.spent_usd)
+        with club(member.club_id) as (_, _, _, api):
+            api.put_draft(draft)
+        return draft.model_dump(mode="json")
+
+    @app.put("/api/events/{event_id}/drafts/{draft_type}")
+    def save_draft(
+        event_id: str, draft_type: str, body: DraftTextBody, member: Member = drafts_member
+    ) -> dict[str, Any]:
+        """A person's own edit of a draft already written: no model call."""
+        kind = draft_kind(draft_type)
+        with club(member.club_id) as (_, _, _, api):
+            old = next((d for d in api.drafts(event_id) if d.draft_type is kind), None)
+            if old is None:
+                raise HTTPException(404, "Write the draft first.")
+            draft = old.model_copy(update={"body": body.text})
+            api.put_draft(draft)
+        return views.draft(draft)
 
     @app.post("/api/documents")
     async def upload(file: UploadFile, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008
@@ -1609,15 +1695,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             clock=clock,
         )
     )
-
-    def not_yet(task: str, allowed: Callable[..., Member]) -> Callable[..., Any]:
-        def handler(member: Member = Depends(allowed)) -> None:  # noqa: B008
-            raise HTTPException(501, f"This part of ClubOps isn't built yet ({task}).")
-
-        return handler
-
-    for method, path, task, allowed in (("POST", "/api/events/{event_id}/drafts/{draft_type}", "J-07", drafts),):
-        app.add_api_route(path, not_yet(task, allowed), methods=[method])
 
     return app
 

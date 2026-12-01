@@ -136,8 +136,18 @@ def test_it_plans_an_event_end_to_end_and_shows_its_steps(memory: KnowHowStore, 
     assert all(s.state is StepState.DONE for s in run.steps)
     assert run.steps_used == 5 and run.cost_usd == 5 * STEP_COST
     assert state.plan is not None
-    assert [t.task_id for t in state.plan.tasks] == ["guest-approval"]  # 14 days before 25 Oct
-    assert state.plan.tasks[0].due == date(2026, 10, 11)
+    # 14 days before 25 Oct, then the standard steps every event has (D-280)
+    assert [(t.task_id, t.due) for t in state.plan.tasks] == [
+        ("guest-approval", date(2026, 10, 11)),
+        ("announcement", date(2026, 10, 18)),
+        ("day-before-reminder", date(2026, 10, 24)),
+        ("impact-report", date(2026, 10, 27)),
+    ]
+    assert [t.draft_type for t in state.plan.tasks][1:] == [
+        "whatsapp_announcement",
+        "reminder_message",
+        "impact_report",
+    ]
     saved = directory.event("ev-a1")
     assert saved is not None and saved.status is EventStatus.PLANNED  # waits for a person (D-41)
 
@@ -615,7 +625,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v10"
+    assert PROMPT_VERSION == "planner-v11"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -706,3 +716,46 @@ def test_the_planner_is_told_how_to_record_who_pays() -> None:
 
     assert "participants_pay when each person pays for themselves" in SYSTEM
     assert "participants_pay" in (EventFacts.model_fields["funding"].description or "")
+
+
+def test_an_approved_club_habit_becomes_tasks_on_the_events_it_fits(memory: KnowHowStore, directory: Directory) -> None:
+    """Live retest item 13 (F-542, D-280): plans had only AUB-rule tasks. The model names the club habits the
+    event follows; code checks each id is an approved habit of this club and adds its steps as tasks."""
+    habit = verified(
+        item(
+            "kh-speakers-each-run",
+            title="Speakers for every run",
+            statement="For each run, remind participants to bring speakers so each pace group has music.",
+            details={
+                "kind": "procedure",
+                "goal": "Music in every pace group",
+                "steps": [{"order": 1, "action": "Remind participants to bring speakers for their pace group"}],
+                "applies_when": ["each run"],
+            },
+        )
+    )
+    unapproved = item("kh-unapproved-habit")  # still in Review: never offered
+    memory.backend.append(habit)
+    memory.backend.append(unapproved)
+    steps = full_plan()
+    plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
+    steps[plan_at:plan_at] = [step(Tool.PLAN_TASKS, habits=["kh-unapproved-habit"])]  # refused, then retried
+    steps[plan_at + 1] = step(Tool.PLAN_TASKS, habits=["kh-speakers-each-run"])
+    script = Script(*steps)
+    state = planner(memory, directory, script).start(request(), "run-h1")
+
+    assert state.run.status is RunStatus.DONE and state.plan is not None
+    assert "kh-speakers-each-run" in script.prompts[0] and "kh-unapproved-habit" not in script.prompts[0]
+    assert any(s.tool == "plan-tasks" and s.state is StepState.FAILED for s in state.run.steps)
+    task = next(t for t in state.plan.tasks if t.from_item == "kh-speakers-each-run")
+    assert task.title.startswith("Remind participants to bring speakers")
+    assert task.due == date(2026, 10, 24)  # no lead time given: the day before
+
+
+def test_a_plan_without_habits_still_has_the_standard_steps_and_no_late_step_breaks_it() -> None:
+    from clubops.capabilities.plan import event_steps
+
+    spec = EventSpec(event_id="ev-soon", club_id=CLUB, revision=1, start=START, end=START.replace(hour=9))
+    late = event_steps(spec, [], START.date())  # planned on the event day itself
+    assert {t.task_id for t in late} == {"announcement", "day-before-reminder", "impact-report"}
+    assert all(t.due >= START.date() for t in late)  # due today at the latest, never overdue by design

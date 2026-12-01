@@ -62,7 +62,9 @@ def cancel_items(items: list[CalendarItem]) -> list[CalendarItem]:
     return [item.model_copy(update={"status": ItemStatus.CANCELLED}) for item in items]
 
 
-def impact_form_item(club_id: str, event_id: str, event_end: datetime) -> CalendarItem:
+def impact_form_item(
+    club_id: str, event_id: str, event_end: datetime, owner_role: Role = Role.PRESIDENT
+) -> CalendarItem:
     return CalendarItem(
         item_id=f"{event_id}/impact-form",
         club_id=club_id,
@@ -70,7 +72,7 @@ def impact_form_item(club_id: str, event_id: str, event_end: datetime) -> Calend
         kind=ItemKind.TASK,
         title="Fill the OSA impact report",
         date=event_end.date() + timedelta(days=2),
-        owner_role=Role.PRESIDENT,
+        owner_role=owner_role,
         reminders=[Reminder(on_day_at="08:00:00"), Reminder(after_days=3)],
         repeat_until_done=True,
     )
