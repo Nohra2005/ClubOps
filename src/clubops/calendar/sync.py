@@ -7,6 +7,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
+from random import random
+from time import sleep
 from typing import Protocol
 
 import httpx
@@ -29,6 +31,16 @@ class SyncError(Exception):
 
 
 _CODE = re.compile(r"[A-Za-z_]{1,64}")
+_RATE_LIMIT_REASONS = {"rateLimitExceeded", "userRateLimitExceeded", "RESOURCE_EXHAUSTED"}
+
+
+def _google_code(response: httpx.Response) -> str:
+    try:
+        error = response.json().get("error", {})
+        found = (error.get("errors") or [{}])[0].get("reason") or error.get("status") or ""
+        return found if isinstance(found, str) and _CODE.fullmatch(found) else ""
+    except (ValueError, AttributeError, IndexError, KeyError):
+        return ""
 
 
 def google_reason(exc: Exception) -> str:
@@ -39,15 +51,9 @@ def google_reason(exc: Exception) -> str:
     if not isinstance(exc, httpx.HTTPStatusError):
         return "Google could not be reached; retry later"
     status = exc.response.status_code
-    code = ""
-    try:
-        error = exc.response.json().get("error", {})
-        found = (error.get("errors") or [{}])[0].get("reason") or error.get("status") or ""
-        code = found if isinstance(found, str) and _CODE.fullmatch(found) else ""
-    except (ValueError, AttributeError, IndexError):
-        pass
+    code = _google_code(exc.response)
     said = f"Google answered {status}" + (f" ({code})" if code else "")
-    if status >= 500 or status == 429 or "limit" in code.lower():
+    if status >= 500 or status == 429 or code in _RATE_LIMIT_REASONS or "limit" in code.lower():
         return f"{said}; retry later"
     if status == 401:
         return f"{said}: the Calendar key was refused; connect Google Calendar again"
@@ -234,16 +240,27 @@ class GoogleCalendarGateway:
         url = f"https://www.googleapis.com/calendar/v3/calendars/{quote(calendar_id, safe='')}/events"
         headers = {"Authorization": f"Bearer {self.access_token}"}
         with httpx.Client(transport=self.transport, timeout=15) as client:
+
+            def send_request(verb: str, target: str, payload: dict[str, object] | None = None) -> httpx.Response:
+                response = client.request(verb, target, headers=headers, json=payload, params=send)
+                for delay in (1, 2, 4):
+                    status = response.status_code
+                    if status != 429 and not (status == 403 and _google_code(response) in _RATE_LIMIT_REASONS):
+                        break
+                    sleep(delay + random())  # noqa: S311 - retry jitter is not security-sensitive
+                    response = client.request(verb, target, headers=headers, json=payload, params=send)
+                return response
+
             if method == "DELETE":
-                response = client.delete(f"{url}/{event_id}", headers=headers, params=send)
+                response = send_request("DELETE", f"{url}/{event_id}")
                 if response.status_code not in (204, 404, 410):
                     response.raise_for_status()
                 return
-            response = client.put(f"{url}/{event_id}", headers=headers, json=body, params=send)
+            response = send_request("PUT", f"{url}/{event_id}", body)
             if response.status_code == 404:
-                response = client.post(url, headers=headers, json={"id": event_id, **(body or {})}, params=send)
+                response = send_request("POST", url, {"id": event_id, **(body or {})})
                 if response.status_code == 409:
-                    response = client.put(f"{url}/{event_id}", headers=headers, json=body, params=send)
+                    response = send_request("PUT", f"{url}/{event_id}", body)
             response.raise_for_status()
 
     def put(self, calendar_id: str, event_id: str, body: dict[str, object], *, notify: bool = True) -> None:

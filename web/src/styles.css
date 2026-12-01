@@ -4241,7 +4241,7 @@ h1 {
   cursor: pointer;
 }
 .approval-remove:hover {
-  color: var(--text);
+  color: var(--ink);
 }
 .dismissed-row h3,
 .dismissed-row p {
@@ -4273,4 +4273,52 @@ h1 {
 }
 .legal-page ul {
   padding-left: 20px;
+}
+/* "Before you approve": what the OSA proposal still needs (D-276) */
+.before-approval > div {
+  flex: 1;
+  min-width: 0;
+}
+.before-approval-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--amber);
+  color: var(--ink);
+}
+.before-approval-row label span {
+  display: block;
+}
+.before-approval-row input {
+  flex: 1;
+  min-width: 0;
+}
+.late-tasks {
+  margin-bottom: 20px;
+}
+.late-tasks h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+.late-tasks ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.late-tasks a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface-soft);
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.late-tasks a > span:first-of-type {
+  flex: 1;
+  color: var(--muted);
+  font-size: 13px;
 }

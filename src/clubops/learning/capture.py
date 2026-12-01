@@ -24,6 +24,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from clubops.agent.rules_check import UNSURE, known_trigger, trigger_names
 from clubops.capabilities.runner import CapabilityError
 from clubops.contracts.calendar import DeadlineTask
 from clubops.contracts.common import CABINET_ROLES, Contract, ItemId, Role, Slug, SourceKind, SourceRef, Untrusted
@@ -43,7 +44,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-EXTRACT_VERSION = "learn-extract-v7"  # v7: contact fields (D-271); v6: contact is not a rule (F-369)
+EXTRACT_VERSION = "learn-extract-v8"  # v8: closed trigger list (F-544); v7: contacts (D-271)
 MATCH_VERSION = "learn-match-v1"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
@@ -181,6 +182,25 @@ def _grounded(details: dict[str, Any], source: str) -> dict[str, Any]:
     return out
 
 
+def _rule_fields(details: dict[str, Any]) -> dict[str, Any]:
+    """A learned rule's triggers come from the closed list code and the rule judge know (F-544). A name the model
+    made up becomes "unsure", never dropped: dropping one would narrow the rule, and a missed AUB rule is worse than
+    an extra question. Its wording is kept as the rule's "applies when" line, which the model judge reads (D-182)."""
+    if details.get("kind") != "rule":
+        return details
+    out = dict(details)
+    raw = [t.strip() for t in out.get("triggers") or [] if isinstance(t, str) and t.strip()]
+    known = list(dict.fromkeys(k for t in raw if (k := known_trigger(t))))
+    free = [t for t in raw if known_trigger(t) is None and t.lower() != UNSURE]
+    out["triggers"] = ["always"] if "always" in known else known + ([UNSURE] if free or not known else [])
+    when = out.pop("applies_when", None)
+    line = "; ".join(w.strip() for w in when if isinstance(w, str) and w.strip()) if isinstance(when, list) else ""
+    line = line or "; ".join(free)
+    if line:
+        out["applies_when"] = line[:300]
+    return out
+
+
 def _words(text: str) -> set[str]:
     """Words of 3+ letters, and every number however short: "10 days" and "14 days" are different facts (F-300)."""
     return {w for w in re.findall(r"[a-z0-9$]+", text.lower()) if len(w) > 2 or any(c.isdigit() for c in w)}
@@ -223,7 +243,9 @@ class FlatDetails(BaseModel):
     avoid_by: str | None = Field(default=None, description="gotcha")
     goal: str | None = Field(default=None, description="procedure")
     steps: list[FlatStep] | None = Field(default=None, description="procedure: numbered 1..n")
-    applies_when: list[str] | None = Field(default=None, description="procedure")
+    applies_when: list[str] | None = Field(
+        default=None, description="procedure; rule: one line, the events it is about"
+    )
     party_name: str | None = Field(default=None, description="relationship")
     party_type: Literal["sponsor", "vendor", "aub_office", "venue", "other_club", "other"] | None = Field(
         default=None, description="relationship"
@@ -252,7 +274,7 @@ _FIELDS_OF_KIND: dict[str, set[str]] = {
     "decision": {"decision", "rationale"},
     "rhythm": {"month", "recurs"},
     "obligation": {"owed_to", "due_rule"},
-    "rule": {"triggers", "requirements"},
+    "rule": {"triggers", "requirements", "applies_when"},
 }
 
 
@@ -360,14 +382,18 @@ are always "aub". Details by kind:
 - obligation: {"owed_to": "...", "due_rule": "..."}
 - rule (only official AUB rules, e.g. from an OSA e-mail, that ask for a form, approval, document, lead time or
   restriction; who to call or how to book something is a relationship or procedure, never a rule):
-  {"triggers": ["..."], "requirements":
+  {"triggers": ["..."], "applies_when": ["which events the rule is about, in the source's words"], "requirements":
   [{"requirement_id": "a-slug", "kind": "form"|"approval"|"document"|"lead_time"|"restriction", "name": "...",
   "lead_time_days": 14}]}
+  "triggers" are names from this list only: TRIGGER_NAMES. "always" only if the source says the rule is for
+  every event. If none fits, write ["unsure"]; never make up a name.
 Also list dated deadlines the source gives (a form due, an application closing, a date something must be
 done by), however temporary: {"title": "...", "date": "YYYY-MM-DD", "quote": "<word for word>", "source": 0,
 "roles": ["president"|"vice_president"|"treasurer"|"secretary"|...]}; "roles" are the cabinet roles the source
 says must act (leave it empty if it does not say). Only dates written in the source, never guessed.
-Answer JSON only: {"facts": [...], "deadlines": [...]}  (empty lists are fine)."""
+Answer JSON only: {"facts": [...], "deadlines": [...]}  (empty lists are fine).""".replace(
+    "TRIGGER_NAMES", ", ".join(trigger_names())
+)
 
 MATCH_SYSTEM = """You compare new facts with facts a club already approved. For each new fact answer one of:
 "create" (nothing similar), "merge" (says the same thing as an existing fact), "update" (a newer or more
@@ -672,7 +698,7 @@ class Learner:
                     "club_id": None if shared else request.club_id,
                     "title": fact.title,
                     "statement": fact.statement,
-                    "details": _grounded(fact.detail_dict(), src.text),
+                    "details": _rule_fields(_grounded(fact.detail_dict(), src.text)),
                     "tags": fact.tags,
                     "sources": [
                         SourceRef(

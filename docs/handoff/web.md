@@ -1255,3 +1255,12 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Verified:** `web/observability/live/production-check.json` records authenticated access, anonymous dashboard denial, successful queries and samples for all six widgets, real-request ingestion within a minute, and observer-down alert firing/recovery. Browser automation was not used for acceptance at Chris's request. Credentials and raw host diagnostics remain ignored and private.
 
 **Remaining:** C-26 stays doing for a report screenshot and the detailed-model producer metrics that remain under C-20/feature owners. Outbound email notifications are not configured. Recorded planner spend is not a complete provider billing total.
+## 2026-12-01 - Christophe (C-44, PR #242 integration)
+
+**Did:** At Chris's request, picked up Tatiana's late-task PR #242. Its eight failing HTTP cases came from fixtures that did not recognize the new read-only `/api/tasks/late` request. Added that exact route to the rehearsal and role fixture and session request allowlist; unexpected actions and writes remain refused.
+
+**State:** Frontend quality/build passes (164 units, 43 tools). Python lint, format, types, schemas and tasks pass; the full Python suite is running. Prepared for publication on #242 from an isolated worktree based on e4d20ec. No production changes or browser control.
+
+**Next:** Verify the new PR-head CI before merging #242.
+
+**Open questions / blockers:** Chris confirmed overdue notifications only. Removing advance task reminders touches Joey's Calendar ownership; owner agreement is pending under AGENTS.md. The integration correction alone does not remove those reminders.

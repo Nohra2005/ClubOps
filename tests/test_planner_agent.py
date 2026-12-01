@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -21,7 +22,18 @@ from clubops.capabilities.runner import CapabilityError, Usage
 from clubops.config import ModelMode, Settings
 from clubops.contracts.agent import PlanEventRequest, RunStatus, StepState
 from clubops.contracts.common import ErrorCode, SourceKind, SourceRef, Untrusted
-from clubops.contracts.event import Audience, EventRecord, EventSpec, EventStatus, EventType, Venue, VenueKind
+from clubops.contracts.event import (
+    Admission,
+    AttendanceRange,
+    Audience,
+    EventRecord,
+    EventSpec,
+    EventStatus,
+    EventType,
+    Funding,
+    Venue,
+    VenueKind,
+)
 from clubops.contracts.knowhow import Requirement, RequirementKind, RuleDetails, Scope
 from clubops.contracts.rules import Applicability
 from clubops.knowhow.directory import Directory
@@ -31,6 +43,7 @@ from clubops.model.client import ModelClient
 from tests.factories import CLUB, NOW, contact_fact, item, rule, verified
 
 TODAY = date(2026, 10, 1)
+BEIRUT = ZoneInfo("Asia/Beirut")
 START = datetime(2026, 10, 25, 6, 0, tzinfo=UTC)
 STEP_COST = Decimal("0.001")
 
@@ -71,6 +84,11 @@ FACTS = EventFacts(
     audience=Audience.AUB_AND_GUESTS,
     has_prizes=False,
     has_catering=False,
+    # what the OSA proposal also needs, so a complete event finishes without the self-check asking (D-276)
+    expected_attendance=AttendanceRange(low=20, high=40),
+    admission=Admission.FREE,
+    funding=[Funding.NO_EXPENSES],
+    needs_materials=False,
 )
 
 
@@ -118,8 +136,18 @@ def test_it_plans_an_event_end_to_end_and_shows_its_steps(memory: KnowHowStore, 
     assert all(s.state is StepState.DONE for s in run.steps)
     assert run.steps_used == 5 and run.cost_usd == 5 * STEP_COST
     assert state.plan is not None
-    assert [t.task_id for t in state.plan.tasks] == ["guest-approval"]  # 14 days before 25 Oct
-    assert state.plan.tasks[0].due == date(2026, 10, 11)
+    # 14 days before 25 Oct, then the standard steps every event has (D-280)
+    assert [(t.task_id, t.due) for t in state.plan.tasks] == [
+        ("guest-approval", date(2026, 10, 11)),
+        ("announcement", date(2026, 10, 18)),
+        ("day-before-reminder", date(2026, 10, 24)),
+        ("impact-report", date(2026, 10, 27)),
+    ]
+    assert [t.draft_type for t in state.plan.tasks][1:] == [
+        "whatsapp_announcement",
+        "reminder_message",
+        "impact_report",
+    ]
     saved = directory.event("ev-a1")
     assert saved is not None and saved.status is EventStatus.PLANNED  # waits for a person (D-41)
 
@@ -438,17 +466,19 @@ def test_self_check_asks_before_finishing_when_a_rule_is_unsure_and_a_fact_is_mi
     state = planner(memory, directory, script).start(request(), "run-s1")
     assert state.run.status.value == "waiting_for_user"
     refused = next(n for n in state.notes if n.startswith("refused finish: Before finishing:"))
-    assert "audience" in refused and "kh-rule-guests" in refused
+    assert "AUB students only" in refused and "ONE grouped question" in refused
 
 
-def test_self_check_runs_once_so_the_agent_can_still_finish(memory: KnowHowStore, directory: Directory) -> None:
+def test_self_check_runs_twice_so_the_agent_can_still_finish(memory: KnowHowStore, directory: Directory) -> None:
+    """D-276: a model that won't ask can't loop; what stays open blocks approval instead (F-530)."""
     vague = FACTS.model_copy(update={"audience": None})
     script = Script(
         step(Tool.UPDATE_EVENT, facts=vague),
         step(Tool.CHECK_RULES),
         step(Tool.PLAN_TASKS),
         step(Tool.FINISH),
-        step(Tool.FINISH),  # the user can't know: finishing is allowed the second time
+        step(Tool.FINISH),
+        step(Tool.FINISH),  # the user can't know: finishing is allowed the third time
     )
     state = planner(memory, directory, script).start(request(), "run-s2")
     assert state.run.status.value == "done"
@@ -457,13 +487,13 @@ def test_self_check_runs_once_so_the_agent_can_still_finish(memory: KnowHowStore
 # ------------------------------------------------- clutter, questions and time (F-337 to F-339)
 
 
-def test_a_plan_asks_at_most_two_questions(memory: KnowHowStore, directory: Directory) -> None:
+def test_a_plan_asks_at_most_four_questions(memory: KnowHowStore, directory: Directory) -> None:
     ask = step(Tool.ASK_USER, question="Which venue will it use?")
-    agent = planner(memory, directory, Script(ask, ask, ask, *full_plan()), step_limit=16)
+    agent = planner(memory, directory, Script(ask, ask, ask, ask, ask, *full_plan()), step_limit=16)
     state = agent.start(request(), "run-q1")
-    state = agent.answer(state, "Green Field")
-    state = agent.answer(state, "Green Field")
-    assert state.run.status is RunStatus.DONE  # the third question was not put to the user
+    for _ in range(4):
+        state = agent.answer(state, "Green Field")
+    assert state.run.status is RunStatus.DONE  # the fifth question was not put to the user
     assert any(s.text == "Not asking more; going on with what is known" for s in state.run.steps)
 
 
@@ -595,7 +625,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v8"
+    assert PROMPT_VERSION == "planner-v11"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -625,7 +655,59 @@ def test_the_rule_check_reads_the_cabinet_s_answers(memory: KnowHowStore, direct
     p = planner(memory, directory, script, rules=rules)
     state = p.start(request(), "run-ans")
     p.answer(state, "No, each person pays for themselves")
-    assert seen and "each person pays for themselves" in (seen[-1].description or "")
+    # kept with its question (F-531); the judge gets today's date (F-532) apart from the event's own date (F-539)
+    said = seen[-1].description or ""
+    assert "Q: Does the club pay for anything?\nA: No, each person pays for themselves" in said
+    assert said.startswith("(Planned on 2026-10-01, today; the event is on 2026-10-25.)")
+
+
+def test_a_long_question_is_shown_and_kept_whole(memory: KnowHowStore, directory: Directory) -> None:
+    """F-537: a grouped question was cut at 200 characters (it ended "...has passed, h"), on screen and in the
+    answer kept with it. A question is kept whole; other steps stay one short line."""
+    question = "Will the materials use the club's logo? Does the run use public roads? " * 4 + "Who leads it?"
+    assert 200 < len(question) <= 400
+    script = Script(step(Tool.ASK_USER, question=question), *full_plan())
+    p = planner(memory, directory, script)
+    waiting = p.start(request(), "run-long")
+    assert waiting.run.steps[-1].text == question
+    done = p.answer(waiting, "Only our logo; sidewalks; the captain")
+    assert f"Q: {question}\nA: Only our logo" in (done.spec.description or "")
+
+
+def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-531: a bare "no" was stored without its question and the rules were not read again, so the answered
+    "budget over $1,000?" stayed an open question at approval. Now the answer joins the event with its question,
+    the revision moves on, and finish is refused until the rules and plan are redone."""
+    script = Script(
+        *full_plan()[:4],
+        step(Tool.ASK_USER, question="Is the total event budget over $1,000?"),
+        step(Tool.FINISH),  # refused: the answer made a new revision
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+    )
+    p = planner(memory, directory, script, step_limit=16)
+    state = p.answer(p.start(request(), "run-f530"), "no")
+    assert state.run.status is RunStatus.DONE
+    assert "Q: Is the total event budget over $1,000?\nA: no" in (state.spec.description or "")
+    assert state.rules is not None and state.rules.spec_revision == state.spec.revision
+    assert any(s.tool == "finish" and s.state is StepState.FAILED for s in state.run.steps)
+
+
+def test_a_start_time_left_at_midnight_is_asked_before_finishing(memory: KnowHowStore, directory: Directory) -> None:
+    """F-530: only the day was known, so 00:00 went to the proposal and Approve was not blocked."""
+    day_only = FACTS.model_copy(update={"start": datetime(2026, 10, 25, 0, 0, tzinfo=BEIRUT), "end": None})
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=day_only),
+        *full_plan()[2:4],
+        step(Tool.FINISH),
+        step(Tool.ASK_USER, question="What time does it start?"),
+    )
+    state = planner(memory, directory, script).start(request(), "run-time")
+    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert any("What time does it start?" in n for n in state.notes if n.startswith("refused finish"))
 
 
 def test_the_planner_is_told_how_to_record_who_pays() -> None:
@@ -634,3 +716,46 @@ def test_the_planner_is_told_how_to_record_who_pays() -> None:
 
     assert "participants_pay when each person pays for themselves" in SYSTEM
     assert "participants_pay" in (EventFacts.model_fields["funding"].description or "")
+
+
+def test_an_approved_club_habit_becomes_tasks_on_the_events_it_fits(memory: KnowHowStore, directory: Directory) -> None:
+    """Live retest item 13 (F-542, D-280): plans had only AUB-rule tasks. The model names the club habits the
+    event follows; code checks each id is an approved habit of this club and adds its steps as tasks."""
+    habit = verified(
+        item(
+            "kh-speakers-each-run",
+            title="Speakers for every run",
+            statement="For each run, remind participants to bring speakers so each pace group has music.",
+            details={
+                "kind": "procedure",
+                "goal": "Music in every pace group",
+                "steps": [{"order": 1, "action": "Remind participants to bring speakers for their pace group"}],
+                "applies_when": ["each run"],
+            },
+        )
+    )
+    unapproved = item("kh-unapproved-habit")  # still in Review: never offered
+    memory.backend.append(habit)
+    memory.backend.append(unapproved)
+    steps = full_plan()
+    plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
+    steps[plan_at:plan_at] = [step(Tool.PLAN_TASKS, habits=["kh-unapproved-habit"])]  # refused, then retried
+    steps[plan_at + 1] = step(Tool.PLAN_TASKS, habits=["kh-speakers-each-run"])
+    script = Script(*steps)
+    state = planner(memory, directory, script).start(request(), "run-h1")
+
+    assert state.run.status is RunStatus.DONE and state.plan is not None
+    assert "kh-speakers-each-run" in script.prompts[0] and "kh-unapproved-habit" not in script.prompts[0]
+    assert any(s.tool == "plan-tasks" and s.state is StepState.FAILED for s in state.run.steps)
+    task = next(t for t in state.plan.tasks if t.from_item == "kh-speakers-each-run")
+    assert task.title.startswith("Remind participants to bring speakers")
+    assert task.due == date(2026, 10, 24)  # no lead time given: the day before
+
+
+def test_a_plan_without_habits_still_has_the_standard_steps_and_no_late_step_breaks_it() -> None:
+    from clubops.capabilities.plan import event_steps
+
+    spec = EventSpec(event_id="ev-soon", club_id=CLUB, revision=1, start=START, end=START.replace(hour=9))
+    late = event_steps(spec, [], START.date())  # planned on the event day itself
+    assert {t.task_id for t in late} == {"announcement", "day-before-reminder", "impact-report"}
+    assert all(t.due >= START.date() for t in late)  # due today at the latest, never overdue by design

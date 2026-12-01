@@ -722,6 +722,14 @@ Reference documents:
 - Progress (2026-11-30): The first slice handles session grants and Chat, Review, and Inbox. Remaining controls and role-management/sign-up screens follow separately.
 - Done when: Limited roles only see actions they can use, presidents can manage custom roles, and new clubs can request access.
 
+### C-44 Integrate late-task notifications
+- Owner: christophe
+- Status: review
+- Progress (2026-12-01): Corrected the strict HTTP fixtures for #242's new read-only late-task request. Frontend quality/build passes (164 units, 43 tools); Python lint, format, types, schemas and tasks pass. Full Python tests and fresh PR-head CI remain to be confirmed. Advance-reminder removal awaits the Calendar owner.
+- Needs: none
+- What: Carry Tatiana's PR #242 through frontend integration and CI. Chris requests overdue notifications only; removing advance task reminders requires Calendar-owner agreement under AGENTS.md. Keep production read-only.
+- Done when: PR #242 passes its integration checks and is merged through the required peer-review workflow; the advance-reminder change is implemented with its owner or explicitly recorded as pending.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
@@ -981,3 +989,11 @@ Reference documents:
 - What: Per-club roles in the API layer (D-201): five fixed base roles and president-made custom roles, each a set of feature grants with a task label from the frozen `Role` enum; every mutating route checks a feature, president or operator; `/api/me` lists features; `/api/roles` CRUD; a custom role's calendar switch queues reader grant/revoke; new clubs come from a Google-verified request an operator approves; an additive start-up migration keeps every existing member working.
 - Done when: the backend PR is merged after Tatiana's review; the Settings and sign-up screens follow in a separate PR reviewed by Christophe.
 - Verified (2026-11-30): backend #178 merged on 28 Nov (15854e5) after Tatiana requested changes and then approved. The role-management, custom-role and club access-request screens followed separately in C-43 #197, merged on 30 Nov. Christophe authored #197 rather than reviewing it, and GitHub records no review on it. Deployed acceptance of roles and sign-up remains with C-18.
+
+### J-26 Retry Google Calendar rate limits
+
+- Owner: joey
+- Status: done
+- Needs: none
+- What: Retry transient Google Calendar rate-limit responses during calendar writes.
+- Done when: rate-limited writes retry with bounded backoff and exhausted writes remain pending.

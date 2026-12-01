@@ -16,6 +16,13 @@ const client = (club = 'running-club', role = 'president' as const) =>
   new ApiClient(createMockTransport(storage, { club, role }, { delay: 0 }), 'demo');
 
 describe('synthetic API safety boundaries', () => {
+  it('lists late tasks with owner, event and days late, most late first (D-282)', async () => {
+    const late = await client().lateTasks();
+    expect(late.length).toBeGreaterThan(0);
+    expect(late[0]).toMatchObject({ title: 'Confirm the meeting point' });
+    expect(late[0].days_late).toBeGreaterThan(0);
+    expect(late.every((t, i) => i === 0 || late[i - 1].days_late >= t.days_late)).toBe(true);
+  });
   it('accepts a starter text document as unverified and leaves its proposed contents in Review', async () => {
     const api = client('asme');
     const result = await api.upload(new File(['Synthetic club constitution'], 'constitution.md'));

@@ -177,7 +177,7 @@ export function createMockTransport(
     if (method !== 'GET') mutateAllowed();
     const paid =
       method === 'POST' &&
-      (/^\/events\/(plan|[^/]+\/(rebuild|drafts\/[^/]+|after-event))$/.test(path) ||
+      (/^\/events\/(plan|[^/]+\/(rebuild|answers|drafts\/[^/]+|after-event))$/.test(path) ||
         path.startsWith('/chat/') ||
         /^\/runs\/.+\/answer$/.test(path) ||
         (path === '/setup/next' &&
@@ -243,6 +243,27 @@ export function createMockTransport(
           : {}),
         demo: true,
       } satisfies Me;
+    } else if (path === '/tasks/late' && method === 'GET') {
+      const today = new Date().toISOString().slice(0, 10);
+      result = data.events
+        .filter((e) => e.status !== 'cancelled')
+        .flatMap((e) =>
+          e.tasks
+            .filter((t) => t.state === 'overdue')
+            .map((t) => ({
+              task_id: t.task_id,
+              event_id: e.event_id,
+              event: e.title,
+              title: t.title,
+              owner_role: t.owner_role,
+              due: t.due,
+              days_late: Math.max(
+                1,
+                Math.round((Date.parse(today) - Date.parse(t.due)) / 86400000),
+              ),
+            })),
+        )
+        .sort((a, b) => b.days_late - a.days_late);
     } else if (path === '/events' && method === 'GET') {
       result =
         options.scenario === 'empty'
@@ -387,7 +408,7 @@ export function createMockTransport(
       delete run.question;
       charge(data, 'Event planning');
       result = run;
-    } else if (/^\/events\/[^/]+\/rebuild$/.test(path) && method === 'POST') {
+    } else if (/^\/events\/[^/]+\/(rebuild|answers)$/.test(path) && method === 'POST') {
       const event = findEvent(data, path.split('/')[2]);
       charge(data, 'Event planning');
       result = { run_id: newRun(data, event, 'planning').run_id };
@@ -823,7 +844,7 @@ export function createMockTransport(
         const row = eventFromBody(data, body).approvals.find(
           (a) => a.approval_id === body.approval_id,
         );
-        if (!row || !['needed', 'done', 'not_needed'].includes(String(body.status)))
+        if (!row || !['needed', 'done', 'not_needed', 'ask_osa'].includes(String(body.status)))
           throw new ApiError('Approval not found.', 404);
         row.status = body.status as typeof row.status;
       } else if (action === 'proposal') {

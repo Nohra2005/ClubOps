@@ -74,7 +74,9 @@ test('HTTP session retry rechecks the server and opens only a valid workspace wi
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(meCalls).toBe(before + 1);
   expect(calls.some((call) => call === 'GET /api/events')).toBe(true);
-  expect(calls.every((call) => ['GET /api/me', 'GET /api/events'].includes(call))).toBe(true);
+  expect(
+    calls.every((call) => ['GET /api/me', 'GET /api/events', 'GET /api/tasks/late'].includes(call)),
+  ).toBe(true);
 });
 
 test('HTTP session retains the published active adviser role and hides planning controls', async ({

@@ -16,6 +16,7 @@ import {
 import { useApp } from '../AppContext';
 import { DEMO_TODAY } from '../api/fixtures';
 import {
+  draftLabels,
   roleLabels,
   roles,
   type EventDetail as EventData,
@@ -409,6 +410,101 @@ function markSeen(eventId: string, warningId: string) {
   }
 }
 
+/** What still stops approval, asked with an answer box each; a rule question can go to OSA (D-276, F-530). */
+function BeforeYouApprove({
+  event,
+  canEdit,
+  onAskOsa,
+}: {
+  event: EventData;
+  canEdit: boolean;
+  onAskOsa: () => void;
+}) {
+  const { api, notify } = useApp();
+  const action = useAction();
+  const navigate = useNavigate();
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const rows = event.before_approval ?? [];
+  if (rows.length === 0) return null;
+  const given = rows.filter((r) => (answers[r.key] ?? '').trim());
+  return (
+    <section className="notice warning before-approval" aria-label="Before you approve">
+      <div>
+        <strong>Before you approve: {rows.length} open.</strong>
+        <p>
+          The OSA proposal needs these. Answer what you know; the agent updates the plan with your
+          answers (one AI run, cost limit $0.05). A rule question you can't answer can go to OSA.
+        </p>
+        {rows.map((row) => (
+          <div className="before-approval-row" key={row.key}>
+            <label htmlFor={`answer-${row.key}`}>
+              <strong>{row.label}</strong>
+              <span>
+                {row.question}
+                {row.ask ? ` If the cabinet doesn't know, ask ${row.ask}.` : ''}
+              </span>
+            </label>
+            {canEdit && (
+              <div className="compact-actions">
+                <input
+                  id={`answer-${row.key}`}
+                  value={answers[row.key] ?? ''}
+                  maxLength={1000}
+                  disabled={action.pending}
+                  onChange={(e) => setAnswers({ ...answers, [row.key]: e.target.value })}
+                />
+                {row.approval_id && (
+                  <button
+                    type="button"
+                    className="button small"
+                    title="Keeps it on the approvals list as a question to ask OSA yourself. Nothing is sent to OSA."
+                    disabled={action.pending}
+                    onClick={async () => {
+                      const result = await action.run(() =>
+                        api.approval(event.event_id, row.approval_id!, 'ask_osa'),
+                      );
+                      if (result.ok) onAskOsa();
+                    }}
+                  >
+                    Ask OSA
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+        <ErrorNotice message={action.error} />
+        {canEdit && (
+          <button
+            className="button primary small"
+            disabled={action.pending || given.length === 0}
+            onClick={async () => {
+              const result = await action.run(() =>
+                api.answerQuestions(
+                  event.event_id,
+                  given.map((r) => ({
+                    key: r.key,
+                    question: r.question,
+                    answer: answers[r.key].trim(),
+                  })),
+                ),
+              );
+              if (result.ok) {
+                notify('Answers saved. The agent is updating the plan.');
+                navigate(`/events/new?run=${encodeURIComponent(result.value.run_id)}`);
+              }
+            }}
+          >
+            {action.pending
+              ? 'Sending…'
+              : `Send ${given.length || ''} answer${given.length === 1 ? '' : 's'} and update the plan`}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function EventDetail() {
   const { id = '' } = useParams();
   const { api, hasFeature, notify, refresh } = useApp();
@@ -534,6 +630,7 @@ export default function EventDetail() {
                 </div>
               </div>
             )}
+            <BeforeYouApprove event={data} canEdit={canEdit} onAskOsa={event.reload} />
             <FilterTabs
               value={tab}
               onChange={(tab) => setSearch({ tab })}
@@ -558,6 +655,10 @@ export default function EventDetail() {
                 <div className="approval-list">
                   {data.approvals
                     .filter((row) => row.status !== 'not_needed')
+                    // an open question is asked in "Before you approve", not ticked here (F-530)
+                    .filter(
+                      (row) => !(data.before_approval && row.uncertain && row.status === 'needed'),
+                    )
                     .map((row) => (
                       <div
                         className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
@@ -603,7 +704,11 @@ export default function EventDetail() {
                               <strong>{formatDate(row.deadline)}</strong>
                             </>
                           )}
-                          {row.uncertain && <StatusBadge status="uncertain" />}
+                          {row.uncertain && (
+                            <StatusBadge
+                              status={row.status === 'ask_osa' ? 'ask_osa' : 'uncertain'}
+                            />
+                          )}
                         </div>
                         {canEdit && (
                           <button
@@ -697,6 +802,21 @@ export default function EventDetail() {
                           <div className="task-title">
                             <h3>{task.title}</h3>
                             {task.source && <SourceChip source={task.source} />}
+                            {task.from_item && <span className="inline-note">Club habit</span>}
+                            {task.draft_type && (
+                              <button
+                                type="button"
+                                className="link-button"
+                                onClick={() =>
+                                  setSearch({
+                                    tab: task.draft_type === 'impact_report' ? 'after' : 'drafts',
+                                  })
+                                }
+                              >
+                                {data.drafts[task.draft_type] ? 'Open' : 'Write'} the{' '}
+                                {draftLabels[task.draft_type].toLowerCase()} draft
+                              </button>
+                            )}
                           </div>
                           <div>
                             <span className="due-label">{formatDate(task.due)}</span>
@@ -813,7 +933,6 @@ export default function EventDetail() {
                       'instagram',
                       'poster',
                       'expense',
-                      'volunteers',
                     ] as DraftType[]
                   ).map((type) => (
                     <DraftCard
@@ -851,13 +970,18 @@ export default function EventDetail() {
             {data.agent_run && <AgentSteps run={data.agent_run} folded />}
             {data.status === 'planned' && !data.plan_outdated && hasFeature('approve_plans') && (
               <ApproveBar
-                title="Ready for your cabinet's approval."
+                title={
+                  (data.before_approval ?? []).length > 0
+                    ? 'Answer the open points above before approving.'
+                    : "Ready for your cabinet's approval."
+                }
                 description={
                   api.mode === 'demo'
                     ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
                     : 'Approving adds the plan’s tasks to your club calendar.'
                 }
                 pending={action.pending}
+                blocked={(data.before_approval ?? []).length > 0}
                 onChanges={() => setEditing(true)}
                 onApprove={async () => {
                   const result = await action.run(() => api.approvePlan(id, data.revision));

@@ -20,7 +20,10 @@ from typing import Annotated, Generic, Literal, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-SCHEMA_VERSION = "0.6.0"  # 0.6.0: contacts on relationships, Contact removed (D-271). 0.5.0: VenueKind.route (D-189).
+# 0.8.0: volunteer_shifts draft removed; PlanTask.draft_type and from_item (D-279, D-280).
+# 0.7.0: AgentStep.text up to 400, so a question is kept whole (F-537).
+# 0.6.0: contacts on relationships, Contact removed (D-271). 0.5.0: VenueKind.route (D-189).
+SCHEMA_VERSION = "0.8.0"
 
 # --------------------------------------------------------------------------- ids
 

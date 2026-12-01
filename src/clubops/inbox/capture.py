@@ -56,7 +56,13 @@ def capture_email(
         sources=[
             Untrusted(
                 content=content,
-                source=SourceRef(kind=SourceKind.EMAIL, source_id=f"gmail/{message_id}", observed_at=sent_at),
+                source=SourceRef(
+                    kind=SourceKind.EMAIL,
+                    source_id=f"gmail/{message_id}",
+                    # what a person sees on the source chip; the message id stays in source_id (F-534)
+                    locator=f"E-mail of {sent_at:%d %b %Y}: {mail['Subject'] or '(no subject)'}"[:200],
+                    observed_at=sent_at,
+                ),
             )
         ],
     )

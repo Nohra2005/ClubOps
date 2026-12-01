@@ -41,7 +41,6 @@ export type DraftType =
   | 'instagram'
   | 'poster'
   | 'expense'
-  | 'volunteers'
   | 'impact_report';
 export const draftLabels: Record<DraftType, string> = {
   announcement: 'WhatsApp announcement',
@@ -50,7 +49,6 @@ export const draftLabels: Record<DraftType, string> = {
   instagram: 'Instagram caption',
   poster: 'Poster text',
   expense: 'Expense form',
-  volunteers: 'Volunteer shifts',
   impact_report: 'Impact report',
 };
 export interface Club {
@@ -142,12 +140,20 @@ export interface Approval {
   name: string;
   why: string;
   deadline: string;
-  status: 'needed' | 'done' | 'not_needed';
+  status: 'needed' | 'done' | 'not_needed' | 'ask_osa';
   uncertain: boolean;
   /** An open rule: the question that settles it, and who can answer if the cabinet can't (D-184). */
   question?: string;
   ask?: string;
   source: Source;
+}
+/** What still stops approval: a proposal fact, or an open rule question (with approval_id) (D-276). */
+export interface BeforeApproval {
+  key: string;
+  label: string;
+  question: string;
+  ask?: string;
+  approval_id?: string;
 }
 export interface Warning {
   warning_id: string;
@@ -167,6 +173,20 @@ export interface Task {
   state: TaskState;
   requirement_id?: string;
   source?: Source;
+  /** The draft on the Drafts tab that does this task (written only on a click). */
+  draft_type?: DraftType;
+  /** The approved club habit this task comes from. */
+  from_item?: string;
+}
+/** A task past its due date and not done, for the home page (D-282). */
+export interface LateTask {
+  task_id: string;
+  event_id: string;
+  event: string;
+  title: string;
+  owner_role: Role;
+  due: string;
+  days_late: number;
 }
 export interface ProposalAnswer {
   field_id: string;
@@ -201,6 +221,8 @@ export interface EventDetail extends EventSummary {
   fields: EventFields;
   origins: Record<string, Provenance>;
   approvals: Approval[];
+  /** Absent in the demo data; when present, open questions are listed here, not in approvals. */
+  before_approval?: BeforeApproval[];
   warnings?: Warning[];
   tasks: Task[];
   proposal: ProposalAnswer[];

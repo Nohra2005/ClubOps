@@ -1,7 +1,7 @@
 """Backend objects -> the screen shapes in the UI spec (web/src/api/types.ts). Plain dicts, JSON-ready.
 
 The capability contracts stay as they are; these are HTTP view models only. Where the backend has no
-data yet (proposal answers before T-16, drafts before Joey's templates are wired), the field is empty,
+data yet (proposal answers before T-16), the field is empty,
 never made up.
 """
 
@@ -11,9 +11,11 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from clubops.agent.readiness import blockers, only_for_osa
 from clubops.api.store import PlannedEvent
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
+from clubops.contracts.drafts import Draft, DraftType
 from clubops.contracts.event import Audience, EventRecord, EventSpec
 from clubops.contracts.knowhow import (
     ItemStatus,
@@ -45,11 +47,31 @@ _AUTHORITY = {
 }
 
 
+_NAMED = {
+    SourceKind.EMAIL: "E-mail",
+    SourceKind.USER_INPUT: "Told to ClubOps",
+    SourceKind.CHAT_MESSAGE: "Chat message",
+    SourceKind.RETROSPECTIVE: "After-event notes",
+    SourceKind.INTERVIEW: "Interview",
+    SourceKind.EVENT_LOG: "Event log",
+    SourceKind.FORM: "Form",
+    SourceKind.DOCUMENT: "Document",
+}
+
+
+def label(ref: SourceRef) -> str:
+    """What the source chip says. Never an internal id such as "gmail/1a1c..." (F-534): with no locator, the kind of
+    source and its day."""
+    if ref.locator:
+        return ref.locator
+    return f"{_NAMED.get(ref.kind, 'Note')}, {ref.observed_at.astimezone(BEIRUT):%d %b %Y}"
+
+
 def source(item: KnowHowItem, ref: SourceRef | None = None) -> dict[str, Any]:
     ref = ref or item.sources[0]
     out: dict[str, Any] = {
         "item_id": item.item_id,
-        "label": ref.locator or ref.source_id,
+        "label": label(ref),
         "kind": _KIND.get(ref.kind, "note"),
     }
     if ref.quote:
@@ -124,6 +146,10 @@ def tasks(
             "owner_role": owner or (owners or {}).get(t.task_id, t.owner_role or Role.PRESIDENT).value,
             "state": str(current),
         }
+        if t.draft_type is not None:
+            row["draft_type"] = WEB_DRAFT[t.draft_type]
+        if t.from_item:
+            row["from_item"] = t.from_item
         if t.requirement_id:
             row["requirement_id"] = t.requirement_id
             item = rules.get(by_req.get(t.requirement_id, ""))
@@ -161,15 +187,21 @@ def approvals(
         if _restriction(d):  # a limit to read, not an approval to get: see warnings() (F-349)
             continue
         req, rule_id = d.requirement, d.from_items[0]
+        status = (statuses or {}).get(req.requirement_id, "needed")
+        osa = only_for_osa(d, event.rules)  # only OSA can settle it: shown as "ask OSA", never asked (F-538)
+        if osa and status == "needed":
+            status = "ask_osa"
+        elif d.uncertain and status == "needed":  # an open question: asked in "Before you approve", not a task (F-530)
+            continue
         item = rules.get(rule_id)
         row: dict[str, Any] = {
             "approval_id": req.requirement_id,
             "name": req.name,
             "why": reasons.get(rule_id, ""),
-            "deadline": due.get(req.requirement_id, ""),
-            "status": (statuses or {}).get(req.requirement_id, "needed"),
+            "deadline": "" if osa else due.get(req.requirement_id, ""),  # a passed date is not a due date (F-539)
+            "status": status,
             "uncertain": d.uncertain,
-            "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
         out.append(_with_question(row, d, verdicts))
     return out
@@ -193,7 +225,7 @@ def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[st
             "name": d.requirement.name,
             "why": reasons.get(rule_id, ""),
             "uncertain": d.uncertain,
-            "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
         out.append(_with_question(row, d, verdicts))
     return out
@@ -217,6 +249,31 @@ def summary(record: EventRecord | None, event: PlannedEvent, task_rows: list[dic
     }
 
 
+# the web page's short draft names (web/src/api/contract-responses.ts draftTypes)
+WEB_DRAFT: dict[DraftType, str] = {
+    DraftType.WHATSAPP_ANNOUNCEMENT: "announcement",
+    DraftType.REMINDER_MESSAGE: "reminder",
+    DraftType.SPONSOR_EMAIL: "sponsor_email",
+    DraftType.INSTAGRAM_CAPTION: "instagram",
+    DraftType.POSTER_TEXT: "poster",
+    DraftType.EXPENSE_FORM: "expense",
+    DraftType.IMPACT_REPORT: "impact_report",
+}
+
+
+def draft(d: Draft) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "type": WEB_DRAFT[d.draft_type],
+        "text": d.body,
+        "template_version": d.template_version,
+        "based_on": d.based_on,
+        "state": d.state,
+    }
+    if d.subject is not None:
+        out["subject"] = d.subject
+    return out
+
+
 def detail(
     record: EventRecord | None,
     event: PlannedEvent,
@@ -225,6 +282,7 @@ def detail(
     *,
     proposal: list[dict[str, Any]] | None = None,
     statuses: dict[str, str] | None = None,
+    drafts: list[Draft] | None = None,
 ) -> dict[str, Any]:
     out = summary(record, event, task_rows)
     out.update(
@@ -233,10 +291,12 @@ def detail(
             "fields": fields(event.spec),
             "origins": _origins(event.spec),
             "approvals": approvals(event, rules, statuses),
+            # what still stops approval: proposal facts and open questions (D-276, F-530)
+            "before_approval": blockers(event.spec, event.rules, statuses or {}),
             "warnings": warnings(event, rules),
             "tasks": task_rows,
             "proposal": proposal or [],
-            "drafts": {},
+            "drafts": {WEB_DRAFT[d.draft_type]: draft(d) for d in drafts or []},
             "tips": [  # "both" rules the plan could not tie to this event; club-only rules stay in Knowledge (F-347)
                 {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
                 for r in rules.values()

@@ -41,6 +41,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Events | `POST /api/events/{id}/rebuild` | live (202, background) |
 | Events | `POST /api/events/{id}/approve-plan {revision}` | live |
 | Events | `PATCH /api/tasks/{task_id} {state, owner_role}` | live |
+| Events | `GET /api/tasks/late` | live: own club's late tasks `[{task_id, event_id, event, title, owner_role, due, days_late}]`, most late first (D-282) |
 | Events | `POST /api/events/{id}/drafts/{type}` | 501 until J-07 is wired |
 | Events | `POST /api/events/{id}/after-event {answers}` | live: closes the event, sends the facts to Review, returns `{draft, review_count}` (a plain impact-report draft until J-07) |
 | Chat | `POST /api/chat/ask {text}` | cabinet only (the read-only adviser gets 403: a question will cost a model call); placeholder: always "not known, ask the club president" until J-15 |

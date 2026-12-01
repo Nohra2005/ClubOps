@@ -15,8 +15,11 @@ from pydantic import SecretStr
 from scripts.build_rulebook import RULES
 from scripts.load_rulebook import load, read_rulebook
 
+from clubops.agent.readiness import answered_tag, open_questions, with_answers
 from clubops.agent.rules_check import MODEL_TRIGGERS, TRIGGERS, check_rules
 from clubops.agent.rules_judge import RuleJudge
+from clubops.api.store import PlannedEvent
+from clubops.api.views import approvals
 from clubops.capabilities.plan import plan_backward
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Money
@@ -91,6 +94,41 @@ def test_loading_twice_adds_nothing_and_a_changed_rule_becomes_a_new_version(tmp
         assert all(v.status is ItemStatus.VERIFIED for v in versions)
     finally:
         backend.close()
+
+
+def test_a_changed_source_alone_reaches_a_running_store(tmp_path: Path) -> None:
+    """F-533: the loader compared text only, so a fixed citation in the file never reached the live store."""
+    load(tmp_path, None)
+    changed = tmp_path / "rules.json"
+    rules = json.loads(RULEBOOK.read_text())
+    next(r for r in rules if r["item_id"] == "kh-aub-safety")["sources"][0]["locator"] = "Another label"
+    changed.write_text(json.dumps(rules))
+    assert load(tmp_path, None, changed) == (0, 1)
+    backend = SqliteBackend(tmp_path / "general.db")
+    try:
+        assert backend.versions("kh-aub-safety")[-1].sources[0].locator == "Another label"
+    finally:
+        backend.close()
+
+
+def test_each_rule_shows_its_own_source_with_a_readable_name() -> None:
+    """F-533: the chip shows a rule's first source. The proposal row showed the Financial Policy and the safety row
+    a bare "poster-display-request.pdf" path, which read as the wrong document."""
+    rules = {r.item_id: r for r in read_rulebook()}
+    for r in rules.values():
+        for s in r.sources:
+            assert s.locator and not re.search(r"\.(pdf|aspx)$|^aub\.edu|docid", s.locator), (r.item_id, s.locator)
+    assert rules["kh-aub-proposal"].sources[0].source_id == "osa-event-proposal-2026-2027"
+    assert rules["kh-aub-safety"].sources[0].locator.startswith("OSA Student Activity")  # type: ignore[union-attr]
+
+
+def test_catering_and_the_major_event_budget_are_about_what_the_club_serves_and_spends() -> None:
+    """F-535, F-536: a self-paid breakfast at a restaurant got the catering list and the $1,000 question."""
+    rules = {r.item_id: r for r in read_rulebook()}
+    food, major = rules["kh-aub-food"].details, rules["kh-aub-major-event"].details
+    assert isinstance(food, RuleDetails) and "catering" in (food.applies_when or "")
+    assert "buying their own" in (food.applies_when or "")
+    assert isinstance(major, RuleDetails) and "the club spends" in (major.applies_when or "")
 
 
 def test_a_restart_keeps_the_event_club_label_of_a_rulebook_rule(tmp_path: Path) -> None:
@@ -389,7 +427,70 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v5" in j.version
+    assert "rules-judge-v7" in j.version
+
+
+def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
+    """F-531: an answered question stayed open; F-532: a form deadline that had passed was asked to the cabinet."""
+    j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
+    j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert "an answer settles the rule it" in system and 'Never "ask" about it again' in system
+    assert "a date the rule sets has already passed" in system and '"osa": only OSA can settle it' in system
+    assert "today (the day the plan is made) and the event's own date" in system  # F-539
+
+
+def test_a_rule_only_osa_can_settle_is_never_asked_to_the_cabinet(tmp_path: Path) -> None:
+    """F-538: a form deadline that had passed came back as a cabinet question ("Since Nov 24 has passed, what
+    should we do?"). The judge's "osa" answer leaves no cabinet question: it does not block approval and shows on
+    the approvals list as "Ask OSA", with no due date (F-539: a passed date is not a due date)."""
+    j, _ = judge(tmp_path, answer(**{"kh-aub-safety": {"verdict": "osa", "reason": "the safety deadline passed"}}))
+    result = j(EVENT, verified_rules())
+    v = {x.item_id: x for x in result.verdicts}["kh-aub-safety"]
+    assert (v.verdict, v.question, v.ask) == (Applicability.UNCERTAIN, None, "OSA")
+    assert "safety-recommendation" not in {q["key"] for q in open_questions(result, {})}
+    rows = approvals(PlannedEvent(spec=EVENT, plan=None, rules=result, run_id=None), {})
+    row = next(r for r in rows if r["approval_id"] == "safety-recommendation")
+    assert (row["status"], row["deadline"], row["why"]) == ("ask_osa", "", "the safety deadline passed")
+
+
+def test_a_rule_the_cabinet_answered_goes_to_osa_not_back_to_the_cabinet(tmp_path: Path) -> None:
+    """F-538: after the cabinet answered, the judge asked the same rule again in new words, costing one more paid
+    run each time. An answered rule that is still open now goes to OSA once; also when the model's reading fails."""
+    name = "EHSRM safety recommendation"
+    said = with_answers(EVENT, [("Is the run on public roads?", "Only on the sidewalks")], [name])
+    assert f"{answered_tag(name)} Is the run on public roads?\nA: Only on the sidewalks" in (said.description or "")
+    reask = {"verdict": "ask", "reason": "still open", "question": "Do you run on roads at all?"}
+    for content in (answer(**{"kh-aub-safety": reask}), "not json"):
+        j, _ = judge(tmp_path, content)
+        result = j(said, verified_rules())
+        v = {x.item_id: x for x in result.verdicts}["kh-aub-safety"]
+        assert (v.verdict, v.question, v.ask) == (Applicability.UNCERTAIN, None, "OSA"), content
+        assert "did not settle it" in v.reason
+        assert "safety-recommendation" not in {q["key"] for q in open_questions(result, {})}
+    # an unanswered rule is still asked to the cabinet
+    j, _ = judge(tmp_path, answer(**{"kh-aub-safety": reask}))
+    assert {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}["kh-aub-safety"].question
+
+
+def test_only_a_quoted_cabinet_answer_lifts_an_every_event_rule(tmp_path: Path) -> None:
+    """F-540: "OSA said a run we don't promote needs no proposal" could never remove the proposal, because rules
+    about every event were never read. With cabinet answers they are read; "not applicable" holds only when it
+    quotes the cabinet's answer, otherwise the rule stays as it is. Without answers they are not sent (no cost)."""
+    j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
+    j(EVENT, verified_rules())
+    assert "kh-aub-proposal" not in json.loads(seen[0].content)["messages"][1]["content"]
+    said = with_answers(EVENT, [("Do you need the proposal?", "OSA told us no proposal is needed for this run")])
+    lift = {"verdict": "not_applicable", "quote": "no proposal is needed for this run"}
+    wrong = {"verdict": "not_applicable", "quote": "filmed by a drone"}  # in the event, but not a cabinet answer
+    j, seen = judge(
+        tmp_path, answer(**{"kh-aub-proposal": lift, "kh-aub-adviser": wrong, "kh-aub-impact-report": "ask"})
+    )
+    v = {x.item_id: x for x in j(said, verified_rules()).verdicts}
+    assert "kh-aub-proposal [every event]:" in json.loads(seen[0].content)["messages"][1]["content"]
+    assert v["kh-aub-proposal"].verdict is Applicability.NOT_APPLICABLE
+    assert v["kh-aub-adviser"].verdict is Applicability.APPLIES
+    assert v["kh-aub-impact-report"].verdict is Applicability.APPLIES  # never turned into a question
 
 
 def test_one_bad_row_loses_only_itself_and_old_words_or_extra_keys_are_read(tmp_path: Path) -> None:
