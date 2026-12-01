@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import Field, model_validator
 
+from clubops.agent.readiness import blockers, missing_facts, with_answers
 from clubops.agent.rules_check import check_rules
 from clubops.capabilities.plan import plan_backward
 from clubops.capabilities.runner import CapabilityError
@@ -51,7 +52,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v8"  # v8: route venues (D-189)
+PROMPT_VERSION = "planner-v9"  # v9: ask what the OSA proposal needs, the start time too (D-276)
 MAX_NOTES = 12
 
 
@@ -135,7 +136,7 @@ SYSTEM = """You plan events for an AUB student club inside ClubOps. At each turn
 Tools:
 - update-event: record event facts the user gave (date/time with +03:00, venue, audience, prizes, food...).
   Never guess a fact; leave unknown ones out. If only the day is known, record start as that day at
-  00:00+03:00: deadlines only need the day, so don't ask for the time. Money: funding says how the club
+  00:00+03:00 and ask for the start time (the OSA proposal needs it). Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
   An event that goes from one place to another is a venue of kind route named "start to end"; its start is
   a meeting point, not a booked facility.
@@ -144,9 +145,10 @@ Tools:
 - check-rules: check which AUB rules apply to the event as known now. First record the facts the description
   gives with update-event: rules are read against them.
 - plan-tasks: compute tasks and due dates backward from the event date (after check-rules).
-- ask-user: ask ONE short question when a fact needed for the rules or dates is missing
-  (date, venue, who can come, prizes, food, sales, funding). Prefer asking to guessing. When a rule is open,
-  ask its question.
+- ask-user: ask when a fact the OSA proposal, the rules or the dates need is missing ("Not known yet"), or a
+  rule is open (ask its question). At most 4 questions per plan, so put several missing points in ONE short
+  message (for example: "What time does it start, about how many people will come, and is entry free?").
+  Prefer asking to guessing. Answers come back as "Q: ... A: ..." lines: record the facts they give.
   Never ask whether the event is allowed, approved or coordinated with an office: rules are shown to the
   user as warnings, and the user decides.
 - finish: when the plan is ready. Never invent a rule, a contact or a date.
@@ -156,8 +158,8 @@ Answer with JSON only: {"tool": ..., "say": "<one plain line>", "query"?, "facts
 
 SELF_CHECK = "Before finishing:"
 BEIRUT = ZoneInfo("Asia/Beirut")
-ASKABLE = ("venue", "audience", "has_prizes", "has_catering")  # facts a user can usually answer
-MAX_QUESTIONS = 2  # a plan asks at most two questions; the rest are stated as assumptions (F-337)
+
+MAX_QUESTIONS = 4  # grouped questions per plan (D-276); what is still open blocks approval, never guessed (F-530)
 
 
 def _facts_from_answer(question: str, answer: str) -> dict[str, bool]:
@@ -232,9 +234,7 @@ def build_prompt(state: RunState) -> str:
         mode="json", exclude_none=True, exclude={"event_id", "club_id", "revision", "confirmed_by", "description"}
     )
     known = {k: v for k, v in known.items() if v not in ([], "")}
-    missing = [
-        f for f in ("start", "venue", "audience", "has_prizes", "has_catering") if getattr(state.spec, f) is None
-    ] + (["funding"] if not state.spec.funding else [])
+    missing = [m["key"] for m in missing_facts(state.spec)] + (["has_prizes"] if state.spec.has_prizes is None else [])
     words = redact(state.description.content).text
     parts = [
         f"Today: {state.today.isoformat()}",
@@ -258,13 +258,17 @@ def _facts_recorded(state: RunState) -> bool:
     return any(n.startswith(f"refused {Tool.UPDATE_EVENT}") for n in state.notes)
 
 
-def _with_answers(state: RunState) -> EventSpec:
-    """The rule judge reads the user's answers as part of the description, so it can quote them."""
-    if not state.answers:
-        return state.spec
-    words = "\n".join(redact(a).text for a in state.answers)
-    text = f"{state.spec.description or ''}\nAnswers from the cabinet:\n{words}"[:2000]
-    return state.spec.model_copy(update={"description": text})
+def _for_judge(state: RunState) -> EventSpec:
+    """The rule judge reads the event with today's date, so it never asks about a date that has passed (F-532).
+
+    Answers to the agent's questions are already in the description with their question (F-531); an answer given
+    with the request has no question and is added here."""
+    spec = state.spec
+    extra = [redact(a).text for a in state.answers if not a.startswith("Q: ")]
+    text = f"(Planned on {state.today.isoformat()}.)\n{spec.description or ''}"
+    if extra:
+        text += "\nAnswers from the cabinet:\n" + "\n".join(extra)
+    return spec.model_copy(update={"description": text[:2000]})
 
 
 def _plan_is_current(state: RunState) -> bool:
@@ -339,11 +343,17 @@ class Planner:
         run = state.run
         answered = run.steps[-1].model_copy(update={"state": StepState.DONE})
         run = run.model_copy(update={"steps": [*run.steps[:-1], answered]})
-        update: dict[str, object] = {"run": run, "answers": [*state.answers, text[:1000]]}
+        # The answer is kept with its question inside the event (F-531): a bare "no" then still says what it
+        # answers, the rules are read again (new revision), and a rebuilt plan keeps it.
+        spec = with_answers(state.spec, [(answered.text, text[:1000])])
         facts = _facts_from_answer(answered.text, text)
         if facts:
-            spec = state.spec
-            update["spec"] = EventSpec.model_validate({**spec.model_dump(), **facts, "revision": spec.revision + 1})
+            spec = EventSpec.model_validate({**spec.model_dump(), **facts})
+        update: dict[str, object] = {
+            "run": run,
+            "answers": [*state.answers, f"Q: {answered.text}\nA: {text[:1000]}"],
+            "spec": spec,
+        }
         state = state.model_copy(update=update)
         return self._loop(self._with_run(state, status=RunStatus.RUNNING))
 
@@ -457,7 +467,7 @@ class Planner:
                         shown="Recording the event facts first",
                     )
                 rules = self.store.current(club, state.today, kinds=[Kind.RULE])
-                result = self.rules(_with_answers(state), rules, budget)
+                result = self.rules(_for_judge(state), rules, budget)
                 applies = sum(v.verdict is Applicability.APPLIES for v in result.verdicts)
                 unsure = [v for v in result.verdicts if v.verdict is Applicability.UNCERTAIN]
                 assumed = [
@@ -522,22 +532,17 @@ class Planner:
         spec = state.spec
         if not _plan_is_current(state) or spec.start is None:
             raise Refused("Can't finish yet: no plan for the latest event details")
-        missing = [f for f in ASKABLE if getattr(spec, f) is None]
-        # only an open rule that one of the missing facts would settle is worth a question (F-337)
-        unsure = [
-            v
-            for v in (state.rules.verdicts if state.rules else [])
-            if v.verdict is Applicability.UNCERTAIN and any(f"{f} not known yet" in v.reason for f in missing)
-        ]
-        if unsure and not any(n.startswith(f"refused finish: {SELF_CHECK}") for n in state.notes):
-            # Self-check, plain code, once per run: an open rule a question could settle is worth asking about
-            # before finishing (the agent may still finish if the user can't know). Each open rule carries the
-            # question that settles it (D-184); what stays open is shown as that question, never as a task.
-            questions = "; ".join(f"{v.item_id} - {v.question or v.reason}" for v in unsure[:3])
+        # Self-check, plain code (D-276): what the OSA proposal still needs, and every open rule, is asked before
+        # finishing, grouped, while questions are left. Twice at most per run, so a model that won't ask can't loop:
+        # whatever is still open then blocks approval in the "Before you approve" box (F-530), never guessed.
+        todo = blockers(spec, state.rules, {})
+        refused = sum(n.startswith(f"refused finish: {SELF_CHECK}") for n in state.notes)
+        if todo and _questions_asked(state) < MAX_QUESTIONS and refused < 2:
+            points = "; ".join(t["question"] for t in todo[:6])
             raise Refused(
-                f"{SELF_CHECK} {len(unsure)} rules are open and {', '.join(missing)} not known; ask the user ONE "
-                f"question that would settle one, or finish if they can't know ({questions})"[:400],
-                shown="Checking one open point before finishing",
+                f"{SELF_CHECK} {len(todo)} points the proposal or the rules still need. Ask the user ONE grouped "
+                f"question covering them, or finish if they can't know ({points})"[:400],
+                shown="Asking what the proposal still needs before finishing",
             )
         self.directory.put_event(
             EventRecord(

@@ -142,12 +142,20 @@ export interface Approval {
   name: string;
   why: string;
   deadline: string;
-  status: 'needed' | 'done' | 'not_needed';
+  status: 'needed' | 'done' | 'not_needed' | 'ask_osa';
   uncertain: boolean;
   /** An open rule: the question that settles it, and who can answer if the cabinet can't (D-184). */
   question?: string;
   ask?: string;
   source: Source;
+}
+/** What still stops approval: a proposal fact, or an open rule question (with approval_id) (D-276). */
+export interface BeforeApproval {
+  key: string;
+  label: string;
+  question: string;
+  ask?: string;
+  approval_id?: string;
 }
 export interface Warning {
   warning_id: string;
@@ -201,6 +209,8 @@ export interface EventDetail extends EventSummary {
   fields: EventFields;
   origins: Record<string, Provenance>;
   approvals: Approval[];
+  /** Absent in the demo data; when present, open questions are listed here, not in approvals. */
+  before_approval?: BeforeApproval[];
   warnings?: Warning[];
   tasks: Task[];
   proposal: ProposalAnswer[];

@@ -20,7 +20,7 @@ from clubops.api.security import MemberStore
 from clubops.api.setup import QUESTIONS
 from clubops.capabilities.runner import Usage
 from clubops.contracts.common import Role
-from clubops.contracts.event import Audience, EventType, Venue, VenueKind
+from clubops.contracts.event import Admission, AttendanceRange, Audience, EventType, Funding, Venue, VenueKind
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
@@ -44,12 +44,18 @@ FACTS = EventFacts(
     audience=Audience.AUB_AND_GUESTS,
     has_prizes=False,
     has_catering=False,
+    expected_attendance=AttendanceRange(low=20, high=40),  # the rest of what the OSA proposal needs (D-276)
+    admission=Admission.FREE,
+    funding=[Funding.NO_EXPENSES],
+    needs_materials=False,
 )
 PLAN = [
     step(Tool.UPDATE_EVENT, facts=FACTS),
     step(Tool.CHECK_RULES),
     step(Tool.PLAN_TASKS),
     step(Tool.FINISH),
+    step(Tool.FINISH),  # the self-check asks twice about what the rulebook leaves open (D-276);
+    step(Tool.FINISH),  # the cabinet can't know here, so the plan finishes and the open points block approval
 ]
 
 
@@ -130,6 +136,19 @@ def plan(c: TestClient, scripts: Scripts, steps: list[NextStep] = PLAN) -> str:
     return str(r.json()["run_id"])
 
 
+def ask_osa(c: TestClient, event_id: str, *, facts_given: bool = True) -> int:
+    """Send every open rule question to OSA, as the "Before you approve" box lets a cabinet do (D-276).
+    The synthetic event gives every proposal fact, so nothing else blocks approval. Returns the revision."""
+    detail = c.get(f"/api/events/{event_id}").json()
+    for row in detail["before_approval"]:
+        if "approval_id" not in row:
+            assert not facts_given, f"a proposal fact is missing: {row['label']}"
+            continue
+        url = f"/api/events/{event_id}/approvals/{row['approval_id']}"
+        assert c.post(url, json={"status": "ask_osa"}, headers=HEADERS).status_code == 200
+    return int(detail["revision"])
+
+
 # -------------------------------------------------------------- sign-in
 
 
@@ -189,8 +208,12 @@ def test_plan_then_approve_sends_the_tasks_to_the_calendar(client: TestClient, s
     assert (
         client.post(f"/api/events/{event_id}/approve-plan", json={"revision": 99}, headers=HEADERS).status_code == 409
     )
-    approved = client.post(
+    blocked = client.post(
         f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
+    )
+    assert blocked.status_code == 422 and "Answer these before approving" in blocked.json()["detail"]  # F-530
+    approved = client.post(
+        f"/api/events/{event_id}/approve-plan", json={"revision": ask_osa(client, event_id)}, headers=HEADERS
     )
     assert approved.status_code == 200 and approved.json()["status"] == "approved"
     november = client.get("/api/calendar?month=2026-11").json()["items"]
@@ -207,8 +230,8 @@ def test_a_run_waits_for_an_answer_then_carries_on(client: TestClient, scripts: 
     assert after["status"] == "done"
     assert len(client.get("/api/events").json()) == 1
     metrics = client.get("/api/usage").json()["run_metrics"]
-    assert metrics["successful_plans"] == 1 and metrics["planner_steps"] == 5
-    assert metrics["cost_usd"] == pytest.approx(0.005)
+    assert metrics["successful_plans"] == 1 and metrics["planner_steps"] == 7
+    assert metrics["cost_usd"] == pytest.approx(0.007)
 
 
 def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: Scripts) -> None:
@@ -302,9 +325,10 @@ def test_usage_adds_up_the_agent_runs(client: TestClient, scripts: Scripts) -> N
     sign_in(client)
     plan(client, scripts)
     usage = client.get("/api/usage").json()
-    assert usage["month"] == "2026-10" and usage["calls"] == 4 and usage["cost_usd"] == pytest.approx(0.004)
+    # 6 calls: the two refused finishes are calls too (the self-check, D-276)
+    assert usage["month"] == "2026-10" and usage["calls"] == 6 and usage["cost_usd"] == pytest.approx(0.006)
     assert usage["run_metrics"]["successful_plans"] == 1
-    assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.004)
+    assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.006)
     assert usage["trace_metrics_available"] is False
 
 
@@ -536,7 +560,7 @@ def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_
     # event, F-366)
     assert {"president", "secretary"} <= owners and len(owners) >= 3
 
-    client.post(f"/api/events/{event_id}/approve-plan", json={"revision": before["revision"]}, headers=HEADERS)
+    client.post(f"/api/events/{event_id}/approve-plan", json={"revision": ask_osa(client, event_id)}, headers=HEADERS)
     after = client.get(f"/api/events/{event_id}").json()["tasks"]
     assert {t["task_id"]: t["owner_role"] for t in after} == {t["task_id"]: t["owner_role"] for t in before["tasks"]}
     items = client.get("/api/calendar?month=2026-11").json()["items"]
@@ -566,6 +590,7 @@ def test_an_approval_can_be_marked_done_or_not_needed_and_a_dismissed_one_loses_
         == 404
     )
 
+    ask_osa(client, event_id)
     after = client.post(url, json={"status": "not_needed"}, headers=HEADERS).json()
     assert next(a for a in after["approvals"] if a["approval_id"] == target)["status"] == "not_needed"
     assert all(t.get("requirement_id") != target for t in after["tasks"])
@@ -579,11 +604,61 @@ def test_an_approval_can_be_marked_done_or_not_needed_and_a_dismissed_one_loses_
 
 
 def test_an_open_rule_shows_its_question_not_a_bare_check_this(client: TestClient, scripts: Scripts) -> None:
-    """D-184: an approval row the plan could not settle carries the question that settles it, and adds no task."""
+    """D-184: an approval row the plan could not settle carries the question that settles it, and adds no task.
+    F-530: it is asked in "Before you approve", not listed as an approval with a tick box, until sent to OSA."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
-    open_rows = [a for a in detail["approvals"] if a["uncertain"]]
+    open_rows = [b for b in detail["before_approval"] if "approval_id" in b]
     assert open_rows, "the synthetic event leaves at least one rule open"
-    assert all(a["question"].endswith("?") for a in open_rows)
-    assert not {a["approval_id"] for a in open_rows} & {t["task_id"] for t in detail["tasks"]}
+    assert all(b["question"].endswith("?") for b in open_rows)
+    assert not any(a["uncertain"] for a in detail["approvals"])
+    assert not {b["approval_id"] for b in open_rows} & {t["task_id"] for t in detail["tasks"]}
+    ask_osa(client, event_id)
+    after = client.get(f"/api/events/{event_id}").json()
+    assert after["before_approval"] == []
+    sent = [a for a in after["approvals"] if a["uncertain"]]
+    assert {a["approval_id"] for a in sent} == {b["approval_id"] for b in open_rows}
+    assert all(a["status"] == "ask_osa" and a["question"].endswith("?") for a in sent)
+
+
+def test_answers_in_the_before_you_approve_box_join_the_event_and_rebuild_the_plan(
+    client: TestClient, scripts: Scripts
+) -> None:
+    """F-531: an answer is kept with its question in the event, and the plan is rebuilt so the rules read it."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    question = client.get(f"/api/events/{event_id}").json()["before_approval"][0]["question"]
+    bad = client.post(f"/api/events/{event_id}/answers", json={"answers": []}, headers=HEADERS)
+    assert bad.status_code == 422
+    scripts.queue.append(PLAN)
+    r = client.post(
+        f"/api/events/{event_id}/answers", json={"answers": [{"question": question, "answer": "no"}]}, headers=HEADERS
+    )
+    assert r.status_code == 202, r.text
+    assert client.get(f"/api/runs/{r.json()['run_id']}").json()["status"] == "done"
+    detail = client.get(f"/api/events/{event_id}").json()
+    assert f"Q: {question}\nA: no" in detail["fields"]["description"]
+    assert not detail["plan_outdated"]
+
+
+def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scripts: Scripts) -> None:
+    """F-530: a day with no time was recorded at 00:00 and the plan could still be approved."""
+    sign_in(client)
+    midnight = FACTS.model_copy(update={"start": START.replace(hour=22, minute=0), "end": None})  # 00:00 Beirut
+    event_id = client.get(
+        f"/api/runs/{plan(client, scripts, [step(Tool.UPDATE_EVENT, facts=midnight), *PLAN[1:]])}"
+    ).json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    assert detail["fields"]["time"] == "00:00"
+    assert detail["before_approval"][0] == {
+        "key": "start",
+        "label": "Start time",
+        "question": "What time does it start?",
+    }
+    r = client.post(
+        f"/api/events/{event_id}/approve-plan",
+        json={"revision": ask_osa(client, event_id, facts_given=False)},
+        headers=HEADERS,
+    )
+    assert r.status_code == 422 and "Start time" in r.json()["detail"]
