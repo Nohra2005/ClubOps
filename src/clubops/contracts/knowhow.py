@@ -70,6 +70,7 @@ class Step(Contract):
     order: int = Field(ge=1)
     action: str = Field(max_length=300)
     actor_role: Role | None = None
+    calendar_all_cabinet: bool = Field(default=False, description="send the calendar task to the whole cabinet")
     channel: str | None = Field(default=None, max_length=80, description="email, webreserve form, in person...")
     lead_time_days: int | None = Field(default=None, ge=0, description="days before the event this must happen")
 

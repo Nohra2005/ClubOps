@@ -145,3 +145,9 @@ No entries yet — `capture`'s contract (`CaptureRequest`/`CaptureResult` in `sr
 **Next:** Pull main, run the chatbot test once more, report both runs.
 
 **Open questions / blockers:** None.
+
+## 2026-12-01 - T-53 recurring reminders taught in chat
+
+**Did:** Added a Teach the club prompt and grounded extraction for explicit recurring calendar reminders. The candidate goes through Review and keeps the stated audience in its task text and the stated lead time. Plan tasks still use the existing single calendar owner.
+
+**Next:** After release, teach and approve a synthetic reminder, then create a matching event to check the Review and planning flow.

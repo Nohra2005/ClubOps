@@ -15,11 +15,13 @@ from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
+from clubops.agent.readiness import migrate_inline_answers
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.drafts import Draft
-from clubops.contracts.event import EventSpec
+from clubops.contracts.event import EventRecord, EventSpec
 from clubops.contracts.planning import Plan
 from clubops.contracts.rules import RuleApplication
+from clubops.knowhow.directory import write_event
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS api_events (
@@ -63,8 +65,17 @@ class ApiStore:
 
     # ---------------------------------------------------------------- events
 
-    def save_event(self, event: PlannedEvent) -> None:
+    def save_event(
+        self, event: PlannedEvent, *, expected_revision: int | None = None, record: EventRecord | None = None
+    ) -> bool:
         with self._db:
+            if expected_revision is not None:
+                self._db.execute("BEGIN IMMEDIATE")
+                current = self._db.execute(
+                    "SELECT json_extract(spec, '$.revision') FROM api_events WHERE event_id = ?", (event.spec.event_id,)
+                ).fetchone()
+                if current is None or current[0] != expected_revision:
+                    return False
             self._db.execute(
                 "INSERT OR REPLACE INTO api_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
@@ -78,15 +89,19 @@ class ApiStore:
                     event.approved_revision,
                 ),
             )
+            if record is not None:
+                write_event(self._db, record)
+        return True
 
     def event(self, event_id: str) -> PlannedEvent | None:
         row = self._db.execute("SELECT * FROM api_events WHERE event_id = ?", (event_id,)).fetchone()
         if row is None:
             return None
+        rules = RuleApplication.model_validate_json(row[3]) if row[3] else None
         return PlannedEvent(
-            spec=EventSpec.model_validate_json(row[1]),
+            spec=migrate_inline_answers(EventSpec.model_validate_json(row[1]), rules),
             plan=Plan.model_validate_json(row[2]) if row[2] else None,
-            rules=RuleApplication.model_validate_json(row[3]) if row[3] else None,
+            rules=rules,
             run_id=row[4],
             approved_by=row[5],
             approved_at=row[6],

@@ -488,11 +488,19 @@ def test_self_check_runs_twice_so_the_agent_can_still_finish(memory: KnowHowStor
 
 
 def test_a_plan_asks_at_most_four_questions(memory: KnowHowStore, directory: Directory) -> None:
-    ask = step(Tool.ASK_USER, question="Which venue will it use?")
-    agent = planner(memory, directory, Script(ask, ask, ask, ask, ask, *full_plan()), step_limit=16)
+    questions = [
+        "Which venue will it use?",
+        "What time does it start?",
+        "About how many people do you expect?",
+        "Is entry free or by ticket?",
+        "Do you need tables, chairs, tents or other materials?",
+    ]
+    asks = [step(Tool.ASK_USER, question=question) for question in questions]
+    agent = planner(memory, directory, Script(*asks, *full_plan()), step_limit=16)
     state = agent.start(request(), "run-q1")
-    for _ in range(4):
-        state = agent.answer(state, "Green Field")
+    for question, reply in zip(questions[:4], ["Green Field", "8 am", "30 people", "Free"], strict=True):
+        assert state.run.steps[-1].text == question
+        state = agent.answer(state, reply)
     assert state.run.status is RunStatus.DONE  # the fifth question was not put to the user
     assert any(s.text == "Not asking more; going on with what is known" for s in state.run.steps)
 
@@ -625,7 +633,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v12"
+    assert PROMPT_VERSION == "planner-v13"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -794,3 +802,25 @@ def test_prizes_are_not_asked_and_related_club_facts_go_with_the_rules() -> None
     fact = item("kh-election-week", title="Election week 2026-2027", statement="Elections are in October.")
     other = item("kh-book-green-field")
     assert related_facts([election], [election, fact, other]) == [fact]
+
+
+def test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    question = "Is entry free or by ticket?"
+    script = Script(
+        step(Tool.ASK_USER, question=question, question_keys=["admission"]),
+        step(Tool.ASK_USER, question=question, question_keys=["admission"]),
+        step(
+            Tool.ASK_USER,
+            question="Is it ticketed and how much does it cost?",
+            question_keys=["admission", "ticket_price"],
+        ),
+        step(Tool.ASK_USER, question="How much is a ticket?", question_keys=["ticket_price"]),
+    )
+    p = planner(memory, directory, script)
+    state = p.answer(p.start(request(), "run-adaptive"), "By ticket")
+    assert state.spec.admission is Admission.TICKET and state.spec.ticket_price is None
+    assert [s.state for s in state.run.steps[-3:-1]] == [StepState.FAILED, StepState.FAILED]
+    assert state.run.steps[-1].text == "How much is a ticket?"
+    assert f"Q: {question}\nA: By ticket" in script.prompts[-1]

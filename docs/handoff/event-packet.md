@@ -15,3 +15,15 @@ No entries yet — `intake`, `apply-rules` and `draft-proposal`'s contracts exis
 **Next:** live check of 3 events (self-paid outing, sponsored event, a dinner the club pays) within the 20-event allowance; then the separate PR for the wrong rules (poster approval, Hostler vs WebReserve, route venue, room contact as a tip).
 
 **Open questions / blockers:** the web change (question text instead of "Check this") is in Christophe's folder and needs his review.
+
+## 2026-12-01 - T-53 planning answer history
+
+**Did:** Kept interview and approval answers outside the editable event description, including answers already stored there. Rebuilds retain the edited date and confirmed details, and an older run cannot overwrite a newer revision. Unclear facts remain open for clarification.
+
+**Next:** Verify a date change followed by answers on the deployed UI after release.
+
+## 2026-12-01 - T-63 cabinet-wide calendar delivery
+
+**Did:** Added an explicit audience flag for approved procedure steps and their plan tasks. Approval sends those calendar items to the entire cabinet, including multiple holders of the same role. The plan keeps a task lead.
+
+**Validation:** Extended the synthetic teaching and Calendar regressions.

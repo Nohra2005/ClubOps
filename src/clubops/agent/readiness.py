@@ -10,11 +10,12 @@ the club's setup, so they are not listed here.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from clubops.contracts.event import Admission, CabinetAnswer, EventSpec, EventType
+from clubops.contracts.event import Admission, AttendanceRange, Audience, CabinetAnswer, EventSpec, EventType, Funding
 from clubops.contracts.knowhow import RequirementKind
 from clubops.contracts.rules import Applicability, DerivedRequirement, RuleApplication, RuleVerdict
 from clubops.redaction import redact
@@ -140,3 +141,64 @@ def answers_text(spec: EventSpec) -> str:
     return ANSWERS + "".join(
         f"\n{f'Q (about: {x.about}):' if x.about else 'Q:'} {x.question}\nA: {x.answer}" for x in spec.answers
     )
+
+
+def migrate_inline_answers(spec: EventSpec, rules: RuleApplication | None) -> EventSpec:
+    """Recover older answers before edits replace the event description."""
+    original, marker, old = (spec.description or "").partition("\n" + ANSWERS + "\n")
+    if not marker:
+        return spec
+    approvals = {
+        answered_tag(row.requirement.name): row.requirement.requirement_id
+        for row in (rules.requirements if rules else [])
+    }
+    entries = re.split(r"(?m)^Q(?: \(about: ([^\n]*)\))?: ", old)
+    updated = spec
+    existing = {answer.about or question_identity(answer.question) for answer in spec.answers}
+    for name, body in zip(entries[1::2], entries[2::2], strict=True):
+        question, separator, answer = body.partition("\nA: ")
+        approval = approvals.get(f"Q (about: {name}):") if name else None
+        if separator and (approval or question_identity(question)) not in existing:
+            updated = with_answers(updated, [(question, answer)], [approval])
+    return updated.model_copy(update={"description": original or None, "revision": spec.revision})
+
+
+def question_identity(question: str) -> str:
+    return " ".join(re.findall(r"\w+", question.casefold()))
+
+
+def answer_fact(spec: EventSpec, key: str, question: str, answer: str) -> EventSpec:
+    """Record an unambiguous reply to one still-missing proposal field."""
+    missing = {row["key"]: row["question"] for row in missing_facts(spec)}
+    if key not in missing:
+        return spec
+    text = question_identity(answer)
+    changes: dict[str, Any] = {}
+    if (
+        key in {"has_catering", "needs_materials"}
+        and text in {"yes", "no"}
+        and question_identity(question).endswith(question_identity(missing[key]))
+    ):
+        changes[key] = text == "yes"
+    elif key == "admission" and text in {"free", "free entry", "no charge", "ticket", "by ticket"}:
+        changes[key] = Admission.TICKET if "ticket" in text else Admission.FREE
+    elif key == "audience" and text in {
+        "aub only",
+        "aub students only",
+        "aub and outside guests",
+        "outside guests welcome",
+    }:
+        changes[key] = Audience.AUB_ONLY if "only" in text else Audience.AUB_AND_GUESTS
+    elif key == "expected_attendance" and (match := re.fullmatch(r"(\d{1,5})(?: people)?", text)):
+        number = int(match[1])
+        if number:
+            changes[key] = AttendanceRange(low=number, high=number)
+    elif key == "funding":
+        funding = {
+            "no expenses": Funding.NO_EXPENSES,
+            "each person pays": Funding.PARTICIPANTS_PAY,
+            "each person pays for themselves": Funding.PARTICIPANTS_PAY,
+        }.get(text)
+        if funding is not None:
+            changes[key] = [funding]
+    return EventSpec.model_validate({**spec.model_dump(), **changes}) if changes else spec

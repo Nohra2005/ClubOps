@@ -121,11 +121,13 @@ class CalendarSync:
         reminder_calendars: Mapping[str, Mapping[Role, str]] | None = None,
         *,
         readers: frozenset[str] = frozenset(),
+        cabinet_emails: frozenset[str] = frozenset(),
     ) -> None:
         self.gateway = gateway
         self.calendars = calendars
         self.reminder_calendars = reminder_calendars
         self.readers = frozenset(a.strip().lower() for a in readers)  # see the shared calendar already (F-527)
+        self.cabinet_emails = cabinet_emails
 
     def sync(
         self,
@@ -186,6 +188,7 @@ class CalendarSync:
         recipients: set[str] = set()
         if item.status is ItemStatus.OPEN:
             roles = CABINET_ROLES if item.owner_role == "all_cabinet" else {item.owner_role}
+            addresses = set(self.cabinet_emails) if item.owner_role == "all_cabinet" else set()
             for role in sorted(roles):
                 address = role_emails.get(role)
                 if not address:
@@ -193,6 +196,8 @@ class CalendarSync:
                     address = role_emails.get(Role.PRESIDENT)
                 if not address:
                     raise ValueError("president cabinet address is not configured")
+                addresses.add(address)
+            for address in addresses:
                 try:
                     recipients.add(str(_EMAIL.validate_python(address)))
                 except ValidationError:
