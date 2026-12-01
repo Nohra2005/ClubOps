@@ -26,6 +26,7 @@ const statusLabels: Record<string, string> = {
   overdue: 'Overdue',
   needed: 'Needed',
   not_needed: 'Not needed',
+  ask_osa: 'Ask OSA',
   uncertain: 'Question',
   current: 'Current',
   may_be_outdated: 'May be outdated',
@@ -261,6 +262,7 @@ export function ApproveBar({
   description,
   approvedBy,
   pending,
+  blocked,
   onApprove,
   onChanges,
 }: {
@@ -268,6 +270,8 @@ export function ApproveBar({
   description: string;
   approvedBy?: string;
   pending?: boolean;
+  /** Approve stays off while the proposal is incomplete (D-276). */
+  blocked?: boolean;
   onApprove?: () => void;
   onChanges?: () => void;
 }) {
@@ -288,7 +292,7 @@ export function ApproveBar({
             </button>
           )}
           {onApprove && (
-            <button className="button primary" onClick={onApprove} disabled={pending}>
+            <button className="button primary" onClick={onApprove} disabled={pending || blocked}>
               <Check size={15} />
               {pending ? 'Approving…' : 'Approve plan'}
             </button>

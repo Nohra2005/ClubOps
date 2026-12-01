@@ -27,11 +27,11 @@ claimed fixed until it is merged and deployed.
 
 ## Planning and knowledge
 
-5. **Until the planned fix lands, an event with no known start time is planned at 00:00.** On main
-   (`b96f2a1`) the planner still records a missing time as midnight (`src/clubops/agent/planner.py`, the
-   "time is unknown" message). The fix was decided on 1 December: the planner asks for the time, and
-   Approve is blocked until every missing proposal field is answered or marked "ask OSA". This item will be
-   removed when that fix is merged.
+5. **Approval waits for the event facts the OSA proposal needs, not for the person's own details.** Since D-276
+   the planner asks for missing proposal facts (the start time included) and Approve is blocked until each is
+   answered or, for a rule question, sent to OSA. The student ID and phone are never stored, so the person types
+   them into the form; the adviser comes from the club's setup. An event that really starts at midnight reads as
+   "start time missing".
 6. **Facts learned before 30 November may show `[PHONE]` or `[EMAIL]`.** Until D-174 (30 Nov), phone numbers
    and e-mail addresses were replaced with these placeholders before the text reached the model, so facts
    learned then were saved that way. New facts keep them (D-174, D-267), but old facts were not rewritten:

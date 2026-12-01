@@ -177,7 +177,7 @@ export function createMockTransport(
     if (method !== 'GET') mutateAllowed();
     const paid =
       method === 'POST' &&
-      (/^\/events\/(plan|[^/]+\/(rebuild|drafts\/[^/]+|after-event))$/.test(path) ||
+      (/^\/events\/(plan|[^/]+\/(rebuild|answers|drafts\/[^/]+|after-event))$/.test(path) ||
         path.startsWith('/chat/') ||
         /^\/runs\/.+\/answer$/.test(path) ||
         (path === '/setup/next' &&
@@ -387,7 +387,7 @@ export function createMockTransport(
       delete run.question;
       charge(data, 'Event planning');
       result = run;
-    } else if (/^\/events\/[^/]+\/rebuild$/.test(path) && method === 'POST') {
+    } else if (/^\/events\/[^/]+\/(rebuild|answers)$/.test(path) && method === 'POST') {
       const event = findEvent(data, path.split('/')[2]);
       charge(data, 'Event planning');
       result = { run_id: newRun(data, event, 'planning').run_id };
@@ -823,7 +823,7 @@ export function createMockTransport(
         const row = eventFromBody(data, body).approvals.find(
           (a) => a.approval_id === body.approval_id,
         );
-        if (!row || !['needed', 'done', 'not_needed'].includes(String(body.status)))
+        if (!row || !['needed', 'done', 'not_needed', 'ask_osa'].includes(String(body.status)))
           throw new ApiError('Approval not found.', 404);
         row.status = body.status as typeof row.status;
       } else if (action === 'proposal') {

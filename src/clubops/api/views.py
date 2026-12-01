@@ -11,6 +11,7 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from clubops.agent.readiness import blockers
 from clubops.api.store import PlannedEvent
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
@@ -161,13 +162,16 @@ def approvals(
         if _restriction(d):  # a limit to read, not an approval to get: see warnings() (F-349)
             continue
         req, rule_id = d.requirement, d.from_items[0]
+        status = (statuses or {}).get(req.requirement_id, "needed")
+        if d.uncertain and status == "needed":  # an open question: asked in "Before you approve", not a task (F-530)
+            continue
         item = rules.get(rule_id)
         row: dict[str, Any] = {
             "approval_id": req.requirement_id,
             "name": req.name,
             "why": reasons.get(rule_id, ""),
             "deadline": due.get(req.requirement_id, ""),
-            "status": (statuses or {}).get(req.requirement_id, "needed"),
+            "status": status,
             "uncertain": d.uncertain,
             "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
         }
@@ -233,6 +237,8 @@ def detail(
             "fields": fields(event.spec),
             "origins": _origins(event.spec),
             "approvals": approvals(event, rules, statuses),
+            # what still stops approval: proposal facts and open questions (D-276, F-530)
+            "before_approval": blockers(event.spec, event.rules, statuses or {}),
             "warnings": warnings(event, rules),
             "tasks": task_rows,
             "proposal": proposal or [],

@@ -389,7 +389,16 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v5" in j.version
+    assert "rules-judge-v6" in j.version
+
+
+def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
+    """F-531: an answered question stayed open; F-532: a form deadline that had passed was asked to the cabinet."""
+    j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
+    j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert "an answer settles the rule it" in system and "never ask it again" in system
+    assert "a date that has already passed" in system and '"ask_who": "OSA"' in system
 
 
 def test_one_bad_row_loses_only_itself_and_old_words_or_extra_keys_are_read(tmp_path: Path) -> None:

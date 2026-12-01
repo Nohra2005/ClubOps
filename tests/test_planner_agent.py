@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -21,7 +22,18 @@ from clubops.capabilities.runner import CapabilityError, Usage
 from clubops.config import ModelMode, Settings
 from clubops.contracts.agent import PlanEventRequest, RunStatus, StepState
 from clubops.contracts.common import ErrorCode, SourceKind, SourceRef, Untrusted
-from clubops.contracts.event import Audience, EventRecord, EventSpec, EventStatus, EventType, Venue, VenueKind
+from clubops.contracts.event import (
+    Admission,
+    AttendanceRange,
+    Audience,
+    EventRecord,
+    EventSpec,
+    EventStatus,
+    EventType,
+    Funding,
+    Venue,
+    VenueKind,
+)
 from clubops.contracts.knowhow import Requirement, RequirementKind, RuleDetails, Scope
 from clubops.contracts.rules import Applicability
 from clubops.knowhow.directory import Directory
@@ -31,6 +43,7 @@ from clubops.model.client import ModelClient
 from tests.factories import CLUB, NOW, contact_fact, item, rule, verified
 
 TODAY = date(2026, 10, 1)
+BEIRUT = ZoneInfo("Asia/Beirut")
 START = datetime(2026, 10, 25, 6, 0, tzinfo=UTC)
 STEP_COST = Decimal("0.001")
 
@@ -71,6 +84,11 @@ FACTS = EventFacts(
     audience=Audience.AUB_AND_GUESTS,
     has_prizes=False,
     has_catering=False,
+    # what the OSA proposal also needs, so a complete event finishes without the self-check asking (D-276)
+    expected_attendance=AttendanceRange(low=20, high=40),
+    admission=Admission.FREE,
+    funding=[Funding.NO_EXPENSES],
+    needs_materials=False,
 )
 
 
@@ -438,17 +456,19 @@ def test_self_check_asks_before_finishing_when_a_rule_is_unsure_and_a_fact_is_mi
     state = planner(memory, directory, script).start(request(), "run-s1")
     assert state.run.status.value == "waiting_for_user"
     refused = next(n for n in state.notes if n.startswith("refused finish: Before finishing:"))
-    assert "audience" in refused and "kh-rule-guests" in refused
+    assert "AUB students only" in refused and "ONE grouped question" in refused
 
 
-def test_self_check_runs_once_so_the_agent_can_still_finish(memory: KnowHowStore, directory: Directory) -> None:
+def test_self_check_runs_twice_so_the_agent_can_still_finish(memory: KnowHowStore, directory: Directory) -> None:
+    """D-276: a model that won't ask can't loop; what stays open blocks approval instead (F-530)."""
     vague = FACTS.model_copy(update={"audience": None})
     script = Script(
         step(Tool.UPDATE_EVENT, facts=vague),
         step(Tool.CHECK_RULES),
         step(Tool.PLAN_TASKS),
         step(Tool.FINISH),
-        step(Tool.FINISH),  # the user can't know: finishing is allowed the second time
+        step(Tool.FINISH),
+        step(Tool.FINISH),  # the user can't know: finishing is allowed the third time
     )
     state = planner(memory, directory, script).start(request(), "run-s2")
     assert state.run.status.value == "done"
@@ -457,13 +477,13 @@ def test_self_check_runs_once_so_the_agent_can_still_finish(memory: KnowHowStore
 # ------------------------------------------------- clutter, questions and time (F-337 to F-339)
 
 
-def test_a_plan_asks_at_most_two_questions(memory: KnowHowStore, directory: Directory) -> None:
+def test_a_plan_asks_at_most_four_questions(memory: KnowHowStore, directory: Directory) -> None:
     ask = step(Tool.ASK_USER, question="Which venue will it use?")
-    agent = planner(memory, directory, Script(ask, ask, ask, *full_plan()), step_limit=16)
+    agent = planner(memory, directory, Script(ask, ask, ask, ask, ask, *full_plan()), step_limit=16)
     state = agent.start(request(), "run-q1")
-    state = agent.answer(state, "Green Field")
-    state = agent.answer(state, "Green Field")
-    assert state.run.status is RunStatus.DONE  # the third question was not put to the user
+    for _ in range(4):
+        state = agent.answer(state, "Green Field")
+    assert state.run.status is RunStatus.DONE  # the fifth question was not put to the user
     assert any(s.text == "Not asking more; going on with what is known" for s in state.run.steps)
 
 
@@ -595,7 +615,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v8"
+    assert PROMPT_VERSION == "planner-v9"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -625,7 +645,46 @@ def test_the_rule_check_reads_the_cabinet_s_answers(memory: KnowHowStore, direct
     p = planner(memory, directory, script, rules=rules)
     state = p.start(request(), "run-ans")
     p.answer(state, "No, each person pays for themselves")
-    assert seen and "each person pays for themselves" in (seen[-1].description or "")
+    # kept with its question (F-531), and the judge also gets today's date (F-532)
+    said = seen[-1].description or ""
+    assert "Q: Does the club pay for anything?\nA: No, each person pays for themselves" in said
+    assert said.startswith("(Planned on 2026-10-01.)")
+
+
+def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-531: a bare "no" was stored without its question and the rules were not read again, so the answered
+    "budget over $1,000?" stayed an open question at approval. Now the answer joins the event with its question,
+    the revision moves on, and finish is refused until the rules and plan are redone."""
+    script = Script(
+        *full_plan()[:4],
+        step(Tool.ASK_USER, question="Is the total event budget over $1,000?"),
+        step(Tool.FINISH),  # refused: the answer made a new revision
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+    )
+    p = planner(memory, directory, script, step_limit=16)
+    state = p.answer(p.start(request(), "run-f530"), "no")
+    assert state.run.status is RunStatus.DONE
+    assert "Q: Is the total event budget over $1,000?\nA: no" in (state.spec.description or "")
+    assert state.rules is not None and state.rules.spec_revision == state.spec.revision
+    assert any(s.tool == "finish" and s.state is StepState.FAILED for s in state.run.steps)
+
+
+def test_a_start_time_left_at_midnight_is_asked_before_finishing(memory: KnowHowStore, directory: Directory) -> None:
+    """F-530: only the day was known, so 00:00 went to the proposal and Approve was not blocked."""
+    day_only = FACTS.model_copy(update={"start": datetime(2026, 10, 25, 0, 0, tzinfo=BEIRUT), "end": None})
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=day_only),
+        *full_plan()[2:4],
+        step(Tool.FINISH),
+        step(Tool.ASK_USER, question="What time does it start?"),
+    )
+    state = planner(memory, directory, script).start(request(), "run-time")
+    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert any("What time does it start?" in n for n in state.notes if n.startswith("refused finish"))
 
 
 def test_the_planner_is_told_how_to_record_who_pays() -> None:
