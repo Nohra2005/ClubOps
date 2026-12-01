@@ -43,7 +43,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-EXTRACT_VERSION = "learn-extract-v6"  # v6: a contact is not a rule (F-369); v5: keeps contacts (D-267)
+EXTRACT_VERSION = "learn-extract-v7"  # v7: contact fields (D-271); v6: contact is not a rule (F-369)
 MATCH_VERSION = "learn-match-v1"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
@@ -155,6 +155,32 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+_CONTACT_FIELDS = ("person", "email", "phone")
+
+
+def _grounded(details: dict[str, Any], source: str) -> dict[str, Any]:
+    """Keep a contact's name, e-mail or phone only when the source has it word for word (D-271): the model
+    copies who to reach, it never supplies one. A phone matches on its digits, so "+961 3 123 456" and
+    "+961-3-123456" are the same number. A dropped field loses that field, never the whole fact."""
+    text, digits = _norm(source), re.sub(r"\D", "", source)
+    out = dict(details)
+    for key in _CONTACT_FIELDS:
+        value = out.get(key)
+        if not isinstance(value, str):
+            continue
+        if key == "phone":
+            found = len(re.sub(r"\D", "", value)) >= 6 and re.sub(r"\D", "", value) in digits
+        else:
+            found = _norm(value) in text
+        if key == "email":
+            found = found and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value.strip()) is not None
+        if not found:
+            del out[key]
+    if isinstance(out.get("role"), str):
+        out["role"] = out["role"][:120]
+    return out
+
+
 def _words(text: str) -> set[str]:
     """Words of 3+ letters, and every number however short: "10 days" and "14 days" are different facts (F-300)."""
     return {w for w in re.findall(r"[a-z0-9$]+", text.lower()) if len(w) > 2 or any(c.isdigit() for c in w)}
@@ -204,6 +230,10 @@ class FlatDetails(BaseModel):
     )
     offers: list[str] | None = Field(default=None, description="relationship")
     preferred_channel: str | None = Field(default=None, description="relationship")
+    person: str | None = Field(default=None, description="relationship: who to reach, as written")
+    role: str | None = Field(default=None, description="relationship: that person's role")
+    email: str | None = Field(default=None, description="relationship: as written")
+    phone: str | None = Field(default=None, description="relationship: as written")
     decision: str | None = Field(default=None, description="decision")
     rationale: str | None = Field(default=None, description="decision")
     month: int | None = Field(default=None, description="rhythm: 1-12")
@@ -218,7 +248,7 @@ _FIELDS_OF_KIND: dict[str, set[str]] = {
     "lesson": {"outcome", "context", "recommendation"},
     "gotcha": {"trigger", "consequence", "avoid_by"},
     "procedure": {"goal", "steps", "applies_when"},
-    "relationship": {"party_name", "party_type", "offers", "preferred_channel"},
+    "relationship": {"party_name", "party_type", "offers", "preferred_channel", "person", "role", "email", "phone"},
     "decision": {"decision", "rationale"},
     "rhythm": {"month", "recurs"},
     "obligation": {"owed_to", "due_rule"},
@@ -322,7 +352,9 @@ are always "aub". Details by kind:
 - gotcha: {"trigger": "...", "consequence": "...", "avoid_by": "..."}
 - procedure: {"goal": "...", "steps": [{"order": 1, "action": "...", "lead_time_days": 14}], "applies_when": []}
 - relationship: {"party_name": "...", "party_type": "sponsor"|"vendor"|"aub_office"|"venue"|"other_club"|"other",
-  "offers": ["..."], "preferred_channel": "..."}
+  "offers": ["..."], "preferred_channel": "...", "person": "...", "role": "...", "email": "...", "phone": "..."}
+  A person to contact (a partner's or office's contact, a cabinet member) is a relationship: fill person, role,
+  email and phone exactly as the source writes them, and leave out any it does not give.
 - decision: {"decision": "...", "rationale": "..."}
 - rhythm: {"month": 1-12, "recurs": "yearly"|"fall"|"spring"}
 - obligation: {"owed_to": "...", "due_rule": "..."}
@@ -640,7 +672,7 @@ class Learner:
                     "club_id": None if shared else request.club_id,
                     "title": fact.title,
                     "statement": fact.statement,
-                    "details": fact.detail_dict(),
+                    "details": _grounded(fact.detail_dict(), src.text),
                     "tags": fact.tags,
                     "sources": [
                         SourceRef(

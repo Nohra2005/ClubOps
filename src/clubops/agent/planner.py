@@ -41,7 +41,7 @@ from clubops.contracts.event import (
     Funding,
     Venue,
 )
-from clubops.contracts.knowhow import Kind, KnowHowItem, Scope
+from clubops.contracts.knowhow import Kind, KnowHowItem, RelationshipDetails, Scope
 from clubops.contracts.planning import Plan, PlanRequest
 from clubops.contracts.rules import Applicability, RuleApplication
 from clubops.holidays import move_off_holidays
@@ -191,6 +191,12 @@ def _label(item: KnowHowItem) -> str:
     if item.scope is Scope.AUB and item.kind is not Kind.RULE:
         return " (AUB tip learned from a club, not an official rule)"
     return ""
+
+
+def _contact(item: KnowHowItem) -> str:
+    """Who to reach, from the club's contact list (D-271); the statement may cut it off at 140 characters."""
+    line = item.details.contact() if isinstance(item.details, RelationshipDetails) else ""
+    return f" [contact: {line}]" if line else ""
 
 
 class ModelDecider:
@@ -506,7 +512,7 @@ class Planner:
                 or words & set(f"{e.title} {e.outcome or ''}".lower().split())
             )
         ][:3]
-        parts = [f"{i.title}{_label(i)}: {i.statement[:140]}" for i in found]
+        parts = [f"{i.title}{_label(i)}: {i.statement[:140]}{_contact(i)}" for i in found]
         parts += [f"past event {e.title} ({e.on}){': ' + e.outcome[:120] if e.outcome else ''}" for e in past]
         if not parts:  # a new club knows little yet: ask, don't fill the gap with a guess (D-91)
             return f"memory '{query}': nothing approved found; ask the user if it matters, never guess it"

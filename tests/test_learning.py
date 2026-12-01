@@ -22,7 +22,14 @@ from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Role, SourceKind, SourceRef, Untrusted
-from clubops.contracts.knowhow import CaptureRequest, ItemStatus, ProposalOp, VerifyDecision, VerifyRequest
+from clubops.contracts.knowhow import (
+    CaptureRequest,
+    ItemStatus,
+    ProposalOp,
+    RelationshipDetails,
+    VerifyDecision,
+    VerifyRequest,
+)
 from clubops.knowhow.store import KnowHowStore
 from clubops.learning.capture import (
     EXTRACT_SYSTEM,
@@ -154,6 +161,35 @@ def test_a_contact_name_and_number_are_kept_in_the_fact(store: KnowHowStore, tmp
     [p] = capture(store, tmp_path, Provider({"facts": [fact]}), text).proposals
     for kept in ("Rami Synthetic", "76 123456", "rami@example.com"):
         assert kept in p.candidate.statement and kept in p.candidate.sources[0].quote
+
+
+def test_contact_fields_are_kept_only_when_the_source_has_them(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-524: the club's contact list is filled from what the source says; a name, e-mail or phone the model
+    made up is dropped from the fact (D-271), and the rest of the fact is kept."""
+    text = "For the water sponsor, call Rami Synthetic (events) on +961 76 123 456 or rami@example.com."
+    fact = {
+        "kind": "relationship",
+        "title": "Water sponsor contact",
+        "statement": "Rami Synthetic handles the water sponsor.",
+        "quote": "call Rami Synthetic (events)",
+        "about": "club",
+        "lasting": "lasting",
+        "stated_as": "fact",
+        "source": 0,
+        "details": {
+            "party_name": "Water sponsor",
+            "party_type": "sponsor",
+            "person": "Rami Synthetic",
+            "role": "events",
+            "email": "made.up@example.com",
+            "phone": "+961-76-123456",
+        },
+    }
+    [p] = capture(store, tmp_path, Provider({"facts": [fact]}), text).proposals
+    d = p.candidate.details
+    assert isinstance(d, RelationshipDetails)
+    assert (d.person, d.role, d.email, d.phone) == ("Rami Synthetic", "events", None, "+961-76-123456")
+    assert d.contact() == "Rami Synthetic (events), +961-76-123456"
 
 
 def test_the_model_never_sees_the_forwarding_cabinet_address(store: KnowHowStore, tmp_path: Path) -> None:

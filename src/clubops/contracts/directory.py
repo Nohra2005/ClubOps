@@ -1,7 +1,7 @@
-"""Contacts (D-10) and assets (D-12). Cabinet-only reference data, kept outside the know-how items.
+"""Assets (D-12): reference files kept outside the know-how items.
 
-The UI shows contact details to the cabinet. Names, e-mails and phone numbers written in a know-how
-item are kept as written (D-174, D-267); this list is not yet given to the planner or the chatbot.
+Contacts are not here: they are relationship facts in the club's knowledge (D-271), so the planner and the
+chatbot read them and they go through the same review as every other fact.
 """
 
 from __future__ import annotations
@@ -9,25 +9,11 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Self
 
-from pydantic import EmailStr, Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
-from clubops.contracts.common import ClubId, Contract, SourceRef
+from clubops.contracts.common import ClubId, Contract
 
-ContactId = Annotated[str, StringConstraints(pattern=r"^ct-[a-z0-9-]{2,63}$")]
 AssetId = Annotated[str, StringConstraints(pattern=r"^as-[a-z0-9-]{2,63}$")]
-
-
-class Contact(Contract):
-    contact_id: ContactId
-    club_id: ClubId | None = Field(description="None for AUB-wide contacts (offices), shared by all clubs")
-    name: str = Field(min_length=2, max_length=120)
-    role: str | None = Field(default=None, max_length=120)
-    organization: str = Field(max_length=120, description="e.g. 'OSA', 'Hostler / Athletics', 'BLK'")
-    decides: list[str] = Field(default_factory=list, description="what they approve or provide, plain words")
-    preferred_channel: str | None = Field(default=None, max_length=80, description="email, in person, WhatsApp...")
-    email: EmailStr | None = None
-    phone: str | None = Field(default=None, max_length=40)
-    sources: list[SourceRef] = Field(default_factory=list)
 
 
 class AssetKind(StrEnum):

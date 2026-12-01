@@ -66,7 +66,7 @@ CAPABILITIES: tuple[CapabilitySpec, ...] = (
     # ------------------------------------------------------------- know-how
     CapabilitySpec(
         name="capture",
-        version="0.1.2",
+        version="0.1.3",
         control=Control.AGENTIC,
         stability=Stability.FROZEN,
         request=knowhow.CaptureRequest,

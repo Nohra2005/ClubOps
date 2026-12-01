@@ -13,7 +13,7 @@ from clubops.chat.ask import ask
 from clubops.contracts.common import ErrorCode
 from clubops.contracts.knowhow import Answer, AskRequest, ItemStatus, KnowHowItem
 from clubops.model.budget import Budget
-from tests.factories import TODAY, item, verified
+from tests.factories import TODAY, contact_fact, item, verified
 
 
 class FakeStore:
@@ -182,3 +182,12 @@ def test_other_model_failures_are_still_errors() -> None:
     fact = verified(item())
     with pytest.raises(CapabilityError):
         ask(question(), FakeStore([fact]), BrokenModel(ErrorCode.UPSTREAM_ERROR))  # type: ignore[arg-type]
+
+
+def test_the_chatbot_reads_the_contact_of_a_club_fact() -> None:
+    """F-524: "who do we call" gets the person and number from the club's contact list (D-271)."""
+    fact = verified(contact_fact())
+    model = FakeModel(known([fact.item_id]))
+    ask(question(text="Who do we call about water?"), FakeStore([fact]), model)  # type: ignore[arg-type]
+    [sent] = json.loads(model.user)["facts"]
+    assert sent["contact"] == "Rami Synthetic (events), rami@example.com, +961 76 123 456"
