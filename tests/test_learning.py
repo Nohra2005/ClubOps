@@ -699,3 +699,58 @@ def test_a_text_over_the_limit_gets_a_plain_message_with_the_numbers(app_client:
     assert empty.json()["detail"] == "The text is empty. Type something and try again."
     wrong = c.post("/api/chat/ask", json={"text": 5}, headers=HEADERS)
     assert wrong.json()["detail"] == "The text is not valid. Check it and try again."
+
+
+SYNTHETIC_RULE_TEXT = (
+    "Synthetic Office notice: clubs serving food at a stargazing night must file form Z-1 ten days before."
+)
+
+
+def _rule_fact(triggers: list[str], applies_when: list[str] | None = None) -> dict[str, Any]:
+    details: dict[str, Any] = {
+        "triggers": triggers,
+        "requirements": [{"requirement_id": "form-z1", "kind": "form", "name": "Form Z-1", "lead_time_days": 10}],
+    }
+    if applies_when is not None:
+        details["applies_when"] = applies_when
+    return {
+        "kind": "rule",
+        "title": "Form Z-1 for stargazing nights",
+        "statement": "Clubs serving food at a stargazing night file form Z-1 ten days before.",
+        "quote": "must file form Z-1 ten days before",
+        "about": "aub",
+        "lasting": "lasting",
+        "stated_as": "fact",
+        "source": 0,
+        "details": details,
+    }
+
+
+def test_a_learned_rule_picks_triggers_from_the_known_list(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-541: learned rules got free-text triggers and no "applies when" line, so the rule judge read them with
+    nothing saying which events they are about. A made-up name becomes "unsure" (never dropped, which would narrow
+    the rule) and its words become the "applies when" line; a known name is kept."""
+    from clubops.agent.rules_check import check_rules
+    from clubops.contracts.event import EventSpec
+    from clubops.contracts.knowhow import RuleDetails
+    from clubops.contracts.rules import Applicability
+
+    provider = Provider({"facts": [_rule_fact(["Catering", "stargazing nights"])]})
+    [p] = capture(store, tmp_path, provider, SYNTHETIC_RULE_TEXT).proposals
+    d = p.candidate.details
+    assert isinstance(d, RuleDetails)
+    assert d.triggers == ["catering", "unsure"] and d.applies_when == "stargazing nights"
+    assert "catering, club_account" in EXTRACT_SYSTEM and 'write ["unsure"]' in EXTRACT_SYSTEM
+    # The plain-code check keeps it visible as a question instead of calling it "about the club" (F-339 path).
+    [v] = check_rules(
+        EventSpec(event_id="ev-test", club_id=CLUB, revision=1, description="Stargazing night on the field"),
+        [verified(p.candidate)],
+    ).verdicts
+    assert v.verdict is not Applicability.NOT_APPLICABLE
+
+
+def test_a_learned_rule_keeps_its_applies_when_line(store: KnowHowStore, tmp_path: Path) -> None:
+    provider = Provider({"facts": [_rule_fact(["unsure"], ["events that serve food at night"])]})
+    [p] = capture(store, tmp_path, provider, SYNTHETIC_RULE_TEXT).proposals
+    d = p.candidate.details
+    assert d.triggers == ["unsure"] and d.applies_when == "events that serve food at night"  # type: ignore[union-attr]

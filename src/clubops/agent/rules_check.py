@@ -114,6 +114,21 @@ def _norm(trigger: str) -> str:
     return trigger.strip().lower().replace("-", "_").replace(" ", "_")
 
 
+# A learned rule whose events fit none of the names above (F-541). Code can't test it, so it stays a visible
+# "check this" row in the plain-code check; the model judge reads its "applies when" line instead.
+UNSURE = "unsure"
+
+
+def trigger_names() -> list[str]:
+    """Every trigger name code or the model judge understands: the closed list a learned rule picks from."""
+    return sorted({*TRIGGERS, *MODEL_TRIGGERS})
+
+
+def known_trigger(raw: str) -> str | None:
+    name = _norm(raw)
+    return name if name in TRIGGERS or name in MODEL_TRIGGERS else None
+
+
 def _plain(path: str) -> str:
     """'spec.has_prizes' -> 'prizes'; a bare 'spec' is the rule that fits every event."""
     name = path.removeprefix("spec").removeprefix(".").removeprefix("has_")
