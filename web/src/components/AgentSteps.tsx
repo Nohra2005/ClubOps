@@ -30,7 +30,12 @@ export function AgentSteps({
   folded?: boolean;
   resumeSameRun?: boolean;
 }) {
-  const [answer, setAnswer] = useState('');
+  // The typed text belongs to the question it answers: a new question starts with an empty box, and a failed
+  // send keeps the text (F-364).
+  const asked = run.question?.text ?? '';
+  const [draft, setDraft] = useState({ question: asked, text: '' });
+  const answer = draft.question === asked ? draft.text : '';
+  const setAnswer = (text: string) => setDraft({ question: asked, text });
   return (
     <section className="agent-panel">
       <details
