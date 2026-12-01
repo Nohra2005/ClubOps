@@ -138,6 +138,7 @@ def event_steps(spec: EventSpec, habits: list[KnowHowItem], today: date) -> list
                     title=step.action[:200],
                     due=due,
                     owner_role=step.actor_role,
+                    calendar_all_cabinet=step.calendar_all_cabinet,
                     state=_state(due, today),
                     from_item=habit.item_id,
                 )

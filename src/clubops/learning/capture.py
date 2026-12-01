@@ -776,7 +776,20 @@ class Learner:
         ref = src.source.source
         details = _rule_fields(_grounded(fact.detail_dict(), src.text))
         if calendar_reminder:
-            details["steps"][0]["channel"] = "calendar"
+            step = details["steps"][0]
+            step["channel"] = "calendar"
+            step["calendar_all_cabinet"] = (
+                step["action"]
+                .casefold()
+                .startswith(
+                    (
+                        "remind all cabinet members to ",
+                        "remind all cabinet to ",
+                        "remind the whole cabinet to ",
+                        "remind the entire cabinet to ",
+                    )
+                )
+            )
         try:
             item = KnowHowItem.model_validate(
                 {
