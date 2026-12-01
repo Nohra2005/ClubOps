@@ -1264,3 +1264,11 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Next:** Verify the new PR-head CI before merging #242.
 
 **Open questions / blockers:** Chris confirmed overdue notifications only. Removing advance task reminders touches Joey's Calendar ownership; owner agreement is pending under AGENTS.md. The integration correction alone does not remove those reminders.
+
+## 2026-12-01 - Christophe (C-26 evidence reconciliation)
+
+**Did:** Synced #238 with main 592fef2, preserving both appended handoff entries. Refreshed owned readiness, report and grading documents against the committed live receipt. Dated acceptance is separate from the unverified current runtime; screenshot, detailed-model coverage and outbound notifications remain absent. C-26 stays doing. No new design decision or application behavior.
+
+**State:** Documentation checks and fresh PR-head CI are required before merge. C-44's earlier integration is now merged in #242 after all five checks passed; its advance-reminder owner dependency remains open. No production changes or browser control.
+
+**Next:** Obtain independent review of #238 once the refreshed checks pass.

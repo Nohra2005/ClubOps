@@ -543,6 +543,7 @@ Reference documents:
 ### C-26 Live monitoring of the deployed app (bonus)
 - Owner: christophe
 - Status: doing
+- Progress (2026-12-01 documentation): Synced evidence PR #238 with main, retaining both handoff histories. Updated owned readiness, report and grading documents to cite the dated six-panel live acceptance receipt. Current runtime verification, the report screenshot and detailed-model producer coverage remain separate outstanding work.
 - Progress (2026-11-30): Implementing a private Grafana/Prometheus stack on the existing VM, sanitized web-server route metrics, recorded planner aggregates, explicit detailed-model coverage and alerting. Backend producer hooks remain a separate ownership boundary.
 - Live verification (2026-12-01): main `ccc6fda` deployed after consistent SQLite backups. Six authenticated Grafana widgets return real samples; a real public request appears within a minute; the observer-down alert fires and recovers. Sanitized receipt: `web/observability/live/production-check.json`. No browser used for acceptance, as Chris requested. Report screenshot and detailed-model producer traces remain outstanding, so status stays doing.
 - Needs: C-18
