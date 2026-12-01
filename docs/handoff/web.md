@@ -1256,3 +1256,11 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Next:** Verify the new PR-head CI before merging #242.
 
 **Open questions / blockers:** Chris confirmed overdue notifications only. Removing advance task reminders touches Joey's Calendar ownership; owner agreement is pending under AGENTS.md. The integration correction alone does not remove those reminders.
+
+## 2026-12-01 - Christophe (C-30 course-brief evidence audit)
+
+**Did:** Read all six pages of the supplied course PDF through text extraction. Added web/FINAL_EVIDENCE_AUDIT.md and linked it from the owned grading guide, with the seven suggested weights, final deliverables, bonus boundaries and concrete missing evidence/owners at main 592fef2. No grading score, poster visual assessment or independent final review is claimed.
+
+**State:** Documentation-only change; local formatting, link targets, task validation and diff checks are checked before publication. Full CI runs on the PR. Other owners' evidence/rubric/result documents remain unchanged. C-30 stays doing because T-27/C-22/C-29 are incomplete. Separately, refreshed monitoring PR #238 now passes all five checks and awaits independent review.
+
+**Next:** Final evaluation tables and trace samples, bounded poster/report claims and an actual reproduction command need owner follow-up before a final independent assessment. No new design decision, production changes or browser control.

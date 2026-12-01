@@ -587,6 +587,7 @@ Reference documents:
 ### C-30 Make the repo easy to grade (was T-34)
 - Owner: christophe
 - Status: doing
+- Progress (2026-12-01): Read all six pages of the supplied course brief and recorded a preliminary final-evidence audit at main 592fef2 in web/FINAL_EVIDENCE_AUDIT.md. Identified missing final results/trace samples, stale make eval references, unbounded safety wording and remaining real acceptance/report dependencies. No final grade or independent assessment is claimed; other owners' documents are unchanged.
 - Progress (2026-11-26): prepare owned web/GRADING_GUIDE.md against the course PDF's seven suggested rubric weights, with actual files, free reproduction commands and explicit missing acceptance/results. README/evidence/rubric edits remain with their owner; final evidence and a genuinely fresh review are still pending dependencies. No grade or independent-review completion is claimed.
 - Needs: T-27, C-22, C-29
 - What: The grader is likely an AI agent reading the repo. Add a "How to grade this project" section at the top of the README: each rubric item → the file that proves it → the command that reproduces it (see `docs/plan.md`). Then have a fresh AI session, with no context, grade the repo against the rubric and fix every gap it finds.
