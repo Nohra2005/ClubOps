@@ -451,7 +451,7 @@ class Learner:
     ) -> CaptureOutcome:
         """Proposals for Review (not yet submitted). ``extra`` are candidates already built by plain code.
         ``unlisted_sender``: the e-mail's sender is not on the OSA list and a person chose to read it (D-136)."""
-        prepared = [part for src in request.sources for part in self._prepare(src, today, unlisted_sender)]
+        prepared = [part for src in request.sources for part in self._prepare(src, today)]
         candidates: list[Candidate] = list(extra or [])
         skipped = 0
         failed = 0
@@ -582,13 +582,12 @@ class Learner:
         injection: list[str]
         outdated: str | None
 
-    def _prepare(self, source: Untrusted, today: date, unlisted_sender: bool = False) -> list[Learner._Prepared]:
-        # Verified OSA e-mails keep their links and office contacts: they are the know-how (F-241).
+    def _prepare(self, source: Untrusted, today: date) -> list[Learner._Prepared]:
         is_email = source.source.kind is SourceKind.EMAIL
         out = []
         for piece in split_source(source.content):
             text = _hide_forwarder(piece) if is_email else piece
-            red = redact(text, keep_office_contacts=is_email and not unlisted_sender)
+            red = redact(text)
             kinds: list[RedactionKind] = sorted({_REDACTION_KINDS[k] for k in red.kinds if k in _REDACTION_KINDS})
             out.append(
                 Learner._Prepared(source, red.text, kinds, injection_flags(red.text), outdated_note(red.text, today))

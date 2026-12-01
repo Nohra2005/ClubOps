@@ -284,8 +284,8 @@ def test_a_non_osa_mail_can_be_released_and_then_read_with_its_cards_marked(
     assert provider.prompts == []  # releasing is free; nothing was read
     provider.answers.append({"facts": [LESSON]})
     assert c.post("/api/inbox/n1/capture", headers=HEADERS).status_code == 200
-    # contacts are not kept for an unlisted sender, and the card says so
-    assert "https://forms.example.test/x" not in provider.prompts[0]
+    # links reach the model as data for every sender (D-268); the card still says the sender is unlisted
+    assert "https://forms.example.test/x" in provider.prompts[0]
     [card] = c.get("/api/review").json()
     assert card["unlisted"] is True
 

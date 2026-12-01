@@ -53,9 +53,9 @@ export default function Privacy() {
       <h2>AI processing</h2>
       <p>
         To draft plans and answers, ClubOps sends text to an AI model through OpenRouter. Before
-        sending, AUB ID numbers are replaced with a placeholder and web links are hidden. Names,
-        e-mail addresses and phone numbers are kept, because who to contact is the club's know-how,
-        so please do not type information you would not want the model to see.
+        sending, AUB ID numbers are replaced with a placeholder. Names, e-mail addresses, phone
+        numbers and web links are kept, because who to contact and where to go are the club's
+        know-how, so please do not type information you would not want the model to see.
       </p>
 
       <h2>Where it is stored and who can see it</h2>

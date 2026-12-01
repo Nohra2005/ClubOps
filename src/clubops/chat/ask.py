@@ -67,10 +67,10 @@ def ask(request: AskRequest, store: KnowHowStore, model: ModelClient, budget: Bu
 
 
 def _restore_contacts(answer: Answer, candidates: list[KnowHowItem]) -> str:
-    """Put back a link or AUB ID the model only saw as a placeholder (F-321).
+    """Put back an AUB ID the model only saw as a placeholder (F-321).
 
-    Names, e-mails and phone numbers are never hidden (D-174, D-267); links and AUB IDs are, so the model can only
-    write "[LINK ...]". The person asking is a cabinet member
+    Names, e-mails, phone numbers and links are never hidden (D-174, D-267, D-268); AUB IDs are, so the model can only
+    write "[AUB_ID]". The person asking is a cabinet member
     who may read the fact itself, so the original is put back from the facts the answer cites. A placeholder that more
     than one different original could fill stays as it is: no guessing which number is meant."""
     originals: dict[str, set[str]] = {}

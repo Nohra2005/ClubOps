@@ -135,29 +135,31 @@ def test_the_answer_limit_leaves_room_for_a_long_fact_list() -> None:
 
 
 def test_a_placeholder_is_filled_back_from_the_cited_fact_and_the_model_never_sees_the_number() -> None:
-    """F-321: the answer said "[LINK ...]" because links are hidden from the model; the asker needs the link."""
-    fact = verified(item(statement="To book any room, cabinet members open https://rooms.example.test/book/abc now."))
+    """F-321: the model only sees "[AUB_ID]"; the cabinet member asking gets the original from the cited fact."""
+    fact = verified(item(statement="The room is booked under student 202312345 at OSA."))
     model = FakeModel(
-        Answer(
-            known=True,
-            text="Open [LINK rooms.example.test] to book a room.",
-            citations=[fact.item_id],
-            basis="verified",
-        )
+        Answer(known=True, text="It is booked under [AUB_ID].", citations=[fact.item_id], basis="verified")
     )
-    answer = ask(question(text="Who do we call to book a room?"), FakeStore([fact]), model)  # type: ignore[arg-type]
-    assert answer.text == "Open https://rooms.example.test/book/abc to book a room."
-    assert "abc" not in model.user and "[LINK rooms.example.test]" in model.user
+    answer = ask(question(text="Who booked the room?"), FakeStore([fact]), model)  # type: ignore[arg-type]
+    assert answer.text == "It is booked under 202312345."
+    assert "202312345" not in model.user and "[AUB_ID]" in model.user
 
 
 def test_a_placeholder_that_two_numbers_could_fill_is_left_alone() -> None:
-    first = verified(item("kh-room-a", statement="Rooms: open https://x.example.test/rooms."))
-    second = verified(item("kh-room-b", statement="Gym: open https://x.example.test/gym."))
-    model = FakeModel(
-        Answer(known=True, text="Open [LINK x.example.test].", citations=["kh-room-a", "kh-room-b"], basis="verified")
-    )
+    first = verified(item("kh-room-a", statement="Rooms: student 202312345."))
+    second = verified(item("kh-room-b", statement="Gym: student 202398765."))
+    model = FakeModel(Answer(known=True, text="Ask [AUB_ID].", citations=["kh-room-a", "kh-room-b"], basis="verified"))
     answer = ask(question(), FakeStore([first, second]), model)  # type: ignore[arg-type]
-    assert answer.text == "Open [LINK x.example.test]."
+    assert answer.text == "Ask [AUB_ID]."
+
+
+def test_the_chat_model_sees_the_full_link_and_can_give_it() -> None:
+    """F-521: a learned link reached the chat model as "[LINK site]", so the answer could never contain it."""
+    link = "https://rooms.example.test/book/abc?x=1"
+    fact = verified(item(statement=f"To book any room, cabinet members open {link} now."))
+    model = FakeModel(Answer(known=True, text=f"Open {link}.", citations=[fact.item_id], basis="verified"))
+    answer = ask(question(text="Where do we book a room?"), FakeStore([fact]), model)  # type: ignore[arg-type]
+    assert link in model.user and answer.text == f"Open {link}."
 
 
 class BrokenModel:
