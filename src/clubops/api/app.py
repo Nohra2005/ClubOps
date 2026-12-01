@@ -16,9 +16,10 @@ import io
 import logging
 import os
 import re
+import threading
 import uuid
-from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -84,6 +85,7 @@ from clubops.contracts.knowhow import (
 from clubops.gmail_connect import GmailConnectError, GmailService, GmailSettings, gmail_settings_from_env
 from clubops.inbox.capture import PendingInbox
 from clubops.inbox.guards import InboxLedger
+from clubops.inbox_daily import MAX_READS, DailyInbox
 from clubops.inbox_intake import InboxNotes
 from clubops.knowhow.backends import open_club_store_backend
 from clubops.knowhow.directory import Directory
@@ -108,6 +110,8 @@ class ApiConfig:
     cookie_secure: bool = True
     calendar: CalendarSettings | None = None  # the host's private Calendar key and calendar ids (T-46)
     gmail: GmailSettings | None = None  # the host's private Gmail settings and operators (T-47, D-156)
+    daily_inbox: bool = False  # fetch and read OSA mail every day without a click (D-272); live/record mode only
+    daily_inbox_max_reads: int = MAX_READS
 
 
 def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env")) -> ApiConfig:
@@ -126,6 +130,10 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
         cookie_secure=values.get("CLUBOPS_COOKIE_SECURE", "1") != "0",
         calendar=settings_from_env(values),
         gmail=gmail_settings_from_env(values),
+        # A replay-mode app has no recordings for real mail, so it never schedules paid reads (D-272)
+        daily_inbox=values.get("CLUBOPS_INBOX_DAILY", "1") != "0"
+        and values.get("CLUBOPS_MODEL_MODE", "replay") in {"live", "record"},
+        daily_inbox_max_reads=int(values.get("CLUBOPS_INBOX_DAILY_MAX_READS") or MAX_READS),
     )
 
 
@@ -299,7 +307,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     calendar_transport: httpx.BaseTransport | None = None,
     setup_overrides: Mapping[str, Callable[..., Any]] | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="ClubOps API", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        """Starts the daily OSA inbox read when the host turned it on (D-272); stops it on shutdown."""
+        stop = threading.Event()
+        if config.daily_inbox:
+            threading.Thread(target=daily.loop, args=(clock, stop), name="daily-inbox", daemon=True).start()
+        else:
+            logging.getLogger(__name__).info("daily inbox read is off (replay mode or CLUBOPS_INBOX_DAILY=0)")
+        yield
+        stop.set()
+
+    app = FastAPI(title="ClubOps API", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
     members = MemberStore(config.data_dir)
     roles = ClubRoles(config.data_dir, members)
     roles.migrate()  # J-25: additive and idempotent; every club with members gets its roles
@@ -1348,8 +1367,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.get("/api/inbox/gmail")
     def gmail_state(member: Member = Depends(inbox_reader)) -> dict[str, object]:  # noqa: B008
-        """Cabinet only: ``{state, source, can_connect, can_manage}``; ``can_manage`` is true for an operator."""
-        return {**gmail_service.state(), "can_manage": gmail_service.is_operator(member.email)}
+        """Cabinet only: ``{state, source, can_connect, can_manage, daily}``; ``can_manage`` is true for an
+        operator; ``daily`` is the last daily read (counts and plain problems, D-272) or ``None``."""
+        return {
+            **gmail_service.state(),
+            "can_manage": gmail_service.is_operator(member.email),
+            "daily": daily.last() if config.daily_inbox else None,
+        }
 
     @app.post("/api/inbox/gmail/connect")
     def gmail_connect(member: Member = Depends(operator)) -> dict[str, str]:  # noqa: B008
@@ -1415,26 +1439,34 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         background: BackgroundTasks,
         member: Member = Depends(inbox_feature),  # noqa: B008
     ) -> dict[str, Any]:
-        """One paid model read, started by a person. Proposals go to Review; the e-mail leaves the queue
-        only when the read worked, so a failed read can be retried (F-214). Nothing is approved here (D-41)."""
-        waiting = dict(inbox.pending(member.club_id))
+        """One paid model read, started by a person. The daily read (D-272) calls the same ``read_mail``."""
+        out, deadlines = read_mail(member.club_id, message_id)
+        if deadlines:
+            background.add_task(calendar_service.drain)
+        return out
+
+    def read_mail(club_id: str, message_id: str) -> tuple[dict[str, Any], bool]:
+        """One paid model read of one waiting e-mail. Proposals go to Review; the e-mail leaves the queue
+        only when the read worked, so a failed read can be retried (F-214). Nothing is approved here (D-41).
+        Also says whether deadlines were queued for the calendar, so the caller sends them."""
+        waiting = dict(inbox.pending(club_id))
         request = waiting.get(message_id)
-        if request is None or request.club_id != member.club_id:
+        if request is None or request.club_id != club_id:
             raise HTTPException(404, "No waiting e-mail with that id for your club.")
-        fingerprint = inbox_notes.fingerprint(message_id, member.club_id)
+        fingerprint = inbox_notes.fingerprint(message_id, club_id)
         if fingerprint is None:  # queued without J-22's checks: never paid for (D-114)
             raise HTTPException(409, "This e-mail has not passed the inbox checks. Fetch the inbox again.")
         token = inbox_ledger.claim_read(fingerprint)
         if token is None:
             raise HTTPException(409, "This e-mail is already being read, or was read for another club.")
         try:
-            with club(member.club_id) as (store, _, _, _):
+            with club(club_id) as (store, _, _, _):
                 result = Learner(model_client(), store, ScopeLabeller(model_client())).learn(
                     request,
                     today(),
                     load_settings().new_budget(),
-                    audience=inbox_notes.audience(message_id, member.club_id),
-                    unlisted_sender=inbox_notes.is_unlisted(message_id, member.club_id),
+                    audience=inbox_notes.audience(message_id, club_id),
+                    unlisted_sender=inbox_notes.is_unlisted(message_id, club_id),
                 )
         except BaseException:
             inbox_ledger.release_read(fingerprint, token)
@@ -1443,22 +1475,32 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             inbox_ledger.release_read(fingerprint, token)
             raise HTTPException(502, "The e-mail could not be read this time. It is still waiting; try again.")
         inbox_ledger.mark_read(fingerprint, token)
-        inbox.mark_processed(message_id, member.club_id)
+        inbox.mark_processed(message_id, club_id)
         # Dated deadlines in clean OSA mail become calendar tasks per role, without a click (D-138, F-316)
-        if calendar_service.enqueue_mail_deadlines(member.club_id, result.deadlines, today(), message_id):
-            background.add_task(calendar_service.drain)
+        deadlines = calendar_service.enqueue_mail_deadlines(club_id, result.deadlines, today(), message_id)
         # Clean facts from trusted OSA mail apply at once; anything odd waits in Review (D-138)
-        with club(member.club_id) as (store, _, _, _):
-            applied = [
-                p.proposal_id for p in result.proposals if store.auto_apply(p.proposal_id, member.club_id, clock())
-            ]
+        with club(club_id) as (store, _, _, _):
+            applied = [p.proposal_id for p in result.proposals if store.auto_apply(p.proposal_id, club_id, clock())]
         # `skipped` is a list of plain reasons, as docs/api.md says; the web screen rejects a number (F-239)
         return {
             "proposals": [p.proposal_id for p in result.proposals if p.proposal_id not in applied],
             "applied": applied,
             "skipped": ["A fact in this content was set aside: a one-off, an opinion, or not quoted exactly."]
             * result.sources_skipped,  # counts facts, not sources (F-315)
-        }
+        }, bool(deadlines)
+
+    def daily_read(club_id: str, message_id: str) -> None:
+        if read_mail(club_id, message_id)[1]:
+            calendar_service.drain(club_id)
+
+    daily = DailyInbox(
+        config.data_dir / "inbox-daily.json",
+        fetch=gmail_service.fetch,
+        waiting=inbox.waiting,
+        read=daily_read,
+        max_reads=config.daily_inbox_max_reads,
+    )
+    app.state.daily_inbox = daily  # tests drive it with a fake clock
 
     # ----------------------------------------------------------- new-club setup (C-21)
 

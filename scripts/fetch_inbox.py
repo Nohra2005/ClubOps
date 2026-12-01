@@ -1,7 +1,7 @@
 """Fetch forwarded OSA e-mails from the ClubOps Gmail inbox into each club's waiting queue.
 
-Free: no model call. Reading an e-mail into Review cards is a separate, paid step a cabinet member
-triggers (T-47). Prints counts only, never e-mail content.
+Free: no model call. Reading an e-mail is a separate, paid step: a cabinet member's click (T-47)
+or the app's daily read (D-272). Prints counts only, never e-mail content.
 
     uv run python scripts/fetch_inbox.py --data-dir data/private/app
 """

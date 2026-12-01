@@ -92,6 +92,14 @@ class PendingInbox:
             ).fetchall()
         return [(message_id, CaptureRequest.model_validate_json(raw)) for message_id, raw in rows]
 
+    def waiting(self) -> list[tuple[str, str]]:
+        """(club, message id) of every e-mail not yet read, for the daily read (D-272). Ids only, no mail."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            rows = db.execute(
+                "SELECT club_id, message_id FROM inbox_capture WHERE processed=0 ORDER BY club_id, message_id"
+            ).fetchall()
+        return [(club_id, message_id) for club_id, message_id in rows]
+
     def mark_processed(self, message_id: str, club_id: str) -> None:
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute(
