@@ -1246,3 +1246,12 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** Added a restart fallback for an unavailable Caddy admin reload, including rollback. The host reached monitoring-container readiness but failed at proxy reload; it restored the application configuration. No live Grafana claim until the public route and dashboard are verified.
 
 **Verified:** Regression covers reload success, restart fallback and restart failure propagation.
+
+
+## 2026-12-01 - Christophe (C-26 live monitoring verified)
+
+**Did:** Deployed green main `ccc6fda` after consistent SQLite backups while preserving the existing host environment. Grafana is live behind HTTPS with the six-panel overview. Login requires the private administrator credentials. No new public ports, paid model requests, or production club-data mutations were used for acceptance.
+
+**Verified:** `web/observability/live/production-check.json` records authenticated access, anonymous dashboard denial, successful queries and samples for all six widgets, real-request ingestion within a minute, and observer-down alert firing/recovery. Browser automation was not used for acceptance at Chris's request. Credentials and raw host diagnostics remain ignored and private.
+
+**Remaining:** C-26 stays doing for a report screenshot and the detailed-model producer metrics that remain under C-20/feature owners. Outbound email notifications are not configured. Recorded planner spend is not a complete provider billing total.
