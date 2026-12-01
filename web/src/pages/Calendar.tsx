@@ -62,7 +62,7 @@ export default function Calendar() {
   const canEdit = hasFeature('tasks');
   const today = api.mode === 'demo' ? DEMO_TODAY : todayInBeirut();
   const [month, setMonth] = useState(today.slice(0, 7));
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState('mine');
   const [selected, setSelected] = useState<CalendarItem>();
   const data = useResource(() => api.calendar(month), [api, month]);
   const action = useAction();
@@ -75,7 +75,9 @@ export default function Calendar() {
     (item) =>
       item.status !== 'cancelled' &&
       (filter === 'all' ||
-        (item.kind === 'task' && [me.role, 'all_cabinet'].includes(item.owner_role))),
+        item.kind === 'event' ||
+        item.owner_role === me.role ||
+        (item.owner_role === 'all_cabinet' && !['member', 'adviser'].includes(me.role))),
   );
   const move = (amount: number) => {
     const next = new Date(year, monthNumber - 1 + amount, 1);

@@ -53,7 +53,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v12"  # v12: open rules go to "Before you approve", not ask-user (D-284)
+PROMPT_VERSION = "planner-v12"  # v12: open rules go to "Before you approve", not ask-user (D-285)
 MAX_NOTES = 12
 
 
@@ -253,7 +253,7 @@ def build_prompt(state: RunState, habits: list[KnowHowItem] | None = None) -> st
         exclude={"event_id", "club_id", "revision", "confirmed_by", "description", "answers"},
     )
     known = {k: v for k, v in known.items() if v not in ([], "")}
-    # Only what the OSA proposal needs: "prizes?" was asked of every event, even a meeting (F-548).
+    # Only what the OSA proposal needs: "prizes?" was asked of every event, even a meeting (F-549).
     missing = [m["key"] for m in missing_facts(state.spec)]
     words = redact(state.description.content).text
     parts = [
@@ -283,7 +283,7 @@ def _facts_recorded(state: RunState) -> bool:
 
 def _open_note(unsure: list[RuleVerdict]) -> str:
     """Open rules are asked once, keyed to their approval, in "Before you approve": never in the run, where an
-    answer could not say which rule it settles and the next rebuild asked again (F-547, D-284)."""
+    answer could not say which rule it settles and the next rebuild asked again (F-548, D-285)."""
     if not unsure:
         return ""
     return f". {len(unsure)} open: the cabinet answers them in 'Before you approve' after the plan; do not ask them"
@@ -294,7 +294,7 @@ _COMMON = {"event", "events", "club", "clubs", "student", "students", "before", 
 
 def related_facts(rules: list[KnowHowItem], items: list[KnowHowItem], limit: int = 8) -> list[KnowHowItem]:
     """Club know-how that shares a word with a rule the judge reads, so a taught fact (the dates of election week)
-    can settle it (F-549). shortcut: word overlap on 6-letter stems; use search ranking if facts grow past ~200."""
+    can settle it (F-550). shortcut: word overlap on 6-letter stems; use search ranking if facts grow past ~200."""
 
     def stems(text: str) -> set[str]:
         words = "".join(c if c.isalnum() else " " for c in text.lower()).split()
@@ -601,7 +601,7 @@ class Planner:
         # Self-check, plain code (D-276): what the OSA proposal still needs is asked before finishing, grouped,
         # while questions are left. Twice at most per run, so a model that won't ask can't loop: whatever is still
         # open then blocks approval in the "Before you approve" box (F-530), never guessed. Open rules are asked
-        # only there, keyed to their approval, so an answer is never asked again (F-547, D-284).
+        # only there, keyed to their approval, so an answer is never asked again (F-548, D-285).
         todo = missing_facts(spec)
         refused = sum(n.startswith(f"refused finish: {SELF_CHECK}") for n in state.notes)
         if todo and _questions_asked(state) < MAX_QUESTIONS and refused < 2:

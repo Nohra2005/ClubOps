@@ -50,7 +50,7 @@
     },
     "CabinetAnswer": {
       "additionalProperties": false,
-      "description": "A cabinet answer, kept whole with its question outside the free-text description (F-547).",
+      "description": "A cabinet answer, kept whole with its question outside the free-text description (F-548).",
       "properties": {
         "about": {
           "anyOf": [

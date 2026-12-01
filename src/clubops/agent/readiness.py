@@ -79,7 +79,7 @@ def open_questions(
     rules: RuleApplication | None, statuses: dict[str, str], answered: set[str] | None = None
 ) -> list[dict[str, Any]]:
     """Approvals that are only an open question. Limits (restrictions) are warnings and never block (F-349).
-    One the cabinet already answered is never asked again, whatever the rule check made of the answer (F-547)."""
+    One the cabinet already answered is never asked again, whatever the rule check made of the answer (F-548)."""
     if rules is None:
         return []
     verdicts = {v.item_id: v for v in rules.verdicts}
@@ -110,12 +110,12 @@ def blockers(spec: EventSpec, rules: RuleApplication | None, statuses: dict[str,
 
 
 def answered_tag(name: str) -> str:
-    """How answers given before F-547 named their approval inside the description; still read for older events."""
+    """How answers given before F-548 named their approval inside the description; still read for older events."""
     return "Q (about: " + " ".join(name.replace("(", " ").replace(")", " ").split())[:120] + "):"
 
 
 def with_answers(spec: EventSpec, answers: list[tuple[str, str]], about: list[str | None] | None = None) -> EventSpec:
-    """Keep each answer whole with its question in the event's own list, never inside the description (F-531, F-547).
+    """Keep each answer whole with its question in the event's own list, never inside the description (F-531, F-548).
 
     The description was capped at 2000 characters, so each round cut off earlier answers and the judge's date line
     cut off the newest; an edit of the description could drop them all. `about` is the requirement_id of the

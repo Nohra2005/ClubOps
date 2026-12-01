@@ -411,7 +411,7 @@ function markSeen(eventId: string, warningId: string) {
 }
 
 /** What still stops approval, asked once with an answer box each (D-276, F-530). Answers are kept with the
- * event, so a rebuild or an edit never asks them again (F-547); "Ask OSA" was removed (D-284). */
+ * event, so a rebuild or an edit never asks them again (F-548); "Ask OSA" was removed (D-285). */
 function BeforeYouApprove({ event, canEdit }: { event: EventData; canEdit: boolean }) {
   const { api, notify } = useApp();
   const action = useAction();

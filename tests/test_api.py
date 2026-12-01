@@ -325,7 +325,7 @@ def test_usage_adds_up_the_agent_runs(client: TestClient, scripts: Scripts) -> N
     sign_in(client)
     plan(client, scripts)
     usage = client.get("/api/usage").json()
-    # 4 calls: open rules are asked in "Before you approve", so finish is not refused for them (D-284)
+    # 4 calls: open rules are asked in "Before you approve", so finish is not refused for them (D-285)
     assert usage["month"] == "2026-10" and usage["calls"] == 4 and usage["cost_usd"] == pytest.approx(0.004)
     assert usage["run_metrics"]["successful_plans"] == 1
     assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.004)
@@ -639,7 +639,7 @@ def test_answers_in_the_before_you_approve_box_join_the_event_and_rebuild_the_pl
     assert r.status_code == 202, r.text
     assert client.get(f"/api/runs/{r.json()['run_id']}").json()["status"] == "done"
     detail = client.get(f"/api/events/{event_id}").json()
-    assert detail["answers"] == [{"question": question, "answer": "no"}]  # kept apart from the text (F-547)
+    assert detail["answers"] == [{"question": question, "answer": "no"}]  # kept apart from the text (F-548)
     assert not detail["plan_outdated"]
 
 
@@ -658,7 +658,7 @@ def test_a_rule_answer_names_the_approval_it_settles(client: TestClient, scripts
     assert r.status_code == 202, r.text
     kept = client.get(f"/api/events/{event_id}").json()["answers"]
     assert [a["answer"] for a in kept] == ["OSA said it is not needed", "Green Field"]
-    # F-547: answered once, never asked again, even when the rule check leaves it open
+    # F-548: answered once, never asked again, even when the rule check leaves it open
     assert row["key"] not in {b["key"] for b in client.get(f"/api/events/{event_id}").json()["before_approval"]}
 
 

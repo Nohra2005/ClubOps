@@ -655,7 +655,7 @@ def test_the_rule_check_reads_the_cabinet_s_answers(memory: KnowHowStore, direct
     p = planner(memory, directory, script, rules=rules)
     state = p.start(request(), "run-ans")
     p.answer(state, "No, each person pays for themselves")
-    # kept with its question (F-531, F-547); the judge gets today's date (F-532) apart from the event's own (F-539)
+    # kept with its question (F-531, F-548); the judge gets today's date (F-532) apart from the event's own (F-539)
     said = seen[-1].description or ""
     assert [(a.question, a.answer) for a in seen[-1].answers] == [
         ("Does the club pay for anything?", "No, each person pays for themselves")
@@ -764,8 +764,8 @@ def test_a_plan_without_habits_still_has_the_standard_steps_and_no_late_step_bre
 
 
 def test_prizes_are_not_asked_and_related_club_facts_go_with_the_rules() -> None:
-    """F-548: "prizes?" was listed as unknown for every event, so a plain meeting was asked about prizes.
-    F-549: a taught fact is picked for the rule it speaks to, an unrelated one is not."""
+    """F-549: "prizes?" was listed as unknown for every event, so a plain meeting was asked about prizes.
+    F-550: a taught fact is picked for the rule it speaks to, an unrelated one is not."""
     from clubops.agent.planner import related_facts
 
     spec = EventSpec(event_id="ev-meeting", club_id=CLUB, revision=1)

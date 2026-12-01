@@ -459,7 +459,7 @@ def test_a_rule_the_cabinet_answered_goes_to_osa_not_back_to_the_cabinet(tmp_pat
     run each time. An answered rule that is still open now goes to OSA once; also when the model's reading fails."""
     said = with_answers(EVENT, [("Is the run on public roads?", "Only on the sidewalks")], ["safety-recommendation"])
     assert said.answers[-1].about == "safety-recommendation" and said.description == EVENT.description
-    legacy = EVENT.model_copy(  # events answered before F-547 keep the tag in their description
+    legacy = EVENT.model_copy(  # events answered before F-548 keep the tag in their description
         update={
             "description": f"{EVENT.description}\nAnswers from the cabinet:\n"
             f"{answered_tag('EHSRM safety recommendation')} Is the run on public roads?\nA: Only on the sidewalks"
@@ -674,7 +674,7 @@ def test_on_the_run_to_biel_general_rules_stay_out_and_a_picked_event_rule_is_st
 
 
 def test_an_answer_survives_edits_and_rebuilds_and_is_never_asked_again(tmp_path: Path) -> None:
-    """F-547: answers lived in the 2000-character description, matched by the approval's name. Each round cut off
+    """F-548: answers lived in the 2000-character description, matched by the approval's name. Each round cut off
     earlier answers, the judge's date line cut off the newest, an edit of the description dropped them, and a rule
     sharing the approval under another name was asked again: the "Before you approve" box looped. Answers are now
     their own list, keyed by the approval's id, so moving the date and rebuilding never asks them again."""
@@ -710,7 +710,7 @@ def test_an_answer_survives_edits_and_rebuilds_and_is_never_asked_again(tmp_path
 
 
 def test_a_club_fact_reaches_the_rule_judge_and_can_settle_a_heads_up(tmp_path: Path) -> None:
-    """F-549: a taught fact (the dates of election week) never reached the judge, so the heads-up still said
+    """F-550: a taught fact (the dates of election week) never reached the judge, so the heads-up still said
     "unknown whether the event falls in election week". Related club facts are sent with the rules, and a quote
     from one is accepted."""
     from tests.factories import item, verified

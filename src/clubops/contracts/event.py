@@ -104,7 +104,7 @@ class Speaker(Contract):
 
 
 class CabinetAnswer(Contract):
-    """A cabinet answer, kept whole with its question outside the free-text description (F-547)."""
+    """A cabinet answer, kept whole with its question outside the free-text description (F-548)."""
 
     question: str = Field(min_length=1, max_length=400)
     answer: str = Field(min_length=1, max_length=1000)

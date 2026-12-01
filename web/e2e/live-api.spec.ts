@@ -16,7 +16,7 @@ test('plans through the real API, requires approval, and retains the approved re
   await expect(page.getByRole('heading', { name: 'Campus fun run', exact: true })).toBeVisible();
   const approve = page.getByRole('button', { name: 'Approve plan', exact: true });
   await expect(approve).toBeVisible();
-  // F-530: open rule questions block approval until answered (D-276); an answer is never asked again (F-547).
+  // F-530: open rule questions block approval until answered (D-276); an answer is never asked again (F-548).
   const box = page.getByRole('region', { name: 'Before you approve' });
   await expect(box).toBeVisible();
   await expect(approve).toBeDisabled();
