@@ -1,0 +1,8 @@
+{
+ "key": "3c5249a575b031585b753fb03c9b894a39ca40b3fd4218f8057f2cfadb0618cd",
+ "model": "fake-model",
+ "prompt_version": "learn-extract-v7",
+ "text": "{\"facts\": []}",
+ "tokens_in": 500,
+ "tokens_out": 100
+}

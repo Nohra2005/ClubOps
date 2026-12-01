@@ -95,3 +95,23 @@ def verified(it: KnowHowItem, by: str = "m-tester") -> KnowHowItem:
 
 
 __all__ = ["CLUB", "NOW", "TODAY", "Support", "actor", "item", "proposal", "rule", "source", "verified"]
+
+
+def contact_fact(item_id: str = "kh-water-sponsor-contact") -> KnowHowItem:
+    """A club contact (D-271), synthetic. The long statement pushes the contact past the planner's 140 letters."""
+    return item(
+        item_id,
+        title="Water sponsor contact",
+        statement="The water sponsor gives free bottles for runs above fifty people if asked two weeks ahead and "
+        "thanked on the poster; ask their events person.",
+        details={
+            "kind": "relationship",
+            "party_name": "Synthetic Water Co",
+            "party_type": "sponsor",
+            "person": "Rami Synthetic",
+            "role": "events",
+            "email": "rami@example.com",
+            "phone": "+961 76 123 456",
+        },
+        tags=["water"],
+    )

@@ -295,8 +295,13 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
         leads = [r.lead_time_days for r in item.details.requirements if r.lead_time_days is not None]
         if leads:
             out["lead_time_days"] = max(leads)
-    if isinstance(item.details, RelationshipDetails) and item.details.offers:
-        out["offers"] = ", ".join(item.details.offers)
+    if isinstance(item.details, RelationshipDetails):
+        d = item.details
+        if d.offers:
+            out["offers"] = ", ".join(d.offers)
+        if d.person or d.email or d.phone:  # the club's contact list (D-271)
+            out["contact"] = {"name": d.person or d.party_name, "role": d.role or "", "office": d.party_name}
+            out["contact"].update({k: v for k, v in (("email", d.email), ("phone", d.phone)) if v})
     return out
 
 
