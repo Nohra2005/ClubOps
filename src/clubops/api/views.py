@@ -26,7 +26,7 @@ from clubops.contracts.knowhow import (
     Scope,
 )
 from clubops.contracts.planning import TaskState
-from clubops.contracts.rules import Applicability, DerivedRequirement
+from clubops.contracts.rules import Applicability, DerivedRequirement, RuleVerdict
 from clubops.knowhow.store import AUTO_MEMBER
 
 BEIRUT = ZoneInfo("Asia/Beirut")
@@ -137,6 +137,17 @@ def _restriction(d: DerivedRequirement) -> bool:
     return d.requirement.kind is RequirementKind.RESTRICTION
 
 
+def _with_question(row: dict[str, Any], d: DerivedRequirement, verdicts: dict[str, RuleVerdict]) -> dict[str, Any]:
+    """An open rule asks its question, and says who can answer, instead of a bare "Check this" (D-184)."""
+    if d.uncertain:
+        open_rule = next((verdicts[i] for i in d.from_items if i in verdicts and verdicts[i].question), None)
+        if open_rule is not None:
+            row["question"] = open_rule.question
+            if open_rule.ask:
+                row["ask"] = open_rule.ask
+    return row
+
+
 def approvals(
     event: PlannedEvent, rules: dict[str, KnowHowItem], statuses: dict[str, str] | None = None
 ) -> list[dict[str, Any]]:
@@ -144,23 +155,23 @@ def approvals(
         return []
     due = {t.task_id: t.due.isoformat() for t in (event.plan.tasks if event.plan else [])}
     reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
+    verdicts = {v.item_id: v for v in event.rules.verdicts}
     out = []
     for d in event.rules.requirements:
         if _restriction(d):  # a limit to read, not an approval to get: see warnings() (F-349)
             continue
         req, rule_id = d.requirement, d.from_items[0]
         item = rules.get(rule_id)
-        out.append(
-            {
-                "approval_id": req.requirement_id,
-                "name": req.name,
-                "why": reasons.get(rule_id, ""),
-                "deadline": due.get(req.requirement_id, ""),
-                "status": (statuses or {}).get(req.requirement_id, "needed"),
-                "uncertain": d.uncertain,
-                "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
-            }
-        )
+        row: dict[str, Any] = {
+            "approval_id": req.requirement_id,
+            "name": req.name,
+            "why": reasons.get(rule_id, ""),
+            "deadline": due.get(req.requirement_id, ""),
+            "status": (statuses or {}).get(req.requirement_id, "needed"),
+            "uncertain": d.uncertain,
+            "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+        }
+        out.append(_with_question(row, d, verdicts))
     return out
 
 
@@ -170,21 +181,21 @@ def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[st
     if event.rules is None:
         return []
     reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
+    verdicts = {v.item_id: v for v in event.rules.verdicts}
     out = []
     for d in event.rules.requirements:
         if not _restriction(d):
             continue
         rule_id = d.from_items[0]
         item = rules.get(rule_id)
-        out.append(
-            {
-                "warning_id": d.requirement.requirement_id,
-                "name": d.requirement.name,
-                "why": reasons.get(rule_id, ""),
-                "uncertain": d.uncertain,
-                "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
-            }
-        )
+        row = {
+            "warning_id": d.requirement.requirement_id,
+            "name": d.requirement.name,
+            "why": reasons.get(rule_id, ""),
+            "uncertain": d.uncertain,
+            "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+        }
+        out.append(_with_question(row, d, verdicts))
     return out
 
 

@@ -5,3 +5,13 @@ Owner: Joey Saade. Covers `intake`, `apply-rules`, `draft-proposal` (the agentic
 See `docs/handoff/TEMPLATE.md` for the entry format. Append new entries at the bottom.
 
 No entries yet — `intake`, `apply-rules` and `draft-proposal`'s contracts exist and are contract-tested (see `src/clubops/contracts/event.py`, `rules.py`, `forms.py`), but none of the three capabilities are implemented yet. Start your first entry here once you begin.
+
+## 2026-12-01 — Tatiana's session (claude/project-thread-66s022, T-52)
+
+**Did:** rules are now read by the model (rules-judge-v3), every rule except "always" and club-only ones, one call per check, each answer quoting the event; code checks only the shape and that quotes are really in the event (D-183). Rules got an "applies when" line from their own sources (D-182). Open rules carry a question and who to ask, show as that question, and add no task (D-184). The planner records facts before checking rules (D-185). New `Funding.participants_pay` (D-181, SCHEMA_VERSION 0.4.0).
+
+**State:** `make check` and `web npm run check` pass locally; PR open. No live run yet (needs the OK and the VM key).
+
+**Next:** live check of 3 events (self-paid outing, sponsored event, a dinner the club pays) within the 20-event allowance; then the separate PR for the wrong rules (poster approval, Hostler vs WebReserve, route venue, room contact as a tip).
+
+**Open questions / blockers:** the web change (question text instead of "Check this") is in Christophe's folder and needs his review.

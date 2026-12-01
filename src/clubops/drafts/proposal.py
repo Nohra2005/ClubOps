@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from clubops.contracts.common import Origin, SourceKind, SourceRef
-from clubops.contracts.event import EventSpec
+from clubops.contracts.event import CLUB_PAYS_NOTHING, EventSpec, Funding
 from clubops.contracts.forms import (
     AttachmentKind,
     AttachmentNeed,
@@ -40,6 +40,8 @@ def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
         return ", ".join(value)
     if isinstance(value, bool):
         return "Yes" if value else "No"
+    if name == "funding":
+        return _funding(value, field.choices)
     if isinstance(value, list):
         return [
             _choice(item.value.replace("_", " ").replace("faculty department", "faculty/department"), field.choices)
@@ -48,6 +50,15 @@ def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
     if hasattr(value, "value"):
         return _choice(value.value.replace("_", " "), field.choices)
     return str(value)
+
+
+def _funding(value: list[Funding], choices: list[str]) -> list[str]:
+    """'Each person pays for themselves' is not a form choice: the club covers nothing, so with no club source the
+    form's answer is 'No expenses' (D-181)."""
+    sources = [f for f in value if f not in CLUB_PAYS_NOTHING] or [Funding.NO_EXPENSES]
+    return [
+        _choice(f.value.replace("_", " ").replace("faculty department", "faculty/department"), choices) for f in sources
+    ]
 
 
 def _choice(value: str, choices: list[str]) -> str:

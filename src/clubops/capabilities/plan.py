@@ -60,7 +60,9 @@ def plan_backward(request: PlanRequest) -> Outcome[Plan]:
     shortfall = 0
     for derived in rules.requirements:
         req = derived.requirement
-        if req.lead_time_days is None:
+        # An open rule is a question for the cabinet, not a task: "(to confirm)" tasks filled plans with forms the
+        # event never needed (F-362, D-184). Once answered, the re-check makes it a task or drops it.
+        if req.lead_time_days is None or derived.uncertain:
             continue
         due = (
             working_days_before(event_day, req.lead_time_days)
@@ -70,9 +72,10 @@ def plan_backward(request: PlanRequest) -> Outcome[Plan]:
         state = TaskState.OVERDUE if due < today else TaskState.DUE_TODAY if due == today else TaskState.TODO
         if state is TaskState.OVERDUE:
             shortfall = max(shortfall, (today - due).days)
-        title = f"{req.name}{' (to confirm)' if derived.uncertain else ''}"
         tasks.append(
-            PlanTask(task_id=req.requirement_id, title=title, due=due, requirement_id=req.requirement_id, state=state)
+            PlanTask(
+                task_id=req.requirement_id, title=req.name, due=due, requirement_id=req.requirement_id, state=state
+            )
         )
 
     tasks.sort(key=lambda t: (t.due, t.task_id))

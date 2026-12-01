@@ -26,7 +26,7 @@ const statusLabels: Record<string, string> = {
   overdue: 'Overdue',
   needed: 'Needed',
   not_needed: 'Not needed',
-  uncertain: 'Check this',
+  uncertain: 'Question',
   current: 'Current',
   may_be_outdated: 'May be outdated',
   retired: 'Retired',

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -227,14 +228,24 @@ EVENT = spec(
 )
 
 
-def answer(**verdicts: str) -> str:
-    return json.dumps({"verdicts": [{"item_id": k, "verdict": v, "reason": "said so"} for k, v in verdicts.items()]})
+def answer(**verdicts: str | dict[str, str]) -> str:
+    """The model's answer: a bare verdict, or a dict with quote / question / ask_who."""
+    rows = []
+    for k, v in verdicts.items():
+        extra = v if isinstance(v, dict) else {"verdict": v}
+        rows.append({"item_id": k, "reason": "said so", **extra})
+    return json.dumps({"verdicts": rows})
 
 
 def test_the_model_settles_what_only_the_description_says(tmp_path: Path) -> None:
     j, seen = judge(
         tmp_path,
-        answer(**{"kh-aub-poster-approval": "applies", "kh-aub-filming": "applies", "kh-aub-safety": "not_applicable"}),
+        answer(
+            **{
+                "kh-aub-filming": {"verdict": "applies", "quote": "filmed by a drone"},
+                "kh-aub-safety": "not_applicable",
+            }
+        ),
     )
     budget = Budget(max_usd=Decimal("0.05"), max_steps=8)
     result = j(EVENT, verified_rules(), budget)
@@ -248,11 +259,103 @@ def test_the_model_settles_what_only_the_description_says(tmp_path: Path) -> Non
     assert any(r.requirement.requirement_id == "filming-approval" for r in result.requirements)
 
 
-def test_the_model_cannot_overrule_the_facts_or_add_rules(tmp_path: Path) -> None:
-    j, _ = judge(tmp_path, answer(**{"kh-aub-non-aub-guests": "applies", "kh-aub-made-up": "applies"}))
-    v = {x.item_id: x.verdict for x in j(EVENT, verified_rules()).verdicts}
-    assert v["kh-aub-non-aub-guests"] is Applicability.NOT_APPLICABLE  # facts say AUB only
+def test_the_model_cannot_add_rules_and_a_rule_it_skips_becomes_a_question(tmp_path: Path) -> None:
+    j, _ = judge(tmp_path, answer(**{"kh-aub-made-up": {"verdict": "applies", "quote": "Fun run"}}))
+    v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
     assert "kh-aub-made-up" not in v
+    skipped = v["kh-aub-non-aub-guests"]
+    assert skipped.verdict is Applicability.UNCERTAIN
+    assert skipped.question == "Is this true for the event: guests from outside AUB come to the event?"
+
+
+def test_the_model_reads_every_rule_code_does_not_settle(tmp_path: Path) -> None:
+    """F-361: code judged rules by keywords and the model saw only five description-only triggers. Now every rule
+    goes to the model with its "applies when" line, except those about every event or about running the club."""
+    j, seen = judge(tmp_path, answer())
+    j(EVENT, verified_rules())
+    sent = json.loads(seen[0].content)["messages"][1]["content"]
+    for r in verified_rules():
+        always = r.details.triggers == ["always"]  # type: ignore[union-attr]
+        assert (f"- {r.item_id}:" in sent) is not always, r.item_id
+    assert "Applies when: the event has sponsors." in sent
+
+
+def test_applies_needs_a_quote_that_is_really_in_the_event(tmp_path: Path) -> None:
+    """D-183: code checks only the shape and the quotes. A quote that is not in the event, or no quote at all,
+    turns the rule into a question; a real quote (words, or a recorded fact) is kept with the verdict."""
+    j, _ = judge(
+        tmp_path,
+        answer(
+            **{
+                "kh-aub-filming": {"verdict": "applies", "quote": "filmed  by a DRONE"},  # spacing and case differ
+                "kh-aub-logo-use": {"verdict": "applies", "quote": "AUB logo on the poster"},  # not in the event
+                "kh-aub-safety": {"verdict": "applies"},  # no quote
+                "kh-aub-expense-form": {"verdict": "applies", "quote": "funding: club_account"},  # a recorded fact
+            }
+        ),
+    )
+    v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
+    assert v["kh-aub-filming"].verdict is Applicability.APPLIES and v["kh-aub-filming"].quote == "filmed  by a DRONE"
+    assert v["kh-aub-expense-form"].verdict is Applicability.APPLIES
+    for made_up in ("kh-aub-logo-use", "kh-aub-safety"):
+        assert v[made_up].verdict is Applicability.UNCERTAIN and v[made_up].question
+
+
+def test_a_not_needed_with_a_made_up_quote_becomes_a_question(tmp_path: Path) -> None:
+    j, _ = judge(tmp_path, answer(**{"kh-aub-usfc": {"verdict": "not_applicable", "quote": "no USFC money"}}))
+    v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
+    assert v["kh-aub-usfc"].verdict is Applicability.UNCERTAIN
+
+
+def test_an_open_rule_asks_one_question_and_says_who_to_ask(tmp_path: Path) -> None:
+    """D-184: an open rule is a question for the cabinet, not a bare "Check this", and no task."""
+    asked = {"verdict": "ask", "question": "Will people outside AUB come?", "ask_who": "OSA"}
+    j, _ = judge(tmp_path, answer(**{"kh-aub-tickets": asked}))
+    result = j(EVENT, verified_rules())
+    v = {x.item_id: x for x in result.verdicts}["kh-aub-tickets"]
+    assert (v.verdict, v.question, v.ask) == (Applicability.UNCERTAIN, "Will people outside AUB come?", "OSA")
+    plan = plan_backward(
+        PlanRequest(spec=EVENT.model_copy(update={"start": START}), rules=result, today=date(2026, 10, 1))
+    )
+    assert plan.data is not None and "ticket-list" not in {t.task_id for t in plan.data.tasks}
+
+
+SELF_PAID = spec(
+    description="run from CHSC to Biel, breakfast at Zaitouna, walk back; each person pays for themselves",
+    start=START,
+    funding=[Funding.PARTICIPANTS_PAY],
+    audience=Audience.AUB_ONLY,
+)
+MONEY_RULES = ("kh-aub-sponsor-document", "kh-aub-sponsor-ban", "kh-aub-usfc", "kh-aub-expense-form", "kh-aub-receipts")
+
+
+def test_an_event_where_each_person_pays_needs_no_sponsor_usfc_or_expense_rules(tmp_path: Path) -> None:
+    """F-361 regression (Running Club report, synthetic copy): "each person pays for themselves" had no funding value,
+    so funding stayed unknown and the sponsor rules, the USFC limits, the expense form and receipts all showed as
+    needed. With the new value the facts settle them, and the model's reading quotes the words."""
+    code = {x.item_id: x.verdict for x in check_rules(SELF_PAID, verified_rules()).verdicts}
+    assert all(code[r] is Applicability.NOT_APPLICABLE for r in MONEY_RULES), code
+
+    said = {"verdict": "not_applicable", "quote": "each person pays for themselves"}
+    j, _ = judge(tmp_path, answer(**dict.fromkeys(MONEY_RULES, said)))
+    result = j(SELF_PAID, verified_rules())
+    v = {x.item_id: x for x in result.verdicts}
+    assert all(v[r].verdict is Applicability.NOT_APPLICABLE for r in MONEY_RULES)
+    needed = {d.requirement.requirement_id for d in result.requirements}
+    assert not needed & {"expense-form", "receipts", "sponsor-document", "sponsor-check", "usfc-limits"}
+
+
+def test_every_rule_says_when_it_applies_in_words_from_its_own_sources() -> None:
+    """D-182: the "applies when" line adds nothing new: its words come from the rule's statement and quotes."""
+    glue = {"the", "a", "an", "of", "or", "and", "is", "are", "by", "to", "for", "with", "on", "its", "be", "would"}
+    glue |= {"event", "events", "club", "s", "it", "any"}
+    glue |= {"has", "have", "every", "which", "goes", "giving", "gives", "makes", "needs", "come", "uses", "ends"}
+    for r in read_rulebook():
+        assert isinstance(r.details, RuleDetails) and r.details.applies_when, r.item_id
+        source = " ".join([r.title, r.statement, *(s.quote or "" for s in r.sources)]).lower()
+        known = set(re.findall(r"[a-z0-9$]+", source))
+        for word in re.findall(r"[a-z0-9$]+", r.details.applies_when.lower()):
+            assert word in glue or any(k.startswith(word[:5]) for k in known), f"{r.item_id}: '{word}' is new"
 
 
 def test_when_the_model_fails_the_rules_stay_not_sure(tmp_path: Path) -> None:
@@ -279,9 +382,9 @@ def test_the_description_is_sent_as_data(tmp_path: Path, words: str) -> None:
 
 def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path) -> None:
     """F-348: the judge asked for "uncertain" whenever the details were silent, so every optional activity the
-    event never mentions became a 'Check this' row. It now says: silent about an optional activity is not applicable."""
+    event never mentions became a 'Check this' row. It still says: silent about an optional activity is not needed."""
     j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
-    assert "never mentions" in system and 'not "uncertain"' in system
-    assert "rules-judge-v2" in j.version
+    assert "never mentions" in system and '"not_applicable" with no quote' in system
+    assert "rules-judge-v3" in j.version

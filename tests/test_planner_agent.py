@@ -586,4 +586,42 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v6"
+    assert PROMPT_VERSION == "planner-v7"
+
+
+def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-361 / D-185: checking rules before recording the facts made every unknown fact an open rule. The planner
+    refuses check-rules until update-event has run (or had nothing to record)."""
+    script = Script(step(Tool.CHECK_RULES), *full_plan())
+    state = planner(memory, directory, script).start(request(), "run-facts")
+    first = state.run.steps[0]
+    assert (first.tool, first.state, first.text) == ("check-rules", StepState.FAILED, "Recording the event facts first")
+    assert state.run.status is RunStatus.DONE
+
+
+def test_the_rule_check_reads_the_cabinet_s_answers(memory: KnowHowStore, directory: Directory) -> None:
+    """The judge quotes the event's words; answers to the agent's questions are part of them."""
+    seen: list[EventSpec] = []
+
+    def rules(spec: EventSpec, items: list[Any], budget: Any = None) -> Any:
+        seen.append(spec)
+        return check_rules(spec, items)
+
+    script = Script(
+        step(Tool.ASK_USER, question="Does the club pay for anything?"),
+        *full_plan(),
+    )
+    p = planner(memory, directory, script, rules=rules)
+    state = p.start(request(), "run-ans")
+    p.answer(state, "No, each person pays for themselves")
+    assert seen and "each person pays for themselves" in (seen[-1].description or "")
+
+
+def test_the_planner_is_told_how_to_record_who_pays() -> None:
+    """F-361: nothing told the model how to record "each person pays for themselves", so funding stayed unknown."""
+    from clubops.agent.planner import SYSTEM
+
+    assert "participants_pay when each person pays for themselves" in SYSTEM
+    assert "participants_pay" in (EventFacts.model_fields["funding"].description or "")

@@ -34,11 +34,27 @@ class RuleVerdict(Contract):
     verdict: Applicability
     reason: str = Field(max_length=400)
     facts_used: list[FieldPath] = Field(default_factory=list)
+    quote: str | None = Field(
+        default=None,
+        max_length=300,
+        description="the event's own words, or a recorded fact as 'field: value', that the verdict rests on; code "
+        "checks that it is really there (D-183)",
+    )
+    question: str | None = Field(
+        default=None,
+        max_length=300,
+        description="uncertain only: one plain question for the cabinet that would settle the rule (D-184)",
+    )
+    ask: str | None = Field(
+        default=None, max_length=120, description="uncertain only: who can answer if the cabinet can't, e.g. OSA"
+    )
 
     @model_validator(mode="after")
     def _facts(self) -> Self:
         if self.verdict is not Applicability.UNCERTAIN and not self.facts_used:
             raise ValueError("a definite verdict names the event facts it relied on")
+        if self.verdict is not Applicability.UNCERTAIN and (self.question or self.ask):
+            raise ValueError("only an uncertain verdict asks a question")
         return self
 
 

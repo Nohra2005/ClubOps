@@ -144,6 +144,9 @@ export interface Approval {
   deadline: string;
   status: 'needed' | 'done' | 'not_needed';
   uncertain: boolean;
+  /** An open rule: the question that settles it, and who can answer if the cabinet can't (D-184). */
+  question?: string;
+  ask?: string;
   source: Source;
 }
 export interface Warning {
@@ -151,6 +154,8 @@ export interface Warning {
   name: string;
   why: string;
   uncertain: boolean;
+  question?: string;
+  ask?: string;
   source: Source;
 }
 export interface Task {

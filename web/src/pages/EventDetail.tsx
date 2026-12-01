@@ -586,12 +586,23 @@ export default function EventDetail() {
                         )}
                         <div>
                           <h3>{row.name}</h3>
-                          <p>{row.why}</p>
+                          {row.uncertain && row.question ? (
+                            <p className="approval-question">
+                              {row.question}
+                              {row.ask ? ` If the cabinet doesn't know, ask ${row.ask}.` : ''}
+                            </p>
+                          ) : (
+                            <p>{row.why}</p>
+                          )}
                           <SourceChip source={row.source} />
                         </div>
                         <div className="approval-deadline">
-                          <span>Due</span>
-                          <strong>{formatDate(row.deadline)}</strong>
+                          {row.deadline && (
+                            <>
+                              <span>Due</span>
+                              <strong>{formatDate(row.deadline)}</strong>
+                            </>
+                          )}
                           {row.uncertain && <StatusBadge status="uncertain" />}
                         </div>
                         {canEdit && (
