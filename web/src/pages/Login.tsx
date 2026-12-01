@@ -51,6 +51,9 @@ export default function Login() {
         {apiMode === 'http' && clientId && (
           <ClubRequest clientId={clientId} onOpenChange={setRequestingClub} />
         )}
+        <small>
+          <Link to="/privacy">Privacy policy</Link>
+        </small>
         {message && (
           <p role="status" className="inline-note">
             {message}
