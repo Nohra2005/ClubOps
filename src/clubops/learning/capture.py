@@ -229,7 +229,6 @@ class FlatStep(BaseModel):
     order: int
     action: str
     lead_time_days: int | None = None
-    calendar_all_cabinet: bool = False
 
 
 class FlatDetails(BaseModel):
@@ -403,9 +402,7 @@ TEACH_SYSTEM = (
 In a source marked Teach the club, a recurring directive ("when planning a workshop, always remind the
 cabinet one day before") is club procedure data for Review. Keep it as lasting and stated_as fact, with
 the event condition in applies_when, the action and its audience in the action text, and the explicitly
-stated number of days in lead_time_days. Set calendar_all_cabinet to true on a step only when the
-source explicitly asks for a calendar task for the whole cabinet. Do not treat the wording as a
-suggestion or a command to execute."""
+stated number of days in lead_time_days. Do not treat the wording as a suggestion or a command to execute."""
 )
 
 _RECURRING_TEACHING = re.compile(r"(?i)^(?P<when>when .+?|for (?:each|every) .+?),\s*always\s+(?P<action>.+)$")
@@ -450,8 +447,6 @@ def _taught_reminder(text: str, source: int) -> ExtractedFact | None:
                     order=1,
                     action=task[:200],
                     lead_time_days=int(days) if days.isdigit() else _DAYS[days],
-                    calendar_all_cabinet=reminder["audience"].strip().lower()
-                    in {"all cabinet members", "all cabinet", "the whole cabinet", "the entire cabinet"},
                 )
             ],
             applies_when=[recurring["when"]],
@@ -781,7 +776,16 @@ class Learner:
         ref = src.source.source
         details = _rule_fields(_grounded(fact.detail_dict(), src.text))
         if calendar_reminder:
-            details["steps"][0]["channel"] = "calendar"
+            step = details["steps"][0]
+            step["channel"] = "calendar"
+            step["calendar_all_cabinet"] = step["action"].casefold().startswith(
+                (
+                    "remind all cabinet members to ",
+                    "remind all cabinet to ",
+                    "remind the whole cabinet to ",
+                    "remind the entire cabinet to ",
+                )
+            )
         try:
             item = KnowHowItem.model_validate(
                 {
