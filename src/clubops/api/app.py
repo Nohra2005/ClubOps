@@ -811,8 +811,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.post("/api/calendar/sync")
     def calendar_sync_now(member: Member = Depends(approve_plans)) -> dict[str, Any]:  # noqa: B008
-        """Retry now. Sends only what an approved plan queued; it never creates anything."""
-        calendar_service.drain()
+        """Retry now, own club only. Sends only what an approved plan queued; it never creates anything."""
+        calendar_service.drain(member.club_id)
         return calendar_service.status(member.club_id)
 
     @app.get("/api/calendar/connection")

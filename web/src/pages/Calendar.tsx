@@ -24,6 +24,39 @@ import {
 import { useAction, useResource } from '../hooks';
 import { formatDate, todayInBeirut } from '../lib';
 
+/** Items an approved plan queued that have not reached Google yet, with Google's reason (F-526). */
+function SyncWaiting() {
+  const { api, hasFeature } = useApp();
+  const sync = useResource(() => api.calendarSync(), [api]);
+  const action = useAction();
+  const status = sync.value;
+  if (!status || status.waiting === 0) return null; // no access or nothing waiting: nothing to say
+  return (
+    <section className="panel" role="status" aria-label="Calendar items waiting">
+      <p>
+        <strong>
+          {status.waiting} item{status.waiting === 1 ? '' : 's'} waiting to reach Google Calendar.
+        </strong>
+        {status.problem && <> Reason: {status.problem}</>}
+      </p>
+      {hasFeature('approve_plans') && (
+        <div className="form-actions">
+          <button
+            className="button"
+            disabled={action.pending}
+            onClick={async () => {
+              if ((await action.run(() => api.retryCalendarSync())).ok) sync.reload();
+            }}
+          >
+            {action.pending ? 'Retrying\u2026' : 'Retry now'}
+          </button>
+        </div>
+      )}
+      <ErrorNotice message={action.error} />
+    </section>
+  );
+}
+
 export default function Calendar() {
   const { api, me, hasFeature, isPresident, refresh } = useApp();
   const canEdit = hasFeature('tasks');
@@ -69,6 +102,7 @@ export default function Calendar() {
         }
       />
       <GoogleConnectionPanel service="calendar" />
+      {api.mode === 'http' && <SyncWaiting />}
       <div className="calendar-toolbar">
         <div className="month-switch">
           <button className="icon-button" aria-label="Previous month" onClick={() => move(-1)}>

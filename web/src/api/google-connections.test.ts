@@ -3,6 +3,7 @@ import { ApiClient, httpTransport } from './client';
 afterEach(() => vi.unstubAllGlobals());
 import { describe, expect, it } from 'vitest';
 import {
+  readCalendarSync,
   readGoogleConnection,
   readGoogleAuthorization,
   readInboxFetch,
@@ -109,5 +110,17 @@ describe('Google HTTP mutations', () => {
     const api = new ApiClient(httpTransport('/api'), 'http');
     await expect(api.fetchInbox()).rejects.toThrow('Synthetic key expired.');
     await expect(api.fetchInbox()).rejects.not.toThrow('PRIVATE_ERROR_CANARY');
+  });
+  it('reads the calendar sync status and refuses anything else', () => {
+    expect(
+      readCalendarSync({ connected: true, waiting: 3, problem: 'Google answered 403', item: 'x' }),
+    ).toEqual({ connected: true, waiting: 3, problem: 'Google answered 403' });
+    for (const row of [
+      null,
+      { connected: true, waiting: -1, problem: null },
+      { connected: 'yes', waiting: 0, problem: null },
+      { connected: true, waiting: 0, problem: 4 },
+    ])
+      expect(() => readCalendarSync(row)).toThrow();
   });
 });
