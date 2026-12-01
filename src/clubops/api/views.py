@@ -11,7 +11,7 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from clubops.agent.readiness import blockers
+from clubops.agent.readiness import blockers, only_for_osa
 from clubops.api.store import PlannedEvent
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
@@ -183,14 +183,17 @@ def approvals(
             continue
         req, rule_id = d.requirement, d.from_items[0]
         status = (statuses or {}).get(req.requirement_id, "needed")
-        if d.uncertain and status == "needed":  # an open question: asked in "Before you approve", not a task (F-530)
+        osa = only_for_osa(d, event.rules)  # only OSA can settle it: shown as "ask OSA", never asked (F-538)
+        if osa and status == "needed":
+            status = "ask_osa"
+        elif d.uncertain and status == "needed":  # an open question: asked in "Before you approve", not a task (F-530)
             continue
         item = rules.get(rule_id)
         row: dict[str, Any] = {
             "approval_id": req.requirement_id,
             "name": req.name,
             "why": reasons.get(rule_id, ""),
-            "deadline": due.get(req.requirement_id, ""),
+            "deadline": "" if osa else due.get(req.requirement_id, ""),  # a passed date is not a due date (F-539)
             "status": status,
             "uncertain": d.uncertain,
             "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},

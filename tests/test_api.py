@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from scripts.load_rulebook import load
 
 from clubops.agent.planner import EventFacts, NextStep, Planner, RunState, Tool
+from clubops.agent.readiness import answered_tag
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
 from clubops.api.setup import QUESTIONS
@@ -640,6 +641,24 @@ def test_answers_in_the_before_you_approve_box_join_the_event_and_rebuild_the_pl
     detail = client.get(f"/api/events/{event_id}").json()
     assert f"Q: {question}\nA: no" in detail["fields"]["description"]
     assert not detail["plan_outdated"]
+
+
+def test_a_rule_answer_names_the_approval_it_settles(client: TestClient, scripts: Scripts) -> None:
+    """F-538: the judge could not tell which rule an answer settled, so it asked again in new words. A rule row's
+    answer is now kept under the approval's name, which the judge looks for; a fact's answer stays a plain Q."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    row = next(b for b in client.get(f"/api/events/{event_id}").json()["before_approval"] if "approval_id" in b)
+    scripts.queue.append(PLAN)
+    answers = [
+        {"key": row["key"], "question": row["question"], "answer": "OSA said it is not needed"},
+        {"key": "venue", "question": "Where will it take place?", "answer": "Green Field"},
+    ]
+    r = client.post(f"/api/events/{event_id}/answers", json={"answers": answers}, headers=HEADERS)
+    assert r.status_code == 202, r.text
+    said = client.get(f"/api/events/{event_id}").json()["fields"]["description"]
+    assert f"{answered_tag(row['label'])} {row['question']}\nA: OSA said it is not needed" in said
+    assert "Q: Where will it take place?\nA: Green Field" in said
 
 
 def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scripts: Scripts) -> None:
