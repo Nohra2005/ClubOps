@@ -511,3 +511,33 @@ def test_a_general_rule_labelled_both_stays_a_tip_and_is_not_read_against_the_ev
     assert "conduct, language, membership" in sent["messages"][0]["content"]
     v = {x.item_id: x for x in result.verdicts}["kh-working-language"]
     assert v.verdict is Applicability.NOT_APPLICABLE
+
+
+def test_on_the_run_to_biel_general_rules_stay_out_and_a_picked_event_rule_is_still_read(tmp_path: Path) -> None:
+    """F-522 (Tatiana, 1 Dec): fixing unsure labels must not bring general rules back onto events. On the run to Biel
+    the working-language and conduct rules ("both") are not sent to the model and never apply, even when the model
+    would say so; a rule the president labelled "event" after ClubOps was unsure is still read against the event."""
+    base = verified_rules()[0]
+
+    def labelled(item_id: str, title: str, trigger: str, scope: str) -> KnowHowItem:
+        details = RuleDetails(
+            triggers=[trigger],
+            requirements=[{"requirement_id": item_id, "kind": "restriction", "name": title}],
+            applies_to=scope,
+        )
+        return base.model_copy(update={"item_id": item_id, "title": title, "details": details})
+
+    general = [
+        labelled("kh-working-language", "Primarily English", "working language of clubs", "both"),
+        labelled("kh-conduct", "Code of conduct", "conduct of members", "both"),
+    ]
+    picked = labelled("kh-election-week", "No events in election week", "events during election week", "event")
+    model_says = {"verdict": "applies", "quote": "run from CHSC to Biel"}
+    j, seen = judge(tmp_path, answer(**{r.item_id: model_says for r in [*general, picked]}))
+    result = j(SELF_PAID, [*verified_rules(), *general, picked])
+    sent = json.loads(seen[0].content)["messages"][1]["content"]
+    assert "kh-working-language" not in sent and "kh-conduct" not in sent
+    assert "kh-election-week" in sent
+    by_id = {v.item_id: v.verdict for v in result.verdicts}
+    assert by_id["kh-working-language"] is by_id["kh-conduct"] is Applicability.NOT_APPLICABLE
+    assert not {i for r in result.requirements for i in r.from_items} & {"kh-working-language", "kh-conduct"}

@@ -442,6 +442,8 @@ def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips
     sign_in(client)
     card = next(c for c in client.get("/api/review").json() if c["id"] == "p-9")
     assert card["applies_to"] is None
+    unsure = client.post("/api/review/p-9", json={"decision": "approve"}, headers=HEADERS)
+    assert unsure.status_code == 422 and "wasn't sure" in unsure.json()["detail"]  # F-522: a person picks
     done = client.post("/api/review/p-9", json={"decision": "approve", "applies_to": "club"}, headers=HEADERS)
     assert done.status_code == 200
     assert client.get("/api/knowledge/kh-rule-elections").json()["applies_to"] == "club"
