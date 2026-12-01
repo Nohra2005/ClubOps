@@ -193,7 +193,7 @@ def approvals(
             "deadline": due.get(req.requirement_id, ""),
             "status": status,
             "uncertain": d.uncertain,
-            "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
         out.append(_with_question(row, d, verdicts))
     return out
@@ -217,7 +217,7 @@ def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[st
             "name": d.requirement.name,
             "why": reasons.get(rule_id, ""),
             "uncertain": d.uncertain,
-            "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
         out.append(_with_question(row, d, verdicts))
     return out
