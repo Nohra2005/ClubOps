@@ -721,6 +721,14 @@ Reference documents:
 - Progress (2026-11-30): The first slice handles session grants and Chat, Review, and Inbox. Remaining controls and role-management/sign-up screens follow separately.
 - Done when: Limited roles only see actions they can use, presidents can manage custom roles, and new clubs can request access.
 
+### C-44 Integrate late-task notifications
+- Owner: christophe
+- Status: review
+- Progress (2026-12-01): Corrected the strict HTTP fixtures for #242's new read-only late-task request. Frontend quality/build passes (164 units, 43 tools); Python lint, format, types, schemas and tasks pass. Full Python tests and fresh PR-head CI remain to be confirmed. Advance-reminder removal awaits the Calendar owner.
+- Needs: none
+- What: Carry Tatiana's PR #242 through frontend integration and CI. Chris requests overdue notifications only; removing advance task reminders requires Calendar-owner agreement under AGENTS.md. Keep production read-only.
+- Done when: PR #242 passes its integration checks and is merged through the required peer-review workflow; the advance-reminder change is implemented with its owner or explicitly recorded as pending.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

@@ -33,6 +33,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
+from clubops import late_tasks as late
 from clubops.agent.planner import ModelDecider, Planner, RunState
 from clubops.agent.readiness import blockers, with_answers
 from clubops.agent.rules_judge import RuleJudge
@@ -118,6 +119,7 @@ class ApiConfig:
     gmail: GmailSettings | None = None  # the host's private Gmail settings and operators (T-47, D-156)
     daily_inbox: bool = False  # fetch and read OSA mail every day without a click (D-272); live/record mode only
     daily_inbox_max_reads: int = MAX_READS
+    late_notes: bool = False  # a calendar note to owner + president when a task becomes late (D-282); live only
 
 
 def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env")) -> ApiConfig:
@@ -140,6 +142,9 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
         daily_inbox=values.get("CLUBOPS_INBOX_DAILY", "1") != "0"
         and values.get("CLUBOPS_MODEL_MODE", "replay") in {"live", "record"},
         daily_inbox_max_reads=int(values.get("CLUBOPS_INBOX_DAILY_MAX_READS") or MAX_READS),
+        # Like the daily read: a test or replay app never e-mails the cabinet on its own (D-282)
+        late_notes=values.get("CLUBOPS_LATE_NOTES", "1") != "0"
+        and values.get("CLUBOPS_MODEL_MODE", "replay") in {"live", "record"},
     )
 
 
@@ -339,6 +344,10 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             threading.Thread(target=daily.loop, args=(clock, stop), name="daily-inbox", daemon=True).start()
         else:
             logging.getLogger(__name__).info("daily inbox read is off (replay mode or CLUBOPS_INBOX_DAILY=0)")
+        if config.late_notes:
+            threading.Thread(
+                target=late.loop, args=(send_late_notes, clock, stop), name="late-tasks", daemon=True
+            ).start()
         yield
         stop.set()
 
@@ -572,6 +581,34 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         }
 
     # ------------------------------------------------------------- events
+
+    @app.get("/api/tasks/late")
+    def late_tasks(member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
+        """Own club: every late task, most late first, with its owner, event and days late (D-282)."""
+        events, tasks = event_rows(member.club_id)
+        return late.late_rows(tasks, events, today())
+
+    def send_late_notes(now: datetime) -> int:
+        """Queue one calendar note per newly late task of an approved plan, for its owner and the president.
+        Free and idempotent: a note already made (sent, waiting or cancelled) is never made again (F-545)."""
+        made = 0
+        for club_id in sorted(members.club_ids()):
+            if not calendar_service.has_calendar(club_id):
+                continue  # no calendar, no note; the home-page list still shows the task
+            events, tasks = event_rows(club_id)
+            approved = {e["event_id"] for e in events if e["status"] == EventStatus.APPROVED.value}
+            with club(club_id) as (_, _, _, api):
+                sent = {i.item_id for i in api.calendar()}
+                notes = late.late_notes(club_id, late.late_rows(tasks, events, today()), approved, sent, today())
+                api.put_calendar(notes)
+            if notes and calendar_service.enqueue_approved(notes):
+                calendar_service.drain(club_id)
+            made += len(notes)
+        if made:
+            logging.getLogger(__name__).info("late tasks: %d calendar note(s) queued", made)
+        return made
+
+    app.state.send_late_notes = send_late_notes  # tests drive it with a fake clock
 
     @app.get("/api/events")
     def list_events(member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008

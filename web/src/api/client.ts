@@ -19,6 +19,7 @@ import type {
   HandoverGuide,
   KnowledgeItem,
   KnowledgeTab,
+  LateTask,
   Me,
   Member,
   ReviewCard,
@@ -92,6 +93,9 @@ export class ApiClient {
   }
   events() {
     return this.request<EventSummary[]>('/events');
+  }
+  lateTasks() {
+    return this.request<LateTask[]>('/tasks/late');
   }
   async googleConnection(service: GoogleService) {
     return readGoogleConnection(

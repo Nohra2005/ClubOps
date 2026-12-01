@@ -86,7 +86,7 @@ async function fixture(page: Page, role: Role = 'president', member = 'm-role-te
           ],
         },
       });
-    if (['/api/events', '/api/knowledge', '/api/review'].includes(path))
+    if (['/api/events', '/api/tasks/late', '/api/knowledge', '/api/review'].includes(path))
       return route.fulfill({ json: [] });
     unexpected.push(path);
     return route.fulfill({ status: 501, json: { detail: 'Unpublished' } });

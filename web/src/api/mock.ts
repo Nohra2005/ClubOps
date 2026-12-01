@@ -243,6 +243,27 @@ export function createMockTransport(
           : {}),
         demo: true,
       } satisfies Me;
+    } else if (path === '/tasks/late' && method === 'GET') {
+      const today = new Date().toISOString().slice(0, 10);
+      result = data.events
+        .filter((e) => e.status !== 'cancelled')
+        .flatMap((e) =>
+          e.tasks
+            .filter((t) => t.state === 'overdue')
+            .map((t) => ({
+              task_id: t.task_id,
+              event_id: e.event_id,
+              event: e.title,
+              title: t.title,
+              owner_role: t.owner_role,
+              due: t.due,
+              days_late: Math.max(
+                1,
+                Math.round((Date.parse(today) - Date.parse(t.due)) / 86400000),
+              ),
+            })),
+        )
+        .sort((a, b) => b.days_late - a.days_late);
     } else if (path === '/events' && method === 'GET') {
       result =
         options.scenario === 'empty'
