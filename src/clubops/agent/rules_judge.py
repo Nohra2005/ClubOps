@@ -38,7 +38,7 @@ from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 
-PROMPT_VERSION = "rules-judge-v4"
+PROMPT_VERSION = "rules-judge-v5"
 ANSWER_TOKENS = 8000  # about 25 rules with short reasons and questions, plus the model's thinking (F-363)
 LOG = logging.getLogger(__name__)
 
@@ -48,7 +48,9 @@ the rule is about. Decide from the event facts and the description only:
   recorded fact written as "field: value", that show it.
 - "not_applicable": the event clearly does not involve it. Quote the words that show it when there are some (for
   example how the event is paid for). An optional activity the event never mentions (filming, outside
-  organisations, fundraising, sponsors) is "not_applicable" with no quote.
+  organisations, fundraising, sponsors) is "not_applicable" with no quote. A rule about how the club works in
+  general (conduct, language, membership, elections of the club) is "not_applicable" to one event, unless it
+  names something this event does.
 - "ask": only when the event could well involve it and the details leave it open. Put in "question" ONE short,
   plain question the cabinet can answer that would settle it, and in "ask_who" who can answer if the cabinet
   can't (for example OSA or the club's adviser).
@@ -105,10 +107,12 @@ def _failed(base: RuleApplication, rules: dict[str, KnowHowItem], asked: set[str
 
 
 def settled_by_code(rule: KnowHowItem) -> bool:
-    """About every event, or labelled as about running the club: nothing for the model to read."""
+    """Nothing for the model to read: about every event, or labelled by the president (at Review) as about running
+    the club ("club") or as a general rule ("both", shown in Tips). The label is a person's judgement, so it stands;
+    without it the model read general rules such as the working language against each event (F-365)."""
     if not isinstance(rule.details, RuleDetails):
         return True
-    return rule.details.applies_to == "club" or {_norm(t) for t in rule.details.triggers} == {"always"}
+    return rule.details.applies_to in ("club", "both") or {_norm(t) for t in rule.details.triggers} == {"always"}
 
 
 def _facts(spec: EventSpec) -> dict[str, object]:
