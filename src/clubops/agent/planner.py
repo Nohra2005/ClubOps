@@ -462,6 +462,8 @@ class Planner:
                     note += (
                         " (open, ask: " + "; ".join(f"{v.item_id} - {v.question or v.reason}" for v in unsure[:3]) + ")"
                     )
+                if any(v.reason.startswith("the model's reading failed") for v in result.verdicts):
+                    note += ". The model's reading of the rules failed: checked from the facts only"
                 if assumed:  # shown in the steps panel: the president can edit the details to change it
                     note += f". Assumed: no {' and no '.join(assumed)} (edit details to change)"
                 return state.model_copy(update={"rules": result}), note

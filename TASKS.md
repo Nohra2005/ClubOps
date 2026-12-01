@@ -334,6 +334,7 @@ Reference documents:
 - Needs: none
 - What: A Running Club event where each person pays for themselves showed the sponsor rules, the USFC limits and the expense form as needed. Fix in the architecture: a funding value for "each person pays" (contract change), facts recorded before rules, the model reads every rule with an "applies when" line taken from the rule's own sources and must quote the event, and an open rule asks one question instead of "Check this" and adds no task. The wrong rules themselves (poster approval for every event, Hostler vs WebReserve, route venues, a room contact as a rule) are a separate PR after this one.
 - Done when: merged after the 5 CI checks, and a live check of 3 events (cost reported before and after) shows no sponsor, USFC or expense rows for the self-paid event.
+- Progress (2026-12-01): #222 merged and deployed (9493a8b). The first live run fell back to keywords without saying so (F-363); the follow-up checks the answer row by row, says when the reading failed, and clears the answer box per question (F-364).
 
 ## Christophe: frontend
 

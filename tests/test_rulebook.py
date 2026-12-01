@@ -387,4 +387,39 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v3" in j.version
+    assert "rules-judge-v4" in j.version
+
+
+def test_one_bad_row_loses_only_itself_and_old_words_or_extra_keys_are_read(tmp_path: Path) -> None:
+    """F-363: the whole answer was checked at once, so one row out of shape threw away the model's reading of every
+    rule and the plan silently fell back to keywords. Rows are now checked one by one."""
+    rows = [
+        {"item_id": "kh-aub-filming", "verdict": "applies", "reason": "said", "quote": "filmed by a drone", "x": 1},
+        {"item_id": "kh-aub-safety", "verdict": "maybe", "reason": "said"},  # out of shape: only this row is lost
+        {"item_id": "kh-aub-tickets", "verdict": "uncertain", "reason": "said", "question": "Do people pay?"},
+    ]
+    j, _ = judge(tmp_path, json.dumps({"verdicts": rows}))
+    v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
+    assert v["kh-aub-filming"].verdict is Applicability.APPLIES
+    assert (
+        v["kh-aub-safety"].verdict is Applicability.UNCERTAIN and "not read by the model" in v["kh-aub-safety"].reason
+    )
+    assert v["kh-aub-tickets"].question == "Do people pay?"
+
+
+def test_a_failed_reading_says_so_on_every_rule_it_meant_to_read(tmp_path: Path) -> None:
+    """F-363: when the model's answer can't be used, the keyword fallback is said out loud, with why."""
+
+    def cut(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": '{"verdicts": ['}, "finish_reason": "length"}],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 8000},
+            },
+        )
+
+    j = RuleJudge(ModelClient(settings(tmp_path), transport=httpx.MockTransport(cut)))
+    v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
+    assert v["kh-aub-filming"].reason.startswith("the model's reading failed (its answer was too long)")
+    assert v["kh-aub-proposal"].reason == "applies because of: every event"  # settled by code: nothing to say
