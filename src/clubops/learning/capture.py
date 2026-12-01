@@ -778,12 +778,16 @@ class Learner:
         if calendar_reminder:
             step = details["steps"][0]
             step["channel"] = "calendar"
-            step["calendar_all_cabinet"] = step["action"].casefold().startswith(
-                (
-                    "remind all cabinet members to ",
-                    "remind all cabinet to ",
-                    "remind the whole cabinet to ",
-                    "remind the entire cabinet to ",
+            step["calendar_all_cabinet"] = (
+                step["action"]
+                .casefold()
+                .startswith(
+                    (
+                        "remind all cabinet members to ",
+                        "remind all cabinet to ",
+                        "remind the whole cabinet to ",
+                        "remind the entire cabinet to ",
+                    )
                 )
             )
         try:
