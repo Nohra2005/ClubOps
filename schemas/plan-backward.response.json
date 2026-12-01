@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.8.0 \u00b7 capability plan-backward 0.2.1 \u00b7 generated",
+  "$comment": "clubops 0.9.0 \u00b7 capability plan-backward 0.2.1 \u00b7 generated",
   "$defs": {
     "DraftType": {
       "enum": [
@@ -154,6 +154,12 @@
     "PlanTask": {
       "additionalProperties": false,
       "properties": {
+        "calendar_all_cabinet": {
+          "default": false,
+          "description": "send the calendar task to the whole cabinet",
+          "title": "Calendar All Cabinet",
+          "type": "boolean"
+        },
         "draft_type": {
           "anyOf": [
             {

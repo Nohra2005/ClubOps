@@ -177,6 +177,9 @@ def test_approved_plan_becomes_role_tasks_and_stale_plan_is_rejected() -> None:
         event_items(spec, plan, approved=False)
     items = event_items(spec, plan, approved=True)
     assert [(i.kind, i.owner_role) for i in items] == [(ItemKind.EVENT, "all_cabinet"), (ItemKind.TASK, Role.EVENTS)]
+    cabinet_task = plan.tasks[0].model_copy(update={"calendar_all_cabinet": True})
+    cabinet_plan = plan.model_copy(update={"tasks": [cabinet_task]})
+    assert event_items(spec, cabinet_plan, approved=True)[1].owner_role == "all_cabinet"
     assert all(i.status is ItemStatus.CANCELLED for i in cancel_items(items))
     with pytest.raises(ValueError, match="stale"):
         event_items(spec.model_copy(update={"revision": 3}), plan, approved=True)
@@ -234,11 +237,17 @@ def test_readers_of_the_shared_calendar_are_not_invited_and_reminders_send_no_ma
     """F-527: each holder got the item twice (shared calendar + invite) and an e-mail for every reminder event."""
     gateway = FakeGateway()
     roles = {Role.PRESIDENT: "President@example.com", Role.EVENTS: "events@example.com"}
-    sync = CalendarSync(gateway, {"math-club": "shared"}, readers=frozenset({"president@example.com"}))
+    sync = CalendarSync(
+        gateway,
+        {"math-club": "shared"},
+        readers=frozenset({"president@example.com"}),
+        cabinet_emails=frozenset({"events-second@example.com"}),
+    )
     item = task().model_copy(update={"owner_role": "all_cabinet"})
     sync.sync(item, approved=True, role_emails=roles)
     for body in gateway.events.values():
-        assert body["attendees"] == [{"email": "events@example.com"}]  # the president reads the calendar already
+        # Both Events role holders see the item, and the president reads the shared calendar already.
+        assert body["attendees"] == [{"email": "events-second@example.com"}, {"email": "events@example.com"}]
     reminders = {k for k in gateway.events if not k.endswith(google_id("math-club", item.item_id))}
     assert reminders and gateway.silent == reminders  # only the item itself e-mails its guests
 

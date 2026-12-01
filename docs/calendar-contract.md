@@ -10,6 +10,7 @@ What the backend gives the calendar part, and what the calendar part does with i
 2. **Only approved plans, or trusted mail.** Event items are sent after a cabinet member approves the plan, never before. Deadline tasks from an OSA e-mail are added without a click, but only when the mail passed every check (D-138, below).
 3. **One ID, one item.** `item_id` never changes. Sending the same `item_id` again updates the item; it never makes a duplicate.
 4. **Reminders go to the role holder.** The person who holds `owner_role` gets the reminder; everyone sees the shared club calendar. `all_cabinet` means every cabinet member.
+5. **Approved cabinet-wide procedures.** A procedure step can explicitly request calendar delivery to the whole cabinet. The planner carries that request onto its task, and the approved calendar item uses `all_cabinet`. The plan keeps a lead responsible for completing the task.
 
 ## A calendar item
 

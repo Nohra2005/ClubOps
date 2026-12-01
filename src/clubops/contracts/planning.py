@@ -30,6 +30,7 @@ class PlanTask(Contract):
     title: str = Field(max_length=200)
     due: date
     owner_role: Role | None = None
+    calendar_all_cabinet: bool = Field(default=False, description="send the calendar task to the whole cabinet")
     requirement_id: Slug | None = None
     state: TaskState
     draft_type: DraftType | None = Field(default=None, description="the draft on the Drafts tab that does this task")

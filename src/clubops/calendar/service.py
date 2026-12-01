@@ -97,24 +97,32 @@ def access_token(settings: CalendarSettings, *, transport: httpx.BaseTransport |
     return token
 
 
-def cabinet_addresses(data_dir: Path, club_id: str) -> dict[Role, str]:
-    """The club's private role directory: one address per cabinet role. Never taken from mail or the browser."""
+def _cabinet_members(data_dir: Path, club_id: str) -> list[tuple[Role, str]]:
+    """Read the authenticated club's private cabinet directory."""
     database = data_dir / "general.db"
     if not database.is_file():
-        return {}
+        return []
     with closing(sqlite3.connect(database)) as db:
         try:
             rows = db.execute("SELECT email, role FROM members WHERE club_id = ? ORDER BY rowid", (club_id,)).fetchall()
         except sqlite3.OperationalError:
-            return {}
-    addresses: dict[Role, str] = {}
+            return []
+    members = []
     for email, role in rows:
         try:
             parsed = Role(str(role))
         except ValueError:
             continue
         if parsed in CABINET_ROLES:
-            addresses.setdefault(parsed, str(email))
+            members.append((parsed, str(email)))
+    return members
+
+
+def cabinet_addresses(data_dir: Path, club_id: str) -> dict[Role, str]:
+    """Choose one address per role for individually assigned tasks."""
+    addresses: dict[Role, str] = {}
+    for role, email in _cabinet_members(data_dir, club_id):
+        addresses.setdefault(role, email)
     return addresses
 
 
@@ -329,6 +337,7 @@ class CalendarService:
                 GoogleCalendarGateway(token, transport=self.transport),
                 self.settings.calendar_ids,
                 readers=frozenset(readers),
+                cabinet_emails=frozenset(email for _, email in _cabinet_members(self.data_dir, club_id)),
             )
             self.queue.drain(sync, lambda c: cabinet_addresses(self.data_dir, c), club_id)
         except CalendarKeyError as exc:

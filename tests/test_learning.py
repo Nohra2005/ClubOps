@@ -382,6 +382,7 @@ def test_teaching_a_recurring_reminder_preserves_its_audience_and_due_date(
         assert habit.details.applies_when == ["When creating club fun runs"]
         [reminder] = habit.details.steps
         assert reminder.channel == "calendar" and reminder.lead_time_days == 1
+        assert reminder.calendar_all_cabinet
         assert "all cabinet members" in reminder.action
         spec = EventSpec(
             event_id="ev-fun-run",
@@ -393,6 +394,7 @@ def test_teaching_a_recurring_reminder_preserves_its_audience_and_due_date(
         )
         [task] = [task for task in event_steps(spec, [habit], TODAY) if task.from_item == habit.item_id]
         assert task.due == date(2026, 12, 18) and task.title == reminder.action
+        assert task.calendar_all_cabinet
     finally:
         backend.close()
 
