@@ -1461,6 +1461,68 @@ kbd {
   flex: 1;
   min-width: 150px;
 }
+.agent-question .field > span,
+.agent-steps li > div {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  min-width: 0;
+}
+.agent-question textarea {
+  width: 100%;
+  min-height: 86px;
+  resize: vertical;
+}
+.event-reminders {
+  margin: 18px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.event-reminders-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.event-reminders-toggle > span {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.event-reminders-toggle small {
+  color: var(--muted);
+}
+.event-reminders-toggle[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.event-reminders-list {
+  padding: 0 18px 8px 48px;
+}
+.event-reminders-list article {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.event-reminders-list article p {
+  margin: 6px 0 8px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .event-reminders-list {
+    padding-left: 18px;
+  }
+  .agent-question .field {
+    flex-basis: 100%;
+  }
+}
 .limit-note {
   display: flex;
   gap: 12px;

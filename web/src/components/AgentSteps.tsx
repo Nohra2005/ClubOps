@@ -91,12 +91,13 @@ export function AgentSteps({
             >
               <label className="field">
                 <span>{run.question.text}</span>
-                <input
+                <textarea
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   required
                   maxLength={1000}
                   placeholder="Your answer"
+                  rows={3}
                 />
               </label>
               <button className="button primary" disabled={pending || !answer.trim()}>
