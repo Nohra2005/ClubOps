@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.6.0 \u00b7 capability plan-event 0.1.0 \u00b7 generated",
+  "$comment": "clubops 0.7.0 \u00b7 capability plan-event 0.1.0 \u00b7 generated",
   "$defs": {
     "AgentRun": {
       "additionalProperties": false,
@@ -111,8 +111,8 @@
           "$ref": "#/$defs/StepState"
         },
         "text": {
-          "description": "one plain line for the steps panel",
-          "maxLength": 200,
+          "description": "one plain line for the steps panel (200 characters); a question to the user is kept whole (F-537)",
+          "maxLength": 400,
           "title": "Text",
           "type": "string"
         },
