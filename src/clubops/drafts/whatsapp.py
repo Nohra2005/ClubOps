@@ -12,6 +12,7 @@ from clubops.model import Budget, ModelRequest
 from clubops.redaction import redact
 
 PROMPT_VERSION = "whatsapp-style-1"
+WHATSAPP_DRAFTS = frozenset({DraftType.WHATSAPP_ANNOUNCEMENT, DraftType.REMINDER_MESSAGE})
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,7 @@ def draft_whatsapp(
     budget: Budget | None = None,
 ) -> Draft:
     """One click produces one draft. The caller decides when to show it and whether to copy it."""
-    if request.draft_type not in (DraftType.WHATSAPP_ANNOUNCEMENT, DraftType.REMINDER_MESSAGE):
+    if request.draft_type not in WHATSAPP_DRAFTS:
         raise ValueError("this writer supports WhatsApp drafts only")
     if not event_facts.get("title"):
         raise ValueError("an approved event title is required")

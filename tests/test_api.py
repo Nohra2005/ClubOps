@@ -662,3 +662,65 @@ def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scrip
         headers=HEADERS,
     )
     assert r.status_code == 422 and "Start time" in r.json()["detail"]
+
+
+# ----------------------------------------------------------------- drafts (J-07, D-278)
+
+
+class DraftModel:
+    """Writes the draft the request asks for, at a fixed price; records each prompt."""
+
+    def __init__(self) -> None:
+        self.prompts: list[Any] = []
+
+    def complete(self, request: Any, output: Any, budget: Any = None) -> Any:
+        import json
+        from decimal import Decimal
+
+        from clubops.capabilities.runner import Usage
+        from clubops.contracts.drafts import Draft
+
+        self.prompts.append(request)
+        p = json.loads(request.user)
+        kind = p.get("draft_type") or p.get("type")
+        usage = Usage(model="fake", prompt_version=request.prompt_version, cost_usd=Decimal("0.001"))
+        if budget is not None:
+            budget.check()
+            budget.charge(usage)
+        return Draft(
+            event_id=p["event_id"],
+            draft_type=kind,
+            template_version=request.prompt_version,
+            body=f"Draft of {p['verified_event_facts']['title']}",
+        ), usage
+
+
+def test_write_draft_works_live_is_kept_and_can_be_edited(data_dir: Path, scripts: Scripts) -> None:
+    """The Drafts tab said "not connected to the server" for every type (F-537): one click is one model call,
+    the draft is kept with the event, and a person's edit costs nothing."""
+    model = DraftModel()
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        r = c.post(f"/api/events/{event_id}/drafts/announcement", json={}, headers=HEADERS)
+        assert r.status_code == 200, r.text
+        assert r.json()["draft_type"] == "whatsapp_announcement" and r.json()["state"] == "draft"
+        r = c.post(f"/api/events/{event_id}/drafts/impact_report", json={"instruction": "shorter"}, headers=HEADERS)
+        assert r.status_code == 200, r.text
+        assert len(model.prompts) == 2
+        drafts = c.get(f"/api/events/{event_id}").json()["drafts"]
+        assert set(drafts) == {"announcement", "impact_report"}
+        assert drafts["announcement"]["text"].startswith("Draft of ")
+
+        r = c.put(f"/api/events/{event_id}/drafts/announcement", json={"text": "My own words"}, headers=HEADERS)
+        assert r.status_code == 200, r.text
+        assert c.get(f"/api/events/{event_id}").json()["drafts"]["announcement"]["text"] == "My own words"
+        assert len(model.prompts) == 2  # an edit is not a model call
+        assert c.get("/api/usage").json()["calls"] >= 2  # draft calls show on the Usage screen
+
+        bad = c.post(f"/api/events/{event_id}/drafts/volunteers", json={}, headers=HEADERS)
+        assert bad.status_code == 404  # volunteer shifts are out of scope
+        unwritten = c.put(f"/api/events/{event_id}/drafts/poster", json={"text": "x"}, headers=HEADERS)
+        assert unwritten.status_code == 404
+        assert c.post("/api/events/nope/drafts/announcement", json={}, headers=HEADERS).status_code == 404
+        assert len(model.prompts) == 2

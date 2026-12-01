@@ -3,6 +3,7 @@
 - planned events: the event details, the plan, the rule check, and who approved it;
 - task changes made on the event page (done, new owner);
 - calendar items sent after approval (Joey's sync reads these);
+- the latest draft of each type per event (written only on a click);
 - what each agent run cost, for the Usage screen.
 """
 
@@ -15,6 +16,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from clubops.contracts.calendar import CalendarItem
+from clubops.contracts.drafts import Draft
 from clubops.contracts.event import EventSpec
 from clubops.contracts.planning import Plan
 from clubops.contracts.rules import RuleApplication
@@ -27,6 +29,8 @@ CREATE TABLE IF NOT EXISTS api_tasks (task_id TEXT PRIMARY KEY, state TEXT, owne
 CREATE TABLE IF NOT EXISTS api_approvals (event_id TEXT NOT NULL, approval_id TEXT NOT NULL, status TEXT NOT NULL,
     PRIMARY KEY (event_id, approval_id));
 CREATE TABLE IF NOT EXISTS api_calendar (item_id TEXT PRIMARY KEY, event_id TEXT, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS api_drafts (event_id TEXT NOT NULL, draft_type TEXT NOT NULL, body TEXT NOT NULL,
+    PRIMARY KEY (event_id, draft_type));
 CREATE TABLE IF NOT EXISTS api_usage (run_id TEXT PRIMARY KEY, month TEXT NOT NULL, steps INTEGER NOT NULL,
     cost TEXT NOT NULL);
 """
@@ -93,6 +97,7 @@ class ApiStore:
         with self._db:
             self._db.execute("DELETE FROM api_events WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_calendar WHERE event_id = ?", (event_id,))
+            self._db.execute("DELETE FROM api_drafts WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_tasks WHERE task_id LIKE ?", (event_id + "/%",))
 
     def events(self) -> list[PlannedEvent]:
@@ -134,6 +139,19 @@ class ApiStore:
     def calendar(self) -> list[CalendarItem]:
         rows = self._db.execute("SELECT body FROM api_calendar ORDER BY item_id").fetchall()
         return [CalendarItem.model_validate_json(r[0]) for r in rows]
+
+    # ---------------------------------------------------------------- drafts
+
+    def put_draft(self, draft: Draft) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO api_drafts VALUES (?, ?, ?)",
+                (draft.event_id, draft.draft_type.value, draft.model_dump_json()),
+            )
+
+    def drafts(self, event_id: str) -> list[Draft]:
+        rows = self._db.execute("SELECT body FROM api_drafts WHERE event_id = ? ORDER BY draft_type", (event_id,))
+        return [Draft.model_validate_json(r[0]) for r in rows.fetchall()]
 
     # ----------------------------------------------------------------- usage
 

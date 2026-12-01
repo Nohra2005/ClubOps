@@ -908,7 +908,6 @@ export default function EventDetail() {
                       'instagram',
                       'poster',
                       'expense',
-                      'volunteers',
                     ] as DraftType[]
                   ).map((type) => (
                     <DraftCard

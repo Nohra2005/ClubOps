@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.6.0 \u00b7 capability draft 0.1.0 \u00b7 generated",
+  "$comment": "clubops 0.7.0 \u00b7 capability draft 0.1.0 \u00b7 generated",
   "$defs": {
     "Draft": {
       "additionalProperties": false,
@@ -70,7 +70,6 @@
         "instagram_caption",
         "poster_text",
         "expense_form",
-        "volunteer_shifts",
         "impact_report"
       ],
       "title": "DraftType",

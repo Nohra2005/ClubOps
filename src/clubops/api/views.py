@@ -1,7 +1,7 @@
 """Backend objects -> the screen shapes in the UI spec (web/src/api/types.ts). Plain dicts, JSON-ready.
 
 The capability contracts stay as they are; these are HTTP view models only. Where the backend has no
-data yet (proposal answers before T-16, drafts before Joey's templates are wired), the field is empty,
+data yet (proposal answers before T-16), the field is empty,
 never made up.
 """
 
@@ -15,6 +15,7 @@ from clubops.agent.readiness import blockers
 from clubops.api.store import PlannedEvent
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
+from clubops.contracts.drafts import Draft, DraftType
 from clubops.contracts.event import Audience, EventRecord, EventSpec
 from clubops.contracts.knowhow import (
     ItemStatus,
@@ -241,6 +242,31 @@ def summary(record: EventRecord | None, event: PlannedEvent, task_rows: list[dic
     }
 
 
+# the web page's short draft names (web/src/api/contract-responses.ts draftTypes)
+WEB_DRAFT: dict[DraftType, str] = {
+    DraftType.WHATSAPP_ANNOUNCEMENT: "announcement",
+    DraftType.REMINDER_MESSAGE: "reminder",
+    DraftType.SPONSOR_EMAIL: "sponsor_email",
+    DraftType.INSTAGRAM_CAPTION: "instagram",
+    DraftType.POSTER_TEXT: "poster",
+    DraftType.EXPENSE_FORM: "expense",
+    DraftType.IMPACT_REPORT: "impact_report",
+}
+
+
+def draft(d: Draft) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "type": WEB_DRAFT[d.draft_type],
+        "text": d.body,
+        "template_version": d.template_version,
+        "based_on": d.based_on,
+        "state": d.state,
+    }
+    if d.subject is not None:
+        out["subject"] = d.subject
+    return out
+
+
 def detail(
     record: EventRecord | None,
     event: PlannedEvent,
@@ -249,6 +275,7 @@ def detail(
     *,
     proposal: list[dict[str, Any]] | None = None,
     statuses: dict[str, str] | None = None,
+    drafts: list[Draft] | None = None,
 ) -> dict[str, Any]:
     out = summary(record, event, task_rows)
     out.update(
@@ -262,7 +289,7 @@ def detail(
             "warnings": warnings(event, rules),
             "tasks": task_rows,
             "proposal": proposal or [],
-            "drafts": {},
+            "drafts": {WEB_DRAFT[d.draft_type]: draft(d) for d in drafts or []},
             "tips": [  # "both" rules the plan could not tie to this event; club-only rules stay in Knowledge (F-347)
                 {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
                 for r in rules.values()

@@ -41,7 +41,6 @@ export type DraftType =
   | 'instagram'
   | 'poster'
   | 'expense'
-  | 'volunteers'
   | 'impact_report';
 export const draftLabels: Record<DraftType, string> = {
   announcement: 'WhatsApp announcement',
@@ -50,7 +49,6 @@ export const draftLabels: Record<DraftType, string> = {
   instagram: 'Instagram caption',
   poster: 'Poster text',
   expense: 'Expense form',
-  volunteers: 'Volunteer shifts',
   impact_report: 'Impact report',
 };
 export interface Club {
