@@ -556,45 +556,89 @@ export default function EventDetail() {
                   </div>
                 </div>
                 <div className="approval-list">
-                  {data.approvals.map((row) => (
-                    <div
-                      className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
-                      key={row.approval_id}
-                    >
-                      <div>
-                        <h3>{row.name}</h3>
-                        <p>{row.why}</p>
-                        <SourceChip source={row.source} />
-                      </div>
-                      <div className="approval-deadline">
-                        <span>Due</span>
-                        <strong>{formatDate(row.deadline)}</strong>
-                        {row.uncertain && <StatusBadge status="uncertain" />}
-                      </div>
-                      {canEdit ? (
-                        <label className="field">
-                          <span className="sr-only">Status for {row.name}</span>
-                          <select
-                            value={row.status}
+                  {data.approvals
+                    .filter((row) => row.status !== 'not_needed')
+                    .map((row) => (
+                      <div
+                        className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
+                        key={row.approval_id}
+                      >
+                        {canEdit ? (
+                          <input
+                            type="checkbox"
+                            className="approval-check"
+                            aria-label={`Done: ${row.name}`}
+                            checked={row.status === 'done'}
                             disabled={action.pending}
                             onChange={async (e) => {
                               const result = await action.run(() =>
-                                api.approval(id, row.approval_id, e.target.value),
+                                api.approval(
+                                  id,
+                                  row.approval_id,
+                                  e.target.checked ? 'done' : 'needed',
+                                ),
+                              );
+                              if (result.ok) event.reload();
+                            }}
+                          />
+                        ) : (
+                          <StatusBadge status={row.status} />
+                        )}
+                        <div>
+                          <h3>{row.name}</h3>
+                          <p>{row.why}</p>
+                          <SourceChip source={row.source} />
+                        </div>
+                        <div className="approval-deadline">
+                          <span>Due</span>
+                          <strong>{formatDate(row.deadline)}</strong>
+                          {row.uncertain && <StatusBadge status="uncertain" />}
+                        </div>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            className="approval-remove"
+                            aria-label={`Remove, not needed for this event: ${row.name}`}
+                            title="Not needed for this event"
+                            disabled={action.pending}
+                            onClick={async () => {
+                              const result = await action.run(() =>
+                                api.approval(id, row.approval_id, 'not_needed'),
                               );
                               if (result.ok) event.reload();
                             }}
                           >
-                            <option value="needed">Needed</option>
-                            <option value="requested">Requested</option>
-                            <option value="granted">Granted</option>
-                          </select>
-                        </label>
-                      ) : (
-                        <StatusBadge status={row.status} />
-                      )}
-                    </div>
-                  ))}
+                            ✕
+                          </button>
+                        )}
+                      </div>
+                    ))}
                 </div>
+                {data.approvals.some((row) => row.status === 'not_needed') && (
+                  <p className="removed-note">
+                    Removed:{' '}
+                    {data.approvals
+                      .filter((row) => row.status === 'not_needed')
+                      .map((row) => (
+                        <span key={row.approval_id}>
+                          {row.name}{' '}
+                          <button
+                            type="button"
+                            className="link-button"
+                            disabled={action.pending}
+                            onClick={async () => {
+                              const result = await action.run(() =>
+                                api.approval(id, row.approval_id, 'needed'),
+                              );
+                              if (result.ok) event.reload();
+                            }}
+                          >
+                            Restore
+                          </button>{' '}
+                        </span>
+                      ))}
+                  </p>
+                )}
               </section>
             )}
             {tab === 'tasks' && (
@@ -888,8 +932,8 @@ export default function EventDetail() {
             </Modal>
             <Modal open={rebuild} title="Rebuild this plan?" onClose={() => setRebuild(false)}>
               <p>
-                The agent will re-check the changed details. This starts a new AI run, with a limit
-                of 8 steps or $0.05.
+                The agent will re-check the changed details. This starts a new AI run, with a cost
+                limit of $0.05.
               </p>
               <p>Your saved draft stays available. The new plan needs your approval.</p>
               <ErrorNotice message={action.error} />

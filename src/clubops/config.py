@@ -83,7 +83,9 @@ def load_settings(env: dict[str, str] | None = None, dotenv: Path = Path(".env")
         price_in_per_mtok=Decimal(get("CLUBOPS_PRICE_IN_PER_MTOK", "0") or "0"),
         price_out_per_mtok=Decimal(get("CLUBOPS_PRICE_OUT_PER_MTOK", "0") or "0"),
         budget_usd_per_packet=Decimal(get("CLUBOPS_BUDGET_USD_PER_PACKET", "0.05") or "0.05"),  # D-42
-        max_steps_per_plan=int(get("CLUBOPS_MAX_STEPS_PER_PLAN", "8") or "8"),  # D-42
+        max_steps_per_plan=int(
+            get("CLUBOPS_MAX_STEPS_PER_PLAN", "60") or "60"
+        ),  # D-179: a safety ceiling; cost is the limit
         mode=ModelMode(get("CLUBOPS_MODEL_MODE") or ModelMode.REPLAY.value),
         recordings_dir=Path(get("CLUBOPS_RECORDINGS_DIR", "eval/recordings") or "eval/recordings"),
         trace_path=Path(get("CLUBOPS_TRACE_PATH", "traces/clubops.jsonl") or "traces/clubops.jsonl"),

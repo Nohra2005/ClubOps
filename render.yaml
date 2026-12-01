@@ -44,7 +44,7 @@ services:
       - key: CLUBOPS_BUDGET_USD_PER_PACKET
         value: "0.05"
       - key: CLUBOPS_MAX_STEPS_PER_PLAN
-        value: "8"
+        value: "60"
       - key: CLUBOPS_RECORDINGS_DIR
         value: /var/data/private/recordings
       - key: CLUBOPS_TRACE_PATH

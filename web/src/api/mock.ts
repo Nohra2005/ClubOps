@@ -823,7 +823,7 @@ export function createMockTransport(
         const row = eventFromBody(data, body).approvals.find(
           (a) => a.approval_id === body.approval_id,
         );
-        if (!row || !['needed', 'requested', 'granted'].includes(String(body.status)))
+        if (!row || !['needed', 'done', 'not_needed'].includes(String(body.status)))
           throw new ApiError('Approval not found.', 404);
         row.status = body.status as typeof row.status;
       } else if (action === 'proposal') {

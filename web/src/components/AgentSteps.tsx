@@ -50,8 +50,7 @@ export function AgentSteps({
           <span>
             {run.status === 'working' ? 'Building your plan' : 'How this plan was made'}
             <small>
-              {run.steps_used} of {run.step_limit} steps · ${run.cost_usd.toFixed(3)} of $
-              {run.cost_limit_usd ?? 0.05}
+              {run.steps_used} steps · ${run.cost_usd.toFixed(3)} of ${run.cost_limit_usd ?? 0.05}
             </small>
           </span>
           <ChevronDown size={16} />
@@ -107,8 +106,8 @@ export function AgentSteps({
                 <strong>This run reached its limit.</strong>
                 <p>
                   {resumeSameRun
-                    ? 'Your partial plan is here. Continue gives this run another allowance of up to 8 steps / $0.05. Stop here leaves the run paused.'
-                    : 'Your partial plan is here. Continue starts a new run with another allowance of up to 8 steps / $0.05.'}
+                    ? 'Your partial plan is here. Continue gives this run another allowance of up to $0.05. Stop here leaves the run paused.'
+                    : 'Your partial plan is here. Continue starts a new run with another allowance of up to $0.05.'}
                 </p>
                 <div className="form-actions">
                   {onContinue && (

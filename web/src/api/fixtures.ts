@@ -197,7 +197,7 @@ export function eventFor(
         name: 'OSA event proposal',
         why: 'Prepare the event paperwork for a cabinet member to submit.',
         deadline: '2026-10-25',
-        status: 'requested',
+        status: 'needed',
         uncertain: false,
         source: {
           item_id: 'kh-demo-form',

@@ -124,7 +124,7 @@ export default function NewEvent() {
               <span>
                 One click starts one run.
                 <br />
-                <strong>Up to 8 steps · $0.05 per run</strong>
+                <strong>Up to $0.05 per run</strong>
               </span>
               <button
                 className="button primary"

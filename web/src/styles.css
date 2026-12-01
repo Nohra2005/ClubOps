@@ -2050,9 +2050,9 @@ kbd {
 }
 .approval-row {
   display: grid;
-  grid-template-columns: 1fr 100px 125px;
+  grid-template-columns: 28px 1fr 100px 28px;
   align-items: center;
-  gap: 25px;
+  gap: 18px;
   border-top: 1px solid var(--line);
   padding: 22px 0;
 }
@@ -2227,11 +2227,11 @@ kbd {
     margin-left: 0;
   }
   .approval-row {
-    grid-template-columns: 1fr 100px;
-    gap: 16px;
+    grid-template-columns: 28px 1fr 28px;
+    gap: 12px;
   }
-  .approval-row > div:first-child {
-    grid-column: 1/-1;
+  .approval-deadline {
+    grid-column: 2;
   }
   .approval-deadline {
     display: flex;
@@ -4223,4 +4223,36 @@ h1 {
     align-items: flex-start;
     gap: 8px;
   }
+}
+
+.approval-check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.approval-remove {
+  background: none;
+  border: 0;
+  padding: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.approval-remove:hover {
+  color: var(--text);
+}
+.dismissed-row h3,
+.dismissed-row p {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

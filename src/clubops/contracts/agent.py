@@ -17,7 +17,7 @@ class RunStatus(StrEnum):
     RUNNING = "running"
     WAITING_FOR_USER = "waiting_for_user"  # the last step is a question
     DONE = "done"
-    AT_LIMIT = "at_limit"  # stopped at 8 steps or the cost limit; the user may continue or stop
+    AT_LIMIT = "at_limit"  # stopped at the cost limit (or the step ceiling); the user may continue or stop
     FAILED = "failed"
 
 
