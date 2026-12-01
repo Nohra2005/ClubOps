@@ -488,11 +488,19 @@ def test_self_check_runs_twice_so_the_agent_can_still_finish(memory: KnowHowStor
 
 
 def test_a_plan_asks_at_most_four_questions(memory: KnowHowStore, directory: Directory) -> None:
-    ask = step(Tool.ASK_USER, question="Which venue will it use?")
-    agent = planner(memory, directory, Script(ask, ask, ask, ask, ask, *full_plan()), step_limit=16)
+    questions = [
+        "Which venue will it use?",
+        "What time does it start?",
+        "About how many people do you expect?",
+        "Is entry free or by ticket?",
+        "Do you need tables, chairs, tents or other materials?",
+    ]
+    asks = [step(Tool.ASK_USER, question=question) for question in questions]
+    agent = planner(memory, directory, Script(*asks, *full_plan()), step_limit=16)
     state = agent.start(request(), "run-q1")
-    for _ in range(4):
-        state = agent.answer(state, "Green Field")
+    for question, reply in zip(questions[:4], ["Green Field", "8 am", "30 people", "Free"], strict=True):
+        assert state.run.steps[-1].text == question
+        state = agent.answer(state, reply)
     assert state.run.status is RunStatus.DONE  # the fifth question was not put to the user
     assert any(s.text == "Not asking more; going on with what is known" for s in state.run.steps)
 
