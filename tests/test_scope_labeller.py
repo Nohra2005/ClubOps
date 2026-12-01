@@ -54,3 +54,11 @@ def test_a_president_can_set_the_label_on_a_rule_and_the_old_version_stays(tmp_p
     changed = store.revise("kh-r-4", boss, datetime(2026, 11, 29, tzinfo=UTC), applies_to="club")
     assert isinstance(changed.details, RuleDetails) and changed.details.applies_to == "club"
     assert len(store.history("kh-r-4")) == 2
+
+
+def test_an_unsure_rule_is_labelled_event_so_it_still_reaches_plans() -> None:
+    """F-522: since D-187 "both" goes to Tips only, so "unsure" must not mean "both" or the rule leaves every plan."""
+    from clubops.learning.scope_labeller import PROMPT_VERSION, SYSTEM
+
+    assert 'when unsure answer "event"' in SYSTEM and 'unsure answer "both"' not in SYSTEM
+    assert PROMPT_VERSION != "rule-scope-v1"  # old answers were given under the old meaning of "both"
