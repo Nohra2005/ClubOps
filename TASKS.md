@@ -747,6 +747,13 @@ Reference documents:
 - Needs: none
 - What: Open the club calendar on My Tasks with all events and tasks assigned to the current role. Give tasks and events distinct colors and keep all tasks available under All.
 - Done when: the HTTP calendar regression covers both filters and verifies the item styles.
+### C-47 Event navigation and approval interactions
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Preserve the originating event when opening a source; avoid blanking the event during approval refresh; present removed approvals with a clear restore action; add reduced-motion-aware disclosure transitions and actionable draft failure status.
+- Done when: frontend and CI checks pass and the merged version is deployed. Live proposal editing and draft-service failures remain separate backend contract/diagnosis dependencies.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

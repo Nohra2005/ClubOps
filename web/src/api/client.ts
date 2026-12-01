@@ -226,10 +226,24 @@ export class ApiClient {
     });
   }
   async draft(id: string, type: DraftType, instruction?: string) {
-    const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/drafts/${type}`, {
-      instruction,
-    });
-    return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
+    try {
+      const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/drafts/${type}`, {
+        instruction,
+      });
+      return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status >= 500 &&
+        error.status !== 501 &&
+        !error.message.includes('incompatible data')
+      )
+        throw new ApiError(
+          `The draft service could not complete this request (HTTP ${error.status}). Nothing was sent. Please try again.`,
+          error.status,
+        );
+      throw error;
+    }
   }
   afterEvent(id: string, answers: Record<string, string>) {
     return this.post<{ draft: Draft; review_count: number }>(

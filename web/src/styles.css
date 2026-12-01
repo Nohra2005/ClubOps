@@ -1502,6 +1502,40 @@ kbd {
 .event-reminders-toggle[aria-expanded='true'] > svg:last-child {
   transform: rotate(180deg);
 }
+.event-reminders-toggle > svg:last-child {
+  transition: transform 200ms ease;
+}
+@supports (interpolate-size: allow-keywords) {
+  .app-shell {
+    interpolate-size: allow-keywords;
+  }
+  .app-shell details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 220ms ease,
+      content-visibility 220ms allow-discrete;
+  }
+  .app-shell details[open]::details-content {
+    height: auto;
+  }
+}
+.reminders-disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms ease,
+    opacity 180ms ease;
+}
+.reminders-disclosure.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.reminders-disclosure > div {
+  min-height: 0;
+  overflow: hidden;
+}
 .event-reminders-list {
   padding: 0 18px 8px 48px;
 }
@@ -4310,11 +4344,71 @@ h1 {
 .approval-remove {
   background: none;
   border: 0;
-  padding: 4px;
+  padding: 8px;
   color: var(--muted);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
+}
+.removed-approvals {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.removed-approvals h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.removed-approvals > p {
+  margin: 5px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.removed-approvals ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.removed-approvals li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.removed-approvals li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.approval-row,
+.removed-approvals li {
+  animation: interaction-appear 180ms ease both;
+}
+@keyframes interaction-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell details::details-content {
+    transition: none;
+  }
+  .reminders-disclosure,
+  .event-reminders-toggle > svg:last-child {
+    transition: none;
+  }
+  .approval-row,
+  .removed-approvals li {
+    animation: none;
+  }
 }
 .approval-remove:hover {
   color: var(--ink);
