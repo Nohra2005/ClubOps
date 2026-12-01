@@ -1,7 +1,7 @@
 # Known limitations
 
 What ClubOps does not do, or does not do well yet, stated plainly. Each item was checked against the code
-or the docs on 1 December 2026 (main `2da7823`). A fix in progress is marked as such; nothing here is
+or the docs on 1 December 2026 (main `046f791`). A fix in progress is marked as such; nothing here is
 claimed fixed until it is merged and deployed.
 
 ## Outside our control (AUB, OSA, Google, Microsoft)
@@ -28,7 +28,7 @@ claimed fixed until it is merged and deployed.
 ## Planning and knowledge
 
 5. **Until the planned fix lands, an event with no known start time is planned at 00:00.** On main
-   (`2da7823`) the planner still records a missing time as midnight (`src/clubops/agent/planner.py`, the
+   (`046f791`) the planner still records a missing time as midnight (`src/clubops/agent/planner.py`, the
    "time is unknown" message). The fix was decided on 1 December: the planner asks for the time, and
    Approve is blocked until every missing proposal field is answered or marked "ask OSA". This item will be
    removed when that fix is merged.
@@ -45,38 +45,35 @@ claimed fixed until it is merged and deployed.
 8. **The separate contacts list is not used.** Storage has a contacts table (D-10, `knowhow/directory.py`),
    but nothing in the app writes to it and the planner never reads it. Contacts reach the planner only
    as approved know-how items (people, offices, partners) that it finds with `search-memory`.
-9. **Wrong entries in the AUB rulebook.** Some rulebook entries were found wrong in live tests on
-   1 December (poster approval, Hostler, route venue, a room-contact tip shown as a rule). The fix is
-   in progress (failure-matrix rows F-366 to F-369, open PR); until it is deployed, plans can show those rows.
-10. **One model, one provider.** Every model call goes to Claude Haiku 5.5 through OpenRouter (D-90). A passing
+9. **One model, one provider.** Every model call goes to Claude Haiku 5.5 through OpenRouter (D-90). A passing
     provider error is retried twice (D-97); if OpenRouter or that model is down, planning, learning and chat
     stop. The client accepts any OpenAI-compatible provider, but there is no automatic switch to another one.
-11. **A plan can stop early.** Each plan has a $0.05 cost cap and a 60-step ceiling. A plan that hits the cap
+10. **A plan can stop early.** Each plan has a $0.05 cost cap and a 60-step ceiling. A plan that hits the cap
     stops and must be continued by a person; it is not finished silently.
 
 ## Evaluation
 
-12. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic
+11. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic
     events and 13 ASME events, 3 runs each, on one model. Most real data comes from the Running Club;
     ASME has less. These numbers show direction, not statistical significance, and may not carry over to
     other clubs.
-13. **Labels come from the clubs, not OSA.** Which approvals each event needs was labelled by club
+12. **Labels come from the clubs, not OSA.** Which approvals each event needs was labelled by club
     presidents (D-83, eval/README.md). OSA did not review those labels.
-14. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
+13. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
 
 ## Operations
 
-15. **Deploys are manual.** No CI job deploys. The operator runs a tested script on the Azure VM
+14. **Deploys are manual.** No CI job deploys. The operator runs a tested script on the Azure VM
     (`clubops-prod`) through the Azure serial console: it backs up the databases, builds a merged commit, and
     switches only if the new container is healthy, keeping the old image to roll back to.
-16. **One small server and SQLite.** The app runs as one API worker behind Caddy on one VM, with SQLite
+15. **One small server and SQLite.** The app runs as one API worker behind Caddy on one VM, with SQLite
     files on its disk. There is no second server and no automatic failover.
-17. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
+16. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
     only the normal traces and error messages; reproducing it needs the debug log switched on and the run
     repeated.
-18. **OSA e-mail is not yet read daily.** The decided design (D-138) is that trusted OSA e-mail is fetched and
+17. **OSA e-mail is not yet read daily.** The decided design (D-138) is that trusted OSA e-mail is fetched and
     read every day without a click. That schedule is not built yet: today fetching and reading run only when a
     person clicks. This item will be removed when the daily job is merged and deployed.
 
