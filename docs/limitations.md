@@ -68,9 +68,9 @@ claimed fixed until it is merged and deployed.
 
 ## Operations
 
-15. **Deploys are manual.** No CI job deploys. A team member runs a script on the Azure VM (`clubops-prod`)
-    through the Azure serial console, which builds a merged commit and switches only if the health check
-    passes, after backing up the databases. Restoring from those backups has not been tested.
+15. **Deploys are manual.** No CI job deploys. The operator runs a tested script on the Azure VM
+    (`clubops-prod`) through the Azure serial console: it backs up the databases, builds a merged commit, and
+    switches only if the new container is healthy, keeping the old image to roll back to.
 16. **One small server and SQLite.** The app runs as one API worker behind Caddy on one VM, with SQLite
     files on its disk. There is no second server and no automatic failover.
 17. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
