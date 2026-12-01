@@ -35,7 +35,6 @@ from pydantic import BaseModel, Field
 
 from clubops import late_tasks as late
 from clubops.agent.planner import ModelDecider, Planner, RunState, planned_record
-from clubops.agent.readiness import answer_fact, blockers, with_answers
 from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
@@ -198,16 +197,6 @@ class ApproveBody(BaseModel):
 
 class ApprovalBody(BaseModel):
     status: Literal["needed", "done", "not_needed", "ask_osa"]  # ask_osa: an open question the cabinet sends to OSA
-
-
-class QuestionAnswer(BaseModel):
-    question: str = Field(min_length=1, max_length=400)
-    answer: str = Field(min_length=1, max_length=1000)
-    key: str | None = Field(default=None, max_length=200, description="the box row's key: an approval id for a rule")
-
-
-class AnswersBody(BaseModel):
-    answers: list[QuestionAnswer] = Field(min_length=1, max_length=20)
 
 
 class TaskBody(BaseModel):
@@ -718,43 +707,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec)
         return {"run_id": run_id}
 
-    @app.post("/api/events/{event_id}/answers", status_code=202)
-    def answer_questions(
-        event_id: str,
-        body: AnswersBody,
-        background: BackgroundTasks,
-        member: Member = Depends(plan_events),  # noqa: B008
-    ) -> dict[str, str]:
-        """The "Before you approve" answers: kept in the event with their questions (F-531), then the plan is rebuilt
-        so the agent records the facts and reads the rules again. The UI polls GET /api/runs/{run_id}."""
-        with club(member.club_id) as (_, directory, _, api):
-            event = api.event(event_id)
-            record = directory.event(event_id)
-            if event is None:
-                raise HTTPException(404, "No such event.")
-            if record is not None and record.status in (EventStatus.DONE, EventStatus.CLOSED, EventStatus.CANCELLED):
-                raise HTTPException(409, "This event is over or cancelled, so its plan can't change.")
-            # A rule answer keeps its approval's id, so it is never asked again: if still open it goes to OSA (F-548).
-            ids = {d.requirement.requirement_id for d in (event.rules.requirements if event.rules else [])}
-            revision = event.spec.revision
-            spec = with_answers(
-                event.spec,
-                [(a.question, a.answer) for a in body.answers],
-                [a.key if a.key in ids else None for a in body.answers],
-            )
-            if spec.answers == event.spec.answers and event.run_id and not event.plan_outdated:
-                return {"run_id": event.run_id}
-            for answer in body.answers:
-                if answer.key is not None:
-                    spec = answer_fact(spec, answer.key, answer.question, answer.answer)
-            event.spec = spec
-            if not api.save_event(event, expected_revision=revision):
-                raise HTTPException(409, "The event changed. Reload it before submitting answers.")
-        run_id = f"run-{uuid.uuid4().hex[:12]}"
-        starting[run_id] = member.club_id
-        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec)
-        return {"run_id": run_id}
-
     def load_run(member: Member, run_id: str) -> RunState:
         with club(member.club_id) as (_, _, runs, _):
             state = runs.get(run_id)
@@ -839,12 +791,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             assert plan is not None  # noqa: S101 (plan_outdated is False)
             if not (spec.title and spec.start and spec.end):
                 raise HTTPException(422, "Add the event's title, date and times before approving.")
-            # The OSA proposal must be complete and no rule left as a question (D-276, F-530).
-            still = blockers(spec, event.rules, api.approval_statuses(event_id))
-            if still:
-                raise HTTPException(
-                    422, "Answer these before approving: " + "; ".join(b["label"] for b in still[:6])[:300]
-                )
             owners, changes = owners_of(member.club_id, event), api.task_changes()
             dismissed = {k for k, v in api.approval_statuses(event_id).items() if v == "not_needed"}
             plan = plan.model_copy(update={"tasks": [t for t in plan.tasks if t.requirement_id not in dismissed]})
@@ -928,7 +874,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     ) -> dict[str, Any]:
         """Mark one approval needed (the default), done (a check) or not needed (a cross) (D-180)."""
         detail = event_detail(member.club_id, event_id, member.member_id)
-        rows = [*detail["approvals"], *detail["before_approval"]]  # an open question is answered or sent to OSA
+        rows = detail["approvals"]
         if not any(a.get("approval_id") == approval_id for a in rows):
             raise HTTPException(404, "No such approval.")
         with club(member.club_id) as (_, _, _, api):

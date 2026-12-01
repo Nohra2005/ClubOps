@@ -56,7 +56,7 @@ PLAN = [
     step(Tool.PLAN_TASKS),
     step(Tool.FINISH),
     step(Tool.FINISH),  # the self-check asks twice about what the rulebook leaves open (D-276);
-    step(Tool.FINISH),  # the cabinet can't know here, so the plan finishes and the open points block approval
+    step(Tool.FINISH),  # the cabinet can't know here, so the plan finishes and open points are plan notes (F-592)
 ]
 
 
@@ -137,17 +137,9 @@ def plan(c: TestClient, scripts: Scripts, steps: list[NextStep] = PLAN) -> str:
     return str(r.json()["run_id"])
 
 
-def ask_osa(c: TestClient, event_id: str, *, facts_given: bool = True) -> int:
-    """Send every open rule question to OSA, as the "Before you approve" box lets a cabinet do (D-276).
-    The synthetic event gives every proposal fact, so nothing else blocks approval. Returns the revision."""
-    detail = c.get(f"/api/events/{event_id}").json()
-    for row in detail["before_approval"]:
-        if "approval_id" not in row:
-            assert not facts_given, f"a proposal fact is missing: {row['label']}"
-            continue
-        url = f"/api/events/{event_id}/approvals/{row['approval_id']}"
-        assert c.post(url, json={"status": "ask_osa"}, headers=HEADERS).status_code == 200
-    return int(detail["revision"])
+def revision(c: TestClient, event_id: str) -> int:
+    """The event's current revision, which approval names. Open points never block approval (F-592)."""
+    return int(c.get(f"/api/events/{event_id}").json()["revision"])
 
 
 # -------------------------------------------------------------- sign-in
@@ -209,12 +201,10 @@ def test_plan_then_approve_sends_the_tasks_to_the_calendar(client: TestClient, s
     assert (
         client.post(f"/api/events/{event_id}/approve-plan", json={"revision": 99}, headers=HEADERS).status_code == 409
     )
-    blocked = client.post(
-        f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
-    )
-    assert blocked.status_code == 422 and "Answer these before approving" in blocked.json()["detail"]  # F-530
+    # F-592: a rule left open is a plan note, not a blocker; the old "Before you approve" box is gone
+    assert detail["plan_notes"] and "before_approval" not in detail
     approved = client.post(
-        f"/api/events/{event_id}/approve-plan", json={"revision": ask_osa(client, event_id)}, headers=HEADERS
+        f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
     )
     assert approved.status_code == 200 and approved.json()["status"] == "approved"
     november = client.get("/api/calendar?month=2026-11").json()["items"]
@@ -231,8 +221,9 @@ def test_a_run_waits_for_an_answer_then_carries_on(client: TestClient, scripts: 
     assert after["status"] == "done"
     assert len(client.get("/api/events").json()) == 1
     metrics = client.get("/api/usage").json()["run_metrics"]
-    assert metrics["successful_plans"] == 1 and metrics["planner_steps"] == 5
-    assert metrics["cost_usd"] == pytest.approx(0.005)
+    # ask, three steps, then finish refused twice for the open rule before it is accepted (F-592)
+    assert metrics["successful_plans"] == 1 and metrics["planner_steps"] == 7
+    assert metrics["cost_usd"] == pytest.approx(0.007)
 
 
 def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: Scripts) -> None:
@@ -326,10 +317,10 @@ def test_usage_adds_up_the_agent_runs(client: TestClient, scripts: Scripts) -> N
     sign_in(client)
     plan(client, scripts)
     usage = client.get("/api/usage").json()
-    # 4 calls: open rules are asked in "Before you approve", so finish is not refused for them (D-285)
-    assert usage["month"] == "2026-10" and usage["calls"] == 4 and usage["cost_usd"] == pytest.approx(0.004)
+    # 6 calls: the self-check refuses finish twice for the open rule, then lets the plan finish (F-592)
+    assert usage["month"] == "2026-10" and usage["calls"] == 6 and usage["cost_usd"] == pytest.approx(0.006)
     assert usage["run_metrics"]["successful_plans"] == 1
-    assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.004)
+    assert usage["run_metrics"]["cost_per_successful_plan"] == pytest.approx(0.006)
     assert usage["trace_metrics_available"] is False
 
 
@@ -562,7 +553,7 @@ def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_
     # event, F-366)
     assert {"president", "secretary"} <= owners and len(owners) >= 3
 
-    client.post(f"/api/events/{event_id}/approve-plan", json={"revision": ask_osa(client, event_id)}, headers=HEADERS)
+    client.post(f"/api/events/{event_id}/approve-plan", json={"revision": revision(client, event_id)}, headers=HEADERS)
     after = client.get(f"/api/events/{event_id}").json()["tasks"]
     assert {t["task_id"]: t["owner_role"] for t in after} == {t["task_id"]: t["owner_role"] for t in before["tasks"]}
     items = client.get("/api/calendar?month=2026-11").json()["items"]
@@ -592,7 +583,6 @@ def test_an_approval_can_be_marked_done_or_not_needed_and_a_dismissed_one_loses_
         == 404
     )
 
-    ask_osa(client, event_id)
     after = client.post(url, json={"status": "not_needed"}, headers=HEADERS).json()
     assert next(a for a in after["approvals"] if a["approval_id"] == target)["status"] == "not_needed"
     assert all(t.get("requirement_id") != target for t in after["tasks"])
@@ -605,66 +595,59 @@ def test_an_approval_can_be_marked_done_or_not_needed_and_a_dismissed_one_loses_
     assert any(t.get("requirement_id") == target for t in back["tasks"])
 
 
-def test_an_open_rule_shows_its_question_not_a_bare_check_this(client: TestClient, scripts: Scripts) -> None:
+def test_an_open_rule_shows_its_question_and_is_a_plan_note(client: TestClient, scripts: Scripts) -> None:
     """D-184: an approval row the plan could not settle carries the question that settles it, and adds no task.
-    F-530: it is asked in "Before you approve", not listed as an approval with a tick box, until sent to OSA."""
+    F-592: it is listed with the approvals and as a plan note; nothing asks it again after the plan."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
-    open_rows = [b for b in detail["before_approval"] if "approval_id" in b]
+    open_rows = [a for a in detail["approvals"] if a["uncertain"]]
     assert open_rows, "the synthetic event leaves at least one rule open"
-    assert all(b["question"].endswith("?") for b in open_rows)
-    assert not any(a["uncertain"] for a in detail["approvals"])
-    assert not {b["approval_id"] for b in open_rows} & {t["task_id"] for t in detail["tasks"]}
-    ask_osa(client, event_id)
-    after = client.get(f"/api/events/{event_id}").json()
-    assert after["before_approval"] == []
-    sent = [a for a in after["approvals"] if a["uncertain"]]
-    assert {a["approval_id"] for a in sent} == {b["approval_id"] for b in open_rows}
-    assert all(a["status"] == "ask_osa" and a["question"].endswith("?") for a in sent)
+    assert all(a["question"].endswith("?") and a["deadline"] == "" for a in open_rows)
+    assert not {a["approval_id"] for a in open_rows} & {t["task_id"] for t in detail["tasks"]}
+    assert all(any(n.startswith(f"{a['name']}: ") for n in detail["plan_notes"]) for a in open_rows)
 
 
-def test_answers_in_the_before_you_approve_box_join_the_event_and_rebuild_the_plan(
-    client: TestClient, scripts: Scripts
+def test_the_before_you_approve_answers_endpoint_is_gone(client: TestClient, scripts: Scripts) -> None:
+    """F-592: questions are asked in the planner chat only, so there is no second place to answer them."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    body = {"answers": [{"question": "Where will it take place?", "answer": "Green Field"}]}
+    r = client.post(f"/api/events/{event_id}/answers", json=body, headers=HEADERS)
+    assert r.status_code in (404, 405)
+
+
+def test_a_rule_asked_in_the_planner_chat_keeps_its_approval_and_is_not_asked_again(
+    client: TestClient, scripts: Scripts, data_dir: Path
 ) -> None:
-    """F-531: an answer is kept with its question in the event, and the plan is rebuilt so the rules read it."""
+    """F-538, F-548, F-592: a rule question asked in the chat keeps its approval's id with the answer, so the
+    rebuilt plan never lists it among the questions to ask."""
+    from clubops.agent.readiness import planning_questions
+
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
-    question = client.get(f"/api/events/{event_id}").json()["before_approval"][0]["question"]
-    bad = client.post(f"/api/events/{event_id}/answers", json={"answers": []}, headers=HEADERS)
-    assert bad.status_code == 422
-    scripts.queue.append(PLAN)
-    r = client.post(
-        f"/api/events/{event_id}/answers", json={"answers": [{"question": question, "answer": "no"}]}, headers=HEADERS
+    row = next(a for a in client.get(f"/api/events/{event_id}").json()["approvals"] if a["uncertain"])
+    scripts.queue.append(
+        [step(Tool.CHECK_RULES), step(Tool.ASK_USER, question=row["question"], question_keys=[row["approval_id"]])]
     )
-    assert r.status_code == 202, r.text
-    assert client.get(f"/api/runs/{r.json()['run_id']}").json()["status"] == "done"
-    detail = client.get(f"/api/events/{event_id}").json()
-    assert detail["answers"] == [{"question": question, "answer": "no"}]  # kept apart from the text (F-548)
-    assert not detail["plan_outdated"]
-
-
-def test_a_rule_answer_names_the_approval_it_settles(client: TestClient, scripts: Scripts) -> None:
-    """F-538: the judge could not tell which rule an answer settled, so it asked again in new words. A rule row's
-    answer is now kept under the approval's name, which the judge looks for; a fact's answer stays a plain Q."""
-    sign_in(client)
-    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
-    row = next(b for b in client.get(f"/api/events/{event_id}").json()["before_approval"] if "approval_id" in b)
+    run_id = client.post(f"/api/events/{event_id}/rebuild", headers=HEADERS).json()["run_id"]
+    assert client.get(f"/api/runs/{run_id}").json()["status"] == "waiting_for_user"
     scripts.queue.append(PLAN)
-    answers = [
-        {"key": row["key"], "question": row["question"], "answer": "OSA said it is not needed"},
-        {"key": "venue", "question": "Where will it take place?", "answer": "Green Field"},
-    ]
-    r = client.post(f"/api/events/{event_id}/answers", json={"answers": answers}, headers=HEADERS)
-    assert r.status_code == 202, r.text
-    kept = client.get(f"/api/events/{event_id}").json()["answers"]
-    assert [a["answer"] for a in kept] == ["OSA said it is not needed", "Green Field"]
-    # F-548: answered once, never asked again, even when the rule check leaves it open
-    assert row["key"] not in {b["key"] for b in client.get(f"/api/events/{event_id}").json()["before_approval"]}
+    done = client.post(f"/api/runs/{run_id}/answer", json={"text": "OSA said it is not needed"}, headers=HEADERS)
+    assert done.json()["status"] == "done", done.text
+    detail = client.get(f"/api/events/{event_id}").json()
+    assert detail["answers"] == [{"question": row["question"], "answer": "OSA said it is not needed"}]
+    store = ApiStore(data_dir, "running-club")
+    try:
+        saved = store.event(event_id)
+        assert saved is not None and [a.about for a in saved.spec.answers] == [row["approval_id"]]
+        assert row["approval_id"] not in {q["key"] for q in planning_questions(saved.spec, saved.rules)}
+    finally:
+        store.close()
 
 
-def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scripts: Scripts) -> None:
-    """F-530: a day with no time was recorded at 00:00 and the plan could still be approved."""
+def test_a_start_time_left_at_midnight_is_a_plan_note(client: TestClient, scripts: Scripts) -> None:
+    """F-530, F-592: a day with no time was recorded at 00:00; it is now shown as a plan note."""
     sign_in(client)
     midnight = FACTS.model_copy(update={"start": START.replace(hour=22, minute=0), "end": None})  # 00:00 Beirut
     event_id = client.get(
@@ -672,17 +655,7 @@ def test_a_start_time_left_at_midnight_blocks_approval(client: TestClient, scrip
     ).json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
     assert detail["fields"]["time"] == "00:00"
-    assert detail["before_approval"][0] == {
-        "key": "start",
-        "label": "Start time",
-        "question": "What time does it start?",
-    }
-    r = client.post(
-        f"/api/events/{event_id}/approve-plan",
-        json={"revision": ask_osa(client, event_id, facts_given=False)},
-        headers=HEADERS,
-    )
-    assert r.status_code == 422 and "Start time" in r.json()["detail"]
+    assert "Start time: What time does it start?" in detail["plan_notes"]
 
 
 # ----------------------------------------------------------------- drafts (J-07, D-279)
@@ -754,25 +727,20 @@ def test_rescheduling_and_answering_retains_confirmed_facts(client: TestClient, 
     event_id = client.get(f"/api/runs/{plan(client, scripts, initial)}").json()["event_id"]
     url = f"/api/events/{event_id}"
     assert client.patch(url, json={"fields": {"date": "2026-11-18"}}, headers=HEADERS).status_code == 200
-    rows = client.get(url).json()["before_approval"]
-    answers = {"admission": "Free entry", "expected_attendance": "35 people"}
-    body = {
-        "answers": [
-            {"key": row["key"], "question": row["question"], "answer": answers[row["key"]]}
-            for row in rows
-            if row["key"] in answers
-        ]
-    }
-    assert len(body["answers"]) == 2
+    # The rebuild asks the missing facts in the planner chat (F-592), one keyed question each.
+    scripts.queue.append([step(Tool.ASK_USER, question="Is entry free or by ticket?", question_keys=["admission"])])
+    run_id = client.post(f"{url}/rebuild", headers=HEADERS).json()["run_id"]
+    assert client.get(f"/api/runs/{run_id}").json()["status"] == "waiting_for_user"
+    attendance = "About how many people do you expect?"
+    scripts.queue.append([step(Tool.ASK_USER, question=attendance, question_keys=["expected_attendance"])])
+    waiting = client.post(f"/api/runs/{run_id}/answer", json={"text": "Free entry"}, headers=HEADERS).json()
+    assert waiting["status"] == "waiting_for_user", waiting
     scripts.queue.append(PLAN)  # Stale original date and attendance in the model's proposed update.
-    response = client.post(f"{url}/answers", json=body, headers=HEADERS)
-    assert response.status_code == 202, response.text
-    run_id = response.json()["run_id"]
-    assert client.get(f"/api/runs/{run_id}").json()["status"] == "done"
+    done = client.post(f"/api/runs/{run_id}/answer", json={"text": "35 people"}, headers=HEADERS).json()
+    assert done["status"] == "done", done
     rebuilt = client.get(url).json()
     assert rebuilt["fields"]["date"] == "2026-11-18"
-    assert {row["key"] for row in rebuilt["before_approval"]}.isdisjoint(answers)
-    assert client.post(f"{url}/answers", json=body, headers=HEADERS).json() == {"run_id": run_id}
+    assert not [n for n in rebuilt["plan_notes"] if n.startswith(("Admission", "Expected attendance"))]
 
 
 def test_legacy_answers_survive_editing_the_description(client: TestClient, scripts: Scripts, data_dir: Path) -> None:
@@ -815,14 +783,11 @@ def test_an_old_rebuild_cannot_overwrite_a_newer_edit_or_answer(
     assert client.get(f"/api/runs/{older}").json()["status"] == "waiting_for_user"
 
     assert client.patch(url, json={"fields": {"date": "2026-11-18"}}, headers=HEADERS).status_code == 200
+    scripts.queue.append([step(Tool.ASK_USER, question="Who opens the field?")])
+    newer = client.post(f"{url}/rebuild", headers=HEADERS).json()["run_id"]
     scripts.queue.append(PLAN)
-    row = client.get(url).json()["before_approval"][0]
-    newer = client.post(
-        f"{url}/answers",
-        json={"answers": [{"key": row["key"], "question": row["question"], "answer": "New cabinet answer"}]},
-        headers=HEADERS,
-    ).json()["run_id"]
-    assert client.get(f"/api/runs/{newer}").json()["status"] == "done"
+    answered = client.post(f"/api/runs/{newer}/answer", json={"text": "New cabinet answer"}, headers=HEADERS)
+    assert answered.json()["status"] == "done", answered.text
 
     scripts.queue.append(PLAN)
     stale = client.post(f"/api/runs/{older}/answer", json={"text": "The captain"}, headers=HEADERS)

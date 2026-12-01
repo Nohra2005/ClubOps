@@ -144,7 +144,7 @@ def cabinet_answers(spec: EventSpec) -> str:
 
 
 def answered(spec: EventSpec, rules: list[KnowHowItem]) -> set[str]:
-    """Rules whose approval the cabinet answered in "Before you approve", by the approval's id (F-538, F-548).
+    """Rules whose approval the cabinet answered in the planner chat, by the approval's id (F-538, F-548).
     The name was matched before, which missed a rule sharing the approval under another name."""
     ids = {x.about for x in spec.answers if x.about}
     text = spec.description or ""

@@ -84,7 +84,7 @@ def client(data_dir: Path, scripts: Scripts, google: FakeGoogle) -> Iterator[Tes
 def approve(c: TestClient, scripts: Scripts) -> str:
     sign_in(c)
     event_id = str(c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"])
-    revision = base.ask_osa(c, event_id)
+    revision = base.revision(c, event_id)
     reply = c.post(f"/api/events/{event_id}/approve-plan", json={"revision": revision}, headers=HEADERS)
     assert reply.status_code == 200, reply.text
     return event_id

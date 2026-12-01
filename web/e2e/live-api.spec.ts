@@ -16,15 +16,9 @@ test('plans through the real API, requires approval, and retains the approved re
   await expect(page.getByRole('heading', { name: 'Campus fun run', exact: true })).toBeVisible();
   const approve = page.getByRole('button', { name: 'Approve plan', exact: true });
   await expect(approve).toBeVisible();
-  // F-530: open rule questions block approval until answered (D-276); an answer is never asked again (F-548).
-  const box = page.getByRole('region', { name: 'Before you approve' });
-  await expect(box).toBeVisible();
-  await expect(approve).toBeDisabled();
-  await expect(box.getByRole('button', { name: 'Ask OSA', exact: true })).toHaveCount(0);
-  for (const input of await box.getByRole('textbox').all()) await input.fill("Don't know, ask OSA");
-  await box.getByRole('button', { name: /and update the plan$/ }).click();
-  await expect(page.getByRole('heading', { name: 'Campus fun run', exact: true })).toBeVisible();
-  await expect(box).toHaveCount(0);
+  // F-592: open points are plan notes and never block approval; there is no "Before you approve" box.
+  await expect(page.getByRole('region', { name: 'Before you approve' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Plan notes' })).toBeVisible();
   await expect(approve).toBeEnabled();
   const eventId = new URL(page.url()).pathname.split('/').at(-1)!;
   const before = await context.request.get('/api/calendar?month=2026-11');

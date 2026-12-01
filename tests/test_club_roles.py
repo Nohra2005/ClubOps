@@ -90,7 +90,6 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/clubs/requests"): "public",  # proven by a Google token; no session, no club data
     ("POST", "/api/events/plan"): perms.PLAN_EVENTS,
     ("POST", "/api/events/{event_id}/rebuild"): perms.PLAN_EVENTS,
-    ("POST", "/api/events/{event_id}/answers"): perms.PLAN_EVENTS,
     ("POST", "/api/runs/{run_id}/answer"): perms.PLAN_EVENTS,
     ("POST", "/api/runs/{run_id}/continue"): perms.PLAN_EVENTS,
     ("PATCH", "/api/events/{event_id}"): perms.PLAN_EVENTS,

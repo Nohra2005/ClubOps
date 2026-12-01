@@ -1,8 +1,4 @@
-"""What still stops a plan from being approved (D-276, F-530).
-
-A plan can be approved only when the OSA proposal can be filled in full and no rule is left as an open question.
-The planner asks about these while planning (up to four grouped questions); whatever is still open is shown in the
-"Before you approve" box, and Approve stays blocked until it is answered (or, for a rule, marked "ask OSA").
+"""Questions the planner can ask and open details to show with the finished plan.
 
 The student ID and phone are never stored (they are typed into the form by the person), and the adviser comes from
 the club's setup, so they are not listed here.
@@ -106,8 +102,10 @@ def open_questions(
     return out
 
 
-def blockers(spec: EventSpec, rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
-    return missing_facts(spec) + open_questions(rules, statuses, {x.about for x in spec.answers if x.about})
+def planning_questions(
+    spec: EventSpec, rules: RuleApplication | None, statuses: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
+    return missing_facts(spec) + open_questions(rules, statuses or {}, {x.about for x in spec.answers if x.about})
 
 
 def answered_tag(name: str) -> str:
@@ -120,7 +118,7 @@ def with_answers(spec: EventSpec, answers: list[tuple[str, str]], about: list[st
 
     The description was capped at 2000 characters, so each round cut off earlier answers and the judge's date line
     cut off the newest; an edit of the description could drop them all. `about` is the requirement_id of the
-    approval a "Before you approve" answer settles (F-538): a newer answer about the same thing replaces the older."""
+    approval an answer settles (F-538): a newer answer about the same thing replaces the older."""
     names = about or [None] * len(answers)
     new = [
         CabinetAnswer(question=redact(q).text.strip()[:400], answer=redact(a).text.strip()[:1000], about=n)
