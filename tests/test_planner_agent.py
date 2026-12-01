@@ -466,11 +466,12 @@ def test_self_check_asks_before_finishing_when_a_rule_is_unsure_and_a_fact_is_mi
     state = planner(memory, directory, script).start(request(), "run-s1")
     assert state.run.status.value == "waiting_for_user"
     refused = next(n for n in state.notes if n.startswith("refused finish: Before finishing:"))
-    assert "AUB students only" in refused and "ONE grouped question" in refused
+    # a missing fact and the open rule are both listed with their keys, so either can be asked in the chat (F-592)
+    assert "audience: " in refused and "AUB students only" in refused and "guest-approval: " in refused
 
 
 def test_self_check_runs_twice_so_the_agent_can_still_finish(memory: KnowHowStore, directory: Directory) -> None:
-    """D-276: a model that won't ask can't loop; what stays open blocks approval instead (F-530)."""
+    """D-276: a model that won't ask can't loop; what stays open becomes a plan note (F-592)."""
     vague = FACTS.model_copy(update={"audience": None})
     script = Script(
         step(Tool.UPDATE_EVENT, facts=vague),
@@ -482,6 +483,48 @@ def test_self_check_runs_twice_so_the_agent_can_still_finish(memory: KnowHowStor
     )
     state = planner(memory, directory, script).start(request(), "run-s2")
     assert state.run.status.value == "done"
+
+
+def test_a_rule_question_is_asked_in_the_chat_kept_with_its_approval_and_not_asked_again(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-592: the "Before you approve" box was a second place to answer after the chat. A rule question is now
+    asked in the planner chat with its approval's key; the answer keeps that key, so it is never asked again."""
+    vague = FACTS.model_copy(update={"audience": None})  # the guest rule is unsure
+    rule_question = "Will guests from outside AUB need OSA approval for this run?"
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=vague),
+        step(Tool.CHECK_RULES),
+        step(Tool.ASK_USER, question=rule_question, question_keys=["guest-approval"]),
+        step(Tool.CHECK_RULES),  # the answer made a new revision
+        step(Tool.ASK_USER, question="Does the guest approval apply here?", question_keys=["guest-approval"]),
+        step(Tool.ASK_USER, question="Can people from outside AUB come?", question_keys=["audience"]),
+    )
+    p = planner(memory, directory, script)
+    waiting = p.start(request(), "run-rule-chat")
+    assert waiting.run.steps[-1].text == rule_question
+    state = p.answer(waiting, "We will ask OSA")
+    assert [(a.question, a.about) for a in state.spec.answers] == [(rule_question, "guest-approval")]
+    assert state.run.steps[-2].state is StepState.FAILED  # the repeat is declined
+    assert state.run.steps[-1].text == "Can people from outside AUB come?"
+
+
+def test_a_rule_question_is_not_grouped_with_other_questions(memory: KnowHowStore, directory: Directory) -> None:
+    """F-592: an answer to a grouped question could not say which rule it settles, so a rule is asked alone."""
+    vague = FACTS.model_copy(update={"audience": None})
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=vague),
+        step(Tool.CHECK_RULES),
+        step(
+            Tool.ASK_USER,
+            question="Can outside guests come, and do they need OSA approval?",
+            question_keys=["audience", "guest-approval"],
+        ),
+        step(Tool.ASK_USER, question="Can people from outside AUB come?", question_keys=["audience"]),
+    )
+    state = planner(memory, directory, script).start(request(), "run-rule-alone")
+    assert state.run.steps[-2].state is StepState.FAILED
+    assert state.run.steps[-1].text == "Can people from outside AUB come?"
 
 
 # ------------------------------------------------- clutter, questions and time (F-337 to F-339)
@@ -633,7 +676,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v13"
+    assert PROMPT_VERSION == "planner-v14"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(

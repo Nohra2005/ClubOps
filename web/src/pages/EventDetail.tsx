@@ -457,93 +457,6 @@ function EventReminders({ warnings, storageKey }: { warnings: Warning[]; storage
   );
 }
 
-/** What still stops approval, asked once with an answer box each (D-276, F-530). Answers are kept with the
- * event, so a rebuild or an edit never asks them again (F-548); "Ask OSA" was removed (D-285). */
-function BeforeYouApprove({ event, canEdit }: { event: EventData; canEdit: boolean }) {
-  const { api, notify } = useApp();
-  const action = useAction();
-  const navigate = useNavigate();
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const rows = event.before_approval ?? [];
-  const kept = event.answers ?? [];
-  const keptAnswers = kept.length > 0 && (
-    <details className="before-approval-answers">
-      <summary>Your answers ({kept.length}), kept for every update of the plan</summary>
-      <ul>
-        {kept.map((a, i) => (
-          <li key={i}>
-            <strong>{a.question}</strong> {a.answer}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-  if (rows.length === 0) return keptAnswers || null;
-  const given = rows.filter((r) => (answers[r.key] ?? '').trim());
-  return (
-    <section className="notice warning before-approval" aria-label="Before you approve">
-      <div>
-        <strong>Before you approve: {rows.length} open.</strong>
-        <p>
-          The OSA proposal needs these. Answer what you know; the agent updates the plan with your
-          answers (one AI run, cost limit $0.05). Each is asked once: if you don't know, say so (for
-          example &quot;ask OSA&quot;) and it moves to the approvals list as a question for OSA.
-        </p>
-        {rows.map((row) => (
-          <div className="before-approval-row" key={row.key}>
-            <label htmlFor={`answer-${row.key}`}>
-              <strong>{row.label}</strong>
-              <span>
-                {row.question}
-                {row.ask ? ` If the cabinet doesn't know, ask ${row.ask}.` : ''}
-              </span>
-            </label>
-            {canEdit && (
-              <div className="compact-actions">
-                <input
-                  id={`answer-${row.key}`}
-                  value={answers[row.key] ?? ''}
-                  maxLength={1000}
-                  disabled={action.pending}
-                  onChange={(e) => setAnswers({ ...answers, [row.key]: e.target.value })}
-                />
-              </div>
-            )}
-          </div>
-        ))}
-        {keptAnswers}
-        <ErrorNotice message={action.error} />
-        {canEdit && (
-          <button
-            className="button primary small"
-            disabled={action.pending || given.length === 0}
-            onClick={async () => {
-              const result = await action.run(() =>
-                api.answerQuestions(
-                  event.event_id,
-                  given.map((r) => ({
-                    key: r.key,
-                    question: r.question,
-                    answer: answers[r.key].trim(),
-                  })),
-                ),
-              );
-              if (result.ok) {
-                notify('Answers saved. The agent is updating the plan.');
-                navigate(`/events/new?run=${encodeURIComponent(result.value.run_id)}`);
-              }
-            }}
-          >
-            {action.pending
-              ? 'Sending…'
-              : `Send ${given.length || ''} answer${given.length === 1 ? '' : 's'} and update the plan`}
-          </button>
-        )}
-      </div>
-    </section>
-  );
-}
-
 export default function EventDetail() {
   const { id = '' } = useParams();
   const { api, me, hasFeature, notify, refresh } = useApp();
@@ -652,7 +565,16 @@ export default function EventDetail() {
               ])}
               warnings={data.warnings ?? []}
             />
-            <BeforeYouApprove event={data} canEdit={canEdit} />
+            {!!data.plan_notes?.length && (
+              <section className="panel" aria-label="Plan notes">
+                <h2>Plan notes</h2>
+                <ul>
+                  {data.plan_notes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <FilterTabs
               value={tab}
               onChange={(tab) => setSearch({ tab })}
@@ -684,10 +606,6 @@ export default function EventDetail() {
                 <div className="approval-list">
                   {data.approvals
                     .filter((row) => row.status !== 'not_needed')
-                    // an open question is asked in "Before you approve", not ticked here (F-530)
-                    .filter(
-                      (row) => !(data.before_approval && row.uncertain && row.status === 'needed'),
-                    )
                     .map((row) => (
                       <div
                         className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
@@ -1045,18 +963,13 @@ export default function EventDetail() {
             {data.agent_run && <AgentSteps run={data.agent_run} folded />}
             {data.status === 'planned' && !data.plan_outdated && hasFeature('approve_plans') && (
               <ApproveBar
-                title={
-                  (data.before_approval ?? []).length > 0
-                    ? 'Answer the open points above before approving.'
-                    : "Ready for your cabinet's approval."
-                }
+                title="Ready for your cabinet's approval."
                 description={
                   api.mode === 'demo'
                     ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
                     : 'Approving adds the plan’s tasks to your club calendar.'
                 }
                 pending={action.pending}
-                blocked={(data.before_approval ?? []).length > 0}
                 onChanges={() => setEditing(true)}
                 onApprove={async () => {
                   const result = await action.run(() => api.approvePlan(id, data.revision));

@@ -20,12 +20,19 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
-from typing import Protocol, Self
+from typing import Any, Protocol, Self
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, model_validator
 
-from clubops.agent.readiness import answer_fact, answers_text, missing_facts, question_identity, with_answers
+from clubops.agent.readiness import (
+    answer_fact,
+    answers_text,
+    missing_facts,
+    planning_questions,
+    question_identity,
+    with_answers,
+)
 from clubops.agent.rules_check import check_rules
 from clubops.agent.rules_judge import settled_by_code
 from clubops.capabilities.plan import event_steps, plan_backward, with_event_steps
@@ -53,7 +60,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v13"
+PROMPT_VERSION = "planner-v14"
 MAX_NOTES = 12
 
 
@@ -160,10 +167,11 @@ Tools:
 - plan-tasks: compute tasks and due dates backward from the event date (after check-rules). The standard steps
   (announcement, reminder, impact report) are always added. In "habits", give the ids of the "Club habits" below
   that this event follows (a habit "for each <kind of event>" fits every event of that kind): their steps become tasks.
-- ask-user: ask when a fact the OSA proposal, the rules or the dates need is missing ("Not known yet"). Open
-  rules are NOT asked here: the cabinet answers them once, after the plan, in "Before you approve". Never ask
-  what the cabinet's answers already say. At most 4 questions per plan, so put several missing points in ONE short
-  message (for example: "What time does it start, about how many people will come, and is entry free?").
+- ask-user: ask when a fact the OSA proposal, the rules or the dates need is missing ("Not known yet").
+  Use the approval key from the unresolved list for a rule question and ask that question on its own.
+  Never ask what the cabinet's answers already say. At most 4 questions per plan, so put related proposal facts
+  in ONE short message (for example: "What time does it start, about how many people will come, and is entry
+  free?").
   Prefer asking to guessing. Answers come back as "Q: ... A: ..." lines: record the facts they give.
   Read previous answers before asking. Ask only for what is still missing, including a new detail implied by
   an earlier reply. Give "question_keys" from the unresolved list for the points you address. If a reply is
@@ -281,7 +289,7 @@ def build_prompt(state: RunState, habits: list[KnowHowItem] | None = None) -> st
         parts.append(answers_text(state.spec))
     if state.answers:
         parts.append("User's answers:\n" + "\n".join(f"- {redact(a).text}" for a in state.answers))
-    unresolved = missing_facts(state.spec)
+    unresolved = _unresolved(state)
     parts.append(
         "Unresolved questions (key and wording):\n" + "\n".join(f"- {b['key']}: {b['question']}" for b in unresolved)
     )
@@ -298,11 +306,9 @@ def _facts_recorded(state: RunState) -> bool:
 
 
 def _open_note(unsure: list[RuleVerdict]) -> str:
-    """Open rules are asked once, keyed to their approval, in "Before you approve": never in the run, where an
-    answer could not say which rule it settles and the next rebuild asked again (F-548, D-285)."""
     if not unsure:
         return ""
-    return f". {len(unsure)} open: the cabinet answers them in 'Before you approve' after the plan; do not ask them"
+    return f". {len(unsure)} open: see the unresolved list for cabinet questions; otherwise leave a plan note"
 
 
 _COMMON = {"event", "events", "club", "clubs", "student", "students", "before", "after", "should", "every", "their"}
@@ -340,19 +346,27 @@ def _plan_is_current(state: RunState) -> bool:
     return state.plan is not None and state.plan.spec_revision == state.spec.revision
 
 
+def _unresolved(state: RunState) -> list[dict[str, Any]]:
+    rules = state.rules if state.rules and state.rules.spec_revision == state.spec.revision else None
+    return planning_questions(state.spec, rules)
+
+
 def _question_targets(state: RunState, step: NextStep, question: str) -> list[str] | None:
     """Link the question to current unresolved facts or approvals; decline a repeat."""
     identity = question_identity(question)
     if any(question_identity(answer.question) == identity for answer in state.spec.answers):
         return None
-    keys = [
-        row["key"]
-        for row in missing_facts(state.spec)
+    rows = [
+        row
+        for row in _unresolved(state)
         if row["key"] in step.question_keys or question_identity(row["question"]) == identity
     ]
+    keys = [row["key"] for row in rows]
     if "has_prizes" in step.question_keys and state.spec.has_prizes is None:
         keys.append("has_prizes")
     # A grouped question can include a new detail alongside a question already settled.
+    if len(keys) > 1 and any("approval_id" in row for row in rows):
+        return None
     return keys if set(step.question_keys).issubset(keys) else None
 
 
@@ -454,7 +468,8 @@ class Planner:
         answered = run.steps[-1].model_copy(update={"state": StepState.DONE})
         run = run.model_copy(update={"steps": [*run.steps[:-1], answered]})
         keys = state.question_keys
-        spec = with_answers(state.spec, [(answered.text, text)])
+        approval = next((row.get("approval_id") for row in _unresolved(state) if keys == [row["key"]]), None)
+        spec = with_answers(state.spec, [(answered.text, text)], [approval])
         if len(keys) == 1:
             spec = answer_fact(spec, keys[0], answered.text, text)
         facts = _facts_from_answer(answered.text, text) if not keys or keys == ["has_prizes"] else {}
@@ -671,18 +686,17 @@ class Planner:
         spec = state.spec
         if not _plan_is_current(state) or spec.start is None:
             raise Refused("Can't finish yet: no plan for the latest event details")
-        # Self-check, plain code (D-276): what the OSA proposal still needs is asked before finishing, grouped,
-        # while questions are left. Twice at most per run, so a model that won't ask can't loop: whatever is still
-        # open then blocks approval in the "Before you approve" box (F-530), never guessed. Open rules are asked
-        # only there, keyed to their approval, so an answer is never asked again (F-548, D-285).
-        todo = missing_facts(spec)
+        # Self-check, plain code (D-276, F-592): missing proposal facts and open rules are asked in the planner
+        # chat, twice at most per run, within the question limit, so a model that won't ask can't loop. Whatever
+        # is still open is shown with the plan as a note and never blocks approval.
+        todo = _unresolved(state)
         refused = sum(n.startswith(f"refused finish: {SELF_CHECK}") for n in state.notes)
         if todo and _questions_asked(state) < MAX_QUESTIONS and refused < 2:
-            points = "; ".join(t["question"] for t in todo[:6])
+            points = "; ".join(f"{t['key']}: {t['question']}" for t in todo[:6])
             raise Refused(
-                f"{SELF_CHECK} {len(todo)} points the OSA proposal still needs. Ask the user ONE grouped "
-                f"question covering them, or finish if they can't know ({points})"[:400],
-                shown="Asking what the proposal still needs before finishing",
+                f"{SELF_CHECK} {len(todo)} open. Ask with their keys: facts grouped, each rule alone; "
+                f"or finish if the user can't know ({points})"[:400],
+                shown="Checking for open questions before finishing",
             )
         if not state.defer_record:
             self.directory.put_event(planned_record(spec))

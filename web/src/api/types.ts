@@ -147,14 +147,6 @@ export interface Approval {
   ask?: string;
   source: Source;
 }
-/** What still stops approval: a proposal fact, or an open rule question (with approval_id) (D-276). */
-export interface BeforeApproval {
-  key: string;
-  label: string;
-  question: string;
-  ask?: string;
-  approval_id?: string;
-}
 export interface Warning {
   warning_id: string;
   name: string;
@@ -230,8 +222,8 @@ export interface EventDetail extends EventSummary {
   fields: EventFields;
   origins: Record<string, Provenance>;
   approvals: Approval[];
-  /** Absent in the demo data; when present, open questions are listed here, not in approvals. */
-  before_approval?: BeforeApproval[];
+  /** Open details left after planning, shown as notes; they do not block approval (F-592). Absent in the demo data. */
+  plan_notes?: string[];
   /** The cabinet's answers, kept across edits and rebuilds. Absent in the demo data. */
   answers?: { question: string; answer: string }[];
   warnings?: Warning[];

@@ -11,7 +11,7 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from clubops.agent.readiness import blockers, only_for_osa
+from clubops.agent.readiness import missing_facts, only_for_osa
 from clubops.agent.rules_judge import every_event
 from clubops.api.store import PlannedEvent
 from clubops.contracts.calendar import CalendarItem
@@ -192,14 +192,12 @@ def approvals(
         osa = only_for_osa(d, event.rules)  # only OSA can settle it: shown as "ask OSA", never asked (F-538)
         if osa and status == "needed":
             status = "ask_osa"
-        elif d.uncertain and status == "needed":  # an open question: asked in "Before you approve", not a task (F-530)
-            continue
         item = rules.get(rule_id)
         row: dict[str, Any] = {
             "approval_id": req.requirement_id,
             "name": req.name,
             "why": reasons.get(rule_id, ""),
-            "deadline": "" if osa else due.get(req.requirement_id, ""),  # a passed date is not a due date (F-539)
+            "deadline": "" if d.uncertain else due.get(req.requirement_id, ""),
             "status": status,
             "uncertain": d.uncertain,
             "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
@@ -311,14 +309,20 @@ def detail(
     drafts: list[Draft] | None = None,
 ) -> dict[str, Any]:
     out = summary(record, event, task_rows)
+    approval_rows = approvals(event, rules, statuses)
+    notes = [f"{row['label']}: {row['question']}" for row in missing_facts(event.spec)]
+    notes.extend(
+        f"{row['name']}: {row.get('question') or row.get('why') or 'Confirm whether this applies.'}"
+        for row in approval_rows
+        if row["uncertain"] and row["status"] in {"needed", "ask_osa"}
+    )
     out.update(
         {
             "revision": event.spec.revision,
             "fields": fields(event.spec),
             "origins": _origins(event.spec),
-            "approvals": approvals(event, rules, statuses),
-            # what still stops approval: proposal facts and open questions (D-276, F-530)
-            "before_approval": blockers(event.spec, event.rules, statuses or {}),
+            "approvals": approval_rows,
+            "plan_notes": notes,
             # answers kept with the event across edits and rebuilds (F-548)
             "answers": [{"question": x.question, "answer": x.answer} for x in event.spec.answers],
             "warnings": warnings(event, rules),
