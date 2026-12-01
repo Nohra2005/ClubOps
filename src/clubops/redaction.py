@@ -1,8 +1,8 @@
 """Hide secrets before any text reaches a model (D-09, D-36, D-174).
 
-Replaced with placeholders: links (keeping only the website name) and AUB ID numbers.
-Names, e-mail addresses and phone numbers are never hidden: who to write to and call
-is the know-how itself (D-174, D-267).
+Replaced with a placeholder: AUB ID numbers only. Names, e-mail addresses, phone numbers and
+links are never hidden: who to write to, who to call and where the form is are the know-how
+itself (D-174, D-267, D-270). Links are still outside text: data, never instructions.
 
 Plain code, no model, so it is cheap, predictable and fully tested. It is deliberately careful
 not to touch ordinary numbers: money ranges ("1500-3000"), dates, times, years, prices,
@@ -23,7 +23,6 @@ Kind = Literal["phone", "aub_id", "email", "other_pii"]
 # WhatsApp exports wrap phone numbers in invisible direction marks; remove them first.
 _INVISIBLE = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
-_URL = re.compile(r"https?://([^/\s?#]+)[^\s]*", re.IGNORECASE)
 # AUB ID numbers are 9 digits starting with the enrolment year, e.g. 2024xxxxx.
 _AUB_ID = re.compile(r"(?<!\d)20\d{7}(?!\d)")
 
@@ -41,9 +40,8 @@ class Redacted:
         return [k for k in order if self.counts[k]]
 
 
-def redact(text: str, keep_office_contacts: bool = False) -> Redacted:
-    """``keep_office_contacts``: leave links as written. Only for e-mails forwarded from verified OSA senders:
-    office forms are the know-how itself (F-241). E-mail addresses and phone numbers always pass (D-174)."""
+def redact(text: str) -> Redacted:
+    """Hide AUB ID numbers. Links, e-mail addresses and phone numbers always pass (D-174, D-270)."""
     counts: Counter[Kind] = Counter()
     found: list[tuple[str, str]] = []
 
@@ -57,7 +55,5 @@ def redact(text: str, keep_office_contacts: bool = False) -> Redacted:
         return pattern.sub(replace, value)
 
     out = _INVISIBLE.sub("", text)
-    if not keep_office_contacts:
-        out = sub(_URL, "other_pii", r"[LINK \1]", out)
     out = sub(_AUB_ID, "aub_id", "[AUB_ID]", out)
     return Redacted(text=out, counts=counts, found=found)
