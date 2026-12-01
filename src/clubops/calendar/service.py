@@ -11,7 +11,7 @@ import sqlite3
 import threading
 from collections.abc import Mapping
 from contextlib import closing
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -24,7 +24,7 @@ from clubops.calendar.connect import REVOKE_URL, ConnectionVault, authorization_
 from clubops.calendar.queue import SyncQueue
 from clubops.calendar.sharing import GoogleCalendarSharing, SharingError
 from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway
-from clubops.contracts.calendar import CalendarItem, DeadlineTask, DeadlineTasksRequest
+from clubops.contracts.calendar import CalendarItem, DeadlineTask, DeadlineTasksRequest, ItemKind
 from clubops.contracts.common import CABINET_ROLES, Role
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint, not a secret
@@ -53,6 +53,7 @@ class CalendarSettings:
     refresh_token: str | None = None
     redirect_uri: str | None = None  # where Google sends the president back after Connect (T-46)
     token_key: str | None = None  # optional host key for the stored tokens; else derived from the session secret
+    task_calendar_ids: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def has_key(self) -> bool:
@@ -71,6 +72,7 @@ def settings_from_env(values: Mapping[str, str]) -> CalendarSettings:
         refresh_token=values.get("CLUBOPS_CALENDAR_REFRESH_TOKEN") or None,
         redirect_uri=values.get("CLUBOPS_CALENDAR_REDIRECT_URI") or None,
         token_key=values.get("CLUBOPS_CALENDAR_TOKEN_KEY") or None,
+        task_calendar_ids=calendar_ids_from_json(values.get("CLUBOPS_GOOGLE_TASK_CALENDAR_IDS_JSON", "")),
     )
 
 
@@ -296,7 +298,13 @@ class CalendarService:
     def drain(self, club_id: str | None = None) -> str | None:
         """Send what is waiting, club by club, then apply waiting reader changes. Returns a short problem text,
         or ``None``. A failure leaves the work queued."""
-        clubs = [club_id] if club_id else sorted({i.club_id for i in self.queue.pending()} | self._share_clubs())
+        clubs = (
+            [club_id]
+            if club_id
+            else sorted(
+                {i.club_id for i in self.queue.pending()} | self._share_clubs() | self.settings.task_calendar_ids.keys()
+            )
+        )
         first: str | None = None
         for club in clubs:
             with self._lock:
@@ -313,15 +321,33 @@ class CalendarService:
             return {str(r[0]) for r in db.execute("SELECT DISTINCT club_id FROM sharing_pending")}
 
     def _drain_club(self, club_id: str) -> str | None:
-        if not self.queue.pending(club_id):
+        task_calendar = self.settings.task_calendar_ids.get(club_id)
+        if task_calendar and club_id not in self.settings.calendar_ids:
+            return "Configure the club's shared Google calendar before its private task calendar."
+        previous_route = self.queue.private_route(club_id)
+        if previous_route and task_calendar != previous_route:
+            return "Restore the club's configured private Google task calendar before syncing again."
+        if not self.queue.pending(club_id) and (not task_calendar or previous_route):
             return None
         try:
             if not (self.vault.has(club_id) or self.settings.has_key):
                 return "The Calendar key is not set on the host."
             token = self._access_token(club_id)
             calendar_id = self.settings.calendar_ids[club_id]
+            sharing = GoogleCalendarSharing(token, transport=self.transport)
+            if task_calendar:
+                if (
+                    task_calendar in self.settings.calendar_ids.values()
+                    or list(self.settings.task_calendar_ids.values()).count(task_calendar) != 1
+                ):
+                    return "The private task calendar must be unique and separate from all shared calendars."
+                try:
+                    sharing.verify_private(task_calendar)
+                except SharingError:
+                    return "Google task sync requires a verified private calendar with one owner and no shared access."
+                self.queue.prepare_private_route(club_id, task_calendar)
             try:
-                readers = GoogleCalendarSharing(token, transport=self.transport).readers(calendar_id)
+                readers = sharing.readers(calendar_id)
             except SharingError as exc:  # unknown readers: invite every holder, as before (F-527)
                 _log.warning("calendar readers for %s unknown, inviting every holder: %s", club_id, exc)
                 readers = set()
@@ -329,6 +355,7 @@ class CalendarService:
                 GoogleCalendarGateway(token, transport=self.transport),
                 self.settings.calendar_ids,
                 readers=frozenset(readers),
+                task_calendars=self.settings.task_calendar_ids,
             )
             self.queue.drain(sync, lambda c: cabinet_addresses(self.data_dir, c), club_id)
         except CalendarKeyError as exc:
@@ -342,11 +369,16 @@ class CalendarService:
     def status(self, club_id: str) -> dict[str, Any]:
         """Own-club status only: is it connected, how many items wait, and the last problem."""
         with closing(sqlite3.connect(self.queue.path)) as db:
-            rows = db.execute("SELECT last_error FROM pending_calendar WHERE club_id = ?", (club_id,)).fetchall()
-        errors = list(dict.fromkeys(str(r[0]) for r in rows if r[0]))  # each item's own reason, once (F-526)
+            rows = db.execute(
+                "SELECT item_id, last_error FROM pending_calendar WHERE club_id = ?", (club_id,)
+            ).fetchall()
+        waiting = {row[0] for row in rows}
+        if club_id in self.settings.task_calendar_ids and not self.queue.private_route(club_id):
+            waiting.update(item.item_id for item in self.queue.items(club_id) if item.kind is ItemKind.TASK)
+        errors = list(dict.fromkeys(str(r[1]) for r in rows if r[1]))  # each item's own reason, once (F-526)
         connection = self.connection(club_id)
         return {
             "connected": connection["state"] == "connected",
-            "waiting": len(rows),
+            "waiting": len(waiting),
             "problem": self.problems.get(club_id) or (" · ".join(errors[:3]) if errors else None),
         }

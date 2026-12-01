@@ -2089,6 +2089,15 @@ kbd {
 .uncertain-row h3 {
   color: var(--amber);
 }
+/* rules a cabinet answer removed: shown openly so a wrong drop is seen (F-546) */
+.lifted-list {
+  border-left: 3px solid var(--amber);
+  margin-top: 16px;
+  padding-left: 12px;
+}
+.not-needed {
+  margin-top: 16px;
+}
 .task-row {
   display: grid;
   grid-template-columns: 18px 1fr 90px 125px;

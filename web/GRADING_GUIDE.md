@@ -1,5 +1,10 @@
 # How to assess ClubOps
 
+The [1 December evidence audit](FINAL_EVIDENCE_AUDIT.md) checks the six-page course
+brief against main `592fef2`, with owners and completion evidence for remaining
+gaps. It is a preliminary audit; final evaluation and independent assessment
+remain outstanding.
+
 Prepared 26 November 2026 for C-30, against merged main `4722838`. This is an
 evidence route, not a completed independent review or a predicted grade. The final
 report (T-27), final evaluation gates (C-22) and fresh setup acceptance (C-29) remain
@@ -78,6 +83,14 @@ evaluation protocol's historical `make eval` references are not an implemented
 Makefile target; use each documented runner instead.
 
 ## Engineering bonus evidence
+
+Monitoring update, 1 December: the [sanitized live receipt](observability/live/production-check.json)
+records six authenticated Grafana panels, real-request ingestion within a minute,
+and observer alert firing/recovery at revision `ccc6fda`. The
+[operations guide](observability/live/README.md) documents privacy, private networking
+and retention. This is dated acceptance, not verification of today's running image.
+The report screenshot, detailed model producer metrics and outbound email alerts
+are still absent. Use the receipt separately from the synthetic OTLP demonstration.
 
 Page 5 offers up to +10% for demonstrated professional capability and impact,
 not the presence of a particular tool. It lists examples and does not prescribe
