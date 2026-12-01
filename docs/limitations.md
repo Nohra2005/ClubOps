@@ -36,10 +36,12 @@ claimed fixed until it is merged and deployed.
    and e-mail addresses were replaced with these placeholders before the text reached the model, so facts
    learned then were saved that way. New facts keep them (D-174, D-267), but old facts were not rewritten:
    the number is only recovered if someone re-teaches the fact or edits it in Review.
-7. **Links and AUB ID numbers are still hidden from the model.** Links become `[LINK site]` and 9-digit AUB
-   IDs become `[AUB_ID]`, except in e-mail forwarded from a verified OSA sender, where links are kept
-   (`src/clubops/redaction.py`). A fact that depends on a full link (for example a form URL from a chat)
-   keeps only the website name.
+7. **Links in chats and uploaded documents are lost when ClubOps learns from them.** Before a chat export or
+   handover document reaches the model, each link becomes `[LINK site]` (only the website name) and each
+   9-digit AUB ID becomes `[AUB_ID]` (`src/clubops/redaction.py`, called in `learning/capture.py`). So a fact
+   learned from such a source keeps only the website name, and the chatbot cannot give the full link back.
+   Links in e-mail forwarded from a verified OSA sender are kept, and a link already stored in a fact is
+   put back into chat answers that cite it (F-321).
 8. **The separate contacts list is not used.** Storage has a contacts table (D-10, `knowhow/directory.py`),
    but nothing in the app writes to it and the planner never reads it. Contacts reach the planner only
    as approved know-how items (people, offices, partners) that it finds with `search-memory`.
