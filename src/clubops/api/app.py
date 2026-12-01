@@ -1313,6 +1313,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 load_settings().new_budget(),
                 extra,
             )
+        if result.sources_failed and not result.proposals:
+            # The model did not answer: saying "no fact found" hid the failure and lost the teaching (F-555).
+            raise HTTPException(502, "ClubOps could not read that this time, so nothing was learned. Try again.")
         return [p.proposal_id for p in result.proposals]
 
     def untrusted(text: str, kind: SourceKind, source_id: str, locator: str | None = None) -> Untrusted:

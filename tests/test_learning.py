@@ -25,6 +25,7 @@ from clubops.contracts.common import Role, SourceKind, SourceRef, Untrusted
 from clubops.contracts.knowhow import (
     CaptureRequest,
     ItemStatus,
+    Kind,
     ProposalOp,
     RelationshipDetails,
     VerifyDecision,
@@ -108,9 +109,11 @@ def source(text: str, kind: SourceKind = SourceKind.USER_INPUT) -> Untrusted:
     return Untrusted(content=text, source=SourceRef(kind=kind, source_id="test/1", observed_at=NOW))
 
 
-def capture(store: KnowHowStore, tmp_path: Path, provider: Provider, *texts: str) -> Any:
+def capture(
+    store: KnowHowStore, tmp_path: Path, provider: Provider, *texts: str, kind: SourceKind = SourceKind.USER_INPUT
+) -> Any:
     learner = Learner(provider.client(tmp_path), store)
-    request = CaptureRequest(club_id=CLUB, sources=[source(t) for t in texts])
+    request = CaptureRequest(club_id=CLUB, sources=[source(t, kind) for t in texts])
     return learner.capture(request, TODAY, Budget(max_usd=Decimal("0.05"), max_steps=8))
 
 
@@ -452,8 +455,90 @@ def test_only_the_detail_fields_of_the_facts_kind_are_kept() -> None:
 def test_one_time_things_and_one_persons_view_are_not_know_how(
     store: KnowHowStore, tmp_path: Path, judged: dict[str, str]
 ) -> None:
-    result = capture(store, tmp_path, Provider({"facts": [{**LESSON, **judged}]}), BLK)
+    result = capture(store, tmp_path, Provider({"facts": [{**LESSON, **judged}]}), BLK, kind=SourceKind.CHAT_MESSAGE)
     assert result.proposals == [] and result.sources_skipped == 1
+
+
+# ------------------------------------------- teaching on purpose (F-553..F-555)
+
+SPEAKERS = "add a task for all cabinet members before each weekly run to bring speakers, so each pace group has music"
+SPEAKER_HABIT = {
+    "kind": "procedure",
+    "title": "Bring speakers to weekly runs",
+    "statement": "Before each weekly run, every cabinet member brings a speaker so each pace group has music.",
+    "quote": "before each weekly run to bring speakers",
+    "lasting": "lasting",
+    "stated_as": "suggestion",  # how a model may label a request, which code dropped before (F-553)
+    "source": 0,
+    "about": "club",
+    "details": {
+        "goal": "Music for each pace group",
+        "steps": [{"order": 1, "action": "All cabinet members bring a speaker", "lead_time_days": 0}],
+        "applies_when": ["weekly runs"],
+    },
+}
+
+
+@pytest.mark.parametrize("judged", [{}, {"lasting": "one_time"}, {"stated_as": "opinion"}])
+def test_a_teaching_on_purpose_is_kept_even_when_worded_as_a_request(
+    store: KnowHowStore, tmp_path: Path, judged: dict[str, str]
+) -> None:
+    """A cabinet member's "add a task before each weekly run" came back as "no new fact" (F-553)."""
+    [p] = capture(store, tmp_path, Provider({"facts": [{**SPEAKER_HABIT, **judged}]}), SPEAKERS).proposals
+    assert p.candidate.kind is Kind.PROCEDURE and p.candidate.club_id == CLUB
+    assert p.candidate.valid_to == (date(2026, 12, 31) if judged.get("lasting") == "one_time" else None)
+
+
+def test_a_question_taught_in_chat_is_still_not_a_fact(store: KnowHowStore, tmp_path: Path) -> None:
+    result = capture(store, tmp_path, Provider({"facts": [{**SPEAKER_HABIT, "stated_as": "question"}]}), SPEAKERS)
+    assert result.proposals == []
+
+
+def test_the_extractor_is_told_how_to_record_a_teaching() -> None:
+    assert 'kind "user_input"' in EXTRACT_SYSTEM and "procedure" in EXTRACT_SYSTEM and "<known_facts>" in EXTRACT_SYSTEM
+
+
+ELECTION = "For 2026-2027 election week was in October, merge it with the no event during election week rule"
+
+
+def test_a_teaching_that_changes_a_known_fact_shows_it_and_becomes_an_update(
+    store: KnowHowStore, tmp_path: Path
+) -> None:
+    """ "Merge it with the election week rule" came back as "no new fact": the extractor never saw the rule (F-554)."""
+    store.backend.append(
+        verified(item("kh-election-week", title="No events in election week", statement="No events in election week."))
+    )
+    updated = {
+        **LESSON,
+        "kind": "decision",
+        "title": "No events in election week (October)",
+        "statement": "No events in election week; in 2026-2027 election week is in October.",
+        "quote": "election week was in October",
+        "details": {"decision": "No events in election week", "rationale": "election week is in October"},
+    }
+    provider = Provider(
+        {"facts": [updated]},
+        {"matches": [{"fact": 0, "op": "update", "target": "kh-election-week", "why": "adds the month"}]},
+    )
+    [p] = capture(store, tmp_path, provider, ELECTION).proposals
+    assert "<known_facts>" in provider.prompts[0] and "No events in election week." in provider.prompts[0]
+    assert p.op is ProposalOp.UPDATE and p.target_item == "kh-election-week"
+
+
+def test_mail_is_not_shown_known_facts(store: KnowHowStore, tmp_path: Path) -> None:
+    store.backend.append(verified(item("kh-cafe", title="Cafe B notice", statement="Cafe B needs ten days notice.")))
+    provider = Provider({"facts": []})
+    capture(store, tmp_path, provider, BLK, kind=SourceKind.EMAIL)
+    assert "<known_facts>" not in provider.prompts[0]
+
+
+def test_when_the_model_fails_teaching_says_so_instead_of_no_fact(app_client: tuple[TestClient, Provider]) -> None:
+    """A failed model call answered "I didn't find a fact" and the teaching was lost in silence (F-555)."""
+    c, provider = app_client
+    provider.answers.append("not json at all")
+    reply = c.post("/api/chat/teach", json={"text": SPEAKERS}, headers=HEADERS)
+    assert reply.status_code == 502 and "Try again" in reply.json()["detail"]
+    assert c.get("/api/review").json() == []
 
 
 def test_a_group_decision_is_kept(store: KnowHowStore, tmp_path: Path) -> None:
