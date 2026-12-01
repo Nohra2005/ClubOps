@@ -732,6 +732,13 @@ Reference documents:
 - What: Carry Tatiana's PR #242 through frontend integration and CI. Chris requests overdue notifications only; removing advance task reminders requires Calendar-owner agreement under AGENTS.md. Keep production read-only.
 - Done when: PR #242 passes its integration checks and is merged through the required peer-review workflow; the advance-reminder change is implemented with its owner or explicitly recorded as pending.
 
+### C-46 Planning questions and event reminders
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Make long planning questions and answers readable, and keep event warnings in a reopenable reminders panel scoped to the current user and event.
+- Done when: frontend checks pass, warning sources remain accessible, and deployment is verified.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

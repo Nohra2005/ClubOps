@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
+  Bell,
+  ChevronDown,
   CalendarDays,
   Clock3,
   Copy,
@@ -22,8 +24,10 @@ import {
   type EventDetail as EventData,
   type ProposalAnswer,
   type DraftType,
+  type Warning,
 } from '../api/types';
 import { AgentSteps } from '../components/AgentSteps';
+import { reminderFingerprint } from './reminderState';
 import { DraftCard } from '../components/DraftCard';
 import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
 import { Feedback } from '../components/Feedback';
@@ -393,21 +397,62 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
   );
 }
 
-// A warning is read, not done: "I've read this" is remembered in this browser only, per event (F-349).
-const seenKey = (eventId: string, warningId: string) => `clubops-warning:${eventId}:${warningId}`;
-function wasSeen(eventId: string, warningId: string): boolean {
-  try {
-    return localStorage.getItem(seenKey(eventId, warningId)) === '1';
-  } catch {
-    return false;
-  }
-}
-function markSeen(eventId: string, warningId: string) {
-  try {
-    localStorage.setItem(seenKey(eventId, warningId), '1');
-  } catch {
-    /* storage can be blocked; the warning simply shows again */
-  }
+function EventReminders({ warnings, storageKey }: { warnings: Warning[]; storageKey: string }) {
+  const signatures = warnings.map(reminderFingerprint);
+  const [closed, setClosed] = useState<string[]>(() => {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+      return Array.isArray(value)
+        ? value.filter((item): item is string => typeof item === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [opened, setOpened] = useState(false);
+  const hasNew = signatures.some((signature) => !closed.includes(signature));
+  const open = opened || hasNew;
+  if (!warnings.length) return null;
+  return (
+    <section className="event-reminders" aria-label="Event reminders">
+      <button
+        type="button"
+        className="event-reminders-toggle"
+        aria-expanded={open}
+        onClick={() => {
+          if (open) {
+            setOpened(false);
+            setClosed(signatures);
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(signatures));
+            } catch {
+              /* stays closed for this visit */
+            }
+          } else setOpened(true);
+        }}
+      >
+        <Bell size={18} />{' '}
+        <span>
+          <strong>Reminders</strong>
+          <small>
+            {warnings.length} {warnings.length === 1 ? 'item' : 'items'} to keep in mind
+          </small>
+        </span>
+        <ChevronDown size={18} />
+      </button>
+      {open && (
+        <div className="event-reminders-list">
+          {warnings.map((w) => (
+            <article key={w.warning_id}>
+              <strong>{w.name}</strong>
+              {w.why && <p>{w.why}</p>}
+              <SourceChip source={w.source} />
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
 
 /** What still stops approval, asked with an answer box each; a rule question can go to OSA (D-276, F-530). */
@@ -507,7 +552,7 @@ function BeforeYouApprove({
 
 export default function EventDetail() {
   const { id = '' } = useParams();
-  const { api, hasFeature, notify, refresh } = useApp();
+  const { api, me, hasFeature, notify, refresh } = useApp();
   const canEdit = hasFeature('plan_events');
   const event = useResource(() => api.event(id), [api, id]);
   const members = useResource(() => api.cabinet(), [api]);
@@ -515,7 +560,6 @@ export default function EventDetail() {
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const tab = search.get('tab') ?? 'approvals';
-  const [seen, setSeen] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
@@ -599,37 +643,17 @@ export default function EventDetail() {
                 </div>
               </div>
             )}
-            {(data.warnings ?? []).filter(
-              (w) => !seen.includes(w.warning_id) && !wasSeen(id, w.warning_id),
-            ).length > 0 && (
-              <div className="notice warning">
-                <div>
-                  <strong>Heads up: read these before you go ahead.</strong>
-                  <p>
-                    They are limits, not tasks. You can still approve the plan; if one really
-                    applies, ask your adviser first.
-                  </p>
-                  {(data.warnings ?? [])
-                    .filter((w) => !seen.includes(w.warning_id) && !wasSeen(id, w.warning_id))
-                    .map((w) => (
-                      <div className="warning-row" key={w.warning_id}>
-                        <strong>{w.name}</strong>
-                        {w.why && <p>{w.why}</p>}
-                        <SourceChip source={w.source} />{' '}
-                        <button
-                          className="button small"
-                          onClick={() => {
-                            markSeen(id, w.warning_id);
-                            setSeen([...seen, w.warning_id]);
-                          }}
-                        >
-                          I've read this
-                        </button>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
+            <EventReminders
+              key={`${api.mode}:${me.club.id}:${me.user.member_id}:${id}`}
+              storageKey={JSON.stringify([
+                'clubops-reminders-v1',
+                api.mode,
+                me.club.id,
+                me.user.member_id,
+                id,
+              ])}
+              warnings={data.warnings ?? []}
+            />
             <BeforeYouApprove event={data} canEdit={canEdit} onAskOsa={event.reload} />
             <FilterTabs
               value={tab}

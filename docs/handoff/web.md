@@ -1279,3 +1279,11 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **State:** Documentation checks and fresh PR-head CI are required before merge. C-44's earlier integration is now merged in #242 after all five checks passed; its advance-reminder owner dependency remains open. No production changes or browser control.
 
 **Next:** Obtain independent review of #238 once the refreshed checks pass.
+
+## 2026-12-01 - Christophe (C-46 planning and reminders)
+
+**Did:** Long planning questions wrap and answers use a multiline field. Event warnings appear in a single collapsible reminders panel, remain sourced and reopenable, and changed warnings reopen. Browser-local state is scoped to mode, club, member and event and stores fingerprints rather than text; no server acknowledgment or approval change.
+
+**State:** Frontend lint, formatting, 165 units, 43 tools, types and build pass. PR/CI and deployment remain pending. No browser automation or live acceptance was performed. C-46 stays doing until deployed.
+
+**Next:** Reconcile concurrent event page work, run fresh CI, merge and deploy per Chris's standing instruction.
