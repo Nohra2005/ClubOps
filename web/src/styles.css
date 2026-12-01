@@ -2050,9 +2050,9 @@ kbd {
 }
 .approval-row {
   display: grid;
-  grid-template-columns: 1fr 100px 125px;
+  grid-template-columns: 28px 1fr 100px 28px;
   align-items: center;
-  gap: 25px;
+  gap: 18px;
   border-top: 1px solid var(--line);
   padding: 22px 0;
 }
@@ -2227,11 +2227,11 @@ kbd {
     margin-left: 0;
   }
   .approval-row {
-    grid-template-columns: 1fr 100px;
-    gap: 16px;
+    grid-template-columns: 28px 1fr 28px;
+    gap: 12px;
   }
-  .approval-row > div:first-child {
-    grid-column: 1/-1;
+  .approval-deadline {
+    grid-column: 2;
   }
   .approval-deadline {
     display: flex;
@@ -4225,23 +4225,23 @@ h1 {
   }
 }
 
-.approval-actions {
-  display: flex;
-  gap: 6px;
+.approval-check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--green);
 }
-.icon-choice {
-  min-width: 36px;
-  min-height: 36px;
-  border: 1px solid currentColor;
-  border-radius: 8px;
-  background: transparent;
+.approval-remove {
+  background: none;
+  border: 0;
+  padding: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
   cursor: pointer;
-  font-size: 1rem;
 }
-.icon-choice.on {
-  background: #0c5a6b;
-  color: #fff;
-  border-color: #0c5a6b;
+.approval-remove:hover {
+  color: var(--text);
 }
 .dismissed-row h3,
 .dismissed-row p {

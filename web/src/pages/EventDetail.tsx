@@ -563,6 +563,27 @@ export default function EventDetail() {
                         className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
                         key={row.approval_id}
                       >
+                        {canEdit ? (
+                          <input
+                            type="checkbox"
+                            className="approval-check"
+                            aria-label={`Done: ${row.name}`}
+                            checked={row.status === 'done'}
+                            disabled={action.pending}
+                            onChange={async (e) => {
+                              const result = await action.run(() =>
+                                api.approval(
+                                  id,
+                                  row.approval_id,
+                                  e.target.checked ? 'done' : 'needed',
+                                ),
+                              );
+                              if (result.ok) event.reload();
+                            }}
+                          />
+                        ) : (
+                          <StatusBadge status={row.status} />
+                        )}
                         <div>
                           <h3>{row.name}</h3>
                           <p>{row.why}</p>
@@ -573,44 +594,22 @@ export default function EventDetail() {
                           <strong>{formatDate(row.deadline)}</strong>
                           {row.uncertain && <StatusBadge status="uncertain" />}
                         </div>
-                        {canEdit ? (
-                          <div className="approval-actions">
-                            <label className="approval-check">
-                              <input
-                                type="checkbox"
-                                checked={row.status === 'done'}
-                                disabled={action.pending}
-                                onChange={async (e) => {
-                                  const result = await action.run(() =>
-                                    api.approval(
-                                      id,
-                                      row.approval_id,
-                                      e.target.checked ? 'done' : 'needed',
-                                    ),
-                                  );
-                                  if (result.ok) event.reload();
-                                }}
-                              />
-                              <span className="sr-only">Done: {row.name}</span>
-                            </label>
-                            <button
-                              type="button"
-                              className="icon-choice"
-                              aria-label={`Remove, not needed for this event: ${row.name}`}
-                              title="Not needed for this event"
-                              disabled={action.pending}
-                              onClick={async () => {
-                                const result = await action.run(() =>
-                                  api.approval(id, row.approval_id, 'not_needed'),
-                                );
-                                if (result.ok) event.reload();
-                              }}
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        ) : (
-                          <StatusBadge status={row.status} />
+                        {canEdit && (
+                          <button
+                            type="button"
+                            className="approval-remove"
+                            aria-label={`Remove, not needed for this event: ${row.name}`}
+                            title="Not needed for this event"
+                            disabled={action.pending}
+                            onClick={async () => {
+                              const result = await action.run(() =>
+                                api.approval(id, row.approval_id, 'not_needed'),
+                              );
+                              if (result.ok) event.reload();
+                            }}
+                          >
+                            ✕
+                          </button>
                         )}
                       </div>
                     ))}
