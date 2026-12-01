@@ -19,7 +19,7 @@ from clubops.agent.readiness import answered_tag, open_questions, with_answers
 from clubops.agent.rules_check import MODEL_TRIGGERS, TRIGGERS, check_rules
 from clubops.agent.rules_judge import RuleJudge
 from clubops.api.store import PlannedEvent
-from clubops.api.views import approvals
+from clubops.api.views import approvals, not_needed
 from clubops.capabilities.plan import plan_backward
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Money
@@ -491,6 +491,30 @@ def test_only_a_quoted_cabinet_answer_lifts_an_every_event_rule(tmp_path: Path) 
     assert v["kh-aub-proposal"].verdict is Applicability.NOT_APPLICABLE
     assert v["kh-aub-adviser"].verdict is Applicability.APPLIES
     assert v["kh-aub-impact-report"].verdict is Applicability.APPLIES  # never turned into a question
+
+
+def test_a_dropped_rule_is_listed_with_why_and_a_lifted_one_shows_the_cabinet_quote(tmp_path: Path) -> None:
+    """F-546: a rule dropped from the plan vanished, so a wrong drop (a misread answer) could not be seen. Dropped
+    event rules are listed on the event with why; one a cabinet answer lifted comes first, with the quote."""
+    said = with_answers(EVENT, [("Do you need the proposal?", "OSA told us no proposal is needed for this run")])
+    lift = {"verdict": "not_applicable", "quote": "no proposal is needed for this run"}
+    j, _ = judge(tmp_path, answer(**{"kh-aub-proposal": lift}))
+    result = j(said, verified_rules())
+    rules = {r.item_id: r for r in verified_rules()}
+    rows = not_needed(PlannedEvent(spec=said, plan=None, rules=result, run_id=None), rules)
+    first = rows[0]
+    assert (first["item_id"], first["lifted"], first["quote"]) == (
+        "kh-aub-proposal",
+        True,
+        "no proposal is needed for this run",
+    )
+    dropped = {v.item_id for v in result.verdicts if v.verdict is Applicability.NOT_APPLICABLE}
+    shown = {r["item_id"] for r in rows}
+    assert shown and shown <= dropped
+    assert all(r["why"] and not r["lifted"] for r in rows[1:])
+    # nothing dropped without the answer: the proposal stays an approval, not a "not needed" row
+    plain = not_needed(PlannedEvent(spec=EVENT, plan=None, rules=j(EVENT, verified_rules()), run_id=None), rules)
+    assert "kh-aub-proposal" not in {r["item_id"] for r in plain}
 
 
 def test_one_bad_row_loses_only_itself_and_old_words_or_extra_keys_are_read(tmp_path: Path) -> None:

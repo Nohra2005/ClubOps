@@ -476,6 +476,7 @@ def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips
     detail = client.get(f"/api/events/{event_id}").json()
     assert "kh-rule-elections" not in [t["item_id"] for t in detail["tips"]]
     assert "kh-rule-elections" not in {a["approval_id"] for a in detail["approvals"]}
+    assert "kh-rule-elections" not in {r["item_id"] for r in detail["not_needed"]}  # club-only: not listed (F-546)
 
 
 def test_a_restriction_is_a_warning_to_read_not_an_approval_or_a_task(
