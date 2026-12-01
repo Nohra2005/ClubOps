@@ -615,7 +615,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v9"
+    assert PROMPT_VERSION == "planner-v10"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(

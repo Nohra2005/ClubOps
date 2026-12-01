@@ -46,11 +46,31 @@ _AUTHORITY = {
 }
 
 
+_NAMED = {
+    SourceKind.EMAIL: "E-mail",
+    SourceKind.USER_INPUT: "Told to ClubOps",
+    SourceKind.CHAT_MESSAGE: "Chat message",
+    SourceKind.RETROSPECTIVE: "After-event notes",
+    SourceKind.INTERVIEW: "Interview",
+    SourceKind.EVENT_LOG: "Event log",
+    SourceKind.FORM: "Form",
+    SourceKind.DOCUMENT: "Document",
+}
+
+
+def label(ref: SourceRef) -> str:
+    """What the source chip says. Never an internal id such as "gmail/1a1c..." (F-534): with no locator, the kind of
+    source and its day."""
+    if ref.locator:
+        return ref.locator
+    return f"{_NAMED.get(ref.kind, 'Note')}, {ref.observed_at.astimezone(BEIRUT):%d %b %Y}"
+
+
 def source(item: KnowHowItem, ref: SourceRef | None = None) -> dict[str, Any]:
     ref = ref or item.sources[0]
     out: dict[str, Any] = {
         "item_id": item.item_id,
-        "label": ref.locator or ref.source_id,
+        "label": label(ref),
         "kind": _KIND.get(ref.kind, "note"),
     }
     if ref.quote:
@@ -173,7 +193,7 @@ def approvals(
             "deadline": due.get(req.requirement_id, ""),
             "status": status,
             "uncertain": d.uncertain,
-            "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
         out.append(_with_question(row, d, verdicts))
     return out
@@ -197,7 +217,7 @@ def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[st
             "name": d.requirement.name,
             "why": reasons.get(rule_id, ""),
             "uncertain": d.uncertain,
-            "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
         out.append(_with_question(row, d, verdicts))
     return out
