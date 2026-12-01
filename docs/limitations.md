@@ -76,8 +76,9 @@ claimed fixed until it is merged and deployed.
 17. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
     only the normal traces and error messages; reproducing it needs the debug log switched on and the run
     repeated.
-18. **The inbox is read only on request.** Fetching OSA e-mail and reading it with the model run when a
-    person clicks; there is no proven background schedule (D-138).
+18. **OSA e-mail is not yet read daily.** The decided design (D-138) is that trusted OSA e-mail is fetched and
+    read every day without a click. That schedule is not built yet: today fetching and reading run only when a
+    person clicks. This item will be removed when the daily job is merged and deployed.
 
 ## Reproducing our results
 
