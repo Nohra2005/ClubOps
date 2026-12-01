@@ -232,6 +232,8 @@ export interface EventDetail extends EventSummary {
   approvals: Approval[];
   /** Absent in the demo data; when present, open questions are listed here, not in approvals. */
   before_approval?: BeforeApproval[];
+  /** The cabinet's answers, kept across edits and rebuilds. Absent in the demo data. */
+  answers?: { question: string; answer: string }[];
   warnings?: Warning[];
   /** Absent in the demo data. */
   not_needed?: NotNeeded[];

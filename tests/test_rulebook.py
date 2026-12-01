@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v7" in j.version
+    assert "rules-judge-v8" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -457,13 +457,18 @@ def test_a_rule_only_osa_can_settle_is_never_asked_to_the_cabinet(tmp_path: Path
 def test_a_rule_the_cabinet_answered_goes_to_osa_not_back_to_the_cabinet(tmp_path: Path) -> None:
     """F-538: after the cabinet answered, the judge asked the same rule again in new words, costing one more paid
     run each time. An answered rule that is still open now goes to OSA once; also when the model's reading fails."""
-    name = "EHSRM safety recommendation"
-    said = with_answers(EVENT, [("Is the run on public roads?", "Only on the sidewalks")], [name])
-    assert f"{answered_tag(name)} Is the run on public roads?\nA: Only on the sidewalks" in (said.description or "")
+    said = with_answers(EVENT, [("Is the run on public roads?", "Only on the sidewalks")], ["safety-recommendation"])
+    assert said.answers[-1].about == "safety-recommendation" and said.description == EVENT.description
+    legacy = EVENT.model_copy(  # events answered before F-548 keep the tag in their description
+        update={
+            "description": f"{EVENT.description}\nAnswers from the cabinet:\n"
+            f"{answered_tag('EHSRM safety recommendation')} Is the run on public roads?\nA: Only on the sidewalks"
+        }
+    )
     reask = {"verdict": "ask", "reason": "still open", "question": "Do you run on roads at all?"}
-    for content in (answer(**{"kh-aub-safety": reask}), "not json"):
+    for content, spec in ((answer(**{"kh-aub-safety": reask}), said), ("not json", said), ("not json", legacy)):
         j, _ = judge(tmp_path, content)
-        result = j(said, verified_rules())
+        result = j(spec, verified_rules())
         v = {x.item_id: x for x in result.verdicts}["kh-aub-safety"]
         assert (v.verdict, v.question, v.ask) == (Applicability.UNCERTAIN, None, "OSA"), content
         assert "did not settle it" in v.reason
@@ -666,3 +671,55 @@ def test_on_the_run_to_biel_general_rules_stay_out_and_a_picked_event_rule_is_st
     by_id = {v.item_id: v.verdict for v in result.verdicts}
     assert by_id["kh-working-language"] is by_id["kh-conduct"] is Applicability.NOT_APPLICABLE
     assert not {i for r in result.requirements for i in r.from_items} & {"kh-working-language", "kh-conduct"}
+
+
+def test_an_answer_survives_edits_and_rebuilds_and_is_never_asked_again(tmp_path: Path) -> None:
+    """F-548: answers lived in the 2000-character description, matched by the approval's name. Each round cut off
+    earlier answers, the judge's date line cut off the newest, an edit of the description dropped them, and a rule
+    sharing the approval under another name was asked again: the "Before you approve" box looped. Answers are now
+    their own list, keyed by the approval's id, so moving the date and rebuilding never asks them again."""
+    from types import SimpleNamespace
+
+    from clubops.agent.planner import _for_judge
+    from clubops.agent.rules_judge import answered
+    from clubops.api.app import apply_fields
+
+    reask = answer(**{"kh-aub-safety": {"verdict": "ask", "reason": "open", "question": "Public roads?"}})
+    j, _ = judge(tmp_path, reask)
+    row = next(q for q in open_questions(j(EVENT, verified_rules()), {}) if q["key"] == "safety-recommendation")
+    said = with_answers(EVENT, [(row["question"], "Only on the sidewalks")], [row["key"]])
+    moved = apply_fields(said, {"date": "2026-11-18", "description": "y" * 2000})  # date moved, text rewritten
+    assert moved.answers == said.answers and moved.revision == said.revision + 1
+    for _ in range(3):  # every rebuild, the model asks again in new words: code keeps it off the box
+        j, _ = judge(tmp_path, reask)
+        result = j(_for_judge(SimpleNamespace(spec=moved, answers=[], today=date(2026, 11, 1))), verified_rules())
+        assert "safety-recommendation" not in {q["key"] for q in open_questions(result, {})}
+    renamed = verified_rules()[0].model_copy(
+        update={
+            "item_id": "kh-learned-roads",
+            "details": RuleDetails(
+                triggers=["route"],
+                requirements=[
+                    r.model_copy(update={"name": "Safety note for roads"})
+                    for r in next(x for x in verified_rules() if x.item_id == "kh-aub-safety").details.requirements
+                ],
+            ),
+        }
+    )
+    assert answered(moved, [renamed]) == {"kh-learned-roads"}  # same approval, another name: still answered
+
+
+def test_a_club_fact_reaches_the_rule_judge_and_can_settle_a_heads_up(tmp_path: Path) -> None:
+    """F-550: a taught fact (the dates of election week) never reached the judge, so the heads-up still said
+    "unknown whether the event falls in election week". Related club facts are sent with the rules, and a quote
+    from one is accepted."""
+    from tests.factories import item, verified
+
+    fact = verified(item("kh-election-week", title="Election week", statement="Student elections week is in October."))
+    said = {"verdict": "not_applicable", "quote": "Student elections week is in October"}
+    j, seen = judge(tmp_path, answer(**{"kh-aub-safety": said}))
+    result = j(EVENT, [*verified_rules(), fact])
+    prompt = json.loads(seen[0].content)["messages"][1]["content"]
+    assert "Club facts" in prompt and "Student elections week is in October." in prompt
+    assert {v.item_id: v for v in result.verdicts}["kh-aub-safety"].verdict is Applicability.NOT_APPLICABLE
+    assert "kh-election-week" not in {v.item_id for v in result.verdicts}  # a fact is never judged as a rule
