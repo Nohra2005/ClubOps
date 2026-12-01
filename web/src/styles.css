@@ -4224,3 +4224,35 @@ h1 {
     gap: 8px;
   }
 }
+
+.approval-actions {
+  display: flex;
+  gap: 6px;
+}
+.icon-choice {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1rem;
+}
+.icon-choice.on {
+  background: #0c5a6b;
+  color: #fff;
+  border-color: #0c5a6b;
+}
+.dismissed-row h3,
+.dismissed-row p {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

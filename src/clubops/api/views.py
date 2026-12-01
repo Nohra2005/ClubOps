@@ -97,7 +97,9 @@ def tasks(
     changes: dict[str, tuple[str | None, str | None]],
     rules: dict[str, KnowHowItem],
     today: date,
+    *,
     owners: dict[str, Role] | None = None,
+    statuses: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     if event.plan is None:
         return []
@@ -107,6 +109,8 @@ def tasks(
             by_req[d.requirement.requirement_id] = d.from_items[0]
     out = []
     for t in event.plan.tasks:
+        if (statuses or {}).get(t.requirement_id or "") == "not_needed":  # the president dismissed it (D-180)
+            continue
         task_id = f"{event.spec.event_id}/{t.task_id}"
         state, owner = changes.get(task_id, (None, None))
         current = state or (
@@ -133,7 +137,9 @@ def _restriction(d: DerivedRequirement) -> bool:
     return d.requirement.kind is RequirementKind.RESTRICTION
 
 
-def approvals(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+def approvals(
+    event: PlannedEvent, rules: dict[str, KnowHowItem], statuses: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
     if event.rules is None:
         return []
     due = {t.task_id: t.due.isoformat() for t in (event.plan.tasks if event.plan else [])}
@@ -150,7 +156,7 @@ def approvals(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[s
                 "name": req.name,
                 "why": reasons.get(rule_id, ""),
                 "deadline": due.get(req.requirement_id, ""),
-                "status": "needed",
+                "status": (statuses or {}).get(req.requirement_id, "needed"),
                 "uncertain": d.uncertain,
                 "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
             }
@@ -205,7 +211,9 @@ def detail(
     event: PlannedEvent,
     task_rows: list[dict[str, Any]],
     rules: dict[str, KnowHowItem],
+    *,
     proposal: list[dict[str, Any]] | None = None,
+    statuses: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     out = summary(record, event, task_rows)
     out.update(
@@ -213,7 +221,7 @@ def detail(
             "revision": event.spec.revision,
             "fields": fields(event.spec),
             "origins": _origins(event.spec),
-            "approvals": approvals(event, rules),
+            "approvals": approvals(event, rules, statuses),
             "warnings": warnings(event, rules),
             "tasks": task_rows,
             "proposal": proposal or [],

@@ -142,7 +142,7 @@ export interface Approval {
   name: string;
   why: string;
   deadline: string;
-  status: 'needed' | 'requested' | 'granted';
+  status: 'needed' | 'done' | 'not_needed';
   uncertain: boolean;
   source: Source;
 }

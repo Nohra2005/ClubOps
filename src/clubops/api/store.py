@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS api_events (
     event_id TEXT PRIMARY KEY, spec TEXT NOT NULL, plan TEXT, rules TEXT, run_id TEXT,
     approved_by TEXT, approved_at TEXT, approved_revision INTEGER);
 CREATE TABLE IF NOT EXISTS api_tasks (task_id TEXT PRIMARY KEY, state TEXT, owner_role TEXT);
+CREATE TABLE IF NOT EXISTS api_approvals (event_id TEXT NOT NULL, approval_id TEXT NOT NULL, status TEXT NOT NULL,
+    PRIMARY KEY (event_id, approval_id));
 CREATE TABLE IF NOT EXISTS api_calendar (item_id TEXT PRIMARY KEY, event_id TEXT, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS api_usage (run_id TEXT PRIMARY KEY, month TEXT NOT NULL, steps INTEGER NOT NULL,
     cost TEXT NOT NULL);
@@ -102,6 +104,14 @@ class ApiStore:
     def task_changes(self) -> dict[str, tuple[str | None, str | None]]:
         rows = self._db.execute("SELECT task_id, state, owner_role FROM api_tasks").fetchall()
         return {r[0]: (r[1], r[2]) for r in rows}
+
+    def approval_statuses(self, event_id: str) -> dict[str, str]:
+        rows = self._db.execute("SELECT approval_id, status FROM api_approvals WHERE event_id = ?", (event_id,))
+        return {r[0]: r[1] for r in rows.fetchall()}
+
+    def set_approval(self, event_id: str, approval_id: str, status: str) -> None:
+        with self._db:
+            self._db.execute("INSERT OR REPLACE INTO api_approvals VALUES (?, ?, ?)", (event_id, approval_id, status))
 
     def change_task(self, task_id: str, state: str | None, owner_role: str | None) -> None:
         old_state, old_owner = self.task_changes().get(task_id, (None, None))

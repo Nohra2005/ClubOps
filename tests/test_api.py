@@ -546,3 +546,29 @@ def test_a_proposal_row_with_no_value_says_missing_not_you_said(client: TestClie
     rows = client.get(f"/api/events/{event_id}").json()["proposal"]
     blank = [r for r in rows if r["value"] == ""]
     assert blank and all(r["origin"] == "missing" for r in blank)
+
+
+def test_an_approval_can_be_marked_done_or_not_needed_and_a_dismissed_one_loses_its_task(
+    client: TestClient, scripts: Scripts
+) -> None:
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    target = next(t["requirement_id"] for t in detail["tasks"])
+    url = f"/api/events/{event_id}/approvals/{target}"
+    assert client.post(url, json={"status": "bogus"}, headers=HEADERS).status_code == 422
+    assert (
+        client.post(f"/api/events/{event_id}/approvals/nope", json={"status": "done"}, headers=HEADERS).status_code
+        == 404
+    )
+
+    after = client.post(url, json={"status": "not_needed"}, headers=HEADERS).json()
+    assert next(a for a in after["approvals"] if a["approval_id"] == target)["status"] == "not_needed"
+    assert all(t.get("requirement_id") != target for t in after["tasks"])
+    approved = client.post(
+        f"/api/events/{event_id}/approve-plan", json={"revision": after["revision"]}, headers=HEADERS
+    ).json()
+    assert all(t.get("requirement_id") != target for t in approved["tasks"])
+
+    back = client.post(url, json={"status": "needed"}, headers=HEADERS).json()
+    assert any(t.get("requirement_id") == target for t in back["tasks"])

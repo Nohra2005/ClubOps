@@ -169,6 +169,10 @@ class ApproveBody(BaseModel):
     revision: int = Field(ge=1)
 
 
+class ApprovalBody(BaseModel):
+    status: Literal["needed", "done", "not_needed"]
+
+
 class TaskBody(BaseModel):
     state: Literal["todo", "due_today", "overdue", "done"] | None = None
     owner_role: Role | None = None
@@ -482,7 +486,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             changes = api.task_changes()
             out, all_tasks = [], []
             for e in api.events():
-                rows = views.tasks(e, changes, rules, today(), owners_of(club_id, e))
+                rows = views.tasks(
+                    e,
+                    changes,
+                    rules,
+                    today(),
+                    owners=owners_of(club_id, e),
+                    statuses=api.approval_statuses(e.spec.event_id),
+                )
                 record = directory.event(e.spec.event_id)
                 if record is None or record.status is not EventStatus.CANCELLED:
                     all_tasks += rows  # a cancelled event no longer asks anything of the cabinet
@@ -529,9 +540,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if event is None or event.spec.club_id != club_id:
                 raise HTTPException(404, "No such event.")
             rules = {r.item_id: r for r in store.current(club_id, today(), kinds=[Kind.RULE])}
-            rows = views.tasks(event, api.task_changes(), rules, today(), owners_of(club_id, event))
+            statuses = api.approval_statuses(event_id)
+            rows = views.tasks(
+                event, api.task_changes(), rules, today(), owners=owners_of(club_id, event), statuses=statuses
+            )
             proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today())
-            return views.detail(directory.event(event_id), event, rows, rules, proposal)
+            return views.detail(directory.event(event_id), event, rows, rules, proposal=proposal, statuses=statuses)
 
     @app.get("/api/events/{event_id}")
     def get_event(event_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
@@ -683,6 +697,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if not (spec.title and spec.start and spec.end):
                 raise HTTPException(422, "Add the event's title, date and times before approving.")
             owners, changes = owners_of(member.club_id, event), api.task_changes()
+            dismissed = {k for k, v in api.approval_statuses(event_id).items() if v == "not_needed"}
+            plan = plan.model_copy(update={"tasks": [t for t in plan.tasks if t.requirement_id not in dismissed]})
             for t in plan.tasks:  # approval fixes the owners: a later change of cabinet does not move them
                 taken = changes.get(f"{event_id}/{t.task_id}", (None, None))[1]
                 if taken is None:
@@ -739,6 +755,21 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(409, "Cancel this event first. Finished events are kept as history.")
             api.delete_event(event_id)
             directory.delete_event(event_id)
+
+    @app.post("/api/events/{event_id}/approvals/{approval_id}")
+    def set_approval(
+        event_id: str,
+        approval_id: str,
+        body: ApprovalBody,
+        member: Member = Depends(tasks_feature),  # noqa: B008
+    ) -> dict[str, Any]:
+        """Mark one approval needed (the default), done (a check) or not needed (a cross) (D-180)."""
+        detail = event_detail(member.club_id, event_id, member.member_id)
+        if not any(a["approval_id"] == approval_id for a in detail["approvals"]):
+            raise HTTPException(404, "No such approval.")
+        with club(member.club_id) as (_, _, _, api):
+            api.set_approval(event_id, approval_id, body.status)
+        return event_detail(member.club_id, event_id, member.member_id)
 
     @app.patch("/api/tasks/{task_id:path}")
     def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
