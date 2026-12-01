@@ -41,7 +41,6 @@ export type DraftType =
   | 'instagram'
   | 'poster'
   | 'expense'
-  | 'volunteers'
   | 'impact_report';
 export const draftLabels: Record<DraftType, string> = {
   announcement: 'WhatsApp announcement',
@@ -50,7 +49,6 @@ export const draftLabels: Record<DraftType, string> = {
   instagram: 'Instagram caption',
   poster: 'Poster text',
   expense: 'Expense form',
-  volunteers: 'Volunteer shifts',
   impact_report: 'Impact report',
 };
 export interface Club {
@@ -175,6 +173,10 @@ export interface Task {
   state: TaskState;
   requirement_id?: string;
   source?: Source;
+  /** The draft on the Drafts tab that does this task (written only on a click). */
+  draft_type?: DraftType;
+  /** The approved club habit this task comes from. */
+  from_item?: string;
 }
 export interface ProposalAnswer {
   field_id: string;

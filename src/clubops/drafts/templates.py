@@ -21,7 +21,6 @@ _GUIDANCE = {
     DraftType.EXPENSE_FORM: (
         "Write a reviewable expense-form summary. Include only stated amounts, currencies and suppliers."
     ),
-    DraftType.VOLUNTEER_SHIFTS: "Write a volunteer shift draft. Leave names and unconfirmed time slots blank.",
     DraftType.IMPACT_REPORT: (
         "Write an impact report draft. Leave attendance, outcomes and expenses blank if unconfirmed."
     ),

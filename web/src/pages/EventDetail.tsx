@@ -16,6 +16,7 @@ import {
 import { useApp } from '../AppContext';
 import { DEMO_TODAY } from '../api/fixtures';
 import {
+  draftLabels,
   roleLabels,
   roles,
   type EventDetail as EventData,
@@ -801,6 +802,21 @@ export default function EventDetail() {
                           <div className="task-title">
                             <h3>{task.title}</h3>
                             {task.source && <SourceChip source={task.source} />}
+                            {task.from_item && <span className="inline-note">Club habit</span>}
+                            {task.draft_type && (
+                              <button
+                                type="button"
+                                className="link-button"
+                                onClick={() =>
+                                  setSearch({
+                                    tab: task.draft_type === 'impact_report' ? 'after' : 'drafts',
+                                  })
+                                }
+                              >
+                                {data.drafts[task.draft_type] ? 'Open' : 'Write'} the{' '}
+                                {draftLabels[task.draft_type].toLowerCase()} draft
+                              </button>
+                            )}
                           </div>
                           <div>
                             <span className="due-label">{formatDate(task.due)}</span>
@@ -917,7 +933,6 @@ export default function EventDetail() {
                       'instagram',
                       'poster',
                       'expense',
-                      'volunteers',
                     ] as DraftType[]
                   ).map((type) => (
                     <DraftCard

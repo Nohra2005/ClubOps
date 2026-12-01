@@ -727,7 +727,7 @@ def _rule_fact(triggers: list[str], applies_when: list[str] | None = None) -> di
 
 
 def test_a_learned_rule_picks_triggers_from_the_known_list(store: KnowHowStore, tmp_path: Path) -> None:
-    """F-541: learned rules got free-text triggers and no "applies when" line, so the rule judge read them with
+    """F-544: learned rules got free-text triggers and no "applies when" line, so the rule judge read them with
     nothing saying which events they are about. A made-up name becomes "unsure" (never dropped, which would narrow
     the rule) and its words become the "applies when" line; a known name is kept."""
     from clubops.agent.rules_check import check_rules

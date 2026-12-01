@@ -2,7 +2,8 @@
 
 The planner leaves ``PlanTask.owner_role`` empty, so every task used to fall to the president. Here each task
 goes to the role that normally does that kind of work, as long as that role is not carrying clearly more than
-the others; everything else goes to whoever has the fewest tasks. The roster is the roles the club's cabinet
+the others; everything else goes to whichever general role (not treasurer, sponsorship or communications) has the
+fewest tasks. The roster is the roles the club's cabinet
 members actually hold, so a club without a treasurer never gives a task to a treasurer.
 
 Deterministic and pure: the same plan and roster always give the same owners. The event page computes it live
@@ -56,9 +57,14 @@ PREFERRED: dict[str, tuple[Role, ...]] = {
     "logo-check": (COM, VP),
     "no-mass-email": (COM, VP),
     "filming-approval": (COM, VP),
+    "announcement": (COM, VP, SEC),  # standard steps (D-280)
+    "day-before-reminder": (COM, VP, SEC),
 }
 
 ORDER = (P, VP, SEC, TRE, EVT, SPO, COM)
+# Roles with a narrow job get only the tasks preferred for them: the treasurer was given the EHSRM safety
+# recommendation only because nobody held the events role (F-543). Everything else goes to the general roles.
+SPECIALISTS = frozenset({TRE, SPO, COM})
 
 
 def cabinet_roster(held: Iterable[Role]) -> list[Role]:
@@ -77,8 +83,10 @@ def assign_owners(tasks: list[PlanTask], roster: list[Role]) -> dict[str, Role]:
             pick = task.owner_role
         else:
             least = min(load.values())
-            fit = [r for r in PREFERRED.get(task.requirement_id or "", ()) if r in load and load[r] <= least + 1]
-            pick = fit[0] if fit else min(roster, key=lambda r: (load[r], roster.index(r)))
+            preferred = PREFERRED.get(task.requirement_id or task.task_id, ())
+            fit = [r for r in preferred if r in load and load[r] <= least + 1]
+            general = [r for r in roster if r not in SPECIALISTS] or roster
+            pick = fit[0] if fit else min(general, key=lambda r: (load[r], roster.index(r)))
         owners[task.task_id] = pick
         load[pick] += 1
     return owners

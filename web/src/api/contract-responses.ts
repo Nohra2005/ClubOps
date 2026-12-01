@@ -231,7 +231,6 @@ export const draftTypes = {
   instagram_caption: 'instagram',
   poster_text: 'poster',
   expense_form: 'expense',
-  volunteer_shifts: 'volunteers',
   impact_report: 'impact_report',
 } as const satisfies Record<string, DraftType>;
 

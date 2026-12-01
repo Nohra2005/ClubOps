@@ -39,7 +39,6 @@ class FakeModel:
         DraftType.INSTAGRAM_CAPTION,
         DraftType.POSTER_TEXT,
         DraftType.EXPENSE_FORM,
-        DraftType.VOLUNTEER_SHIFTS,
         DraftType.IMPACT_REPORT,
     ],
 )

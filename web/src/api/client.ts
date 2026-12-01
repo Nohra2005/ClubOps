@@ -37,7 +37,7 @@ import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from '
 import { readAgentRun, readAnswer, readDraft, readSetupStep } from './contract-responses';
 export { ApiError } from './errors';
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
   publicErrorDetail?: 'restore' | 'inbox-fetch';
@@ -336,6 +336,11 @@ export class ApiClient {
     return this.extension('proposal', { event_id, field_id, value });
   }
   saveDraft(event_id: string, type: DraftType, text: string) {
+    if (this.mode === 'http')
+      return this.request(`/events/${encodeURIComponent(event_id)}/drafts/${type}`, {
+        method: 'PUT',
+        body: { text },
+      });
     return this.extension('draft', { event_id, type, text });
   }
   saveLeaders(event_id: string, leaders: EventDetail['leaders'], route: string) {

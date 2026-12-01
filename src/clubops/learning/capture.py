@@ -44,7 +44,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-EXTRACT_VERSION = "learn-extract-v8"  # v8: closed trigger list (F-541); v7: contacts (D-271)
+EXTRACT_VERSION = "learn-extract-v8"  # v8: closed trigger list (F-544); v7: contacts (D-271)
 MATCH_VERSION = "learn-match-v1"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
@@ -183,7 +183,7 @@ def _grounded(details: dict[str, Any], source: str) -> dict[str, Any]:
 
 
 def _rule_fields(details: dict[str, Any]) -> dict[str, Any]:
-    """A learned rule's triggers come from the closed list code and the rule judge know (F-541). A name the model
+    """A learned rule's triggers come from the closed list code and the rule judge know (F-544). A name the model
     made up becomes "unsure", never dropped: dropping one would narrow the rule, and a missed AUB rule is worse than
     an extra question. Its wording is kept as the rule's "applies when" line, which the model judge reads (D-182)."""
     if details.get("kind") != "rule":

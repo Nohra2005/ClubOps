@@ -114,7 +114,7 @@ def _norm(trigger: str) -> str:
     return trigger.strip().lower().replace("-", "_").replace(" ", "_")
 
 
-# A learned rule whose events fit none of the names above (F-541). Code can't test it, so it stays a visible
+# A learned rule whose events fit none of the names above (F-544). Code can't test it, so it stays a visible
 # "check this" row in the plain-code check; the model judge reads its "applies when" line instead.
 UNSURE = "unsure"
 
