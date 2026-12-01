@@ -34,6 +34,14 @@ def _open(path: Path) -> sqlite3.Connection:
     return db
 
 
+def write_event(db: sqlite3.Connection, record: EventRecord) -> None:
+    """Write inside the caller's transaction."""
+    db.execute(
+        "INSERT OR REPLACE INTO events (id, club_id, on_date, body) VALUES (?, ?, ?, ?)",
+        (record.event_id, record.club_id, record.on.isoformat(), record.model_dump_json()),
+    )
+
+
 class Directory:
     def __init__(self, data_dir: Path, club_id: ClubId) -> None:
         self.club_id = club_id
@@ -79,10 +87,7 @@ class Directory:
     def put_event(self, record: EventRecord) -> None:
         db = self._file_for(record.club_id)
         with db:
-            db.execute(
-                "INSERT OR REPLACE INTO events (id, club_id, on_date, body) VALUES (?, ?, ?, ?)",
-                (record.event_id, record.club_id, record.on.isoformat(), record.model_dump_json()),
-            )
+            write_event(db, record)
 
     def delete_event(self, event_id: EventId) -> None:
         with self._club:

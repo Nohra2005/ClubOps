@@ -9,22 +9,27 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
+from clubops.agent.readiness import PlanningAnswer, legacy_description, merge_answers
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.drafts import Draft
-from clubops.contracts.event import EventSpec
+from clubops.contracts.event import EventRecord, EventSpec
 from clubops.contracts.planning import Plan
 from clubops.contracts.rules import RuleApplication
+from clubops.knowhow.directory import write_event
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS api_events (
     event_id TEXT PRIMARY KEY, spec TEXT NOT NULL, plan TEXT, rules TEXT, run_id TEXT,
     approved_by TEXT, approved_at TEXT, approved_revision INTEGER);
+CREATE TABLE IF NOT EXISTS api_event_answers (
+    event_id TEXT PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS api_tasks (task_id TEXT PRIMARY KEY, state TEXT, owner_role TEXT);
 CREATE TABLE IF NOT EXISTS api_approvals (event_id TEXT NOT NULL, approval_id TEXT NOT NULL, status TEXT NOT NULL,
     PRIMARY KEY (event_id, approval_id));
@@ -45,6 +50,7 @@ class PlannedEvent:
     approved_by: str | None = None
     approved_at: str | None = None
     approved_revision: int | None = None
+    answers: list[PlanningAnswer] = field(default_factory=list)
 
     @property
     def plan_outdated(self) -> bool:
@@ -63,8 +69,17 @@ class ApiStore:
 
     # ---------------------------------------------------------------- events
 
-    def save_event(self, event: PlannedEvent) -> None:
+    def save_event(
+        self, event: PlannedEvent, *, expected_revision: int | None = None, record: EventRecord | None = None
+    ) -> bool:
         with self._db:
+            if expected_revision is not None:
+                self._db.execute("BEGIN IMMEDIATE")
+                current = self._db.execute(
+                    "SELECT json_extract(spec, '$.revision') FROM api_events WHERE event_id = ?", (event.spec.event_id,)
+                ).fetchone()
+                if current is None or current[0] != expected_revision:
+                    return False
             self._db.execute(
                 "INSERT OR REPLACE INTO api_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
@@ -78,24 +93,40 @@ class ApiStore:
                     event.approved_revision,
                 ),
             )
+            if event.answers:
+                self._db.execute(
+                    "INSERT OR REPLACE INTO api_event_answers VALUES (?, ?)",
+                    (event.spec.event_id, json.dumps([answer.model_dump() for answer in event.answers])),
+                )
+            if record is not None:
+                write_event(self._db, record)
+        return True
 
     def event(self, event_id: str) -> PlannedEvent | None:
-        row = self._db.execute("SELECT * FROM api_events WHERE event_id = ?", (event_id,)).fetchone()
+        row = self._db.execute(
+            "SELECT e.*, a.body FROM api_events e LEFT JOIN api_event_answers a USING (event_id) WHERE e.event_id = ?",
+            (event_id,),
+        ).fetchone()
         if row is None:
             return None
+        spec = EventSpec.model_validate_json(row[1])
+        description, legacy = legacy_description(spec.description or "")
+        answers = [PlanningAnswer.model_validate(answer) for answer in json.loads(row[8])] if row[8] else []
         return PlannedEvent(
-            spec=EventSpec.model_validate_json(row[1]),
+            spec=spec.model_copy(update={"description": description or None}),
             plan=Plan.model_validate_json(row[2]) if row[2] else None,
             rules=RuleApplication.model_validate_json(row[3]) if row[3] else None,
             run_id=row[4],
             approved_by=row[5],
             approved_at=row[6],
             approved_revision=row[7],
+            answers=merge_answers(legacy, answers),
         )
 
     def delete_event(self, event_id: str) -> None:
         with self._db:
             self._db.execute("DELETE FROM api_events WHERE event_id = ?", (event_id,))
+            self._db.execute("DELETE FROM api_event_answers WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_calendar WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_drafts WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_tasks WHERE task_id LIKE ?", (event_id + "/%",))

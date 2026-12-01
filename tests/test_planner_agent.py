@@ -625,7 +625,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v11"
+    assert PROMPT_VERSION == "planner-v12"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -671,7 +671,7 @@ def test_a_long_question_is_shown_and_kept_whole(memory: KnowHowStore, directory
     waiting = p.start(request(), "run-long")
     assert waiting.run.steps[-1].text == question
     done = p.answer(waiting, "Only our logo; sidewalks; the captain")
-    assert f"Q: {question}\nA: Only our logo" in (done.spec.description or "")
+    assert done.answer_history[0].line().startswith(f"Q: {question}\nA: Only our logo")
 
 
 def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(
@@ -691,9 +691,26 @@ def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(
     p = planner(memory, directory, script, step_limit=16)
     state = p.answer(p.start(request(), "run-f530"), "no")
     assert state.run.status is RunStatus.DONE
-    assert "Q: Is the total event budget over $1,000?\nA: no" in (state.spec.description or "")
+    assert state.answer_history[0].line() == "Q: Is the total event budget over $1,000?\nA: no"
     assert state.rules is not None and state.rules.spec_revision == state.spec.revision
     assert any(s.tool == "finish" and s.state is StepState.FAILED for s in state.run.steps)
+
+
+def test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    question = "Is entry free or by ticket?"
+    script = Script(
+        step(Tool.ASK_USER, question=question, question_keys=["admission"]),
+        step(Tool.ASK_USER, question=question, question_keys=["admission"]),
+        step(Tool.ASK_USER, question="How much is a ticket?", question_keys=["ticket_price"]),
+    )
+    p = planner(memory, directory, script)
+    state = p.answer(p.start(request(), "run-adaptive"), "By ticket")
+    assert state.spec.admission is Admission.TICKET and state.spec.ticket_price is None
+    assert state.run.steps[-2].state is StepState.FAILED
+    assert state.run.steps[-1].text == "How much is a ticket?"
+    assert f"Q: {question}\nA: By ticket" in script.prompts[-1]
 
 
 def test_a_start_time_left_at_midnight_is_asked_before_finishing(memory: KnowHowStore, directory: Directory) -> None:

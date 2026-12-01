@@ -292,7 +292,7 @@ def detail(
             "origins": _origins(event.spec),
             "approvals": approvals(event, rules, statuses),
             # what still stops approval: proposal facts and open questions (D-276, F-530)
-            "before_approval": blockers(event.spec, event.rules, statuses or {}),
+            "before_approval": blockers(event.spec, event.rules, statuses or {}, event.answers),
             "warnings": warnings(event, rules),
             "tasks": task_rows,
             "proposal": proposal or [],

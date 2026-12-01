@@ -15,7 +15,7 @@ from pydantic import SecretStr
 from scripts.build_rulebook import RULES
 from scripts.load_rulebook import load, read_rulebook
 
-from clubops.agent.readiness import answered_tag, open_questions, with_answers
+from clubops.agent.readiness import PlanningAnswer, answered_tag, describe_answers, open_questions
 from clubops.agent.rules_check import MODEL_TRIGGERS, TRIGGERS, check_rules
 from clubops.agent.rules_judge import RuleJudge
 from clubops.api.store import PlannedEvent
@@ -458,7 +458,8 @@ def test_a_rule_the_cabinet_answered_goes_to_osa_not_back_to_the_cabinet(tmp_pat
     """F-538: after the cabinet answered, the judge asked the same rule again in new words, costing one more paid
     run each time. An answered rule that is still open now goes to OSA once; also when the model's reading fails."""
     name = "EHSRM safety recommendation"
-    said = with_answers(EVENT, [("Is the run on public roads?", "Only on the sidewalks")], [name])
+    history = [PlanningAnswer.recorded("Is the run on public roads?", "Only on the sidewalks", [], name)]
+    said = EVENT.model_copy(update={"description": describe_answers(EVENT.description or "", history)})
     assert f"{answered_tag(name)} Is the run on public roads?\nA: Only on the sidewalks" in (said.description or "")
     reask = {"verdict": "ask", "reason": "still open", "question": "Do you run on roads at all?"}
     for content in (answer(**{"kh-aub-safety": reask}), "not json"):
@@ -480,7 +481,10 @@ def test_only_a_quoted_cabinet_answer_lifts_an_every_event_rule(tmp_path: Path) 
     j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
     j(EVENT, verified_rules())
     assert "kh-aub-proposal" not in json.loads(seen[0].content)["messages"][1]["content"]
-    said = with_answers(EVENT, [("Do you need the proposal?", "OSA told us no proposal is needed for this run")])
+    history = [
+        PlanningAnswer.recorded("Do you need the proposal?", "OSA told us no proposal is needed for this run", [])
+    ]
+    said = EVENT.model_copy(update={"description": describe_answers(EVENT.description or "", history)})
     lift = {"verdict": "not_applicable", "quote": "no proposal is needed for this run"}
     wrong = {"verdict": "not_applicable", "quote": "filmed by a drone"}  # in the event, but not a cabinet answer
     j, seen = judge(

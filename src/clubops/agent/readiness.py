@@ -10,17 +10,19 @@ the club's setup, so they are not listed here.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from clubops.contracts.event import Admission, EventSpec, EventType
+from pydantic import BaseModel, Field
+
+from clubops.contracts.event import Admission, AttendanceRange, Audience, EventSpec, EventType, Funding
 from clubops.contracts.knowhow import RequirementKind
 from clubops.contracts.rules import Applicability, DerivedRequirement, RuleApplication, RuleVerdict
 from clubops.redaction import redact
 
 BEIRUT = ZoneInfo("Asia/Beirut")
-MAX_DESCRIPTION = 2000
 ANSWERS = "Answers from the cabinet:"
 
 # Event facts the OSA proposal requires (data/forms/osa_event_proposal_2026_2027.json), with the question to ask.
@@ -101,8 +103,20 @@ def open_questions(rules: RuleApplication | None, statuses: dict[str, str]) -> l
     return out
 
 
-def blockers(spec: EventSpec, rules: RuleApplication | None, statuses: dict[str, str]) -> list[dict[str, Any]]:
-    return missing_facts(spec) + open_questions(rules, statuses)
+def blockers(
+    spec: EventSpec,
+    rules: RuleApplication | None,
+    statuses: dict[str, str],
+    history: list[PlanningAnswer] | None = None,
+) -> list[dict[str, Any]]:
+    facts = missing_facts(spec)
+    for row in facts:
+        if any(
+            row["key"] in a.keys or question_identity(row["question"]) == question_identity(a.question)
+            for a in history or []
+        ):
+            row["question"] = f"We saved your earlier reply. Please clarify this detail: {row['question']}"
+    return facts + open_questions(rules, statuses)
 
 
 def answered_tag(name: str) -> str:
@@ -110,21 +124,89 @@ def answered_tag(name: str) -> str:
     return "Q (about: " + " ".join(name.replace("(", " ").replace(")", " ").split())[:120] + "):"
 
 
-def with_answers(spec: EventSpec, answers: list[tuple[str, str]], about: list[str | None] | None = None) -> EventSpec:
-    """Keep each answer with its question inside the event, so a bare "no" still says what it answers (F-531).
+class PlanningAnswer(BaseModel):
+    """Private, persisted planning context. The description stays editable independently."""
 
-    `about` names the approval a "Before you approve" answer settles, written as "Q (about: <name>):", so the rule
-    judge knows which rule was answered and sends it to OSA instead of asking the cabinet again (F-538).
-    The answers stay when the plan is rebuilt; the description is shortened, never the answers."""
-    names = about or [None] * len(answers)
-    lines = "".join(
-        f"\n{answered_tag(n) if n else 'Q:'} {redact(q).text.strip()}\nA: {redact(a).text.strip()}"
-        for (q, a), n in zip(answers, names, strict=True)
-        if a.strip()
-    )
-    if not lines:
-        return spec
-    head = "" if ANSWERS in (spec.description or "") else "\n" + ANSWERS
-    block = (head + lines)[: MAX_DESCRIPTION - 1]
-    base = (spec.description or "")[: MAX_DESCRIPTION - len(block)]
-    return spec.model_copy(update={"description": base + block, "revision": spec.revision + 1})
+    question: str
+    answer: str
+    keys: list[str] = Field(default_factory=list)
+    approval: str | None = None
+
+    @classmethod
+    def recorded(cls, question: str, answer: str, keys: list[str], approval: str | None = None) -> PlanningAnswer:
+        return cls(
+            question=redact(question).text.strip(), answer=redact(answer).text.strip(), keys=keys, approval=approval
+        )
+
+    def line(self) -> str:
+        tag = answered_tag(self.approval) if self.approval else "Q:"
+        return f"{tag} {' '.join(self.question.split())}\nA: {' '.join(self.answer.split())}"
+
+
+def question_identity(question: str) -> str:
+    return " ".join(re.findall(r"\w+", question.casefold()))
+
+
+def merge_answers(history: list[PlanningAnswer], new: list[PlanningAnswer]) -> list[PlanningAnswer]:
+    """A correction to the same question replaces the old answer."""
+    answers = {question_identity(row.question): row for row in [*history, *new] if row.answer}
+    return list(answers.values())
+
+
+def describe_answers(description: str, history: list[PlanningAnswer], extra: list[str] | None = None) -> str:
+    """Render the complete Q&A for planning and rule judging, outside the description's storage limit."""
+    lines = [*[answer.line() for answer in history], *(extra or [])]
+    return description + f"\n{ANSWERS}\n" + "\n".join(lines) if lines else description
+
+
+def answer_facts(spec: EventSpec, history: list[PlanningAnswer]) -> EventSpec:
+    """Record unambiguous replies to a single required fact without running another model call."""
+    missing = {row["key"]: row["question"] for row in missing_facts(spec)}
+    changes: dict[str, Any] = {}
+    for row in history:
+        if len(row.keys) != 1 or row.keys[0] not in missing:
+            continue
+        key = row.keys[0]
+        text = question_identity(row.answer)
+        if (
+            key in {"has_catering", "needs_materials"}
+            and text in {"yes", "no"}
+            and question_identity(row.question).endswith(question_identity(missing[key]))
+        ):
+            changes[key] = text == "yes"
+        elif key == "admission" and text in {"free", "free entry", "no charge", "ticket", "by ticket"}:
+            changes[key] = Admission.TICKET if "ticket" in text else Admission.FREE
+        elif key == "audience" and text in {
+            "aub only",
+            "aub students only",
+            "aub and outside guests",
+            "outside guests welcome",
+        }:
+            changes[key] = Audience.AUB_ONLY if "only" in text else Audience.AUB_AND_GUESTS
+        elif key == "expected_attendance" and (match := re.fullmatch(r"(\d{1,5})(?: people)?", text)):
+            number = int(match[1])
+            if number:
+                changes[key] = AttendanceRange(low=number, high=number)
+        elif key == "funding":
+            funding = {
+                "no expenses": Funding.NO_EXPENSES,
+                "each person pays": Funding.PARTICIPANTS_PAY,
+                "each person pays for themselves": Funding.PARTICIPANTS_PAY,
+            }.get(text)
+            if funding is not None:
+                changes[key] = [funding]
+    return EventSpec.model_validate({**spec.model_dump(), **changes}) if changes else spec
+
+
+def legacy_description(description: str) -> tuple[str, list[PlanningAnswer]]:
+    """Read answers already stored inline by earlier versions."""
+    original, marker, old = description.partition("\n" + ANSWERS + "\n")
+    if not marker:
+        return description, []
+    entries = re.split(r"(?m)^Q(?: \(about: ([^\n]*)\))?: ", old)
+    history = []
+    for approval, body in zip(entries[1::2], entries[2::2], strict=True):
+        question, separator, answer = body.partition("\nA: ")
+        if separator:
+            history.append(PlanningAnswer.recorded(question, answer, [], approval))
+    return original, history

@@ -20,16 +20,20 @@ from pydantic import SecretStr
 
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
+from clubops.capabilities.plan import event_steps
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Role, SourceKind, SourceRef, Untrusted
+from clubops.contracts.event import EventSpec
 from clubops.contracts.knowhow import (
     CaptureRequest,
     ItemStatus,
+    ProcedureDetails,
     ProposalOp,
     RelationshipDetails,
     VerifyDecision,
     VerifyRequest,
 )
+from clubops.knowhow.backends import open_club_store_backend
 from clubops.knowhow.store import KnowHowStore
 from clubops.learning.capture import (
     EXTRACT_SYSTEM,
@@ -354,6 +358,43 @@ def test_teaching_in_chat_puts_a_fact_in_review_not_in_memory(app_client: tuple[
     assert c.get("/api/knowledge?tab=tips").json() == []  # not known until approved
     c.post(f"/api/review/{reply['review_id']}", json={"decision": "approve"}, headers=HEADERS)
     assert [k["title"] for k in c.get("/api/knowledge?tab=tips").json()] == [LESSON["title"]]
+
+
+def test_teaching_a_recurring_reminder_preserves_its_audience_and_due_date(
+    app_client: tuple[TestClient, Provider], tmp_path: Path
+) -> None:
+    c, provider = app_client
+    provider.answers.append({"facts": []})
+    text = (
+        "When creating club fun runs, always add a task for all cabinet members in the calendar "
+        "reminding them to bring their speakers (one day before the run remind)"
+    )
+    reply = c.post("/api/chat/teach", json={"text": text}, headers=HEADERS).json()
+    assert reply["review_id"]
+    assert c.get("/api/knowledge?tab=tips").json() == []
+    assert 'mode="Teach the club"' in provider.prompts[0]
+    assert c.post(f"/api/review/{reply['review_id']}", json={"decision": "approve"}, headers=HEADERS).status_code == 200
+    backend = open_club_store_backend(tmp_path, CLUB)
+    try:
+        [habit] = KnowHowStore(backend).current(CLUB, TODAY)
+        assert habit.scope == "club" and isinstance(habit.details, ProcedureDetails)
+        assert habit.sources[0].quote == text
+        assert habit.details.applies_when == ["When creating club fun runs"]
+        [reminder] = habit.details.steps
+        assert reminder.channel == "calendar" and reminder.lead_time_days == 1
+        assert "all cabinet members" in reminder.action
+        spec = EventSpec(
+            event_id="ev-fun-run",
+            club_id=CLUB,
+            revision=1,
+            title="Club fun run",
+            start=datetime(2026, 12, 19, 9, 0, tzinfo=UTC),
+            end=datetime(2026, 12, 19, 11, 0, tzinfo=UTC),
+        )
+        [task] = [task for task in event_steps(spec, [habit], TODAY) if task.from_item == habit.item_id]
+        assert task.due == date(2026, 12, 18) and task.title == reminder.action
+    finally:
+        backend.close()
 
 
 def test_a_person_can_change_or_clear_the_end_date_on_a_card(app_client: tuple[TestClient, Provider]) -> None:

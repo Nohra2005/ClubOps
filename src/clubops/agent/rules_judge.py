@@ -146,7 +146,8 @@ def answered(spec: EventSpec, rules: list[KnowHowItem]) -> set[str]:
     return {
         r.item_id
         for r in rules
-        if isinstance(r.details, RuleDetails) and any(answered_tag(q.name) in text for q in r.details.requirements)
+        if isinstance(r.details, RuleDetails)
+        and any(line.startswith(answered_tag(q.name)) for line in text.splitlines() for q in r.details.requirements)
     }
 
 
