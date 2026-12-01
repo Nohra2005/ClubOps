@@ -4256,3 +4256,21 @@ h1 {
   text-decoration: underline;
   cursor: pointer;
 }
+
+.legal-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  line-height: 1.6;
+}
+.legal-page h1 {
+  font-size: 28px;
+  margin: 24px 0 8px;
+}
+.legal-page h2 {
+  font-size: 16px;
+  margin: 28px 0 8px;
+}
+.legal-page ul {
+  padding-left: 20px;
+}

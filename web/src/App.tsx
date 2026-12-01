@@ -39,6 +39,7 @@ import Settings from './pages/Settings';
 import Setup from './pages/Setup';
 import Inbox from './pages/Inbox';
 import Login from './pages/Login';
+import Privacy from './pages/Privacy';
 import { storage } from './api';
 import { PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
@@ -303,6 +304,7 @@ export default function App() {
       <AppProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route element={<Shell />}>
             <Route index element={<Navigate to="/events" replace />} />
             <Route path="events" element={<Events />} />
