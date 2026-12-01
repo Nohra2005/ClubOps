@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.4.0 \u00b7 capability intake 0.2.0 \u00b7 generated",
+  "$comment": "clubops 0.5.0 \u00b7 capability intake 0.2.1 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -786,7 +786,8 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "$ref": "#/$defs/VenueKind"
+          "$ref": "#/$defs/VenueKind",
+          "description": "route: a run or walk from a start point to an end point; name it 'start to end'. Its start is a meeting point, not a booked facility"
         },
         "name": {
           "maxLength": 120,
@@ -808,7 +809,8 @@
         "classroom",
         "other_on_campus",
         "off_campus",
-        "online"
+        "online",
+        "route"
       ],
       "title": "VenueKind",
       "type": "string"
