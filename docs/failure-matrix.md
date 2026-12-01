@@ -8,6 +8,7 @@ Categories follow the course brief: invalid input · ambiguous input · tool fai
 
 | ID | Failure | Category | Detected by | System response | Test | Status |
 |---|---|---|---|---|---|---|
+| F-590 | A changed event warning stays hidden after the panel was collapsed, or its text is unnecessarily saved in browser storage | stale data | reminder fingerprint regression | Changed warning content or source reopens the panel; only a fingerprint is saved and the full warning remains available from the server | `web/src/pages/reminderState.test.ts` | fixed (frontend regression) |
 | F-01 | Time written in 12-hour format on a 24-hour field (seen in a real draft: "3:30", "5") | invalid input | form validator | error issue; draft not submittable | `tests/test_validate.py::test_twelve_hour_times_from_real_draft_are_rejected` | covered |
 | F-02 | Event date in the form disagrees with the date in the description (seen in a real draft) | ambiguous input | intake cross-checks facts | blocking question to the cabinet | — | planned (Phase 1, intake) |
 | F-03 | Required form field left empty | invalid input | form validator | error issue | `tests/test_validate.py::test_missing_required_field` | covered |
