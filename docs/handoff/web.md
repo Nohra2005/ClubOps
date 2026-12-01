@@ -1246,3 +1246,13 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** Added a restart fallback for an unavailable Caddy admin reload, including rollback. The host reached monitoring-container readiness but failed at proxy reload; it restored the application configuration. No live Grafana claim until the public route and dashboard are verified.
 
 **Verified:** Regression covers reload success, restart fallback and restart failure propagation.
+
+## 2026-12-01 - Christophe (C-44, PR #242 integration)
+
+**Did:** At Chris's request, picked up Tatiana's late-task PR #242. Its eight failing HTTP cases came from fixtures that did not recognize the new read-only `/api/tasks/late` request. Added that exact route to the rehearsal and role fixture and session request allowlist; unexpected actions and writes remain refused.
+
+**State:** Frontend quality/build passes (164 units, 43 tools). Python lint, format, types, schemas and tasks pass; the full Python suite is running. Prepared for publication on #242 from an isolated worktree based on e4d20ec. No production changes or browser control.
+
+**Next:** Verify the new PR-head CI before merging #242.
+
+**Open questions / blockers:** Chris confirmed overdue notifications only. Removing advance task reminders touches Joey's Calendar ownership; owner agreement is pending under AGENTS.md. The integration correction alone does not remove those reminders.
