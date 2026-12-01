@@ -739,6 +739,14 @@ Reference documents:
 - What: Carry Tatiana's PR #242 through frontend integration and CI. Chris requests overdue notifications only; removing advance task reminders requires Calendar-owner agreement under AGENTS.md. Keep production read-only.
 - Done when: PR #242 passes its integration checks and is merged through the required peer-review workflow; the advance-reminder change is implemented with its owner or explicitly recorded as pending.
 
+
+### C-45 Filter the club calendar by task assignment
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Open the club calendar on My Tasks with all events and tasks assigned to the current role. Give tasks and events distinct colors and keep all tasks available under All.
+- Done when: the HTTP calendar regression covers both filters and verifies the item styles.
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

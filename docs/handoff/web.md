@@ -1279,3 +1279,8 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **State:** Documentation checks and fresh PR-head CI are required before merge. C-44's earlier integration is now merged in #242 after all five checks passed; its advance-reminder owner dependency remains open. No production changes or browser control.
 
 **Next:** Obtain independent review of #238 once the refreshed checks pass.
+## 2026-12-01 - C-45 calendar filters
+
+**Did:** Made My Tasks the default. It shows club events plus the current role's tasks and applicable all-cabinet tasks. All shows all items. Calendar events and tasks use distinct colors.
+
+**Validation:** Added coverage to the HTTP calendar regression for both filters.
