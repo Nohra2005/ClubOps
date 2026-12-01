@@ -403,11 +403,11 @@
   "scope": "aub",
   "club_id": null,
   "title": "Posters and flyers need the OSA stamp",
-  "statement": "Posters need OSA approval and a stamp before posting (official boards only, max A3, 75 per event); flyer distribution needs approval in advance. Sponsor logos max 3 x 3 cm. Every club event is promoted on the club's Instagram, and any Instagram post counts as a poster: attach it to the proposal.",
+  "statement": "Posters need OSA approval and a stamp before posting (official boards only, max A3, 75 per event); flyer distribution needs approval in advance. Sponsor logos max 3 x 3 cm. Not every event has posters or flyers. Any Instagram post for the event goes in the proposal.",
   "details": {
    "kind": "rule",
    "triggers": [
-    "always"
+    "publicity"
    ],
    "requirements": [
     {
@@ -418,7 +418,7 @@
      "working_days": true
     }
    ],
-   "applies_when": "posters or flyers are posted, or the event is promoted on Instagram"
+   "applies_when": "posters are posted or flyers distributed for the event"
   },
   "tags": [
    "publicity",
@@ -438,11 +438,18 @@
     "locator": "stated by the Running Club president",
     "quote": "Every club event is promoted on Instagram; any Instagram post should be in the proposal.",
     "observed_at": "2026-10-12T12:00:00+03:00"
+   },
+   {
+    "kind": "user_input",
+    "source_id": "running-club-president-2026-12",
+    "locator": "stated by the Running Club president, 1 Dec 2026",
+    "quote": "Poster and flyer approval is not for every event.",
+    "observed_at": "2026-10-12T12:00:00+03:00"
    }
   ],
   "support": {
    "events": [],
-   "source_count": 2
+   "source_count": 3
   },
   "status": "verified",
   "verified_by": "m-tatiana-nohra",
@@ -630,7 +637,7 @@
   "scope": "aub",
   "club_id": null,
   "title": "Hostler facilities are requested 2 weeks ahead",
-  "statement": "Hostler / CHSC facilities (Green Field, track, pool, courts) are requested at least 2 weeks ahead; clubs come last in priority and may be bumped; one supervisor per 20 participants.",
+  "statement": "Hostler / CHSC facilities (Green Field, track, pool, courts) are requested at least 2 weeks ahead; clubs come last in priority and may be bumped; one supervisor per 20 participants. It is not a WebReserve room booking, and meeting at CHSC before a run or walk is not a facility booking.",
   "details": {
    "kind": "rule",
    "triggers": [
@@ -644,7 +651,7 @@
      "lead_time_days": 14
     }
    ],
-   "applies_when": "the event needs exclusive use of Hostler / CHSC facilities (Green Field, track, pool, courts)"
+   "applies_when": "the event needs exclusive use of Hostler / CHSC facilities (Green Field, track, pool, courts), not a meeting point at CHSC"
   },
   "tags": [
    "venue",
@@ -658,11 +665,18 @@
     "locator": "AUB policytech docid 1571",
     "quote": "Exclusive use: request >= 2 weeks ahead through the director of university sports",
     "observed_at": "2026-10-12T12:00:00+03:00"
+   },
+   {
+    "kind": "user_input",
+    "source_id": "running-club-president-2026-12",
+    "locator": "stated by the Running Club president, 1 Dec 2026",
+    "quote": "Hostler is not a WebReserve room booking; a meeting point at CHSC is not a facility booking.",
+    "observed_at": "2026-10-12T12:00:00+03:00"
    }
   ],
   "support": {
    "events": [],
-   "source_count": 1
+   "source_count": 2
   },
   "status": "verified",
   "verified_by": "m-tatiana-nohra",
@@ -674,7 +688,7 @@
   "scope": "aub",
   "club_id": null,
   "title": "Rooms are reserved through WebReserve",
-  "statement": "Rooms for an event are reserved through AUB WebReserve (West Hall auditoriums A, B, C, Bathish, room 310).",
+  "statement": "Rooms for an event are reserved through AUB WebReserve (West Hall auditoriums A, B, C, Bathish, room 310). Hostler / CHSC facilities are not booked on WebReserve: see the Hostler rule.",
   "details": {
    "kind": "rule",
    "triggers": [
@@ -689,7 +703,7 @@
      "working_days": true
     }
    ],
-   "applies_when": "the event needs a room reserved (West Hall auditoriums A, B, C, Bathish, room 310)"
+   "applies_when": "the event needs a room reserved on WebReserve (West Hall auditoriums A, B, C, Bathish, room 310), not Hostler / CHSC facilities"
   },
   "tags": [
    "venue",
@@ -709,11 +723,18 @@
     "locator": "aub.edu.lb/SAO/activities/Pages/RoomReservation.aspx",
     "quote": "Click here to reserve any room",
     "observed_at": "2026-10-12T12:00:00+03:00"
+   },
+   {
+    "kind": "user_input",
+    "source_id": "running-club-president-2026-12",
+    "locator": "stated by the Running Club president, 1 Dec 2026",
+    "quote": "Hostler is not a WebReserve room booking.",
+    "observed_at": "2026-10-12T12:00:00+03:00"
    }
   ],
   "support": {
    "events": [],
-   "source_count": 2
+   "source_count": 3
   },
   "status": "verified",
   "verified_by": "m-tatiana-nohra",
