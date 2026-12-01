@@ -389,7 +389,10 @@ test('HTTP planner polls running, shows the published question and handles at_li
     return route.fulfill({ json: { ...wireRun, status: 'running', steps: [] } });
   });
   await page.goto('/events/new?run=run-wire-example');
+  await expect(page.getByRole('status').filter({ hasText: 'Working on your plan' })).toBeVisible();
+  await expect(page.locator('.agent-steps')).toContainText('Read the approved notes');
   await expect(page.getByPlaceholder('Your answer')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Working on your plan' })).toHaveCount(0);
   await expect(page.locator('.agent-panel')).toContainText('Will there be prizes?');
   await expect(page.locator('.agent-panel')).toContainText('$0.025');
   await page.getByPlaceholder('Your answer').fill('No prizes');

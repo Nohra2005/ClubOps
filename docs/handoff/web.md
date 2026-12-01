@@ -1300,3 +1300,11 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **State:** Frontend checks and synthetic HTTP regression are pending CI. Proposal field edits, pace leaders and feedback use demo-only operations; no live endpoint was invented. WhatsApp draft has a live route according to D-279, but the reported live failure's cause is unverified. No paid model call was made for diagnosis. No browser control.
 
 **Next:** Complete CI and deploy per Chris's instruction. Determine which unavailable action Chris saw and obtain sanitized error status for the live draft failure; server-side work belongs to its owner.
+
+## 2026-12-02 - Christophe (C-48 AI activity)
+
+**Did:** Added a polite animated activity row below actual planning steps while the run works or a response is submitted, an immediate starting state, and a paused status on polling failure. Added waiting indicators to draft generation, setup, inbox AI reads and document teaching; Chat already had a thinking state. Reduced-motion preferences disable nonessential motion.
+
+**State:** Frontend lint, formatting, 167 units, 43 tooling tests, types and build pass. CI and deployment remain pending. No invented step, paid AI call or local browser control. Earlier C-47 deployment timed out without a fresh marker; current live revision remains unverified.
+
+**Next:** Pass CI, merge and verify no existing deployment is active before deploying the merged revision. Live WhatsApp draft failure still requires sanitized diagnostic evidence.

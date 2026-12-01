@@ -769,6 +769,13 @@ Reference documents:
 - What: Preserve the originating event when opening a source; avoid blanking the event during approval refresh; present removed approvals with a clear restore action; add reduced-motion-aware disclosure transitions and actionable draft failure status.
 - Done when: frontend and CI checks pass and the merged version is deployed. Live proposal editing and draft-service failures remain separate backend contract/diagnosis dependencies.
 
+### C-48 AI activity feedback
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Show responsive, accessible waiting feedback under planning steps and for other user-started AI actions without inventing progress or completed work.
+- Done when: frontend and CI checks pass and the merged version is deployed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

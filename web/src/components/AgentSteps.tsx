@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { AgentRun } from '../api/types';
 import { ErrorNotice, FallbackNotice } from './ui';
+import { AiActivity } from './AiActivity';
 
 export function AgentSteps({
   run,
@@ -20,6 +21,7 @@ export function AgentSteps({
   onStop,
   folded = false,
   resumeSameRun = false,
+  connectionPaused = false,
 }: {
   run: AgentRun;
   pending?: boolean;
@@ -29,6 +31,7 @@ export function AgentSteps({
   onStop?: () => void;
   folded?: boolean;
   resumeSameRun?: boolean;
+  connectionPaused?: boolean;
 }) {
   // The typed text belongs to the question it answers: a new question starts with an empty box, and a failed
   // send keeps the text (F-364).
@@ -53,7 +56,11 @@ export function AgentSteps({
             <Circle size={15} />
           </span>
           <span>
-            {run.status === 'working' ? 'Building your plan' : 'How this plan was made'}
+            {connectionPaused
+              ? 'Plan status unavailable'
+              : run.status === 'working'
+                ? 'Building your plan'
+                : 'How this plan was made'}
             <small>
               {run.steps_used} steps · ${run.cost_usd.toFixed(3)} of ${run.cost_limit_usd ?? 0.05}
             </small>
@@ -68,7 +75,7 @@ export function AgentSteps({
                   {step.state === 'done' ? (
                     <Check size={13} />
                   ) : step.state === 'running' ? (
-                    <LoaderCircle size={14} className="spin" />
+                    <LoaderCircle size={14} className={connectionPaused ? '' : 'spin'} />
                   ) : step.state === 'question' ? (
                     <MessageCircle size={13} />
                   ) : (
@@ -81,6 +88,15 @@ export function AgentSteps({
               </li>
             ))}
           </ol>
+          {!connectionPaused && (run.status === 'working' || pending) && (
+            <AiActivity
+              label={
+                pending && run.status === 'waiting_for_user'
+                  ? 'Sending your answer…'
+                  : 'Working on your plan…'
+              }
+            />
+          )}
           {run.question?.kind === 'text' && onAnswer && (
             <form
               className="agent-question"

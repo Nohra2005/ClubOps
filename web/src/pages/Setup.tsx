@@ -5,6 +5,7 @@ import { useApp } from '../AppContext';
 import { storage } from '../api';
 import type { SetupStep } from '../api/types';
 import { PageHeading, ErrorNotice } from '../components/ui';
+import { AiActivity } from '../components/AiActivity';
 import { useAction, useResource } from '../hooks';
 import StarterChecklist from '../components/StarterChecklist';
 import ForwardingPanel from '../inbox/ForwardingPanel';
@@ -181,6 +182,7 @@ export default function Setup() {
                 </button>
               </div>
               <ErrorNotice message={action.error} />
+              {action.pending && <AiActivity label="Processing your response…" />}
               {action.error && (
                 <button
                   className="text-button"

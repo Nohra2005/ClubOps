@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useApp } from '../AppContext';
 import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
+import { AiActivity } from '../components/AiActivity';
 import { PreviewNotice } from '../inbox/ForwardingPanel';
 import { skipReasons } from '../inbox/preview';
 import { useInboxPreview } from '../inbox/useInboxPreview';
@@ -179,6 +180,7 @@ function HttpInbox() {
           paid attempt. Refreshing does not read the email.
         </p>
         <ErrorNotice message={read.error} />
+        {read.pending && <AiActivity label="Reading the email…" />}
         <div className="form-actions">
           <button
             className="button primary"
