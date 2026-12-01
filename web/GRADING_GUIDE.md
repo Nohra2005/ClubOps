@@ -79,6 +79,14 @@ Makefile target; use each documented runner instead.
 
 ## Engineering bonus evidence
 
+Monitoring update, 1 December: the [sanitized live receipt](observability/live/production-check.json)
+records six authenticated Grafana panels, real-request ingestion within a minute,
+and observer alert firing/recovery at revision `ccc6fda`. The
+[operations guide](observability/live/README.md) documents privacy, private networking
+and retention. This is dated acceptance, not verification of today's running image.
+The report screenshot, detailed model producer metrics and outbound email alerts
+are still absent. Use the receipt separately from the synthetic OTLP demonstration.
+
 Page 5 offers up to +10% for demonstrated professional capability and impact,
 not the presence of a particular tool. It lists examples and does not prescribe
 a fixed number of weekly meetings. Evaluate only the supported practices:
