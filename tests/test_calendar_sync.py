@@ -262,3 +262,41 @@ def test_google_writes_ask_for_mail_only_when_told() -> None:
     gateway.put("shared", "abc124", {"summary": "Reminder"}, notify=False)
     gateway.delete("shared", "abc124", notify=False)
     assert seen == ["all", "none", "none"]
+
+
+@pytest.mark.parametrize(
+    ("status", "reason", "recover", "attempts"),
+    [
+        (403, "rateLimitExceeded", True, 2),
+        (403, "userRateLimitExceeded", True, 2),
+        (429, "rateLimitExceeded", False, 4),
+        (403, "forbidden", False, 1),
+    ],
+)
+def test_google_calendar_retries_only_rate_limits(
+    monkeypatch: pytest.MonkeyPatch, status: int, reason: str, recover: bool, attempts: int
+) -> None:
+    requests: list[httpx.Request] = []
+    delays: list[float] = []
+    monkeypatch.setattr("clubops.calendar.sync.sleep", delays.append)
+    monkeypatch.setattr("clubops.calendar.sync.random", lambda: 0.5)
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.method == "PUT":
+            return httpx.Response(404)
+        if recover and len(requests) == 3:
+            return httpx.Response(200, json={})
+        return httpx.Response(status, json={"error": {"errors": [{"reason": reason}]}})
+
+    gateway = GoogleCalendarGateway("synthetic-token", transport=httpx.MockTransport(handle))
+    if recover:
+        gateway.put("shared", "abc123", {"summary": "Synthetic task"})
+    else:
+        with pytest.raises(httpx.HTTPStatusError) as error:
+            gateway.put("shared", "abc123", {"summary": "Synthetic task"})
+        assert error.value.response.status_code == status
+
+    assert [request.method for request in requests] == ["PUT"] + ["POST"] * attempts
+    assert len({request.content for request in requests[1:]}) == 1
+    assert delays == [1.5, 2.5, 4.5][: attempts - 1]
