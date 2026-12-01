@@ -711,12 +711,17 @@ def test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail(
     script = Script(
         step(Tool.ASK_USER, question=question, question_keys=["admission"]),
         step(Tool.ASK_USER, question=question, question_keys=["admission"]),
+        step(
+            Tool.ASK_USER,
+            question="Is it ticketed and how much does it cost?",
+            question_keys=["admission", "ticket_price"],
+        ),
         step(Tool.ASK_USER, question="How much is a ticket?", question_keys=["ticket_price"]),
     )
     p = planner(memory, directory, script)
     state = p.answer(p.start(request(), "run-adaptive"), "By ticket")
     assert state.spec.admission is Admission.TICKET and state.spec.ticket_price is None
-    assert state.run.steps[-2].state is StepState.FAILED
+    assert [s.state for s in state.run.steps[-3:-1]] == [StepState.FAILED, StepState.FAILED]
     assert state.run.steps[-1].text == "How much is a ticket?"
     assert f"Q: {question}\nA: By ticket" in script.prompts[-1]
 

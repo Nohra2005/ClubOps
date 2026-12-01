@@ -343,7 +343,8 @@ def _question_targets(state: RunState, step: NextStep, question: str) -> list[st
     ]
     if "has_prizes" in step.question_keys and state.spec.has_prizes is None:
         keys.append("has_prizes")
-    return None if step.question_keys and not keys else keys
+    # A grouped question can include a new detail alongside a question already settled.
+    return keys if set(step.question_keys).issubset(keys) else None
 
 
 def planned_record(spec: EventSpec) -> EventRecord:
@@ -523,7 +524,7 @@ class Planner:
                     state = self._step(
                         state, step.tool, "Using the cabinet's earlier answer", StepState.FAILED, model_ms
                     )
-                    note = "That question was already answered. Record its facts, or ask only for a new missing detail."
+                    note = "That question repeats or includes a settled detail. Ask only for the unresolved part."
                     state = state.model_copy(update={"notes": [*state.notes, note]})
                     continue
                 state = self._step(state, step.tool, question, StepState.QUESTION, model_ms)
