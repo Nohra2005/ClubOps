@@ -387,7 +387,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v4" in j.version
+    assert "rules-judge-v5" in j.version
 
 
 def test_one_bad_row_loses_only_itself_and_old_words_or_extra_keys_are_read(tmp_path: Path) -> None:
@@ -423,3 +423,24 @@ def test_a_failed_reading_says_so_on_every_rule_it_meant_to_read(tmp_path: Path)
     v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
     assert v["kh-aub-filming"].reason.startswith("the model's reading failed (its answer was too long)")
     assert v["kh-aub-proposal"].reason == "applies because of: every event"  # settled by code: nothing to say
+
+
+def test_a_general_rule_labelled_both_stays_a_tip_and_is_not_read_against_the_event(tmp_path: Path) -> None:
+    """F-365: rules the president labelled "both" (conduct, working language) went to the model, which applied them
+    to the event ("the event is described in English"), so they would show on every plan. The label stands."""
+    base = verified_rules()[0]
+    details = RuleDetails(
+        triggers=["working language of clubs"],
+        requirements=[{"requirement_id": "language", "kind": "restriction", "name": "Primarily English"}],
+        applies_to="both",
+    )
+    general = base.model_copy(
+        update={"item_id": "kh-working-language", "title": "Working language is English", "details": details}
+    )
+    j, seen = judge(tmp_path, answer(**{"kh-working-language": {"verdict": "applies", "quote": "Fun run"}}))
+    result = j(EVENT, [*verified_rules(), general])
+    sent = json.loads(seen[0].content)
+    assert "kh-working-language" not in sent["messages"][1]["content"]
+    assert "conduct, language, membership" in sent["messages"][0]["content"]
+    v = {x.item_id: x for x in result.verdicts}["kh-working-language"]
+    assert v.verdict is Applicability.NOT_APPLICABLE
