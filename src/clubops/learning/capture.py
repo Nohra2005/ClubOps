@@ -587,9 +587,9 @@ class Learner:
         failed = 0
         deadlines: list[DeadlineTask] = []
         explicit_reminders = {
-            index: taught
+            index: reminder
             for index, src in enumerate(prepared)
-            if src.teaching and not src.injection and (taught := _taught_reminder(src.text, index))
+            if src.teaching and not src.injection and (reminder := _taught_reminder(src.text, index))
         }
         texts = [p for p in prepared if p.text.strip()]
         taught = " ".join(p.text for p in texts if p.source.source.kind is SourceKind.USER_INPUT)
