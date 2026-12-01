@@ -1239,3 +1239,10 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 ## 2026-12-01 - Christophe (C-26 simple overview)
 
 **Did:** Reduced the default Grafana dashboard from fourteen panels to six at Chris's request. Preserved the datasource, metrics and alert rules. Status is exporter availability, costs/outcomes are recorded planner metadata, and no-traffic/error states remain explicit. Live installation remains blocked on VM command execution and SSH; no deployment or monitoring completion is claimed here.
+
+
+## 2026-12-01 - Christophe (C-26 HTTPS proxy application)
+
+**Did:** Added a restart fallback for an unavailable Caddy admin reload, including rollback. The host reached monitoring-container readiness but failed at proxy reload; it restored the application configuration. No live Grafana claim until the public route and dashboard are verified.
+
+**Verified:** Regression covers reload success, restart fallback and restart failure propagation.

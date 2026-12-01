@@ -26,6 +26,14 @@ def command(*args: str) -> str:
     return result.stdout
 
 
+def reload_proxy(dc: list[str]) -> None:
+    """Apply validated config even when the proxy's admin endpoint is disabled."""
+    try:
+        command(*dc, 'exec', '-T', 'https', 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile')
+    except RuntimeError:
+        command(*dc, 'restart', 'https')
+
+
 def install() -> None:
     os.umask(0o077)
     # The deployment archive is extracted under a private umask. These files
@@ -89,7 +97,7 @@ def install() -> None:
             text = text.replace('reverse_proxy app:10000', '# ClubOps monitoring\n\t@monitoring path /monitoring /monitoring/*\n\thandle @monitoring {\n\t\treverse_proxy clubops-monitoring-grafana-1:3000\n\t}\n\thandle {\n\t\treverse_proxy app:10000\n\t}')
             caddy.write_text(text)
         command(*dc, 'exec', '-T', 'https', 'caddy', 'validate', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile')
-        command(*dc, 'exec', '-T', 'https', 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile')
+        reload_proxy(dc)
         # Allow the first real scrape. No paid request or club-data write is made.
         time.sleep(20)
         receipt = {'monitoring_installed':True,'app_image':image,'production_environment_untouched':True,'public_ports_added':0}
@@ -109,7 +117,7 @@ def install() -> None:
         shutil.copy2(backup, original)
         shutil.copy2(proxy_backup, caddy)
         command(*dc, 'up', '-d', '--force-recreate', 'app')
-        command(*dc, 'exec', '-T', 'https', 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile')
+        reload_proxy(dc)
         raise
 
 
