@@ -5,6 +5,8 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from clubops.config import ModelMode, load_settings
 
 
@@ -14,7 +16,7 @@ def test_defaults_never_call_the_network(tmp_path: Path) -> None:
     assert settings.calls_network is False
     assert settings.api_key is None
     assert settings.budget_usd_per_packet == Decimal("0.05")
-    assert settings.max_steps_per_plan == 8
+    assert settings.max_steps_per_plan == 60
 
 
 def test_environment_overrides_dotenv_and_key_is_secret(tmp_path: Path) -> None:
@@ -29,3 +31,15 @@ def test_environment_overrides_dotenv_and_key_is_secret(tmp_path: Path) -> None:
     assert settings.mode is ModelMode.RECORD and settings.calls_network
     assert settings.api_key is not None and settings.api_key.get_secret_value() == "sk-test"
     assert "sk-test" not in repr(settings)
+
+
+def test_a_plan_run_is_limited_by_cost_not_by_eight_steps(tmp_path: Path) -> None:
+    from clubops.capabilities.runner import CapabilityError, Usage
+
+    budget = load_settings(env={}, dotenv=tmp_path / "missing.env").new_budget()
+    for _ in range(20):  # far more than the old eight calls
+        budget.check()
+        budget.charge(Usage(cost_usd=Decimal("0.001")))
+    budget.charge(Usage(cost_usd=Decimal("0.05")))
+    with pytest.raises(CapabilityError, match="cost limit"):
+        budget.check()

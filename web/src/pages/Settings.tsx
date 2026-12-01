@@ -341,7 +341,7 @@ export default function Settings() {
                     <div>
                       <span>Most expensive feature</span>
                       <strong className="usage-feature">{cost.most_expensive_feature}</strong>
-                      <small>8 steps / $0.05 per plan</small>
+                      <small>$0.05 per plan</small>
                     </div>
                   </div>
                   <div className="usage-breakdown">
