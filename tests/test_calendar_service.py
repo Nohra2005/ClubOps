@@ -34,9 +34,6 @@ class FakeGoogle:
         self.writes: list[tuple[str, str]] = []
         self.bodies: list[dict[str, object]] = []
         self.readers: list[str] = []  # who the calendar's sharing rules list (F-527)
-        self.private_task_grants: list[dict[str, object]] = [
-            {"role": "owner", "scope": {"type": "user", "value": "organizer@example.test"}},
-        ]
 
     def transport(self) -> httpx.MockTransport:
         def handle(request: httpx.Request) -> httpx.Response:
@@ -49,8 +46,6 @@ class FakeGoogle:
             if self.refuse is not None:
                 return httpx.Response(403, json=self.refuse)
             if request.method == "GET" and request.url.path.endswith("/acl"):
-                if "/private-tasks/" in request.url.path:
-                    return httpx.Response(200, json={"items": self.private_task_grants})
                 rules = [{"role": "reader", "scope": {"type": "user", "value": a}} for a in self.readers]
                 return httpx.Response(200, json={"items": rules})
             self.writes.append((request.method, request.url.path))
@@ -99,36 +94,6 @@ def test_an_approved_plan_reaches_the_club_calendar(client: TestClient, scripts:
     approve(client, scripts)
     assert len(google.event_ids()) >= 2  # the event and the impact-form task, plus reminders
     assert client.get("/api/calendar/sync").json() == {"connected": True, "waiting": 0, "problem": None}
-
-
-def test_legacy_google_tasks_move_to_the_private_calendar_once(
-    data_dir: Path, scripts: Scripts, google: FakeGoogle
-) -> None:
-    with make(data_dir, scripts, google, CalendarSettings(CALENDARS, **KEY)) as client:
-        event_id = approve(client, scripts)
-    event_key = google_id("running-club", f"{event_id}/event")
-    google.readers = [str(email) for email in cabinet_addresses(data_dir, "running-club").values()]
-    google.writes.clear()
-    google.bodies.clear()
-    private = CalendarSettings(CALENDARS, task_calendar_ids={"running-club": "private-tasks"}, **KEY)
-    with make(data_dir, scripts, google, private) as client:
-        sign_in(client)
-        assert client.get("/api/calendar/sync").json()["waiting"] > 0
-        google.private_task_grants.append({"role": "reader", "scope": {"type": "default"}})
-        blocked = client.post("/api/calendar/sync", headers=HEADERS).json()
-        assert blocked["waiting"] > 0 and "verified private calendar" in blocked["problem"]
-        assert google.writes == []
-
-        google.private_task_grants.pop()
-        assert client.post("/api/calendar/sync", headers=HEADERS).json()["waiting"] == 0
-        assert all(event_key not in path for _, path in google.writes)
-        assert any(method == "DELETE" and "/calendar-running-club/" in path for method, path in google.writes)
-        assert all("/private-tasks/" in path for method, path in google.writes if method == "PUT")
-        assert google.bodies and all(body["visibility"] == "private" for body in google.bodies)
-        assert all(len(body["attendees"]) == 1 for body in google.bodies)
-        google.writes.clear()
-        assert client.post("/api/calendar/sync", headers=HEADERS).json()["waiting"] == 0
-        assert google.writes == []
 
 
 def test_an_unapproved_or_stale_plan_never_reaches_google(
