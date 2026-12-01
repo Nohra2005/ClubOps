@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, CalendarDays, Check, Flag, MapPin, Plus } from 'lucide-react';
 import { useApp } from '../AppContext';
-import type { EventSummary } from '../api/types';
+import { roleLabels, type EventSummary, type LateTask } from '../api/types';
 import { PageHeading, EmptyState, FilterTabs, Resource, StatusBadge } from '../components/ui';
 import { useResource } from '../hooks';
 import { formatDate, formatTime } from '../lib';
@@ -57,10 +57,37 @@ function EventCard({ event }: { event: EventSummary }) {
   );
 }
 
+/** Late tasks: owner, task, event and days late. The owner and the president also get a calendar note (D-282). */
+function LateTasks({ tasks }: { tasks: LateTask[] }) {
+  if (tasks.length === 0) return null;
+  return (
+    <section className="late-tasks" aria-label="Late tasks">
+      <h2>Late tasks</h2>
+      <ul>
+        {tasks.map((t) => (
+          <li key={t.task_id}>
+            <Link to={`/events/${encodeURIComponent(t.event_id)}`}>
+              <strong>{t.title}</strong>
+              <span>
+                {roleLabels[t.owner_role] ?? t.owner_role} · {t.event}
+              </span>
+              <span className="overdue-note">
+                <i />
+                {t.days_late} day{t.days_late === 1 ? '' : 's'} late
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function Events() {
   const { api, me, hasFeature } = useApp();
   const canEdit = hasFeature('plan_events');
   const events = useResource(() => api.events(), [api]);
+  const late = useResource(() => api.lateTasks(), [api]);
   const [filter, setFilter] = useState('all');
   const list = events.value ?? [];
   const groups = [
@@ -117,6 +144,7 @@ export default function Events() {
           <ArrowUpRight size={14} />
         </Link>
       </div>
+      <LateTasks tasks={late.value ?? []} />
       <div className="events-list-toolbar">
         <FilterTabs
           value={filter}
