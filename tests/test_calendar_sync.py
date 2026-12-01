@@ -20,13 +20,16 @@ class FakeGateway:
     def __init__(self) -> None:
         self.events: dict[str, dict[str, object]] = {}
         self.fail = False
+        self.silent: set[str] = set()  # written with sendUpdates=none
 
-    def put(self, calendar_id: str, event_id: str, body: dict[str, object]) -> None:
+    def put(self, calendar_id: str, event_id: str, body: dict[str, object], *, notify: bool = True) -> None:
         if self.fail:
             raise OSError("offline")
         self.events[f"{calendar_id}/{event_id}"] = body
+        if not notify:
+            self.silent.add(f"{calendar_id}/{event_id}")
 
-    def delete(self, calendar_id: str, event_id: str) -> None:
+    def delete(self, calendar_id: str, event_id: str, *, notify: bool = True) -> None:
         if self.fail:
             raise OSError("offline")
         self.events.pop(f"{calendar_id}/{event_id}", None)
@@ -225,3 +228,37 @@ def test_one_bad_item_does_not_stop_the_queue_and_keeps_its_own_reason(tmp_path:
         assert db.execute("SELECT last_error FROM pending_calendar").fetchall() == [
             ("calendar tasks go to cabinet roles only",)
         ]
+
+
+def test_readers_of_the_shared_calendar_are_not_invited_and_reminders_send_no_mail(tmp_path: Path) -> None:
+    """F-527: each holder got the item twice (shared calendar + invite) and an e-mail for every reminder event."""
+    gateway = FakeGateway()
+    roles = {Role.PRESIDENT: "President@example.com", Role.EVENTS: "events@example.com"}
+    sync = CalendarSync(gateway, {"math-club": "shared"}, readers=frozenset({"president@example.com"}))
+    item = task().model_copy(update={"owner_role": "all_cabinet"})
+    sync.sync(item, approved=True, role_emails=roles)
+    for body in gateway.events.values():
+        assert body["attendees"] == [{"email": "events@example.com"}]  # the president reads the calendar already
+    reminders = {k for k in gateway.events if not k.endswith(google_id("math-club", item.item_id))}
+    assert reminders and gateway.silent == reminders  # only the item itself e-mails its guests
+
+    queue = SyncQueue(tmp_path / "calendar.db")
+    assert queue.enqueue(task(), approved=True)
+    queue.drain(sync, lambda _: roles)
+    assert not queue.enqueue(task(), approved=True)  # unchanged and already in Google: no second write or e-mail
+    assert queue.pending() == []
+    assert queue.enqueue(task().model_copy(update={"title": "Book a bigger room"}), approved=True)
+
+
+def test_google_writes_ask_for_mail_only_when_told() -> None:
+    seen: list[str | None] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.params.get("sendUpdates"))
+        return httpx.Response(200, json={})
+
+    gateway = GoogleCalendarGateway("synthetic-token", transport=httpx.MockTransport(handle))
+    gateway.put("shared", "abc123", {"summary": "Synthetic task"})
+    gateway.put("shared", "abc124", {"summary": "Reminder"}, notify=False)
+    gateway.delete("shared", "abc124", notify=False)
+    assert seen == ["all", "none", "none"]

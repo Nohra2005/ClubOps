@@ -6,6 +6,7 @@ exists, a person puts the key in the host's private settings; the browser never 
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
 from collections.abc import Mapping
@@ -34,6 +35,7 @@ RENEW_HINT = (
 )
 RECONNECT_HINT = "Google Calendar access ended. The president needs to connect Google Calendar again."
 WRONG_ACCOUNT = "That Google account does not own this club's calendar. Sign in with the account that owns it."
+_log = logging.getLogger(__name__)
 CALENDAR_URL = "https://www.googleapis.com/calendar/v3/calendars/"  # + id + /acl: allowed by calendar.acls, owner only
 
 
@@ -144,8 +146,7 @@ class CalendarService:
         """Queue items of an approved plan for a club that has a calendar. Returns how many were queued."""
         queued = 0
         for item in items:
-            if self.has_calendar(item.club_id):
-                self.queue.enqueue(item, approved=True)
+            if self.has_calendar(item.club_id) and self.queue.enqueue(item, approved=True):
                 queued += 1
         return queued
 
@@ -318,7 +319,17 @@ class CalendarService:
             if not (self.vault.has(club_id) or self.settings.has_key):
                 return "The Calendar key is not set on the host."
             token = self._access_token(club_id)
-            sync = CalendarSync(GoogleCalendarGateway(token, transport=self.transport), self.settings.calendar_ids)
+            calendar_id = self.settings.calendar_ids[club_id]
+            try:
+                readers = GoogleCalendarSharing(token, transport=self.transport).readers(calendar_id)
+            except SharingError as exc:  # unknown readers: invite every holder, as before (F-527)
+                _log.warning("calendar readers for %s unknown, inviting every holder: %s", club_id, exc)
+                readers = set()
+            sync = CalendarSync(
+                GoogleCalendarGateway(token, transport=self.transport),
+                self.settings.calendar_ids,
+                readers=frozenset(readers),
+            )
             self.queue.drain(sync, lambda c: cabinet_addresses(self.data_dir, c), club_id)
         except CalendarKeyError as exc:
             return str(exc)

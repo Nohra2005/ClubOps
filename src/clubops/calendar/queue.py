@@ -59,11 +59,21 @@ class SyncQueue:
             values,
         )
 
-    def enqueue(self, item: CalendarItem, *, approved: bool) -> None:
+    def enqueue(self, item: CalendarItem, *, approved: bool) -> bool:
+        """Queue an approved item. An item Google already has, unchanged, is not sent again: every write e-mails
+        its guests (F-527). Returns whether it was queued."""
         if not approved:
             raise ValueError("only approved calendar items may be queued")
         with closing(sqlite3.connect(self.path)) as db, db:
+            saved = db.execute(
+                "SELECT s.item_json, p.item_id FROM calendar_state s LEFT JOIN pending_calendar p "
+                "USING (club_id, item_id) WHERE s.club_id=? AND s.item_id=?",
+                (item.club_id, item.item_id),
+            ).fetchone()
+            if saved is not None and saved[0] == item.model_dump_json() and saved[1] is None:
+                return False
             self._save(db, item)
+        return True
 
     def enqueue_deadlines(self, request: DeadlineTasksRequest, *, source_key: str) -> DeadlineItems:
         """Backend supplies verified trust and a stable mail key; save tasks and holds atomically.

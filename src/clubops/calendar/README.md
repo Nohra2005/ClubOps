@@ -13,7 +13,9 @@ and cabinet audience changes replace the attendees on the same Google event.
 
 The shared calendar holds the task plus stable reminder events two days before
 and at 08:00 on the day, in Asia/Beirut. Each reminder event invites only that
-task's derived recipient. Google writes use `sendUpdates=all`, including removals.
+task's derived recipient, unless that person already sees the shared calendar
+(owner, writer or reader in its sharing rules; D-274). The task itself is written
+with `sendUpdates=all`; reminder events use `sendUpdates=none`.
 This requests invitation/update delivery; recipient acceptance, Google settings
 and actual popup delivery still need live acceptance. ClubOps never accesses
 members' own calendars. Done keeps the task without attendees/reminder events;

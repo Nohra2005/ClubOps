@@ -63,6 +63,7 @@ from clubops.capabilities.runner import CapabilityError
 from clubops.chat.ask import ask as ask_question
 from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus
+from clubops.contracts.calendar import ItemStatus as CalendarStatus
 from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceRef, Untrusted
 from clubops.contracts.event import Audience, EventSpec, EventStatus, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
@@ -728,6 +729,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
             )
             items = [*event_items(spec, owned, approved=True), impact_form_item(spec.club_id, event_id, spec.end)]
+            kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
+            items += cancel_items(
+                [
+                    i
+                    for i in api.calendar()
+                    if i.event_id == event_id and i.item_id not in kept and i.status is not CalendarStatus.CANCELLED
+                ]
+            )
             api.put_calendar(items)
             if calendar_service.enqueue_approved(items):
                 background.add_task(calendar_service.drain)  # after the reply; a failure leaves the items queued
