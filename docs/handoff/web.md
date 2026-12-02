@@ -1308,3 +1308,11 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **State:** Frontend lint, formatting, 167 units, 43 tooling tests, types and build pass. CI and deployment remain pending. No invented step, paid AI call or local browser control. Earlier C-47 deployment timed out without a fresh marker; current live revision remains unverified.
 
 **Next:** Pass CI, merge and verify no existing deployment is active before deploying the merged revision. Live WhatsApp draft failure still requires sanitized diagnostic evidence.
+
+## 2026-12-02 - Christophe (C-49 planning contract)
+
+**Did:** Chris reported incompatible data after answering a planning question. The published AgentStep schema permits 400 characters but the adapter accepted only 200. Updated the limit and Unicode character counting; draft subject validation also unnecessarily rejected values allowed by its schema. Added an explicit status check after an unconfirmed answer without automatically resending. Asked Tatiana on #261 to confirm the endpoint response and saved-answer recovery; the actual rejected response remains unknown.
+
+**Verified:** Frontend quality passes (169 units, 43 tooling tests) and the synthetic long-question HTTP regression passes on desktop and phone. No paid model request or real event data used. CI and deployment remain pending.
+
+**Next:** Verify green PR checks, merge and deploy; check the saved run before any repeat answer. Separate WhatsApp draft failure needs a sanitized response contract and live acceptance.
