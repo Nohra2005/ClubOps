@@ -48,6 +48,10 @@ claimed fixed until it is merged and deployed.
 10. **An end time nobody gave is assumed two hours after the start** (F-355, F-621). It shows as "Default · check this"
     and as a plan note. Events planned before this fix still show it as "You said": the app cannot tell
     which ends were assumed.
+11. **The proposal description lists only the facts ClubOps holds** (F-622). Q18 is built from the event's
+    current fields (date, place, people, speakers, food...), so it follows edits and answers, but details that
+    only live in the typed words (what happens at the event, who hands out what) are not in it. The cabinet adds
+    those by hand before submitting.
 
 ## Evaluation
 

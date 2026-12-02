@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from clubops.contracts.common import Origin, SourceKind, SourceRef
-from clubops.contracts.event import CLUB_PAYS_NOTHING, Audience, EventSpec, Funding
+from clubops.contracts.event import CLUB_PAYS_NOTHING, Admission, Audience, EventSpec, Funding
 from clubops.contracts.forms import (
     AttachmentKind,
     AttachmentNeed,
@@ -22,8 +22,49 @@ def _source(kind: SourceKind, source_id: str, locator: str) -> SourceRef:
     return SourceRef(kind=kind, source_id=source_id, locator=locator, observed_at=datetime.now(UTC))
 
 
+def _day(moment: datetime) -> str:
+    return f"{moment.strftime('%A')} {moment.day} {moment.strftime('%B %Y')}"
+
+
+def _description(spec: EventSpec) -> str | None:
+    """Q18 from the event's current facts, so later answers and edits show and the first typed words (which may name
+    an old date) never do (F-622). Only facts ClubOps holds: an assumed end is left out, nothing is added."""
+    kind = spec.event_type_other or (spec.event_type.value.replace("_", " ") if spec.event_type else None)
+    head = [f" a {kind}" if kind else ""]
+    if spec.start:
+        head.append(f" on {_day(spec.start)}, {spec.start.strftime('%H:%M')}")
+        if spec.end and "end" not in spec.assumed:
+            other_day = f"{_day(spec.end)}, " if spec.end.date() != spec.start.date() else ""
+            head.append(f" to {other_day}{spec.end.strftime('%H:%M')}")
+    if spec.venue and spec.venue.name:
+        head.append(f", at {spec.venue.name}" if spec.start else f" at {spec.venue.name}")
+    crowd = []
+    if spec.audience:
+        crowd.append("for AUB students only" if spec.audience is Audience.AUB_ONLY else "for AUB students and guests")
+    if spec.expected_attendance:
+        n = spec.expected_attendance
+        crowd.append(f"about {n.low if n.low == n.high else f'{n.low}-{n.high}'} people")
+    entry = {Admission.FREE: "Free entry."}.get(spec.admission) if spec.admission else None
+    if spec.ticket_price:
+        entry = f"Tickets {spec.ticket_price.amount} {spec.ticket_price.currency}."
+    parts = [
+        f"{spec.title or 'The event'}:{''.join(head)}." if "".join(head) else None,
+        f"{', '.join(crowd)}.".capitalize().replace("aub", "AUB") if crowd else None,
+        entry,
+        "Speakers: " + "; ".join(f"{s.first_name} {s.last_name} ({s.topic})" for s in spec.speakers) + "."
+        if spec.speakers
+        else None,
+        f"Food and drinks: {', '.join(spec.catering_items)}." if spec.catering_items else None,
+        "Prizes are given." if spec.has_prizes else None,
+        "Items are sold." if spec.has_sales else None,
+    ]
+    return " ".join(p for p in parts if p) or None
+
+
 def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
     name = field.source.removeprefix("event.")
+    if name == "description":
+        return _description(spec)
     value: Any = getattr(spec, name.split(".")[0], None)
     if value is None or value == []:
         return None
@@ -130,6 +171,7 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             value = _event_value(spec, field)
             # A value the planner set itself (assumed end, "not needed" no) is a default for a person to check (F-621).
             origin = Origin.DEFAULT if field.source.removeprefix("event.") in spec.assumed else Origin.STATED
+            origin = Origin.COMPUTED if field.source == "event.description" else origin
             source = _source(SourceKind.USER_INPUT, spec.event_id, field.source)
         elif field.source.startswith("profile."):
             value = _profile_value(request, field.source)
