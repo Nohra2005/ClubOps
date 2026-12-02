@@ -303,6 +303,49 @@ def test_facts_that_can_both_be_true_are_a_new_fact_not_an_update(  # F-589
     assert p.op is ProposalOp.CREATE and p.target_item is None and p.conflicts_with == []
 
 
+def test_the_clubs_fact_about_the_same_sponsor_reaches_the_matcher(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-609 (live run): six AUB rules about sponsors filled the search hits, so "Cedar Water no longer sponsors us"
+    was never compared with the approved Cedar Water fact and became a new fact, not an update."""
+    from clubops.contracts.knowhow import RelationshipDetails
+
+    for n in range(8):
+        store.backend.append(
+            verified(
+                item(
+                    f"kh-sponsor-note-{n}",
+                    title=f"Sponsor rule {n}: sponsors and the club",
+                    statement="A club sponsor no longer sponsors the club without a signed sponsor agreement.",
+                )
+            )
+        )
+    store.backend.append(
+        verified(
+            item(
+                "kh-cedar",
+                title="Cedar Water Co. sponsorship",
+                statement="Cedar Water Co. gives free water bottles for runs.",
+                details=RelationshipDetails(party_name="Cedar Water Co.", party_type="sponsor"),
+            )
+        )
+    )
+    ended = {
+        **LESSON,
+        "kind": "relationship",
+        "title": "Cedar Water Co. no longer sponsors the club",
+        "statement": "Cedar Water Co. stopped giving water bottles to the club.",
+        "quote": "Cedar Water Co. no longer sponsors the club",
+        "lasting": "lasting",
+        "stated_as": "fact",
+        "details": {"party_name": "Cedar Water Co.", "party_type": "sponsor"},
+    }
+    provider = Provider(
+        {"facts": [ended]},
+        {"matches": [{"fact": 0, "both_true": False, "op": "update", "target": "kh-cedar", "why": "ended"}]},
+    )
+    [p] = capture(store, tmp_path, provider, "Cedar Water Co. no longer sponsors the club.").proposals
+    assert p.op is ProposalOp.UPDATE and p.target_item == "kh-cedar"
+
+
 def test_the_matcher_is_asked_whether_both_facts_can_be_true_first() -> None:
     from clubops.learning.capture import MATCH_SYSTEM
 

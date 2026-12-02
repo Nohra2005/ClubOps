@@ -534,15 +534,19 @@ def test_facts_and_rules_are_asked_in_one_question_and_never_again(memory: KnowH
         ),
         step(Tool.ASK_USER, question="Will people from outside AUB be there?", question_keys=["audience"]),
         step(Tool.ASK_USER, question="Is OSA approval needed for guests?", question_keys=["guest-approval"]),
+        step(Tool.CHECK_RULES),  # the declined repeats used no step, so the plan still finishes (F-609)
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
     )
-    agent = planner(memory, directory, script, step_limit=5)  # stops after the two repeats are declined
+    agent = planner(memory, directory, script, step_limit=7)
     state = agent.start(request("Fun run on Green Field on 25 Oct"), "run-grouped")
     assert state.run.status is RunStatus.WAITING_FOR_USER
     assert state.question_keys == ["audience", "guest-approval"]
     state = agent.answer(state, "Not sure yet")
     assert state.spec.answers[-1].keys == ["audience", "guest-approval"]
-    assert [s.state for s in state.run.steps[-2:]] == [StepState.FAILED, StepState.FAILED]  # neither asked again
-    assert all(s.text == "Using the cabinet's earlier answer" for s in state.run.steps[-2:])
+    declined = [s for s in state.run.steps if s.text == "Using the cabinet's earlier answer"]
+    assert [s.state for s in declined] == [StepState.FAILED, StepState.FAILED]  # neither asked again
+    assert state.run.status is RunStatus.DONE
 
 
 def test_a_fact_is_recorded_only_with_its_words_or_as_not_needed_with_a_reason(
@@ -576,6 +580,66 @@ def test_a_fact_is_recorded_only_with_its_words_or_as_not_needed_with_a_reason(
     notes = plan_notes(spec, [])
     assert "Tables, chairs or other materials: not needed (a classroom meeting needs no tables or tents)" in notes
     assert "Not confirmed: Is it for AUB students only, or are outside guests welcome?" in notes
+
+
+def test_a_partial_answer_does_not_leave_the_planner_re_asking_until_the_step_limit(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-609 (seen in a live run): the user answered only part of a grouped question. Each point is asked once
+    (F-594), so every re-ask was declined, but the model kept trying and spent the step limit with no plan. After
+    three declined repeats (which use no step) the planner stops asking and finishes; what was not said stays a
+    plan note."""
+    vague = FACTS.model_copy(update={"event_type": None, "expected_attendance": None})
+    keys = ["event_type", "expected_attendance"]
+    again = step(Tool.ASK_USER, question="What type of event is it, and how many people?", question_keys=keys)
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=vague),
+        step(Tool.CHECK_RULES),
+        step(
+            Tool.ASK_USER, question="What type of event is it, and about how many people will come?", question_keys=keys
+        ),
+        again,
+        again.model_copy(update={"question": "Is it a sport event, and how many will come?"}),
+        again.model_copy(update={"question": "Which type of event, and what attendance?"}),
+        again.model_copy(update={"question": "Type of event and attendance, please?"}),  # no longer asked at all
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+    )
+    p = planner(memory, directory, script)
+    state = p.answer(p.start(request(), "run-partial"), "It starts at 7 in the morning")
+    assert state.run.status is RunStatus.DONE
+    declined = [n for n in state.notes if n.startswith("declined repeat question:")]
+    assert len(declined) == 3 and "event_type" in declined[0]
+    assert any(s.text == "Not asking again; going on with what is known" for s in state.run.steps)
+
+
+def test_when_nothing_can_be_asked_and_the_plan_is_current_the_planner_finishes(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-609 (live run): after its last question the model kept re-checking and trying to ask until the step limit,
+    so the cabinet got no plan. An ask that is no longer allowed, with a current plan, finishes the run."""
+    questions = ["Which venue?", "What time?", "How many people?", "Free or ticket?"]
+    script = Script(
+        *[step(Tool.ASK_USER, question=q) for q in questions],
+        *full_plan()[:4],  # update, search, check rules, plan tasks
+        step(Tool.ASK_USER, question="Will there be posters?"),  # a fifth question: not asked, the plan finishes
+    )
+    agent = planner(memory, directory, script, step_limit=16)
+    state = agent.start(request(), "run-max-finish")
+    for reply in ["Green Field", "8 am", "30 people", "Free"]:
+        state = agent.answer(state, reply)
+    assert state.run.status is RunStatus.DONE
+    assert state.run.steps[-1].tool == "finish" and state.run.steps[-1].state is StepState.DONE
+
+
+def test_the_planner_is_told_a_question_holds_400_characters() -> None:
+    """F-609 (live run): told to cover every open point in one question, the model wrote more than 400 characters
+    three times and the run failed. The prompt and the self-check now say the limit and to ask what matters most."""
+    from clubops.agent.planner import SYSTEM
+
+    assert "at most 400 characters" in SYSTEM
+    assert NextStep.model_fields["question"].metadata[0].max_length == 400
 
 
 # ------------------------------------------------- clutter, questions and time (F-337 to F-339)
@@ -727,7 +791,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v15"
+    assert PROMPT_VERSION == "planner-v16"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(

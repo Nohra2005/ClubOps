@@ -78,6 +78,7 @@ def test_checklist_cli_proves_pipeline_without_claiming_model_curve() -> None:
 
 def test_missing_model_replays_never_write_a_curve(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     output = tmp_path / "reported.md"
+    monkeypatch.setenv("CLUBOPS_MODEL_MODE", "replay")  # not the developer's .env, which may say live (F-609)
     monkeypatch.setattr(sys, "argv", ["eval_new_club.py", "--out", str(output)])
     monkeypatch.setattr(new_club, "load_packs", lambda _starters, _events, _interviews: ([], []))
     monkeypatch.setattr(
