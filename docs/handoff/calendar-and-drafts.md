@@ -564,3 +564,5 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Open questions / blockers:** The command must use the app's data directory and encryption settings. Live Google notification checks remain separate work.
 
 **Reproduction:** Executed the unchanged origin/main fetch script with synthetic HTTP: app fetch with a valid encrypted app key succeeded, while the original CLI tried only the expired host key and exited 2. A token exchange against Google also rejected this workstation's local host key; no real mail was fetched. This does not establish failure in Tatiana's environment. The replacement path passed all 18 focused Gmail tests.
+
+**Checks:** Web check passed. Initial full root run: 1366 passed, 1 skipped, seven Windows /usr/bin/env deployment failures plus one introduced failure-matrix reference missing its test function. Corrected F-413 to name the exact regression; targeted matrix/Gmail rerun follows in PR #296. Root lint, format, mypy, task and schema checks passed.
