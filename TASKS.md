@@ -790,6 +790,13 @@ Reference documents:
 - What: Make date warnings compact and accessible, use light appearance, and audit and smooth common interface transitions.
 - Done when: warning and navigation behavior are verified on desktop and mobile, checks pass, and the change is deployed.
 
+### C-51 Make the phone calendar readable
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Provide readable event and task titles on a phone while keeping month navigation and filters.
+- Done when: phone and desktop calendar interactions are verified and deployed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
