@@ -210,8 +210,8 @@ class FieldsBody(BaseModel):
 
 
 class DecisionBody(BaseModel):
-    # approve/reject/edit are the plain decisions; the Review screen also sends keep_a, keep_b, merge, both and
-    # keep_both for disagreement and merge cards (F-245)
+    # approve/reject/edit are the plain decisions; the Review screen also sends merge and keep_both for merge and
+    # update cards (F-245); keep_a, keep_b and both stay accepted from older clients (F-589)
     decision: Literal["approve", "reject", "edit", "keep_a", "keep_b", "merge", "both", "keep_both"]
     edited_text: str | None = Field(default=None, max_length=1500)
     reason: str | None = Field(default=None, max_length=300)
@@ -1048,9 +1048,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     # ------------------------------------------------------------- review
 
-    _FILTER = {
+    _FILTER = {  # the Review screen shows one list ("all"); the filters stay for older clients (F-589)
         "facts": {"fact", "rule", "merge"},
-        "disagreements": {"disagreement"},
         "documents": {"document"},
         "plans": {"plan"},
     }
