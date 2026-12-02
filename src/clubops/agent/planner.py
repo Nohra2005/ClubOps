@@ -126,7 +126,8 @@ class EventFacts(Contract):
         default=None,
         max_length=600,
         description="what happens at the event, in one or two plain sentences from the latest description and "
-        "answers (for the OSA proposal description); no date, time, place or number: those have their own fields",
+        "answers (for the OSA proposal description); plain lower-case words, no name, date, time, place or number: "
+        "those have their own fields",
     )
     quotes: dict[str, str] = Field(
         default_factory=dict,
@@ -209,7 +210,7 @@ Tools:
   without its words is not recorded. When the event plainly does not need materials, food, prizes, sales or
   admission, put it in "not_needed" with a short reason instead. Otherwise never guess: leave it unknown.
   Also give "activities": what happens at the event, in plain words from the latest words and answers (it needs
-  no quote), with no date, time, place or number in it.
+  no quote): plain lower-case words, no name, date, time, place or number (they have their own fields).
   If only the day is known, record start as that day at 00:00+03:00 and ask for the start time (the OSA
   proposal needs it). Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
@@ -767,7 +768,8 @@ class Planner:
         if not changes:
             if pinned:
                 raise Refused(
-                    f"Not recorded: activities names '{pinned}'. Say what happens with no date, time, place or number"
+                    f"Not recorded: activities names '{pinned}'. Say what happens in plain lower-case words, "
+                    "with no name, date, time, place or number"
                 )
             if unquoted:
                 raise Refused(
@@ -801,7 +803,7 @@ class Planner:
             raise Refused(f"Those facts don't fit together: {explain(err)}") from None
         note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
         if pinned:
-            note += f"; activities not recorded: it names '{pinned}' (no date, time, place or number)"
+            note += f"; activities not recorded: it names '{pinned}' (no name, date, time, place or number)"
         if unquoted:
             note += f"; not recorded without a quote: {', '.join(unquoted)}"
         return state.model_copy(update={"spec": new}), note
