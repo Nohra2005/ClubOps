@@ -1322,3 +1322,9 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** Replaced cramped date-check notices in Knowledge and Review with a compact disclosure available on hover, focus and tap, with Escape dismissal. Removed the appearance switch and dark boot script, retaining light mode even for old preferences. Added reduced-motion-aware route entrances and preserved Chat shell sizing. Kept action-critical warnings visible after auditing warning usages.
 
 **Verification:** Frontend checks and synthetic desktop/phone regressions are run before publication; browser accessibility scan and CI remain the release gates. The warning is a source-check hint, not a new rule. Christophe?s D-250 to D-299 allocation is exhausted; the design entry is recorded unnumbered pending a new block.
+
+## 2026-12-02 - Christophe (C-51 phone calendar)
+
+**Did:** The interface sweep found phone month-grid item names truncated. Added a chronological agenda with full names and existing item actions, retaining a compact month grid with day markers, month controls and filters. Desktop grid stays in place. Decision is unnumbered pending a new Christophe ID allocation.
+
+**Next:** Verify desktop and phone calendar and full CI, then deploy. The screenshot sweep covered default synthetic views, not every possible data state.

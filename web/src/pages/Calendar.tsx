@@ -148,6 +148,9 @@ export default function Calendar() {
                   {!outside && (
                     <>
                       <span className="day-number">{day}</span>
+                      {items.some((item) => item.date === date) && (
+                        <span className="calendar-day-marker" aria-hidden="true" />
+                      )}
                       <div className="day-items">
                         {items
                           .filter((item) => item.date === date)
@@ -176,6 +179,25 @@ export default function Calendar() {
             })}
           </div>
         </section>
+        {items.length > 0 && (
+          <section className="calendar-agenda" aria-label="Calendar agenda">
+            <h3>This month</h3>
+            {[...items]
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .map((item) => (
+                <button
+                  key={item.item_id}
+                  className={`calendar-agenda-item calendar-${item.kind}${item.status === 'done' ? ' calendar-done' : ''}`}
+                  onClick={() => setSelected(item)}
+                  aria-label={`${item.title}, ${formatDate(item.date)}`}
+                >
+                  <span>{formatDate(item.date)}</span>
+                  <strong>{item.title}</strong>
+                  <span>{item.kind === 'task' ? 'Task' : 'Event'}</span>
+                </button>
+              ))}
+          </section>
+        )}
         <div className="calendar-footer">
           <div>
             <span>
