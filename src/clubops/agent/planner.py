@@ -34,7 +34,7 @@ from clubops.agent.readiness import (
     with_answers,
 )
 from clubops.agent.rules_check import check_rules
-from clubops.agent.rules_judge import quote_found, settled_by_code
+from clubops.agent.rules_judge import keep_earlier, quote_found, settled_by_code
 from clubops.capabilities.plan import event_steps, plan_backward, with_event_steps
 from clubops.capabilities.runner import CapabilityError
 from clubops.contracts.agent import AgentRun, AgentStep, PlanEventRequest, RunStatus, StepState
@@ -165,6 +165,9 @@ class RunState(Contract):
     last_call: str | None = Field(default=None, description="tool and arguments of the last step")
     rules: RuleApplication | None = None
     plan: Plan | None = None
+    earlier: tuple[EventSpec, RuleApplication] | None = Field(
+        default=None, description="what the judge read and decided for the plan this run re-plans (F-598)"
+    )
 
 
 class Decide(Protocol):
@@ -364,6 +367,13 @@ def _for_judge(state: RunState) -> EventSpec:
     return spec.model_copy(update={"description": text})
 
 
+def earlier_reading(old: RunState | None) -> tuple[EventSpec, RuleApplication] | None:
+    """What the judge read and decided for a finished plan, for a re-plan to keep (F-598)."""
+    if old is None or old.rules is None or old.rules.spec_revision != old.spec.revision:
+        return None
+    return _for_judge(old), old.rules
+
+
 def _plan_is_current(state: RunState) -> bool:
     return state.plan is not None and state.plan.spec_revision == state.spec.revision
 
@@ -453,8 +463,10 @@ class Planner:
         spec: EventSpec | None = None,
         *,
         defer_record: bool = False,
+        earlier: tuple[EventSpec, RuleApplication] | None = None,
     ) -> RunState:
-        """Plan a new event, or re-plan ``spec`` (an existing event's latest details)."""
+        """Plan a new event, or re-plan ``spec`` (an existing event's latest details). ``earlier`` is the last
+        plan's rule reading (`earlier_reading`): its verdicts stand unless the edit gives new evidence (F-598)."""
         event_id = spec.event_id if spec else request.event_id or f"ev-{run_id.removeprefix('run-')}"
         state = RunState(
             run=AgentRun(
@@ -480,6 +492,7 @@ class Planner:
             answers=[request.answer] if request.answer else [],
             base_revision=spec.revision if spec else None,
             defer_record=defer_record,
+            earlier=earlier if spec else None,
             protected_fields={
                 key
                 for key in EventFacts.model_fields.keys() - {"quotes", "not_needed"}
@@ -612,7 +625,10 @@ class Planner:
                     )
                 rules = self.store.current(club, state.today, kinds=[Kind.RULE])
                 known = related_facts(rules, self.store.current(club, state.today))
-                result = self.rules(_for_judge(state), [*rules, *known], budget)
+                view, items = _for_judge(state), [*rules, *known]
+                result = self.rules(view, items, budget)
+                if state.earlier is not None:
+                    result = keep_earlier(state.earlier, view, result, items)
                 applies = sum(v.verdict is Applicability.APPLIES for v in result.verdicts)
                 unsure = [v for v in result.verdicts if v.verdict is Applicability.UNCERTAIN]
                 assumed = [
