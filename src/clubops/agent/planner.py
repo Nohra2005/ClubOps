@@ -464,6 +464,11 @@ def planned_record(spec: EventSpec) -> EventRecord:
     )
 
 
+# Model errors that pass on their own (network, timeout, rate limit): the run can be tried again (F-614).
+PASSING = frozenset({ErrorCode.UPSTREAM_ERROR, ErrorCode.UPSTREAM_TIMEOUT, ErrorCode.RATE_LIMITED})
+OUTAGE = "reach-model"  # the step tool of a run stopped by one of them
+
+
 class Refused(Exception):
     """A step the code will not run; shown as a failed step, and the agent goes on.
 
@@ -569,10 +574,13 @@ class Planner:
         return self._loop(self._with_run(state, status=RunStatus.RUNNING))
 
     def keep_going(self, state: RunState) -> RunState:
-        """The user chose to continue a run that hit its limits: one more allowance of steps and cost."""
-        if state.run.status is not RunStatus.AT_LIMIT:
-            raise CapabilityError(ErrorCode.CONFLICT, "only a run at its limit can be continued")
+        """The user chose to continue a run that hit its limits: one more allowance of steps and cost.
+        A run stopped by a passing outage resumes with its own limits, so the cap is unchanged (F-614)."""
         run = state.run
+        if run.status is RunStatus.FAILED and run.steps and run.steps[-1].tool == OUTAGE:
+            return self._loop(self._with_run(state, status=RunStatus.RUNNING))
+        if run.status is not RunStatus.AT_LIMIT:
+            raise CapabilityError(ErrorCode.CONFLICT, "only a run at its limit can be continued")
         state = self._with_run(
             state,
             status=RunStatus.RUNNING,
@@ -608,8 +616,7 @@ class Planner:
                     if stuck is not None:
                         return stuck
                     continue
-                state = self._step(state, "think", "ClubOps couldn't reach the model", StepState.FAILED, model_ms)
-                return self._with_run(state, status=RunStatus.FAILED)
+                return self._unreachable(state, err, model_ms)
             model_ms = _ms(started)
             state = self._spent(state, budget)
 
@@ -652,6 +659,18 @@ class Planner:
 
             if step.tool is Tool.FINISH:
                 return self._with_run(state, status=RunStatus.DONE, event_id=state.spec.event_id)
+
+    def _unreachable(self, state: RunState, err: CapabilityError, model_ms: int | None) -> RunState:
+        """The model could not answer. A passing outage keeps the run so Try again resumes it (F-614); the client
+        has already tried 3 times. Either way the step names the cause."""
+        if err.code in PASSING:
+            why = f"The AI service could not be reached ({err.message}). Your progress is kept: press Try again"
+            state = self._step(state, OUTAGE, why, StepState.FAILED, model_ms)
+        else:
+            state = self._step(
+                state, "think", f"ClubOps couldn't use the AI service: {err.message}", StepState.FAILED, model_ms
+            )
+        return self._with_run(state, status=RunStatus.FAILED)
 
     # ------------------------------------------------------------------ tools
 

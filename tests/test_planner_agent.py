@@ -287,6 +287,38 @@ def test_when_the_model_cannot_be_reached_the_run_fails_cleanly(memory: KnowHowS
     assert directory.event("ev-l3") is None  # nothing saved
 
 
+def test_a_dropped_connection_names_the_cause_and_the_run_can_be_tried_again(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    # F-614: OpenRouter was unreachable mid-run in the live round; the run ended with no cause and no way back.
+    down = CapabilityError(ErrorCode.UPSTREAM_ERROR, "could not reach the model provider: ConnectError")
+    plan = full_plan()
+    script = Script(plan[0], down, *plan[1:])
+    agent = planner(memory, directory, script)
+    failed = agent.start(request(), "run-l4")
+    last = failed.run.steps[-1]
+    assert failed.run.status is RunStatus.FAILED and last.tool == "reach-model"
+    assert "AI service could not be reached" in last.text and "ConnectError" in last.text and "Try again" in last.text
+    assert failed.spec.title == "Campus fun run"  # the facts already read are kept
+
+    done = agent.keep_going(failed)
+    assert done.run.status is RunStatus.DONE
+    assert done.run.step_limit == failed.run.step_limit  # trying again grants no new allowance: the cap holds
+    assert done.run.cost_limit_usd == failed.run.cost_limit_usd
+    assert [s.tool for s in done.run.steps].count("update-event") == 1  # work before the drop is not redone
+
+
+def test_a_lasting_model_failure_names_the_cause_and_is_not_retried(memory: KnowHowStore, directory: Directory) -> None:
+    script = Script(CapabilityError(ErrorCode.INTERNAL, "model provider refused the API key"))
+    agent = planner(memory, directory, script)
+    failed = agent.start(request(), "run-l5")
+    assert failed.run.status is RunStatus.FAILED
+    assert "refused the API key" in failed.run.steps[-1].text
+    with pytest.raises(CapabilityError) as err:
+        agent.keep_going(failed)
+    assert err.value.code is ErrorCode.CONFLICT
+
+
 def test_the_description_is_redacted_and_marked_as_data(memory: KnowHowStore, directory: Directory) -> None:
     script = Script(*full_plan())
     planner(memory, directory, script).start(
