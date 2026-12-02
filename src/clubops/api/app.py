@@ -60,7 +60,7 @@ from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
-from clubops.capabilities.runner import CapabilityError
+from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.ask import ask as ask_question
 from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
@@ -775,7 +775,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             try:
                 spec = apply_fields(event.spec, body.fields)
             except ValueError as err:
-                raise HTTPException(422, f"Those details don't fit together: {str(err).splitlines()[0]}") from None
+                raise HTTPException(422, f"Those details don't fit together: {explain(err)}") from None
             revision = event.spec.revision
             event.spec = spec
             if not api.save_event(event, expected_revision=revision):

@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from clubops.agent.planner import (
     EventFacts,
@@ -29,10 +29,10 @@ from clubops.agent.readiness import planning_questions
 from clubops.agent.rules_check import check_rules
 from clubops.agent.runs import RunStore
 from clubops.capabilities.plan import derive_requirements
-from clubops.capabilities.runner import CapabilityError, Usage
+from clubops.capabilities.runner import CapabilityError, Usage, explain
 from clubops.config import ModelMode, Settings
 from clubops.contracts.agent import PlanEventRequest, RunStatus, StepState
-from clubops.contracts.common import ErrorCode, SourceKind, SourceRef, Untrusted
+from clubops.contracts.common import ErrorCode, Money, SourceKind, SourceRef, Untrusted
 from clubops.contracts.event import (
     Admission,
     AttendanceRange,
@@ -918,6 +918,42 @@ def test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail(
     assert [s.state for s in state.run.steps[-3:-1]] == [StepState.FAILED, StepState.FAILED]
     assert state.run.steps[-1].text == "How much is a ticket?"
     assert f"Q: {question}\nA: By ticket" in script.prompts[-1]
+
+
+# ------------------------------------------------------------ refusal loop (F-597)
+
+
+def test_a_refused_edit_names_the_field_and_three_identical_refusals_ask_the_cabinet(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    # Live S03 (merch sale): "1 validation error for EventSpec" named nothing, so the model retried 53 times.
+    priced = EventFacts(admission=Admission.FREE, ticket_price=Money(amount=Decimal("5.00")))
+    script = Script(*[step(Tool.UPDATE_EVENT, facts=priced)] * 3)
+    state = planner(memory, directory, script, step_limit=60).start(request("Merch sale, free entry, $5 a shirt"), "r1")
+
+    assert "ticket_price only applies to ticketed events" in script.prompts[1]
+    assert "refused 2 times: do not repeat it" in script.prompts[2]
+    assert state.run.status is RunStatus.WAITING_FOR_USER and state.run.steps_used == 3
+    assert "ticket_price only applies to ticketed events" in state.run.steps[-1].text
+    # the cabinet's answer clears the count, so the run goes on normally
+    script.steps = full_plan()
+    done = planner(memory, directory, script, step_limit=60).answer(state, "Entry is free; shirts cost $5")
+    assert done.run.status is RunStatus.DONE and done.refusals == {}
+
+
+def test_three_identical_refusals_of_another_step_stop_the_run(memory: KnowHowStore, directory: Directory) -> None:
+    script = Script(*[step(Tool.FINISH)] * 3)
+    state = planner(memory, directory, script, step_limit=60).start(request(), "r2")
+    assert state.run.status is RunStatus.FAILED and state.run.steps_used == 3
+    assert "Stopped after 3 identical refusals: Can't finish yet" in state.run.steps[-1].text
+
+
+def test_a_validation_error_is_explained_by_field_without_echoing_the_value() -> None:
+    with pytest.raises(ValidationError) as err:
+        EventFacts(title="x" * 151, start="SECRET-not-a-date")  # type: ignore[arg-type]
+    why = explain(err.value)
+    assert "title:" in why and "start:" in why and "SECRET" not in why
+    assert explain(ValueError("first line\nsecond")) == "first line"
 
 
 def _judge_saying(verdict: Applicability, quote: str | None = None) -> Any:

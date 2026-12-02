@@ -83,6 +83,22 @@ class Tracer(Protocol):
     def record(self, trace: TraceMeta, status: Status, error: ErrorCode | None) -> None: ...
 
 
+def explain(err: Exception, limit: int = 3) -> str:
+    """Which field failed and why, so the model (or a person) can fix it (F-597).
+
+    Pydantic's first line ("1 validation error for EventSpec") names neither, so a model retried blind.
+    Only locations and messages are kept: the rejected input values are never echoed.
+    """
+    if not isinstance(err, ValidationError):
+        return (str(err).splitlines() or ["invalid value"])[0][:200]
+    parts = [
+        f"{'.'.join(str(p) for p in e['loc']) or 'details'}: {e['msg'].removeprefix('Value error, ')}"
+        for e in err.errors()[:limit]
+    ]
+    more = err.error_count() - limit
+    return ("; ".join(parts) + (f"; and {more} more" if more > 0 else ""))[:300]
+
+
 def club_ids(value: object) -> Iterator[str]:
     """Every ``club_id`` anywhere in a request, however deeply nested (e.g. ``spec.club_id``)."""
     if isinstance(value, BaseModel):
@@ -180,7 +196,7 @@ def run(
             code, message = exc.code, exc.message
             usage = usage + exc.usage
         except ValidationError as exc:
-            code, message = ErrorCode.MALFORMED_MODEL_OUTPUT, f"output failed validation: {exc.error_count()} errors"
+            code, message = ErrorCode.MALFORMED_MODEL_OUTPUT, f"output failed validation: {explain(exc)}"
         else:
             usage = usage + outcome.usage
             if clock() - attempt_started <= spec.policy.timeout_s:
