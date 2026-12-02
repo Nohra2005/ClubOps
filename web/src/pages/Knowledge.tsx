@@ -1,4 +1,4 @@
-import FactValidity from '../knowledge/FactValidity';
+import FactValidity, { FactEndDateWarning } from '../knowledge/FactValidity';
 import { Linkified } from '../components/Linkified';
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
@@ -123,7 +123,10 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
         </div>
       </div>
       <div className="knowledge-meta">
-        <StatusBadge status={item.status} />
+        <div className="knowledge-status-line">
+          <StatusBadge status={item.status} />
+          <FactEndDateWarning validTo={item.valid_to} text={item.statement} />
+        </div>
         {api.mode === 'http' && (
           <span>
             {item.scope === 'aub' ? 'AUB-wide' : 'Club-only'}
@@ -131,7 +134,7 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
           </span>
         )}
         <span>Checked {formatDate(item.last_checked)}</span>
-        <FactValidity validTo={item.valid_to} text={item.statement} />
+        <FactValidity validTo={item.valid_to} text={item.statement} showWarning={false} />
         {item.year && <small>{item.year}</small>}
       </div>
       <Link

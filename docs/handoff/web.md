@@ -1328,3 +1328,9 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** The interface sweep found phone month-grid item names truncated. Added a chronological agenda with full names and existing item actions, retaining a compact month grid with day markers, month controls and filters. Desktop grid stays in place. Decision is unnumbered pending a new Christophe ID allocation.
 
 **Next:** Verify desktop and phone calendar and full CI, then deploy. The screenshot sweep covered default synthetic views, not every possible data state.
+
+## 2026-12-02 - Christophe (C-52 interaction motion)
+
+**Did:** Moved Knowledge row date warnings next to status. Added exit and entry motion for warning disclosures, native dialogs and popovers; view transitions cover shared filters and the main dock, and routes retain their entrance animation. Reduced-motion and unsupported-browser fallbacks remain immediate.
+
+**Next:** Verify real desktop and phone interactions including focus, Escape, close animations and reduced motion, then CI and deployment. Not every independently implemented interaction is claimed animated. Decision number awaits allocation.

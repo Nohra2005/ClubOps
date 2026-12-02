@@ -12,9 +12,59 @@ export function needsEndDateCheck(validTo: string | null | undefined, text: stri
   );
 }
 
-export default function FactValidity({ validTo, text }: { validTo?: string | null; text: string }) {
+export function FactEndDateWarning({ validTo, text }: { validTo?: string | null; text: string }) {
   const [open, setOpen] = useState(false);
   const warningId = useId();
+  if (!needsEndDateCheck(validTo, text)) return null;
+  return (
+    <span
+      className="validity-warning"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={(event) => {
+        if (!event.currentTarget.contains(document.activeElement)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        className="validity-warning-trigger"
+        aria-label="End date warning"
+        aria-expanded={open}
+        aria-describedby={open ? warningId : undefined}
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onBlur={(event) => {
+          const container = event.currentTarget.parentElement;
+          if (!container?.contains(event.relatedTarget) && !container?.matches(':hover'))
+            setOpen(false);
+        }}
+      >
+        <AlertTriangle size={16} aria-hidden="true" />
+      </button>
+      <span
+        id={warningId}
+        role="tooltip"
+        aria-hidden={!open}
+        className={`validity-warning-popup${open ? ' is-open' : ''}`}
+      >
+        This text mentions a date or term but has no end date. Check the source and confirm whether
+        an end date is needed.
+      </span>
+    </span>
+  );
+}
+
+export default function FactValidity({
+  validTo,
+  text,
+  showWarning = true,
+}: {
+  validTo?: string | null;
+  text: string;
+  showWarning?: boolean;
+}) {
   return (
     <div className="fact-validity">
       <p className="inline-note">
@@ -28,41 +78,7 @@ export default function FactValidity({ validTo, text }: { validTo?: string | nul
           </>
         )}
       </p>
-      {needsEndDateCheck(validTo, text) && (
-        <span
-          className="validity-warning"
-          onMouseEnter={() => setOpen(true)}
-          onMouseLeave={(event) => {
-            if (!event.currentTarget.contains(document.activeElement)) setOpen(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') setOpen(false);
-          }}
-        >
-          <button
-            type="button"
-            className="validity-warning-trigger"
-            aria-label="End date warning"
-            aria-expanded={open}
-            aria-describedby={open ? warningId : undefined}
-            onFocus={() => setOpen(true)}
-            onClick={() => setOpen(true)}
-            onBlur={(event) => {
-              const container = event.currentTarget.parentElement;
-              if (!container?.contains(event.relatedTarget) && !container?.matches(':hover'))
-                setOpen(false);
-            }}
-          >
-            <AlertTriangle size={16} aria-hidden="true" />
-          </button>
-          {open && (
-            <span id={warningId} role="tooltip" className="validity-warning-popup">
-              This text mentions a date or term but has no end date. Check the source and confirm
-              whether an end date is needed.
-            </span>
-          )}
-        </span>
-      )}
+      {showWarning && <FactEndDateWarning validTo={validTo} text={text} />}
     </div>
   );
 }

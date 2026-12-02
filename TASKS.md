@@ -797,6 +797,13 @@ Reference documents:
 - What: Provide readable event and task titles on a phone while keeping month navigation and filters.
 - Done when: phone and desktop calendar interactions are verified and deployed.
 
+### C-52 Warning placement and interaction motion
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Place Knowledge's warning by its status and smooth shared navigation, tabs, warnings, dialogs and disclosures.
+- Done when: interactions and reduced-motion behavior are verified and deployed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
