@@ -16,19 +16,12 @@
       "expected": "After one lost response, a successful same-origin API read clears the global unreachable banner without requiring a browser network toggle."
     }
   ],
-  "projects": [
-    "desktop",
-    "phone"
-  ],
+  "projects": ["desktop", "phone"],
   "repeats": 3,
   "planned_attempts": 18,
   "layer": "real_local_api_with_deliberate_response_loss",
   "provider_spend_usd": 0,
   "oracle": "HTTP request counts plus persisted synthetic event/calendar state; not semantic packet acceptance",
-  "exclusions": [
-    "held-out data",
-    "real provider calls",
-    "Google delivery"
-  ],
+  "exclusions": ["held-out data", "real provider calls", "Google delivery"],
   "supersedes_before_first_supplemental_run": "v1; no supplemental case executed yet"
 }

@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "recorded_at_utc": "2026-12-02T22:33:26.172018+00:00",
+  "source_sha": "469f2f4",
+  "purpose": "Fresh synthetic practice variants after initial fixes; separate from matched primary before/after and all held-out data.",
+  "projects": ["desktop", "phone"],
+  "repeats": 3,
+  "planned_attempts": 72,
+  "layer": "http_fixture",
+  "spend_usd": 0,
+  "cases": [
+    {
+      "id": "R01",
+      "name": "reload_pending_start",
+      "expected": "Reload while start response is pending; persisted uncertainty blocks a second POST."
+    },
+    {
+      "id": "R02",
+      "name": "known_start_denial",
+      "expected": "403 retains description, displays denial, and permits one intentional corrected retry."
+    },
+    {
+      "id": "R03",
+      "name": "reload_uncertain_start",
+      "expected": "503 start uncertainty survives reload and offers saved-events read."
+    },
+    {
+      "id": "R04",
+      "name": "cancel_separate_start",
+      "expected": "Opening and cancelling separate-run dialog sends zero additional starts and restores focus."
+    },
+    {
+      "id": "R05",
+      "name": "explicit_separate_start",
+      "expected": "Separate-run confirmation warns of cost and sends exactly one additional start."
+    },
+    {
+      "id": "R06",
+      "name": "failed_continue_reconciliation",
+      "expected": "A failed status GET leaves repeat continuation disabled; later valid GET recovers without another POST."
+    },
+    {
+      "id": "R07",
+      "name": "failed_answer_reconciliation",
+      "expected": "A failed status GET preserves answer text and blocks another answer until valid status."
+    },
+    {
+      "id": "R08",
+      "name": "known_continue_denial",
+      "expected": "A known 400 continuation rejection does not permanently block a corrected explicit retry."
+    },
+    {
+      "id": "R09",
+      "name": "waiting_start",
+      "expected": "Delayed start immediately exposes busy status, disables submit, creates no fake completed steps."
+    },
+    {
+      "id": "R10",
+      "name": "waiting_answer",
+      "expected": "Delayed answer exposes sending status and disables submission, then clears on response."
+    },
+    {
+      "id": "R11",
+      "name": "working_without_steps",
+      "expected": "Empty working steps still show activity; later question replaces busy state."
+    },
+    {
+      "id": "R12",
+      "name": "start_recovery_accessibility",
+      "expected": "Unconfirmed-start recovery and consent dialog have no serious/critical axe violations, no horizontal overflow, and Escape closes dialog."
+    }
+  ],
+  "scoring": "All stated assertions pass; retain failed attempts and label harness faults separately. No semantic or human acceptance inference."
+}

@@ -20,19 +20,12 @@
       "expected": "A server-accepted rebuild with a dropped response reconciles the saved plan before requesting a second paid rebuild."
     }
   ],
-  "projects": [
-    "desktop",
-    "phone"
-  ],
+  "projects": ["desktop", "phone"],
   "repeats": 3,
   "planned_attempts": 24,
   "layer": "real_local_api_with_deliberate_response_loss",
   "provider_spend_usd": 0,
   "oracle": "HTTP request counts plus persisted synthetic event/calendar state; not semantic packet acceptance",
-  "exclusions": [
-    "held-out data",
-    "real provider calls",
-    "Google delivery"
-  ],
+  "exclusions": ["held-out data", "real provider calls", "Google delivery"],
   "extension": "V01-V03 already measured on old application; V04 predeclared before execution and before application fixes"
 }

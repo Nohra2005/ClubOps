@@ -12,18 +12,11 @@
       "expected": "A server-accepted approval with a dropped response can be reconciled with a read and no repeat approval POST; approved revision and calendar state survive reload."
     }
   ],
-  "projects": [
-    "desktop",
-    "phone"
-  ],
+  "projects": ["desktop", "phone"],
   "repeats": 3,
   "planned_attempts": 12,
   "layer": "real_local_api_with_deliberate_response_loss",
   "provider_spend_usd": 0,
   "oracle": "HTTP request counts plus persisted synthetic event/calendar state; not semantic packet acceptance",
-  "exclusions": [
-    "held-out data",
-    "real provider calls",
-    "Google delivery"
-  ]
+  "exclusions": ["held-out data", "real provider calls", "Google delivery"]
 }
