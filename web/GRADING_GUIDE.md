@@ -25,6 +25,13 @@ has been superseded. No score is guaranteed by this guide.
 
 ## C-53: stale approval and explicit recovery
 
+The [dated recovery receipt](report/c53-recovery/verification.json) pins the tested
+implementation SHA and records a clean local clone, four passing cases, and a
+broken/restored UI check. This was run by the author?s assistant; independent
+reproduction remains pending. Checkout that receipt?s SHA to reproduce its exact
+code. The subsequent dependency lock refresh resolves newly reported advisories
+and must receive fresh checks.
+
 Run from a fresh checkout, with uv, Python 3.11 or 3.12 and Node 22.12+ installed.
 No provider key, Google account, production data or Docker is needed. Ports 8001
 and 5175 must be free. Commands use the checked-in lockfiles:
