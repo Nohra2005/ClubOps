@@ -1182,7 +1182,7 @@ def test_an_earlier_verdict_whose_words_are_gone_is_read_again(memory: KnowHowSt
 def test_a_type_of_its_own_is_recorded_with_the_one_quote_for_the_type(
     memory: KnowHowStore, directory: Directory
 ) -> None:
-    """F-611 (live T12, "Online Q&A with a coach"): a type outside the form's list is event_type "other" plus its
+    """F-618 (live T12, "Online Q&A with a coach"): a type outside the form's list is event_type "other" plus its
     name in event_type_other, one fact with one quote. The name needed a quote of its own, so it was dropped, the
     pair no longer fit together and the whole update was refused: the type stayed "Not confirmed"."""
     facts = EventFacts(
