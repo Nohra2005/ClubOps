@@ -16,6 +16,8 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from clubops.agent.planner import (
+    NO_DAY_QUESTION,
+    NO_DAY_SAVED,
     SYSTEM,
     EventFacts,
     ModelDecider,
@@ -674,14 +676,47 @@ def test_a_vague_event_without_a_day_does_not_ask_until_the_step_limit(
 ) -> None:
     """F-610 (live round, batch 3): "something fun, maybe outside, maybe food" gave no day, and the answer did not
     give one either. Asking had stopped (F-609), but each further ask-user was refused without being counted, so
-    the model asked 56 times until the 60-step limit and nothing was saved. Three identical refusals now stop it:
-    with no day, the run asks the cabinet for the day once more (no plan can exist without it)."""
+    the model asked 56 times until the 60-step limit and nothing was saved. Three identical refusals now stop it,
+    and since the day was asked and not given, the event is saved without a plan (F-626)."""
     ask = step(Tool.ASK_USER, question="What day and time does it start?", question_keys=["start"])
     p = planner(memory, directory, Script(ask, repeat=ask))
     state = p.answer(p.start(request("Something fun, maybe outside, maybe food"), "run-vague"), "Not sure yet")
-    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert state.run.status is RunStatus.DONE and state.run.event_id == state.spec.event_id
     assert state.run.steps_used < 10
-    assert "day" in state.run.steps[-1].text and state.run.steps[-1].state is StepState.QUESTION
+    assert state.run.steps[-1].text == NO_DAY_SAVED and state.spec.start is None
+
+
+def test_a_vague_event_whose_day_is_never_given_is_saved_without_a_plan(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-626 (verification 2 Dec, T06/T07/T15): the cabinet was asked for the day and the answer gave none. The run
+    retried plan-tasks and re-asked the day for 16 to 37 steps ($0.02-0.04), then failed with nothing saved. Now the
+    first plan step without the day ends the run: what was said is kept, no date is invented."""
+    script = Script(
+        step(Tool.ASK_USER, question="What day and time does it start?", question_keys=["start"]),
+        step(Tool.UPDATE_EVENT, facts=EventFacts(title="Something fun outside")),
+        step(Tool.PLAN_TASKS),
+    )
+    p = planner(memory, directory, script)
+    state = p.answer(p.start(request("Something fun outside, maybe food"), "run-no-day"), "Not sure yet")
+    assert state.run.status is RunStatus.DONE and state.run.event_id == "ev-no-day"
+    assert state.run.steps_used == 3  # ask, update, the plan step that ends it: no retries
+    assert state.spec.title == "Something fun outside" and state.spec.start is None and state.plan is None
+    assert state.run.steps[-1].text == NO_DAY_SAVED
+    assert directory.event("ev-no-day") is None  # a directory record needs a day; the cabinet adds it and rebuilds
+
+
+def test_a_day_never_asked_is_asked_once_before_the_event_is_saved_without_a_plan(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-626: with no day and the day never asked, three refused plan steps ask the day once (F-610); an answer
+    without a day then saves the event at the next plan step instead of failing."""
+    plan_step = step(Tool.PLAN_TASKS)
+    p = planner(memory, directory, Script(plan_step, plan_step, plan_step, plan_step))
+    state = p.start(request("Something fun outside"), "run-ask-day")
+    assert state.run.status is RunStatus.WAITING_FOR_USER and state.run.steps[-1].text == NO_DAY_QUESTION
+    state = p.answer(state, "We don't know yet")
+    assert state.run.status is RunStatus.DONE and state.run.steps[-1].text == NO_DAY_SAVED
 
 
 def test_an_ask_after_asking_stopped_without_a_plan_ends_the_run_with_the_reason(
@@ -1116,9 +1151,10 @@ def test_a_refused_edit_names_the_field_and_three_identical_refusals_ask_the_cab
 
 
 def test_three_identical_refusals_of_another_step_stop_the_run(memory: KnowHowStore, directory: Directory) -> None:
-    script = Script(*[step(Tool.FINISH)] * 3)
+    # the day is recorded: with no day, the day would be asked instead (F-610, F-626)
+    script = Script(step(Tool.UPDATE_EVENT, facts=FACTS), *[step(Tool.FINISH)] * 3)
     state = planner(memory, directory, script, step_limit=60).start(request(), "r2")
-    assert state.run.status is RunStatus.FAILED and state.run.steps_used == 3
+    assert state.run.status is RunStatus.FAILED and state.run.steps_used == 4
     assert "Stopped after 3 identical refusals: Can't finish yet" in state.run.steps[-1].text
 
 

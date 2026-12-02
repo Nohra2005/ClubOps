@@ -72,6 +72,9 @@ MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
 MAX_QUESTION_CHARS = 400  # what the steps panel and a saved answer hold (AgentStep.text, CabinetAnswer.question)
 NO_DAY_QUESTION = "ClubOps can't make a plan without the event's day. What day (and time, if known) is it?"
+NO_DAY_SAVED = (
+    "Saved without a plan: the event's day is not known yet. Add the day with Edit details, then rebuild the plan"
+)
 MAX_NOTES = 12
 
 
@@ -409,6 +412,12 @@ def earlier_reading(old: RunState | None) -> tuple[EventSpec, RuleApplication] |
     return _for_judge(old), old.rules
 
 
+def _day_not_given(state: RunState) -> bool:
+    """The cabinet was asked for the day and did not give it. No plan can exist without it, and ClubOps never
+    invents a date, so the run saves what was said and ends (F-626)."""
+    return state.spec.start is None and "start" in asked(state.spec)
+
+
 def _plan_is_current(state: RunState) -> bool:
     return state.plan is not None and state.plan.spec_revision == state.spec.revision
 
@@ -663,6 +672,10 @@ class Planner:
                 state = state.model_copy(update={"question_keys": keys})
                 return self._with_run(state, status=RunStatus.WAITING_FOR_USER, last_call=None)
 
+            if step.tool in (Tool.PLAN_TASKS, Tool.FINISH) and _day_not_given(state):
+                # Retrying a plan with no day only spent steps until the run failed with nothing saved (F-626).
+                return self._saved_without_day(state, model_ms)
+
             call = step.model_dump_json(include={"tool", "query", "facts"})
             started = time.monotonic()
             try:
@@ -886,7 +899,8 @@ class Planner:
 
     def _refused(self, state: RunState, tool: str, why: str, note: str) -> tuple[RunState, RunState | None]:
         """Count a refusal; on the third identical one stop retrying (F-597). Event details the cabinet can correct
-        become a question (within the question limit); anything else fails the run with the reason shown.
+        become a question (within the question limit). With no event day, the day is asked once; asked and not
+        given, the event is saved without a plan (F-626). Anything else fails the run with the reason shown.
 
         Returns the state with the note added, and the stopped run when the agent must not go on."""
         key = f"{tool}: {why}"[:300]
@@ -896,12 +910,9 @@ class Planner:
         state = state.model_copy(update={"notes": [*state.notes, note], "refusals": {**state.refusals, key: seen}})
         if seen < MAX_SAME_REFUSALS:
             return state, None
-        if tool == Tool.ASK_USER and state.spec.start is None:
-            # No plan can exist without the event's day, so that one point is asked again rather than failing (F-610).
-            state = self._step(state, Tool.ASK_USER, NO_DAY_QUESTION, StepState.QUESTION)
-            return state, self._with_run(
-                state.model_copy(update={"question_keys": ["start"]}), status=RunStatus.WAITING_FOR_USER, last_call=None
-            )
+        if _day_not_given(state):
+            # Asked once and not given: asking again looped until the run failed with nothing saved (F-626).
+            return state, self._saved_without_day(state)
         if tool == Tool.UPDATE_EVENT and _not_asking(state) is None:
             question = (
                 f"ClubOps tried {seen} times and couldn't go on: {why[:200]}. "
@@ -911,8 +922,20 @@ class Planner:
             return state, self._with_run(
                 state.model_copy(update={"question_keys": []}), status=RunStatus.WAITING_FOR_USER, last_call=None
             )
+        if state.spec.start is None and tool != "think":
+            # No plan can exist without the event's day, so that one point is asked rather than failing (F-610).
+            state = self._step(state, Tool.ASK_USER, NO_DAY_QUESTION, StepState.QUESTION)
+            return state, self._with_run(
+                state.model_copy(update={"question_keys": ["start"]}), status=RunStatus.WAITING_FOR_USER, last_call=None
+            )
         state = self._step(state, tool, f"Stopped after {seen} identical refusals: {why}", StepState.FAILED)
         return state, self._with_run(state, status=RunStatus.FAILED)
+
+    def _saved_without_day(self, state: RunState, model_ms: int | None = None) -> RunState:
+        """End the run with the event kept as said, without a plan; the missing day shows as a plan note (F-626).
+        No directory record: a record needs a day. The cabinet adds the day with Edit details and rebuilds."""
+        state = self._step(state, Tool.FINISH, NO_DAY_SAVED, StepState.DONE, model_ms)
+        return self._with_run(state, status=RunStatus.DONE, event_id=state.spec.event_id, last_call=None)
 
     def _step(
         self,

@@ -239,6 +239,24 @@ def test_a_run_waits_for_an_answer_then_carries_on(client: TestClient, scripts: 
     assert metrics["cost_usd"] == pytest.approx(0.007)
 
 
+def test_a_vague_event_without_a_day_is_saved_as_a_draft_and_can_be_deleted(
+    client: TestClient, scripts: Scripts
+) -> None:
+    """F-626: asked for the day, the cabinet gave none. The event is saved as a draft with no plan and the day as a
+    plan note, never a made-up date; with no directory record it can still be deleted."""
+    sign_in(client)
+    run_id = plan(client, scripts, [step(Tool.ASK_USER, question="What day is it?", question_keys=["start"])])
+    scripts.queue.append([step(Tool.UPDATE_EVENT, facts=EventFacts(title="Fun run")), step(Tool.PLAN_TASKS)])
+    after = client.post(f"/api/runs/{run_id}/answer", json={"text": "Not sure yet"}, headers=HEADERS).json()
+    assert after["status"] == "done" and after["event_id"]
+    [row] = client.get("/api/events").json()
+    assert row["status"] == "draft" and row["start"] == "" and row["plan_outdated"]
+    detail = client.get(f"/api/events/{after['event_id']}").json()
+    assert any("day" in n for n in detail["plan_notes"])
+    assert client.delete(f"/api/events/{after['event_id']}", headers=HEADERS).status_code == 204
+    assert client.get("/api/events").json() == []
+
+
 def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: Scripts) -> None:
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
