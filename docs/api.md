@@ -61,7 +61,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Handover | `GET /api/handover/{role}` | live (C-19): current approved knowledge, all citations and explicit gaps; deterministic, no model call |
 | Settings | `GET /api/cabinet`, `POST /api/cabinet`, `DELETE /api/cabinet {member_id}` | live |
 | Settings | `POST /api/documents` (multipart `file`) | live: .txt, .md, .csv, .eml, .xlsx up to 2 MB, .pdf up to 10 MB (text only: pictures are not read and the answer says how many were skipped; a PDF with no text is refused; long text is cut in code into pieces of about 5,500 characters, 12 pieces at most); past expense forms become a price list without AI; returns a `documents` knowledge item saying how many facts went to Review |
-| Settings | `GET /api/usage` | live (monthly planning cost; `calls_label` identifies planner steps; optional `run_metrics`, `trace_metrics`, `trace_metrics_available`, `metrics_note` explain C-20 outcomes and recorded coverage) |
+| Settings | `GET /api/usage` | live (monthly model cost of every feature, with `by_feature`; optional `run_metrics`, `trace_metrics`, `trace_metrics_available`, `metrics_note` explain C-20 outcomes and recorded coverage) |
 | Setup | `POST /api/setup/next` | 501 until C-21 |
 | Inbox | `GET /api/inbox/gmail` | live, cabinet only: `{state, source, can_connect, can_manage, daily}`. `state` is `not_set_up`, `not_connected`, `connected` or `reconnect`; `can_manage` is true for an operator; `daily` is the last daily read `{day, at, fetched, read, failed, left, problems}` (D-272), or `null` when the daily read is off or has not run. Never returns a key, address or mail. |
 | Inbox | `POST /api/inbox/gmail/connect` | operator only: `{url}`, the Google address to open (501 when not set up). |
@@ -114,8 +114,9 @@ Every club has five base roles, created automatically and not editable: `preside
 Planning save/finish callbacks record cumulative run metadata under
 `<data-dir>/reports/<club>/runs.jsonl`, including continued runs. No prompts, questions,
 answers or step text are stored there. Old monthly API totals are retained; detailed
-run outcomes cover activity recorded since C-20 was added. `calls` in that legacy view
-counts planner steps, so the UI uses `calls_label: "Planner steps"`.
+run outcomes cover activity recorded since C-20 was added. `calls` and `cost_usd` count
+every model call: planning, drafts, Teach the club, e-mail reading, club setup and chat
+answers, each also listed in `by_feature` (F-597, D-295).
 
 `run_metrics` includes recorded run, successful-plan and failure counts, planner steps,
 cost, and cost per successful plan (including failed spend). Without a successful plan,

@@ -882,3 +882,25 @@ def test_a_learned_rule_keeps_its_applies_when_line(store: KnowHowStore, tmp_pat
     [p] = capture(store, tmp_path, provider, SYNTHETIC_RULE_TEXT).proposals
     d = p.candidate.details
     assert d.triggers == ["unsure"] and d.applies_when == "events that serve food at night"  # type: ignore[union-attr]
+
+
+def test_teaching_counts_in_ai_cost(app_client: tuple[TestClient, Provider]) -> None:
+    """Teach calls were paid but showed $0 in usage (F-597)."""
+    c, provider = app_client
+    provider.answers.append({"facts": [LESSON]})
+    c.post("/api/chat/teach", json={"text": BLK}, headers=HEADERS)
+    calls = len(provider.prompts)
+    usage = c.get("/api/usage").json()
+    assert calls and usage["calls"] == calls
+    assert usage["cost_usd"] == pytest.approx(0.0007 * calls)  # 500 in at $1/M + 100 out at $2/M per call
+    assert usage["by_feature"] == [
+        {"name": "Teach the club", "calls": calls, "cost_usd": pytest.approx(0.0007 * calls)}
+    ]
+
+
+def test_a_failed_teach_still_counts_what_it_paid(app_client: tuple[TestClient, Provider]) -> None:
+    c, provider = app_client
+    provider.answers.extend(["not json"] * 5)
+    assert c.post("/api/chat/teach", json={"text": BLK}, headers=HEADERS).status_code == 502
+    calls = len(provider.prompts)
+    assert calls and c.get("/api/usage").json()["calls"] == calls

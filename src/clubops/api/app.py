@@ -315,6 +315,17 @@ MAX_PDF_UPLOAD = 10 * 1024 * 1024
 SET_UP_BEFORE_C21 = frozenset({"running-club"})
 
 
+# /api/usage names each paid feature by its usage record's prefix (F-597)
+FEATURES = {
+    "run": "Event planning",
+    "draft": "Drafts",
+    "teach": "Teach the club",
+    "mail": "E-mail reading",
+    "setup": "Club setup",
+    "ask": "Chat answers",
+}
+
+
 def create_app(  # noqa: PLR0915 (one function per route below; kept together on purpose)
     config: ApiConfig,
     planner_factory: PlannerFactory = model_planner,
@@ -376,6 +387,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         finally:
             for part in (store, directory, runs, api):
                 part.close()
+
+    @contextmanager
+    def metered(club_id: str, feature: str, budget: Budget | None = None) -> Iterator[Budget]:
+        """Every paid model call counts in /api/usage, even when the call then fails (F-597).
+        The budget is also the cap: past it the client refuses the call (D-42)."""
+        budget = budget or load_settings().new_budget()
+        try:
+            yield budget
+        finally:
+            if budget.steps:
+                with club(club_id) as (_, _, _, api):
+                    api.record_usage(f"{feature}-{uuid.uuid4().hex[:12]}", clock(), budget.steps, budget.spent_usd)
 
     @app.exception_handler(CapabilityError)
     def _capability_error(_: Request, err: CapabilityError) -> JSONResponse:
@@ -1260,15 +1283,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def usage(member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
         month = clock().strftime("%Y-%m")
         with club(member.club_id) as (_, _, _, api):
-            calls, cost = api.usage(month)
-        feature = {"name": "Event planning", "calls": calls, "cost_usd": float(cost)}
+            used = api.usage(month)
+        by_feature = [
+            {"name": FEATURES.get(key, key), "calls": calls, "cost_usd": float(cost)}
+            for key, (calls, cost) in sorted(used.items(), key=lambda kv: -kv[1][1])
+            if calls
+        ]
         return {
             "month": month,
-            "cost_usd": float(cost),
-            "calls": calls,
-            "calls_label": "Planner steps",
-            "most_expensive_feature": feature["name"] if calls else "",
-            "by_feature": [feature] if calls else [],
+            "cost_usd": float(sum((cost for _, cost in used.values()), Decimal("0"))),
+            "calls": sum(calls for calls, _ in used.values()),
+            "most_expensive_feature": by_feature[0]["name"] if by_feature else "",
+            "by_feature": by_feature,
             **usage_details(config.data_dir, member.club_id, month),
         }
 
@@ -1278,12 +1304,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         member: Member, sources: list[Untrusted], event_id: str | None = None, extra: list[Candidate] | None = None
     ) -> list[str]:
         """Proposed facts go to Review; nothing is saved as known until a person approves (D-41)."""
-        with club(member.club_id) as (store, _, _, _):
+        with metered(member.club_id, "teach") as budget, club(member.club_id) as (store, _, _, _):
             learner = Learner(model_client(), store)
             result = learner.learn(
                 CaptureRequest(club_id=member.club_id, sources=sources, context_event=event_id),
                 today(),
-                load_settings().new_budget(),
+                budget,
                 extra,
             )
         if result.sources_failed and not result.proposals:
@@ -1367,16 +1393,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             draft_type=kind,
             instruction=untrusted(instruction, SourceKind.USER_INPUT, f"draft/{event_id}") if instruction else None,
         )
-        budget = Budget(max_usd=Decimal("0.05"), max_steps=1)
         writer = draft_whatsapp if kind in WHATSAPP_DRAFTS else draft_template
         try:
-            draft = writer(request, event_facts=facts, examples=[], model=model_client(), budget=budget)
+            with metered(member.club_id, "draft", Budget(max_usd=Decimal("0.05"), max_steps=1)) as budget:
+                draft = writer(request, event_facts=facts, examples=[], model=model_client(), budget=budget)
         except ValueError:  # the model answered for another event, type or template: never shown
             raise HTTPException(502, "The draft came back wrong. Try again.") from None
-        finally:
-            if budget.steps:
-                with club(member.club_id) as (_, _, _, api):
-                    api.record_usage(f"draft-{uuid.uuid4().hex[:12]}", clock(), budget.steps, budget.spent_usd)
         with club(member.club_id) as (_, _, _, api):
             api.put_draft(draft)
         return draft.model_dump(mode="json")
@@ -1485,10 +1507,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 basis="none",
                 ask=AskWho(who="Your president"),
             ).model_dump(mode="json") | {"kind": "unknown"}
-        with club(member.club_id) as (store, _, _, _):
+        one_call = Budget(max_usd=Decimal("0.05"), max_steps=1)
+        with metered(member.club_id, "ask", one_call) as budget, club(member.club_id) as (store, _, _, _):
             answer = ask_question(
-                AskRequest(club_id=member.club_id, question=body.text, as_of=today()), store, model_client()
+                AskRequest(club_id=member.club_id, question=body.text, as_of=today()), store, model_client(), budget
             )
+        with club(member.club_id) as (store, _, _, _):
             out = answer.model_dump(mode="json")
             out["kind"] = "answer" if answer.known else "unknown"
             sources = []
@@ -1615,11 +1639,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         if token is None:
             raise HTTPException(409, "This e-mail is already being read, or was read for another club.")
         try:
-            with club(club_id) as (store, _, _, _):
+            with metered(club_id, "mail") as budget, club(club_id) as (store, _, _, _):
                 result = Learner(model_client(), store, ScopeLabeller(model_client())).learn(
                     request,
                     today(),
-                    load_settings().new_budget(),
+                    budget,
                     audience=inbox_notes.audience(message_id, club_id),
                     unlisted_sender=inbox_notes.is_unlisted(message_id, club_id),
                 )
@@ -1665,10 +1689,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     def setup_capture(request: CaptureRequest) -> CaptureResult:
         """The public learner's capture: proposals only. Nothing is approved here (D-41)."""
-        with club(request.club_id) as (store, _, _, _):
-            return Learner(model_client(), store, ScopeLabeller(model_client())).capture(
-                request, today(), load_settings().new_budget()
-            )
+        with metered(request.club_id, "setup") as budget, club(request.club_id) as (store, _, _, _):
+            return Learner(model_client(), store, ScopeLabeller(model_client())).capture(request, today(), budget)
 
     def setup_submit(proposed: KnowHowProposal) -> None:
         """Queue one proposal for Review, idempotently by id, and never verify it.
