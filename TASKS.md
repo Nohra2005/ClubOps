@@ -816,7 +816,7 @@ Reference documents:
 ### C-53 Prove stale approval recovery and ship the grader walkthrough
 
 - Owner: christophe
-- Status: todo
+- Status: doing
 - Needs: none
 - What: Budget 8h. C-20/C-22/C-28/C-29/C-30: 3h implement and exercise stale-revision recovery in the web client; 2h assemble a clean-clone success/failure replay; 1h connect host metrics; 2h verify Tatiana's results and rehearse.
 - Acceptance test: Extend web/e2e/live-api.spec.ts using two sessions on a synthetic event. Revise in B, approve stale revision in A, verify a recoverable message, unchanged approved state and zero new calendar writes. Refresh, approve the latest revision, reload and verify the exact revision and expected tasks. Run npm run test:e2e:live from web with its documented prerequisites. If recovery already works, add the missing assertion.

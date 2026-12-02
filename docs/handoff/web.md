@@ -1344,3 +1344,11 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Next:** Exercise two sessions against the real local API with a synthetic event, then document the clean-clone replay.
 
 **Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.
+
+## 2026-12-02 - Christophe (C-53 recovery and grader replay)
+
+**Did:** Implemented explicit 409 approval recovery, blocked repeat stale approval, and added a real local API/SQLite regression with two independent cookie sessions. Clean local clone of 92ac12f reproduced four browser cases; restoring old event UI made the recovery test fail and restoring the fixed UI passed. Published sanitized state receipts and current 13-criterion grading route in web/GRADING_GUIDE.md. No held-out cases run.
+
+**Verification:** Frontend quality passed before a targeted dependency lock refresh; clean npm install exposed cross-spawn and react-router advisories, so their compatible fixed versions are locked and receive fresh validation. Local task/schema/failure-matrix checks pass. C-53 stays doing: Joey independent reproduction, verification of Tatiana results, timed team rehearsal and final report linkage remain pending.
+
+**Next:** Run fresh checks, publish into the PR #275 planning branch per branch dependency rule, and supply the walkthrough link to the team in the PR. External exactly-once provider evidence is J-28, not claimed by this local calendar check.
