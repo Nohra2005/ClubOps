@@ -26,7 +26,7 @@ from clubops.contracts.event import Admission, AttendanceRange, Audience, EventT
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
-from tests.factories import item, proposal, quoted
+from tests.factories import contact_fact, item, proposal, quoted, source
 
 NOW = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
 START = datetime(2026, 11, 20, 14, 0, tzinfo=UTC)  # 16:00 in Beirut
@@ -139,7 +139,7 @@ def plan(c: TestClient, scripts: Scripts, steps: list[NextStep] = PLAN) -> str:
 
 
 def approval_rows(data_dir: Path, event_id: str) -> list[dict[str, Any]]:
-    """The rule approvals behind a saved plan. The web page gets them only as tasks and plan notes (D-303)."""
+    """The rule approvals behind a saved plan. The web page gets them only as tasks and plan notes (D-304)."""
     store = ApiStore(data_dir, "running-club")
     try:
         event = store.event(event_id)
@@ -205,7 +205,7 @@ def test_plan_then_approve_sends_the_tasks_to_the_calendar(client: TestClient, s
 
     detail = client.get(f"/api/events/{event_id}").json()
     assert detail["fields"]["time"] == "16:00" and detail["fields"]["venue"] == "Green Field"
-    assert "approvals" not in detail  # one list: each approval is its task (D-303, F-605)
+    assert "approvals" not in detail  # one list: each approval is its task (D-304, F-607)
     names = {t.get("requirement_id") for t in detail["tasks"]}
     assert {"osa-proposal", "hostler-booking"} <= names
     task = next(t for t in detail["tasks"] if t["requirement_id"] == "osa-proposal")
@@ -321,6 +321,67 @@ def test_a_learned_fact_waits_in_review_until_a_person_approves(client: TestClie
     assert decided.status_code == 200 and decided.json()["status"] == "approved"
     assert client.get("/api/knowledge/kh-blk-notice").status_code == 200
     assert client.get("/api/review").json() == []
+
+
+def _approve(client: TestClient, data_dir: Path, *facts: Any) -> None:
+    from clubops.knowhow.backends import open_club_store_backend
+
+    store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
+    for n, fact in enumerate(facts):
+        store.submit(proposal(fact, pid=f"p-{n}"))
+    store.close()
+    for n in range(len(facts)):
+        r = client.post(f"/api/review/p-{n}", json={"decision": "approve"}, headers=HEADERS)
+        assert r.status_code == 200, r.text
+
+
+def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, data_dir: Path) -> None:
+    """F-605: the club's sponsors and contacts are all under Contacts, each in its section; old Sponsors links work."""
+    sign_in(client)
+    office = item(
+        "kh-osa-desk",
+        title="OSA events desk",
+        statement="The OSA events desk answers event questions.",
+        details={"kind": "relationship", "party_name": "OSA", "party_type": "aub_office", "person": "Desk Synthetic"},
+        tags=["osa"],
+    )
+    tagged = item(  # a sponsor the model filed as a lesson: still a contact, not a tip
+        "kh-juice-lesson",
+        title="Juice sponsor thanks",
+        statement="Thank the juice sponsor on the poster or they will not come back.",
+        details={"kind": "lesson", "outcome": "worked", "context": "runs", "recommendation": "thank them"},
+        tags=["sponsor"],
+    )
+    _approve(client, data_dir, contact_fact(), office, tagged)
+    contacts = {k["item_id"]: k for k in client.get("/api/knowledge?tab=contacts").json()}
+    assert {k: v["section"] for k, v in contacts.items()} == {
+        "kh-water-sponsor-contact": "sponsors",
+        "kh-osa-desk": "aub",
+        "kh-juice-lesson": "sponsors",
+    }
+    sponsor = contacts["kh-water-sponsor-contact"]["contact"]
+    assert sponsor["name"] == "Rami Synthetic" and sponsor["role"] == "events" and sponsor["phone"]
+    assert [k["item_id"] for k in client.get("/api/knowledge?tab=sponsors").json()] == list(contacts)
+    assert "kh-juice-lesson" not in {k["item_id"] for k in client.get("/api/knowledge?tab=tips").json()}
+    assert client.get("/api/knowledge?tab=contacts&q=water").json()[0]["section"] == "sponsors"
+
+
+def test_uploaded_documents_are_listed_with_what_they_taught(client: TestClient, data_dir: Path) -> None:
+    """F-606: an upload is kept as a record (never the file) and listed under Documents with its approved facts."""
+    sign_in(client)
+    r = client.post("/api/documents", files={"file": ("notes.txt", b"   ", "text/plain")}, headers=HEADERS)
+    assert r.status_code == 200 and r.json()["statement"] == "No facts found in this file."
+    learned = item("kh-from-notes", sources=[source("upload/notes.txt#1")])
+    _approve(client, data_dir, learned, item("kh-elsewhere", sources=[source("upload/notes.txt.bak#1")]))
+    [doc] = client.get("/api/knowledge?tab=documents").json()
+    assert doc["title"] == "notes.txt" and doc["uploaded_by"] == "Test President"
+    assert doc["uploaded_at"].startswith("2026-10-01") and doc["facts_sent"] == 0
+    assert doc["learned"] == [{"item_id": "kh-from-notes", "title": learned.title}]
+    assert client.get(f"/api/knowledge/{doc['item_id']}").json()["learned"] == doc["learned"]
+    assert client.get("/api/knowledge?tab=documents&q=minutes").json() == []
+    sign_in(client, "op04@mail.aub.edu")
+    assert client.get("/api/knowledge?tab=documents").json() == []  # another club never sees them
+    assert client.get(f"/api/knowledge/{doc['item_id']}").status_code == 404
 
 
 # ------------------------------------------------------ usage and the rest
@@ -585,7 +646,7 @@ def test_a_proposal_row_with_no_value_says_missing_not_you_said(client: TestClie
 def test_a_rule_task_can_be_marked_not_needed_and_restored_from_the_task_list(
     client: TestClient, scripts: Scripts
 ) -> None:
-    """D-180, D-303, F-605: an approval is its task. Dismissing it moves it to the dismissed list (kept for restore)
+    """D-180, D-304, F-607: an approval is its task. Dismissing it moves it to the dismissed list (kept for restore)
     and off the approved plan; there is no separate approvals list or endpoint any more."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
@@ -618,7 +679,7 @@ def test_a_rule_task_can_be_marked_not_needed_and_restored_from_the_task_list(
 
 
 def test_only_a_rule_task_can_be_marked_not_needed(client: TestClient, scripts: Scripts) -> None:
-    """F-605: a task with no rule behind it (a draft, a club habit) is done or not, never dismissed as an approval."""
+    """F-607: a task with no rule behind it (a draft, a club habit) is done or not, never dismissed as an approval."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     tasks = client.get(f"/api/events/{event_id}").json()["tasks"]
@@ -630,7 +691,7 @@ def test_only_a_rule_task_can_be_marked_not_needed(client: TestClient, scripts: 
 def test_a_rule_ticked_on_the_old_approvals_list_shows_as_a_done_task(
     client: TestClient, scripts: Scripts, data_dir: Path
 ) -> None:
-    """D-303: an approval marked done before the lists were merged keeps showing as done, now on its task."""
+    """D-304: an approval marked done before the lists were merged keeps showing as done, now on its task."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     task = next(t for t in client.get(f"/api/events/{event_id}").json()["tasks"] if "requirement_id" in t)
@@ -647,7 +708,7 @@ def test_an_open_rule_shows_its_question_and_is_a_plan_note(
     client: TestClient, scripts: Scripts, data_dir: Path
 ) -> None:
     """D-184: an approval the plan could not settle carries the question that settles it, and adds no task.
-    F-592, F-605: it is shown only as a plan note, never as a task; nothing asks it again after the plan."""
+    F-592, F-607: it is shown only as a plan note, never as a task; nothing asks it again after the plan."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()

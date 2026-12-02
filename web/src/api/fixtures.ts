@@ -182,7 +182,7 @@ export function eventFor(
         },
       ]),
     ),
-    // Each approval is its task (D-303); a rule question the plan could not settle is a plan note.
+    // Each approval is its task (D-304); a rule question the plan could not settle is a plan note.
     plan_notes: ['Not confirmed: Will guests from outside AUB come to the event? (Guest access)'],
     tasks: taskDefs
       .filter(([key]) => clubName === 'Running Club' || key !== 'coffee')
@@ -366,6 +366,7 @@ export function createWorkspace(clubId: string): Workspace {
           statement:
             'Synthetic venue contact for the demo. Confirm the actual office before making a request.',
           tab: 'contacts',
+          section: 'vendors',
           kind: 'contact',
           scope: 'club',
           sources: [venueSource],
@@ -385,7 +386,8 @@ export function createWorkspace(clubId: string): Workspace {
           item_id: 'kh-demo-sponsor',
           title: 'Cedar Coffee · example',
           statement: 'Synthetic sponsor: coffee for club runs. Not a real partnership.',
-          tab: 'sponsors',
+          tab: 'contacts',
+          section: 'sponsors',
           kind: 'relationship',
           scope: 'club',
           sources: [coffeeSource],

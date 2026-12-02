@@ -528,7 +528,7 @@ export function createMockTransport(
         task.owner_role = body.owner_role as Role;
       }
       if (body.needed !== undefined) {
-        // A rule's approval is its task: dismiss it or restore it from the task list (D-303).
+        // A rule's approval is its task: dismiss it or restore it from the task list (D-304).
         if (typeof body.needed !== 'boolean') throw new ApiError('Unknown value.', 422);
         if (!task.requirement_id)
           throw new ApiError('Only a task that comes from a rule can be marked not needed.', 422);
@@ -719,7 +719,8 @@ export function createMockTransport(
         ...(data.connected ? { synced_at: now() } : {}),
       };
     } else if (path === '/knowledge') {
-      const tab = url.searchParams.get('tab');
+      const asked = url.searchParams.get('tab');
+      const tab = asked === 'sponsors' ? 'contacts' : asked; // old Sponsors links open Contacts (F-605)
       const q = (url.searchParams.get('q') ?? '').toLowerCase();
       result =
         options.scenario === 'empty'
@@ -768,7 +769,9 @@ export function createMockTransport(
             title: 'Club know-how',
             entries: data.knowledge
               .filter(
-                (k) => ['tips', 'rules', 'sponsors'].includes(k.tab) && k.status === 'current',
+                (k) =>
+                  (['tips', 'rules'].includes(k.tab) || k.section === 'sponsors') &&
+                  k.status === 'current',
               )
               .map((k) => ({ text: k.statement, source: k.sources[0] })),
           },
@@ -827,6 +830,10 @@ export function createMockTransport(
         last_checked: DEMO_TODAY,
         status: 'may_be_outdated',
         year: '2026–27',
+        uploaded_at: now(),
+        uploaded_by: data.members.find((m) => m.role === session.role)?.name ?? 'Demo member',
+        facts_sent: 1,
+        learned: [],
         history: [],
         used_in: [],
       };

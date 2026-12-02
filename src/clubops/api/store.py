@@ -4,7 +4,8 @@
 - task changes made on the event page (done, new owner);
 - calendar items sent after approval (Joey's sync reads these);
 - the latest draft of each type per event (written only on a click);
-- what each agent run cost, for the Usage screen.
+- what each agent run cost, for the Usage screen;
+- a record of each uploaded document (name, when, who, how many facts went to Review), never its contents (F-606).
 """
 
 from __future__ import annotations
@@ -35,7 +36,21 @@ CREATE TABLE IF NOT EXISTS api_drafts (event_id TEXT NOT NULL, draft_type TEXT N
     PRIMARY KEY (event_id, draft_type));
 CREATE TABLE IF NOT EXISTS api_usage (run_id TEXT PRIMARY KEY, month TEXT NOT NULL, steps INTEGER NOT NULL,
     cost TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS api_documents (doc_id TEXT PRIMARY KEY, name TEXT NOT NULL, uploaded_at TEXT NOT NULL,
+    uploaded_by TEXT NOT NULL, facts INTEGER NOT NULL, note TEXT NOT NULL);
 """
+
+
+@dataclass(frozen=True)
+class UploadRecord:
+    """One uploaded document: what the Documents tab lists. The file itself is not kept (F-606)."""
+
+    doc_id: str
+    name: str
+    uploaded_at: str
+    uploaded_by: str
+    facts: int
+    note: str = ""
 
 
 @dataclass
@@ -186,3 +201,17 @@ class ApiStore:
             calls, spent = out.get(feature, (0, Decimal("0")))
             out[feature] = (calls + steps, spent + Decimal(cost))
         return out
+
+    # ------------------------------------------------------------- documents
+
+    def add_document(self, record: UploadRecord) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO api_documents VALUES (?, ?, ?, ?, ?, ?)",
+                (record.doc_id, record.name, record.uploaded_at, record.uploaded_by, record.facts, record.note),
+            )
+
+    def documents(self) -> list[UploadRecord]:
+        """Every upload of this club, newest first."""
+        rows = self._db.execute("SELECT * FROM api_documents ORDER BY uploaded_at DESC, doc_id").fetchall()
+        return [UploadRecord(*r) for r in rows]

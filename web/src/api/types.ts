@@ -33,7 +33,9 @@ export const roleLabels: Record<Role, string> = {
 export type Origin = 'stated' | 'retrieved' | 'computed' | 'inferred' | 'default' | 'missing';
 export type EventStatus = 'draft' | 'planned' | 'approved' | 'done' | 'closed' | 'cancelled';
 export type TaskState = 'todo' | 'due_today' | 'overdue' | 'done';
-export type KnowledgeTab = 'rules' | 'tips' | 'documents' | 'contacts' | 'sponsors';
+export type KnowledgeTab = 'rules' | 'tips' | 'documents' | 'contacts';
+/** Where a contact sits on the Contacts tab (F-605). */
+export type ContactSection = 'aub' | 'sponsors' | 'organisations' | 'vendors' | 'other';
 export type DraftType =
   | 'announcement'
   | 'reminder'
@@ -157,7 +159,7 @@ export interface Task {
   draft_type?: DraftType;
   /** The approved club habit this task comes from. */
   from_item?: string;
-  /** A rule's task the cabinet marked not needed; listed for restoring (D-303). */
+  /** A rule's task the cabinet marked not needed; listed for restoring (D-304). */
   not_needed?: boolean;
   /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
@@ -222,7 +224,7 @@ export interface EventDetail extends EventSummary {
   warnings?: Warning[];
   /** Absent in the demo data. */
   not_needed?: NotNeeded[];
-  /** Each approval is its task (D-303). Open rule questions are plan notes, never tasks. */
+  /** Each approval is its task (D-304). Open rule questions are plan notes, never tasks. */
   tasks: Task[];
   /** Rule tasks marked not needed for this event, restorable from the task list. Absent in older data. */
   dismissed_tasks?: Task[];
@@ -377,6 +379,13 @@ export interface KnowledgeItem {
   contact?: { name: string; role: string; office: string; email?: string; phone?: string };
   offers?: string;
   last_event?: string;
+  /** Contacts tab only: which section it belongs in. */
+  section?: ContactSection;
+  /** Documents tab only: the upload record and the approved facts learned from it (F-606). */
+  uploaded_at?: string;
+  uploaded_by?: string;
+  facts_sent?: number;
+  learned?: { item_id: string; title: string }[];
   history: { date: string; description: string; actor: string }[];
   used_in: { event_id: string; title: string }[];
   auto?: boolean;
