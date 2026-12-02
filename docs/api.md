@@ -116,7 +116,7 @@ Planning save/finish callbacks record cumulative run metadata under
 answers or step text are stored there. Old monthly API totals are retained; detailed
 run outcomes cover activity recorded since C-20 was added. `calls` and `cost_usd` count
 every model call: planning, drafts, Teach the club, e-mail reading, club setup and chat
-answers, each also listed in `by_feature` (F-597, D-295).
+answers, each also listed in `by_feature` (F-601, D-301).
 
 `run_metrics` includes recorded run, successful-plan and failure counts, planner steps,
 cost, and cost per successful plan (including failed spend). Without a successful plan,

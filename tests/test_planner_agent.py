@@ -13,16 +13,26 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
-from clubops.agent.planner import EventFacts, ModelDecider, NextStep, Planner, RunState, Tool, build_prompt
+from clubops.agent.planner import (
+    EventFacts,
+    ModelDecider,
+    NextStep,
+    Planner,
+    RunState,
+    Tool,
+    build_prompt,
+    earlier_reading,
+)
 from clubops.agent.readiness import planning_questions
 from clubops.agent.rules_check import check_rules
 from clubops.agent.runs import RunStore
-from clubops.capabilities.runner import CapabilityError, Usage
+from clubops.capabilities.plan import derive_requirements
+from clubops.capabilities.runner import CapabilityError, Usage, explain
 from clubops.config import ModelMode, Settings
 from clubops.contracts.agent import PlanEventRequest, RunStatus, StepState
-from clubops.contracts.common import ErrorCode, SourceKind, SourceRef, Untrusted
+from clubops.contracts.common import ErrorCode, Money, SourceKind, SourceRef, Untrusted
 from clubops.contracts.event import (
     Admission,
     AttendanceRange,
@@ -908,3 +918,106 @@ def test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail(
     assert [s.state for s in state.run.steps[-3:-1]] == [StepState.FAILED, StepState.FAILED]
     assert state.run.steps[-1].text == "How much is a ticket?"
     assert f"Q: {question}\nA: By ticket" in script.prompts[-1]
+
+
+# ------------------------------------------------------------ refusal loop (F-597)
+
+
+def test_a_refused_edit_names_the_field_and_three_identical_refusals_ask_the_cabinet(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    # Live S03 (merch sale): "1 validation error for EventSpec" named nothing, so the model retried 53 times.
+    priced = EventFacts(admission=Admission.FREE, ticket_price=Money(amount=Decimal("5.00")))
+    script = Script(*[step(Tool.UPDATE_EVENT, facts=priced)] * 3)
+    state = planner(memory, directory, script, step_limit=60).start(request("Merch sale, free entry, $5 a shirt"), "r1")
+
+    assert "ticket_price only applies to ticketed events" in script.prompts[1]
+    assert "refused 2 times: do not repeat it" in script.prompts[2]
+    assert state.run.status is RunStatus.WAITING_FOR_USER and state.run.steps_used == 3
+    assert "ticket_price only applies to ticketed events" in state.run.steps[-1].text
+    # the cabinet's answer clears the count, so the run goes on normally
+    script.steps = full_plan()
+    done = planner(memory, directory, script, step_limit=60).answer(state, "Entry is free; shirts cost $5")
+    assert done.run.status is RunStatus.DONE and done.refusals == {}
+
+
+def test_three_identical_refusals_of_another_step_stop_the_run(memory: KnowHowStore, directory: Directory) -> None:
+    script = Script(*[step(Tool.FINISH)] * 3)
+    state = planner(memory, directory, script, step_limit=60).start(request(), "r2")
+    assert state.run.status is RunStatus.FAILED and state.run.steps_used == 3
+    assert "Stopped after 3 identical refusals: Can't finish yet" in state.run.steps[-1].text
+
+
+def test_a_validation_error_is_explained_by_field_without_echoing_the_value() -> None:
+    with pytest.raises(ValidationError) as err:
+        EventFacts(title="x" * 151, start="SECRET-not-a-date")  # type: ignore[arg-type]
+    why = explain(err.value)
+    assert "title:" in why and "start:" in why and "SECRET" not in why
+    assert explain(ValueError("first line\nsecond")) == "first line"
+
+
+def _judge_saying(verdict: Applicability, quote: str | None = None) -> Any:
+    """A stand-in judge: the code check, with the guest rule's verdict set to what the model 'says'."""
+
+    def rules(spec: EventSpec, items: list[Any], budget: Any = None) -> Any:
+        base = check_rules(spec, items)
+        by_id = {i.item_id: i for i in items if isinstance(i.details, RuleDetails)}
+        said = {"verdict": verdict, "reason": "synthetic", "facts_used": ["spec.description"], "quote": quote}
+        if verdict is Applicability.UNCERTAIN:
+            said |= {"question": "Will there be guests from outside AUB?", "facts_used": [], "quote": None}
+        verdicts = [v.model_copy(update=said) if v.item_id == "kh-rule-guests" else v for v in base.verdicts]
+        return base.model_copy(update={"verdicts": verdicts, "requirements": derive_requirements(verdicts, by_id)})
+
+    return rules
+
+
+def _moved(memory: KnowHowStore, directory: Directory, first: Any, again: Any) -> RunState:
+    """Plan an event, move only its date by four days, and plan it again (the Rebuild button)."""
+    done = planner(memory, directory, Script(*full_plan()), rules=first).start(request("AUB students only"), "run-m1")
+    spec = done.spec.model_copy(
+        update={"start": done.spec.start + timedelta(days=4), "end": done.spec.end + timedelta(days=4), "revision": 9}
+    )
+    script = Script(*full_plan()[2:], repeat=step(Tool.FINISH, say="Plan ready"))
+    return planner(memory, directory, script, rules=again).start(
+        request("AUB students only"), "run-m2", spec, earlier=earlier_reading(done)
+    )
+
+
+def test_a_date_only_edit_keeps_the_earlier_rule_verdicts(memory: KnowHowStore, directory: Directory) -> None:
+    """F-598: moving a workshop from 19 to 23 Dec re-read every rule, and the model now left the guest rule open,
+    so "Speaker names, nationality, subject and CV" appeared on an AUB-only event. A verdict now changes only on
+    new evidence: the words it rested on are gone, or the new verdict quotes words that were not there before."""
+    state = _moved(
+        memory, directory, _judge_saying(Applicability.NOT_APPLICABLE), _judge_saying(Applicability.UNCERTAIN)
+    )
+    assert state.run.status is RunStatus.DONE and state.rules is not None
+    [guest] = [v for v in state.rules.verdicts if v.item_id == "kh-rule-guests"]
+    assert guest.verdict is Applicability.NOT_APPLICABLE
+    assert state.rules.requirements == [] and state.rules.spec_revision == state.spec.revision
+
+
+def test_a_new_verdict_resting_on_the_new_date_is_taken(memory: KnowHowStore, directory: Directory) -> None:
+    """The date can matter (a rule about exam weeks): a verdict that quotes the new date replaces the old one."""
+    new_date = "the event is on 2026-10-29"
+    state = _moved(
+        memory,
+        directory,
+        _judge_saying(Applicability.NOT_APPLICABLE),
+        _judge_saying(Applicability.APPLIES, quote=new_date),
+    )
+    assert state.rules is not None
+    [guest] = [v for v in state.rules.verdicts if v.item_id == "kh-rule-guests"]
+    assert guest.verdict is Applicability.APPLIES and guest.quote == new_date
+
+
+def test_an_earlier_verdict_whose_words_are_gone_is_read_again(memory: KnowHowStore, directory: Directory) -> None:
+    """The edit removed what the old verdict quoted: its basis is gone, so the new reading stands."""
+    state = _moved(
+        memory,
+        directory,
+        _judge_saying(Applicability.NOT_APPLICABLE, quote="the event is on 2026-10-25"),
+        _judge_saying(Applicability.UNCERTAIN),
+    )
+    assert state.rules is not None
+    [guest] = [v for v in state.rules.verdicts if v.item_id == "kh-rule-guests"]
+    assert guest.verdict is Applicability.UNCERTAIN

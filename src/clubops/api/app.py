@@ -34,7 +34,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from clubops import late_tasks as late
-from clubops.agent.planner import ModelDecider, Planner, RunState, planned_record
+from clubops.agent.planner import ModelDecider, Planner, RunState, earlier_reading, planned_record
 from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
@@ -60,7 +60,7 @@ from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
-from clubops.capabilities.runner import CapabilityError
+from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.ask import ask as ask_question
 from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
@@ -85,6 +85,7 @@ from clubops.contracts.knowhow import (
     VerifyDecision,
     VerifyRequest,
 )
+from clubops.contracts.rules import RuleApplication
 from clubops.drafts.templates import draft_template
 from clubops.drafts.whatsapp import WHATSAPP_DRAFTS, draft_whatsapp
 from clubops.gmail_connect import GmailConnectError, GmailService, GmailSettings, gmail_settings_from_env
@@ -315,7 +316,7 @@ MAX_PDF_UPLOAD = 10 * 1024 * 1024
 SET_UP_BEFORE_C21 = frozenset({"running-club"})
 
 
-# /api/usage names each paid feature by its usage record's prefix (F-597)
+# /api/usage names each paid feature by its usage record's prefix (F-601)
 FEATURES = {
     "run": "Event planning",
     "draft": "Drafts",
@@ -390,7 +391,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @contextmanager
     def metered(club_id: str, feature: str, budget: Budget | None = None) -> Iterator[Budget]:
-        """Every paid model call counts in /api/usage, even when the call then fails (F-597).
+        """Every paid model call counts in /api/usage, even when the call then fails (F-601).
         The budget is also the cap: past it the client refuses the call (D-42)."""
         budget = budget or load_settings().new_budget()
         try:
@@ -652,7 +653,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def get_event(event_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
         return event_detail(member.club_id, event_id, member.member_id)
 
-    def run_plan(club_id: str, run_id: str, description: str, spec: EventSpec | None) -> None:
+    def run_plan(
+        club_id: str,
+        run_id: str,
+        description: str,
+        spec: EventSpec | None,
+        earlier: tuple[EventSpec, RuleApplication] | None = None,
+    ) -> None:
         with club(club_id) as (store, directory, runs, api):
 
             def save(state: RunState) -> None:
@@ -671,6 +678,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     run_id,
                     spec,
                     defer_record=True,
+                    earlier=earlier,
                 )
                 finish(state, runs, api)
             except CapabilityError:
@@ -722,13 +730,15 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.post("/api/events/{event_id}/rebuild", status_code=202)
     def rebuild(event_id: str, background: BackgroundTasks, member: Member = Depends(plan_events)) -> dict[str, str]:  # noqa: B008
-        with club(member.club_id) as (_, _, _, api):
+        with club(member.club_id) as (_, _, runs, api):
             event = api.event(event_id)
+            last = runs.get(event.run_id) if event is not None and event.run_id else None
         if event is None:
             raise HTTPException(404, "No such event.")
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         starting[run_id] = member.club_id
-        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec)
+        earlier = earlier_reading(last)  # the last plan's rule verdicts stand unless the edit changes them (F-598)
+        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec, earlier)
         return {"run_id": run_id}
 
     def load_run(member: Member, run_id: str) -> RunState:
@@ -788,7 +798,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             try:
                 spec = apply_fields(event.spec, body.fields)
             except ValueError as err:
-                raise HTTPException(422, f"Those details don't fit together: {str(err).splitlines()[0]}") from None
+                raise HTTPException(422, f"Those details don't fit together: {explain(err)}") from None
             revision = event.spec.revision
             event.spec = spec
             if not api.save_event(event, expected_revision=revision):
@@ -1305,7 +1315,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     ) -> list[str]:
         """Proposed facts go to Review; nothing is saved as known until a person approves (D-41)."""
         with metered(member.club_id, "teach") as budget, club(member.club_id) as (store, _, _, _):
-            learner = Learner(model_client(), store)
+            # Every path that learns labels new rules, so a taught rule is not stuck unlabelled in Review (F-600).
+            learner = Learner(model_client(), store, ScopeLabeller(model_client()))
             result = learner.learn(
                 CaptureRequest(club_id=member.club_id, sources=sources, context_event=event_id),
                 today(),
