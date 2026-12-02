@@ -340,3 +340,73 @@ for (const id of ['V01', 'V02', 'V03'])
       });
     }
   });
+
+test('V04 real API lost rebuild response recovery', async ({ page, context }, info) => {
+  let rebuilds = 0;
+  const statuses: number[] = [];
+  let savedRevision: number | undefined;
+  try {
+    expect(
+      (
+        await context.request.post('/api/auth/dev', {
+          headers,
+          data: { email: 'president@example.com' },
+        })
+      ).ok(),
+    ).toBe(true);
+    await page.goto('/events/new');
+    await page.getByLabel('Describe your event').fill('Synthetic campus fun run on Green Field');
+    await page.getByRole('button', { name: 'Plan it', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeVisible();
+    const eventId = new URL(page.url()).pathname.split('/').at(-1)!;
+    expect(
+      (
+        await context.request.patch(`/api/events/${eventId}`, {
+          headers,
+          data: { fields: { venue: 'Synthetic revised venue' } },
+        })
+      ).ok(),
+    ).toBe(true);
+    await page.reload();
+    await page.route(`**/api/events/${eventId}/rebuild`, async (route) => {
+      rebuilds++;
+      const response = await route.fetch();
+      statuses.push(response.status());
+      const body = await response.json();
+      if (response.ok())
+        await expect
+          .poll(
+            async () =>
+              (await (await context.request.get(`/api/runs/${body.run_id}`)).json()).status,
+          )
+          .toBe('done');
+      if (rebuilds === 1) await route.abort('failed');
+      else await route.fulfill({ response });
+    });
+    await page.getByRole('button', { name: 'Rebuild plan', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Rebuild this plan?' });
+    await dialog.getByRole('button', { name: 'Rebuild plan', exact: true }).click();
+    await expect(dialog.locator('.notice.error')).toBeVisible();
+    const check = page.getByRole('button', { name: 'Check saved plan', exact: true });
+    if (await check.count()) await check.click();
+    else await dialog.getByRole('button', { name: 'Rebuild plan', exact: true }).click();
+    const current = await (await context.request.get(`/api/events/${eventId}`)).json();
+    savedRevision = current.revision;
+    expect(current.status).toBe('planned');
+    expect(current.plan_outdated).toBe(false);
+    expect(rebuilds).toBe(1);
+  } finally {
+    await info.attach('c54-receipt', {
+      body: JSON.stringify({
+        case_id: 'V04',
+        layer: 'real_local_api_with_response_loss',
+        synthetic: true,
+        provider_cost_usd: 0,
+        rebuild_posts: rebuilds,
+        response_statuses: statuses,
+        saved_revision: savedRevision,
+      }),
+      contentType: 'application/json',
+    });
+  }
+});
