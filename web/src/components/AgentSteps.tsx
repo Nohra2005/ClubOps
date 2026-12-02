@@ -22,6 +22,7 @@ export function AgentSteps({
   folded = false,
   resumeSameRun = false,
   connectionPaused = false,
+  onCheckStatus,
 }: {
   run: AgentRun;
   pending?: boolean;
@@ -32,6 +33,7 @@ export function AgentSteps({
   folded?: boolean;
   resumeSameRun?: boolean;
   connectionPaused?: boolean;
+  onCheckStatus?: () => void;
 }) {
   // The typed text belongs to the question it answers: a new question starts with an empty box, and a failed
   // send keeps the text (F-364).
@@ -120,6 +122,20 @@ export function AgentSteps({
                 {pending ? 'Continuing…' : 'Answer and continue'}
               </button>
             </form>
+          )}
+          {error && run.question?.kind === 'text' && onCheckStatus && (
+            <div className="inline-note" role="status">
+              Your answer may have reached the server. Check the plan status before sending it
+              again.{' '}
+              <button
+                className="text-button"
+                type="button"
+                disabled={pending}
+                onClick={onCheckStatus}
+              >
+                Check plan status
+              </button>
+            </div>
           )}
           {run.status === 'limit_reached' && (
             <div className="limit-note">
