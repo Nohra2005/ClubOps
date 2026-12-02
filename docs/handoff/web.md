@@ -1375,3 +1375,9 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** At Chris?s request to finish and merge remaining own PRs, synced #183 with main 3ad0973. Retained current feature-grant checks and pending-response scrolling while integrating sample event/General conversation history. The completed sample preview is the merge scope; the HTTP conversation contract is still absent under #184, so C-41 remains blocked for live persistence/context.
 
 **Verified:** Frontend checks pass (175 units, 43 tooling tests), plus six desktop/phone chat and conversation regressions. Fresh combined CI is required before merge. No live conversation endpoint was invented and no production event data was used.
+
+## 2026-12-03 - Christophe (C-54 campaign protocol)
+
+**Did:** Started at 21:59:13 UTC on 2 Dec, with deadline 02:59:13 UTC on 3 Dec (five hours). Recorded 24 synthetic practice cases, three repeats and desktop/phone projects before running the campaign. T-64 remains todo; no held-out access or paid call. The primary scope is contract recovery and final local state, not semantic planner accuracy or officer acceptance.
+
+**Next:** Implement the bounded harness, run and preserve baseline failures, investigate and retest frontend fixes, report backend dependencies without modifying their implementation. Protocol: web/reliability/c54/protocol.json.

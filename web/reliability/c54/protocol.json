@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "task": "C-54",
+  "start_utc": "2026-12-02T21:59:13Z",
+  "deadline_utc": "2026-12-03T02:59:13Z",
+  "baseline_source_sha": "fb62137",
+  "data": "synthetic practice only; existing public rulebook and existing browser/API fixtures",
+  "held_out_access": false,
+  "live_provider_budget_usd": 5,
+  "baseline_paid_spend_usd": 0,
+  "repeats": 3,
+  "projects": [
+    "desktop",
+    "phone"
+  ],
+  "planned_primary_attempts": 144,
+  "cases": [
+    {
+      "id": "P01",
+      "name": "ordinary_start",
+      "layer": "http_fixture",
+      "expected": "one explicit start produces one run and a visible waiting state"
+    },
+    {
+      "id": "P02",
+      "name": "short_description",
+      "layer": "http_fixture",
+      "expected": "under-five-character input starts no run"
+    },
+    {
+      "id": "P03",
+      "name": "rapid_start_clicks",
+      "layer": "http_fixture",
+      "expected": "rapid clicks submit at most one start while pending"
+    },
+    {
+      "id": "P04",
+      "name": "reload_resume",
+      "layer": "http_fixture",
+      "expected": "reloading a known run reads status without creating another run"
+    },
+    {
+      "id": "P05",
+      "name": "lost_start_ack",
+      "layer": "http_fixture",
+      "expected": "unconfirmed initial start offers a read/reconciliation path before another paid start"
+    },
+    {
+      "id": "P06",
+      "name": "malformed_start_ack",
+      "layer": "http_fixture",
+      "expected": "missing or invalid run identifier is a visible recoverable error, never silent success"
+    },
+    {
+      "id": "P07",
+      "name": "poll_outage",
+      "layer": "http_fixture",
+      "expected": "a failed status read pauses activity; retry is a GET and preserves the run"
+    },
+    {
+      "id": "P08",
+      "name": "long_question",
+      "layer": "http_fixture",
+      "expected": "a 400-character question is readable on desktop and phone"
+    },
+    {
+      "id": "P09",
+      "name": "unicode_question",
+      "layer": "http_fixture",
+      "expected": "400 Unicode code points obey the published limit"
+    },
+    {
+      "id": "P10",
+      "name": "oversized_question",
+      "layer": "http_fixture",
+      "expected": "401-character step is rejected visibly without creating a new run"
+    },
+    {
+      "id": "P11",
+      "name": "answer_rejection",
+      "layer": "http_fixture",
+      "expected": "failed answer retains draft and does not automatically repeat POST"
+    },
+    {
+      "id": "P12",
+      "name": "lost_answer_ack",
+      "layer": "http_fixture",
+      "expected": "status check recovers the accepted answer without a second POST"
+    },
+    {
+      "id": "P13",
+      "name": "new_question",
+      "layer": "http_fixture",
+      "expected": "a new question does not reuse the preceding answer draft"
+    },
+    {
+      "id": "P14",
+      "name": "contradictory_clarification",
+      "layer": "http_fixture",
+      "expected": "a new clarification is visible and the previous answer is not silently submitted"
+    },
+    {
+      "id": "P15",
+      "name": "wrong_run_identity",
+      "layer": "http_fixture",
+      "expected": "status for a different run is refused as incompatible"
+    },
+    {
+      "id": "P16",
+      "name": "budget_continue",
+      "layer": "http_fixture",
+      "expected": "continuation requires explicit click and targets the same live run"
+    },
+    {
+      "id": "P17",
+      "name": "provider_outage_resume",
+      "layer": "http_fixture",
+      "expected": "service outage presents same-run retry and preserves partial progress"
+    },
+    {
+      "id": "P18",
+      "name": "lost_continue_ack",
+      "layer": "http_fixture",
+      "expected": "uncertain continuation reconciles status before another paid continuation"
+    },
+    {
+      "id": "P19",
+      "name": "description_reload",
+      "layer": "http_fixture",
+      "expected": "unsent description survives reload within the same synthetic identity"
+    },
+    {
+      "id": "P20",
+      "name": "permission_denial",
+      "layer": "http_fixture",
+      "expected": "403 shows denied action, retains input and creates no local success"
+    },
+    {
+      "id": "P21",
+      "name": "date_edit",
+      "layer": "real_local_api",
+      "expected": "date edit survives reload and requires rebuild before approval"
+    },
+    {
+      "id": "P22",
+      "name": "repeated_rebuild",
+      "layer": "real_local_api",
+      "expected": "two sequential rebuilds finish with a current, unapproved plan and no calendar items"
+    },
+    {
+      "id": "P23",
+      "name": "stale_approval_recovery",
+      "layer": "real_local_api",
+      "expected": "old approval returns 409 with unchanged state; explicit latest approval persists exact revision and tasks"
+    },
+    {
+      "id": "P24",
+      "name": "club_isolation",
+      "layer": "real_local_api",
+      "expected": "a different synthetic club cannot read or approve the event; valid owner can approve"
+    }
+  ],
+  "scoring": {
+    "pass": "every predeclared contract assertion passes",
+    "fail": "assertion, timeout, crash or unexpected response; retain initial result",
+    "not_attempted": "reported separately with blocker; never counted passed",
+    "unit": "one case x browser project x repeat",
+    "timing": "local test wall time, not model/provider latency; report distributions and max",
+    "retries": "explicit API requests and status reads where instrumented; missing is unavailable",
+    "spend": "scripted budget metadata is synthetic, real provider spend stays separate",
+    "semantic_metrics": "silent rule misses, extras and officer-accepted packets are unavailable for scripted outputs, never inferred from test pass"
+  },
+  "comparison": {
+    "primary": "original UI versus fixes on the same synthetic contract cases",
+    "agent_baseline": "not a comparison against rulebook; only run a documented matched practice baseline if inputs and justified labels can be established without held-out data"
+  },
+  "exclusions": [
+    "production data and production model calls",
+    "external email or calendar invitations",
+    "private held-out inputs, labels and existing final-case recordings",
+    "human acceptance or independent-review claims",
+    "policy accuracy inferred from scripted model outputs"
+  ],
+  "artifacts": [
+    "protocol.json",
+    "baseline-results.json",
+    "fixed-results.json",
+    "campaign-report.md",
+    "bugs.md",
+    "spend-ledger.json"
+  ],
+  "stop": "no later than deadline; stop provider calls at $5; continue useful offline work until deadline"
+}

@@ -830,6 +830,13 @@ Reference documents:
 - Acceptance test: Extend web/e2e/live-api.spec.ts using two sessions on a synthetic event. Revise in B, approve stale revision in A, verify a recoverable message, unchanged approved state and zero new calendar writes. Refresh, approve the latest revision, reload and verify the exact revision and expected tasks. Run npm run test:e2e:live from web with its documented prerequisites. If recovery already works, add the missing assertion.
 - Done when: From a clean clone reproduce one success and one failure using public fixtures and no key. Compare final state exactly and measured timing within a stated tolerance. Publish commands, expected output, SHA, and redacted trace IDs in web/GRADING_GUIDE.md. Link a dated monitoring receipt, latency/retries/cost with missing metrics identified, and an actual broken/fixed engineering gate. Supply Tatiana the README/rubric-map links. Rehearse a timed live result and recovery with narrated fallback.
 
+### C-54 Synthetic planner reliability campaign
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Five-hour bounded practice campaign aligned with C-53/T-64; predeclare contract expectations, preserve original failures, fix frontend issues, publish counts and key-free replay. Provider budget at most $5; no held-out inputs or production writes.
+- Done when: Attempted-case denominators, failures/retests, sanitized state evidence, owner bug reports, reproduction commands and CI/deployment state are published; human acceptance and independent review stay explicit dependencies.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
