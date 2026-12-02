@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from scripts.load_rulebook import load
 
 from clubops.agent.planner import EventFacts, NextStep, Planner, RunState, Tool
+from clubops.api import views
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
 from clubops.api.setup import QUESTIONS
@@ -137,6 +138,17 @@ def plan(c: TestClient, scripts: Scripts, steps: list[NextStep] = PLAN) -> str:
     return str(r.json()["run_id"])
 
 
+def approval_rows(data_dir: Path, event_id: str) -> list[dict[str, Any]]:
+    """The rule approvals behind a saved plan. The web page gets them only as tasks and plan notes (D-304)."""
+    store = ApiStore(data_dir, "running-club")
+    try:
+        event = store.event(event_id)
+        assert event is not None
+        return views.approvals(event, {}, store.approval_statuses(event_id), NOW.date())
+    finally:
+        store.close()
+
+
 def revision(c: TestClient, event_id: str) -> int:
     """The event's current revision, which approval names. Open points never block approval (F-592)."""
     return int(c.get(f"/api/events/{event_id}").json()["revision"])
@@ -193,8 +205,9 @@ def test_plan_then_approve_sends_the_tasks_to_the_calendar(client: TestClient, s
 
     detail = client.get(f"/api/events/{event_id}").json()
     assert detail["fields"]["time"] == "16:00" and detail["fields"]["venue"] == "Green Field"
-    names = {a["approval_id"] for a in detail["approvals"]}
-    assert {"osa-proposal", "hostler-booking", "guest-approval"} <= names
+    assert "approvals" not in detail  # one list: each approval is its task (D-304, F-607)
+    names = {t.get("requirement_id") for t in detail["tasks"]}
+    assert {"osa-proposal", "hostler-booking"} <= names
     task = next(t for t in detail["tasks"] if t["requirement_id"] == "osa-proposal")
     assert task["due"] == "2026-11-06" and task["source"]["item_id"] == "kh-aub-proposal"
 
@@ -527,7 +540,7 @@ def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
     assert "kh-rule-elections" not in [t["item_id"] for t in detail["tips"]]
-    assert "kh-rule-elections" not in {a["approval_id"] for a in detail["approvals"]}
+    assert "kh-rule-elections" not in {t.get("requirement_id") for t in detail["tasks"]}
     assert "kh-rule-elections" not in {r["item_id"] for r in detail["not_needed"]}  # club-only: not listed (F-546)
 
 
@@ -552,7 +565,7 @@ def test_a_restriction_is_a_warning_to_read_not_an_approval_or_a_task(
     assert done.status_code == 200
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
-    assert "last-event-date" not in {a["approval_id"] for a in detail["approvals"]}
+    assert "last-event-date" not in {t.get("requirement_id") for t in detail["tasks"]}
     assert "last-event-date" not in {t["task_id"] for t in detail["tasks"]}
     assert "last-event-date" in {w["warning_id"] for w in detail["warnings"]}
 
@@ -630,42 +643,79 @@ def test_a_proposal_row_with_no_value_says_missing_not_you_said(client: TestClie
     assert blank and all(r["origin"] == "missing" for r in blank)
 
 
-def test_an_approval_can_be_marked_done_or_not_needed_and_a_dismissed_one_loses_its_task(
+def test_a_rule_task_can_be_marked_not_needed_and_restored_from_the_task_list(
     client: TestClient, scripts: Scripts
 ) -> None:
+    """D-180, D-304, F-607: an approval is its task. Dismissing it moves it to the dismissed list (kept for restore)
+    and off the approved plan; there is no separate approvals list or endpoint any more."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
-    target = next(t["requirement_id"] for t in detail["tasks"])
-    url = f"/api/events/{event_id}/approvals/{target}"
-    assert client.post(url, json={"status": "bogus"}, headers=HEADERS).status_code == 422
-    assert (
-        client.post(f"/api/events/{event_id}/approvals/nope", json={"status": "done"}, headers=HEADERS).status_code
-        == 404
-    )
+    task = next(t for t in detail["tasks"] if "requirement_id" in t)
+    target, url = task["requirement_id"], f"/api/tasks/{task['task_id']}"
+    assert task["source"]["item_id"] and detail["dismissed_tasks"] == []
+    assert client.patch(url, json={"needed": "maybe"}, headers=HEADERS).status_code == 422
+    assert client.patch("/api/tasks/nope/x", json={"needed": False}, headers=HEADERS).status_code == 404
+    old = client.post(f"/api/events/{event_id}/approvals/{target}", json={"status": "done"}, headers=HEADERS)
+    assert old.status_code in (404, 405)
 
-    after = client.post(url, json={"status": "not_needed"}, headers=HEADERS).json()
-    assert next(a for a in after["approvals"] if a["approval_id"] == target)["status"] == "not_needed"
+    gone = client.patch(url, json={"needed": False}, headers=HEADERS)
+    assert gone.status_code == 200 and gone.json()["not_needed"] is True
+    after = client.get(f"/api/events/{event_id}").json()
     assert all(t.get("requirement_id") != target for t in after["tasks"])
+    assert [t["task_id"] for t in after["dismissed_tasks"]] == [task["task_id"]]
+    assert after["task_count"] == detail["task_count"] - 1
     approved = client.post(
         f"/api/events/{event_id}/approve-plan", json={"revision": after["revision"]}, headers=HEADERS
     ).json()
     assert all(t.get("requirement_id") != target for t in approved["tasks"])
 
-    back = client.post(url, json={"status": "needed"}, headers=HEADERS).json()
-    assert any(t.get("requirement_id") == target for t in back["tasks"])
+    back = client.patch(url, json={"needed": True}, headers=HEADERS)
+    assert back.status_code == 200 and "not_needed" not in back.json()
+    restored = client.get(f"/api/events/{event_id}").json()
+    assert any(t.get("requirement_id") == target for t in restored["tasks"]) and not restored["dismissed_tasks"]
+    done = client.patch(url, json={"state": "done"}, headers=HEADERS).json()
+    assert done["state"] == "done" and done["source"] == task["source"]
 
 
-def test_an_open_rule_shows_its_question_and_is_a_plan_note(client: TestClient, scripts: Scripts) -> None:
-    """D-184: an approval row the plan could not settle carries the question that settles it, and adds no task.
-    F-592: it is listed with the approvals and as a plan note; nothing asks it again after the plan."""
+def test_only_a_rule_task_can_be_marked_not_needed(client: TestClient, scripts: Scripts) -> None:
+    """F-607: a task with no rule behind it (a draft, a club habit) is done or not, never dismissed as an approval."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    tasks = client.get(f"/api/events/{event_id}").json()["tasks"]
+    plain = next(t for t in tasks if "requirement_id" not in t)
+    r = client.patch(f"/api/tasks/{plain['task_id']}", json={"needed": False}, headers=HEADERS)
+    assert r.status_code == 422
+
+
+def test_a_rule_ticked_on_the_old_approvals_list_shows_as_a_done_task(
+    client: TestClient, scripts: Scripts, data_dir: Path
+) -> None:
+    """D-304: an approval marked done before the lists were merged keeps showing as done, now on its task."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    task = next(t for t in client.get(f"/api/events/{event_id}").json()["tasks"] if "requirement_id" in t)
+    store = ApiStore(data_dir, "running-club")
+    try:
+        store.set_approval(event_id, task["requirement_id"], "done")
+    finally:
+        store.close()
+    row = next(t for t in client.get(f"/api/events/{event_id}").json()["tasks"] if t["task_id"] == task["task_id"])
+    assert row["state"] == "done"
+
+
+def test_an_open_rule_shows_its_question_and_is_a_plan_note(
+    client: TestClient, scripts: Scripts, data_dir: Path
+) -> None:
+    """D-184: an approval the plan could not settle carries the question that settles it, and adds no task.
+    F-592, F-607: it is shown only as a plan note, never as a task; nothing asks it again after the plan."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
-    open_rows = [a for a in detail["approvals"] if a["uncertain"]]
+    open_rows = [a for a in approval_rows(data_dir, event_id) if a["uncertain"]]
     assert open_rows, "the synthetic event leaves at least one rule open"
     assert all(a["question"].endswith("?") and a["deadline"] == "" for a in open_rows)
-    assert not {a["approval_id"] for a in open_rows} & {t["task_id"] for t in detail["tasks"]}
+    assert not {a["approval_id"] for a in open_rows} & {t.get("requirement_id") for t in detail["tasks"]}
     # F-595: a question for the cabinet is "Not confirmed", never assumed "no" and never sent to OSA
     assert all(f"Not confirmed: {a['question']} ({a['name']})" in detail["plan_notes"] for a in open_rows)
 
@@ -688,7 +738,7 @@ def test_a_rule_asked_in_the_planner_chat_keeps_its_approval_and_is_not_asked_ag
 
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
-    row = next(a for a in client.get(f"/api/events/{event_id}").json()["approvals"] if a["uncertain"])
+    row = next(a for a in approval_rows(data_dir, event_id) if a["uncertain"])
     scripts.queue.append(
         [step(Tool.CHECK_RULES), step(Tool.ASK_USER, question=row["question"], question_keys=[row["approval_id"]])]
     )
@@ -721,7 +771,7 @@ def test_a_start_time_left_at_midnight_is_a_plan_note(client: TestClient, script
 
 
 def test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date(
-    client: TestClient, scripts: Scripts
+    client: TestClient, scripts: Scripts, data_dir: Path
 ) -> None:
     """F-596: an event 6 days away listed the adviser, proposal and room deadlines as plain past dates (L05)."""
     sign_in(client)
@@ -731,14 +781,15 @@ def test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date(
         f"/api/runs/{plan(client, scripts, [step(Tool.UPDATE_EVENT, facts=facts), *PLAN[1:]])}"
     ).json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
-    late = [a for a in detail["approvals"] if a["deadline"] and a["deadline"] < NOW.date().isoformat()]
+    rows = approval_rows(data_dir, event_id)
+    late = [a for a in rows if a["deadline"] and a["deadline"] < NOW.date().isoformat()]
     assert late, "the synthetic event has a deadline before today"
     assert all(a.get("passed") for a in late)
     assert all(
         f"Too late: {a['name']} was due {a['deadline']}. Ask OSA for an exception." in detail["plan_notes"]
         for a in late
     )
-    assert not any(a.get("passed") for a in detail["approvals"] if a not in late)
+    assert not any(a.get("passed") for a in rows if a not in late)
     # F-599: the tasks of those approvals, and the home-page late list, say "too late", not just "overdue".
     names = {a["approval_id"] for a in late}
     late_tasks = [t for t in detail["tasks"] if t.get("requirement_id") in names]

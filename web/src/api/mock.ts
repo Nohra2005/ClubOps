@@ -498,8 +498,12 @@ export function createMockTransport(
       result = event;
     } else if (path.startsWith('/tasks/') && method === 'PATCH') {
       const taskId = path.slice('/tasks/'.length);
-      const event = data.events.find((e) => e.tasks.some((t) => t.task_id === taskId));
-      const task = event?.tasks.find((t) => t.task_id === taskId);
+      const event = data.events.find((e) =>
+        [...e.tasks, ...(e.dismissed_tasks ?? [])].some((t) => t.task_id === taskId),
+      );
+      const task =
+        event &&
+        [...event.tasks, ...(event.dismissed_tasks ?? [])].find((t) => t.task_id === taskId);
       if (!task || !event) {
         if (taskId.startsWith('club/') && ['todo', 'done'].includes(String(body.state))) {
           (data.club_tasks ??= {})[taskId] = body.state as 'todo' | 'done';
@@ -522,6 +526,18 @@ export function createMockTransport(
       if (body.owner_role !== undefined) {
         if (!(String(body.owner_role) in roleLabels)) throw new ApiError('Unknown role.', 422);
         task.owner_role = body.owner_role as Role;
+      }
+      if (body.needed !== undefined) {
+        // A rule's approval is its task: dismiss it or restore it from the task list (D-304).
+        if (typeof body.needed !== 'boolean') throw new ApiError('Unknown value.', 422);
+        if (!task.requirement_id)
+          throw new ApiError('Only a task that comes from a rule can be marked not needed.', 422);
+        const all = [...event.tasks, ...(event.dismissed_tasks ?? [])];
+        if (body.needed) delete task.not_needed;
+        else task.not_needed = true;
+        event.tasks = all.filter((t) => !t.not_needed);
+        event.dismissed_tasks = all.filter((t) => t.not_needed);
+        event.task_count = event.tasks.length;
       }
       event.tasks_done = event.tasks.filter((t) => t.state === 'done').length;
       event.overdue_tasks = event.tasks.filter((t) => t.state === 'overdue').length;
@@ -845,14 +861,7 @@ export function createMockTransport(
       };
     } else if (path.startsWith('/__ui/')) {
       const action = path.slice(6);
-      if (action === 'approval') {
-        const row = eventFromBody(data, body).approvals.find(
-          (a) => a.approval_id === body.approval_id,
-        );
-        if (!row || !['needed', 'done', 'not_needed', 'ask_osa'].includes(String(body.status)))
-          throw new ApiError('Approval not found.', 404);
-        row.status = body.status as typeof row.status;
-      } else if (action === 'proposal') {
+      if (action === 'proposal') {
         const row = eventFromBody(data, body).proposal.find((a) => a.field_id === body.field_id);
         if (!row) throw new ApiError('Question not found.', 404);
         row.value = String(body.value);

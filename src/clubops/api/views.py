@@ -123,7 +123,11 @@ def tasks(
     *,
     owners: dict[str, Role] | None = None,
     statuses: dict[str, str] | None = None,
+    dismissed: bool = False,
 ) -> list[dict[str, Any]]:
+    """The event's tasks. A rule's approval is its task: it carries the rule's source, is ticked done like any task
+    and can be dismissed as not needed (D-180). ``dismissed=True`` returns only the dismissed ones, so the event page
+    can list them for restoring; they never count as open work (D-304, F-607)."""
     if event.plan is None:
         return []
     by_req = {}
@@ -132,10 +136,13 @@ def tasks(
             by_req[d.requirement.requirement_id] = d.from_items[0]
     out = []
     for t in event.plan.tasks:
-        if (statuses or {}).get(t.requirement_id or "") == "not_needed":  # the president dismissed it (D-180)
+        status = (statuses or {}).get(t.requirement_id or "")
+        if (status == "not_needed") != dismissed:  # the president dismissed it (D-180)
             continue
         task_id = f"{event.spec.event_id}/{t.task_id}"
         state, owner = changes.get(task_id, (None, None))
+        if state is None and status == "done":  # ticked on the old approvals list, before D-304
+            state = "done"
         current = state or (
             TaskState.OVERDUE if t.due < today else TaskState.DUE_TODAY if t.due == today else TaskState.TODO
         )
@@ -158,6 +165,8 @@ def tasks(
             item = rules.get(by_req.get(t.requirement_id, ""))
             if item is not None:
                 row["source"] = source(item)
+        if dismissed:
+            row["not_needed"] = True
         out.append(row)
     return out
 
@@ -183,6 +192,8 @@ def approvals(
     statuses: dict[str, str] | None = None,
     today: date | None = None,
 ) -> list[dict[str, Any]]:
+    """The rule-based approvals behind the plan. Not sent to the web page (D-304): a settled one is shown as its
+    task, an open one as a plan note. Kept for the plan notes and the tests."""
     if event.rules is None:
         return []
     due = {t.task_id: t.due.isoformat() for t in (event.plan.tasks if event.plan else [])}
@@ -358,6 +369,7 @@ def detail(
     statuses: dict[str, str] | None = None,
     drafts: list[Draft] | None = None,
     today: date | None = None,
+    dismissed: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     out = summary(record, event, task_rows)
     approval_rows = approvals(event, rules, statuses, today)
@@ -367,13 +379,14 @@ def detail(
             "revision": event.spec.revision,
             "fields": fields(event.spec),
             "origins": _origins(event.spec),
-            "approvals": approval_rows,
             "plan_notes": notes,
             # answers kept with the event across edits and rebuilds (F-548)
             "answers": [{"question": x.question, "answer": x.answer} for x in event.spec.answers],
             "warnings": warnings(event, rules),
             "not_needed": not_needed(event, rules),
             "tasks": task_rows,
+            # tasks the cabinet marked not needed, restorable from the task list (D-304, F-607)
+            "dismissed_tasks": dismissed or [],
             "proposal": proposal or [],
             "drafts": {WEB_DRAFT[d.draft_type]: draft(d) for d in drafts or []},
             "tips": tips(event, rules),
