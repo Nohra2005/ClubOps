@@ -65,6 +65,8 @@ from clubops.redaction import redact
 PROMPT_VERSION = "planner-v16"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
+LONG_ASK = "declined long question:"
+MAX_QUESTION_CHARS = 400  # what the steps panel and a saved answer hold (AgentStep.text, CabinetAnswer.question)
 MAX_NOTES = 12
 
 
@@ -136,7 +138,8 @@ class NextStep(Contract):
     say: str = Field(min_length=3, max_length=200, description="one plain line for the steps panel")
     query: str | None = Field(default=None, max_length=200, description="search-memory: words to look for")
     facts: EventFacts | None = Field(default=None, description="update-event: only facts the user gave")
-    question: str | None = Field(default=None, max_length=400, description="ask-user: one short question")
+    # Longer than a question may be, so an over-long one is sent back with the limit, not failed as unreadable (F-611).
+    question: str | None = Field(default=None, max_length=4000, description="ask-user: one short question")
     question_keys: list[str] = Field(default_factory=list, max_length=10, description="ask-user: unresolved keys asked")
     habits: list[str] | None = Field(
         default=None, max_length=10, description="plan-tasks: ids of the club habits listed that this event follows"
@@ -405,7 +408,27 @@ def _not_asking(state: RunState) -> tuple[str, str] | None:
             "Not asking again; going on with what is known",
             "stop asking: what the user did not say stays a plan note. Go on with check-rules, plan-tasks and finish",
         )
+    # A model that keeps writing questions over the limit must not end the run either (F-611).
+    if sum(n.startswith(LONG_ASK) for n in state.notes) >= MAX_SAME_REFUSALS:
+        return (
+            "Not asking; going on with what is known",
+            "stop asking: your questions were too long. What is open stays a plan note. Go on and finish",
+        )
     return None
+
+
+def _too_long(step: NextStep) -> tuple[str, str] | None:
+    """A question over the limit goes back with its length and the limit (F-611): a live run wrote over 400 characters
+    three times, each read as an unreadable answer, and the run failed with nothing saved. Three of these stop asking
+    (`_not_asking`); the run goes on to a plan."""
+    size = len(step.question or "")
+    if size <= MAX_QUESTION_CHARS:
+        return None
+    return (
+        "Question too long; asking for a shorter one",
+        f"{LONG_ASK} it has {size} characters, at most {MAX_QUESTION_CHARS}. Ask only the points the OSA proposal "
+        "needs most, in one short question; the rest stay plan notes",
+    )
 
 
 def _question_targets(state: RunState, step: NextStep, question: str) -> list[str] | None:
@@ -587,10 +610,10 @@ class Planner:
             model_ms = _ms(started)
             state = self._spent(state, budget)
 
-            if step.tool is Tool.ASK_USER and (refusal := _not_asking(state)):
+            if step.tool is Tool.ASK_USER and (refusal := _not_asking(state) or _too_long(step)):
                 state = self._step(state, step.tool, refusal[0], StepState.FAILED, model_ms)
                 state = state.model_copy(update={"notes": [*state.notes, refusal[1]]})
-                if not _plan_is_current(state):
+                if not _plan_is_current(state) or _not_asking(state) is None:
                     continue
                 # Nothing can be asked and the plan is current: finish (F-609). A live run wandered here until the
                 # step limit and left no plan; what was not said is already a plan note.

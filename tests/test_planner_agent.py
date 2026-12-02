@@ -639,7 +639,35 @@ def test_the_planner_is_told_a_question_holds_400_characters() -> None:
     from clubops.agent.planner import SYSTEM
 
     assert "at most 400 characters" in SYSTEM
-    assert NextStep.model_fields["question"].metadata[0].max_length == 400
+
+
+LONG_QUESTION = "Could you tell us " + "the room, the time, the head count, the trainer's name and the kit list, " * 7
+
+
+def test_a_question_over_400_characters_is_sent_back_with_the_limit_not_ending_the_run(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-611 (live run L06): a question over 400 characters failed the model-answer check three times and the run
+    stopped with nothing saved. Code takes the long question, says its length and the limit, and lets the model
+    ask a shorter one."""
+    assert len(LONG_QUESTION) > 400
+    script = Script(step(Tool.ASK_USER, question=LONG_QUESTION), step(Tool.ASK_USER, question="Which room?"))
+    state = planner(memory, directory, script).start(request(), "run-long-q")
+    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert state.run.steps[-1].text == "Which room?"
+    assert f"{len(LONG_QUESTION.strip())} characters, at most 400" in script.prompts[1]
+
+
+def test_a_planner_that_keeps_writing_long_questions_still_ends_with_a_plan(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-611: after three questions over the limit, asking stops; with a current plan the run finishes, and what was
+    not asked stays a plan note."""
+    long_ask = step(Tool.ASK_USER, question=LONG_QUESTION)
+    script = Script(*full_plan()[:4], long_ask, long_ask, long_ask)
+    state = planner(memory, directory, script, step_limit=16).start(request(), "run-long-q3")
+    assert state.run.status is RunStatus.DONE
+    assert state.run.steps[-1].tool == "finish" and state.run.steps[-1].state is StepState.DONE
 
 
 # ------------------------------------------------- clutter, questions and time (F-337 to F-339)
