@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 from clubops.contracts.common import Origin, SourceKind, SourceRef
-from clubops.contracts.event import CLUB_PAYS_NOTHING, EventSpec, Funding
+from clubops.contracts.event import CLUB_PAYS_NOTHING, Audience, EventSpec, Funding
 from clubops.contracts.forms import (
     AttachmentKind,
     AttachmentNeed,
@@ -43,26 +44,35 @@ def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
     if name == "funding":
         return _funding(value, field.choices)
     if isinstance(value, list):
-        return [
-            _choice(item.value.replace("_", " ").replace("faculty department", "faculty/department"), field.choices)
-            for item in value
-        ]
-    if hasattr(value, "value"):
-        return _choice(value.value.replace("_", " "), field.choices)
+        return _choices(value, field.choices)
+    if isinstance(value, StrEnum):
+        return _choice(value, field.choices)
     return str(value)
 
 
-def _funding(value: list[Funding], choices: list[str]) -> list[str]:
+def _funding(value: list[Funding], choices: list[str]) -> list[str] | None:
     """'Each person pays for themselves' is not a form choice: the club covers nothing, so with no club source the
     form's answer is 'No expenses' (D-181)."""
-    sources = [f for f in value if f not in CLUB_PAYS_NOTHING] or [Funding.NO_EXPENSES]
-    return [
-        _choice(f.value.replace("_", " ").replace("faculty department", "faculty/department"), choices) for f in sources
-    ]
+    return _choices([f for f in value if f not in CLUB_PAYS_NOTHING] or [Funding.NO_EXPENSES], choices)
 
 
-def _choice(value: str, choices: list[str]) -> str:
-    return next((choice for choice in choices if choice.casefold() == value.casefold()), value)
+# Enum values whose words differ from the OSA form's choice text (F-620).
+_FORM_WORDING: dict[StrEnum, str] = {
+    Audience.AUB_AND_GUESTS: "AUB students and Non-AUB students",
+    Funding.FACULTY_AID: "Faculty/Department Aid",
+}
+
+
+def _choice(value: StrEnum, choices: list[str]) -> str | None:
+    """The form's exact choice text, or None so a person picks it: a value that is not a form choice is never written
+    (F-620)."""
+    wanted = _FORM_WORDING.get(value, value.value.replace("_", " ")).casefold()
+    return next((choice for choice in choices if choice.casefold() == wanted), None)
+
+
+def _choices(values: list[StrEnum], choices: list[str]) -> list[str] | None:
+    picked = [_choice(v, choices) for v in values]
+    return None if None in picked else [c for c in picked if c is not None]
 
 
 def _profile_value(request: DraftProposalRequest, source: str) -> str | None:

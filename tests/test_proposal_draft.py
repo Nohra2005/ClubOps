@@ -144,3 +144,34 @@ def test_each_person_pays_for_themselves_is_no_expenses_on_the_form() -> None:
     mixed = EventSpec(**base, funding=[Funding.CLUB_ACCOUNT, Funding.PARTICIPANTS_PAY])
     assert _event_value(alone, field) == ["No expenses"]
     assert _event_value(mixed, field) == ["Club Account"]
+
+
+def test_every_enum_answer_is_one_of_the_forms_exact_choices(template: FormTemplate) -> None:
+    """F-620: Q22 said "aub and non aub students", not a form choice. Every value of every enum-backed choice field
+    must come out as the form's exact choice text."""
+    from clubops.drafts.proposal import _event_value
+
+    base = {"event_id": "ev-synthetic-choices", "club_id": "math-club", "revision": 1}
+    enums = {"event_type": EventType, "audience": Audience, "admission": Admission, "funding": Funding}
+    fields = {f.source.removeprefix("event."): f for f in template.fields if f.source.removeprefix("event.") in enums}
+    assert set(fields) == set(enums)
+    for name, enum in enums.items():
+        for member in enum:
+            extra = {"event_type_other": "Synthetic other"} if member is EventType.OTHER else {}
+            spec = EventSpec(**base, **{name: [member] if name == "funding" else member}, **extra)
+            value = _event_value(spec, fields[name])
+            assert value is not None, member
+            assert set([value] if isinstance(value, str) else value) <= set(fields[name].choices), member
+    assert _event_value(EventSpec(**base, audience=Audience.AUB_AND_GUESTS), fields["audience"]) == (
+        "AUB students and Non-AUB students"
+    )
+
+
+def test_a_value_that_is_not_a_form_choice_is_left_for_a_person(template: FormTemplate) -> None:
+    """F-620: if the form's wording changes, the draft asks a person instead of writing a non-choice."""
+    from clubops.drafts.proposal import _event_value
+
+    field = next(f for f in template.fields if f.source == "event.audience")
+    renamed = field.model_copy(update={"choices": ["AUB students only", "Open to everyone"]})
+    spec = EventSpec(event_id="ev-synthetic-open", club_id="math-club", revision=1, audience=Audience.AUB_AND_GUESTS)
+    assert _event_value(spec, renamed) is None
