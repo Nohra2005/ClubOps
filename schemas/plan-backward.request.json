@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.11.0 \u00b7 capability plan-backward 0.2.1 \u00b7 generated",
+  "$comment": "clubops 0.12.0 \u00b7 capability plan-backward 0.2.1 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -127,6 +127,20 @@
     "EventSpec": {
       "additionalProperties": false,
       "properties": {
+        "activities": {
+          "anyOf": [
+            {
+              "maxLength": 600,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "what happens at the event, in plain words from the cabinet's latest words and answers; never a date, time, place or number (those live in their own fields, so an edit can't leave an old one here)",
+          "title": "Activities"
+        },
         "admission": {
           "anyOf": [
             {

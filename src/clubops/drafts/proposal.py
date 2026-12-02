@@ -28,7 +28,8 @@ def _day(moment: datetime) -> str:
 
 def _description(spec: EventSpec) -> str | None:
     """Q18 from the event's current facts, so later answers and edits show and the first typed words (which may name
-    an old date) never do (F-622). Only facts ClubOps holds: an assumed end is left out, nothing is added."""
+    an old date) never do (F-622). Only facts ClubOps holds: an assumed end is left out, nothing is added; what happens
+    at the event comes from `activities`, which never names a date, time, place or number (F-624)."""
     kind = spec.event_type_other or (spec.event_type.value.replace("_", " ") if spec.event_type else None)
     head = [f" a {kind}" if kind else ""]
     if spec.start:
@@ -49,6 +50,8 @@ def _description(spec: EventSpec) -> str | None:
         entry = f"Tickets {spec.ticket_price.amount} {spec.ticket_price.currency}."
     parts = [
         f"{spec.title or 'The event'}:{''.join(head)}." if "".join(head) else None,
+        # What happens, as the planner wrote it from the latest words; it holds no date, time, place or number (F-624).
+        spec.activities.rstrip(".") + "." if spec.activities else None,
         f"{', '.join(crowd)}.".capitalize().replace("aub", "AUB") if crowd else None,
         entry,
         "Speakers: " + "; ".join(f"{s.first_name} {s.last_name}".strip() + f" ({s.topic})" for s in spec.speakers) + "."

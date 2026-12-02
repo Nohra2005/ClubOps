@@ -45,6 +45,7 @@ from clubops.contracts.event import (
     Speaker,
     Venue,
     VenueKind,
+    pinned_detail,
 )
 from clubops.contracts.knowhow import Requirement, RequirementKind, RuleDetails, Scope
 from clubops.contracts.rules import Applicability
@@ -898,7 +899,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v17"
+    assert PROMPT_VERSION == "planner-v18"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1225,3 +1226,39 @@ def test_a_speaker_the_user_describes_is_recorded_for_the_proposal(memory: KnowH
         "run-speaker",
     )
     assert state.spec.speakers == [who]
+
+
+def test_what_happens_is_recorded_without_dates_places_or_numbers(memory: KnowHowStore, directory: Directory) -> None:
+    """F-624: what happens at the event lived only in the typed words, so Q18 left it out. The planner writes it in the
+    same update; code refuses one naming a date, time, place or number, so an edited detail can't come back."""
+    words = "Sunrise run on 19 December at 6am at the Green Field. We warm up, run together and share breakfast."
+    venue = Venue(kind=VenueKind.GREEN_FIELD, name="Green Field")
+    stale = EventFacts(venue=venue, activities="A run at the Green Field at 6am.", quotes={"venue": "Green Field"})
+    good = EventFacts(activities="A warm-up, a run together and a shared breakfast.")
+    script = Script(step(Tool.UPDATE_EVENT, facts=stale), step(Tool.UPDATE_EVENT, facts=good))
+    state = planner(memory, directory, script, step_limit=2).start(request(words), "run-activities")
+    assert any("activities not recorded: it names '6'" in n for n in state.notes)
+    assert state.spec.activities == "A warm-up, a run together and a shared breakfast."
+    with pytest.raises(ValidationError, match="activities must not name"):
+        EventSpec.model_validate({**state.spec.model_dump(), "activities": "Run on Friday."})
+
+
+@pytest.mark.parametrize(
+    ("text", "word"),
+    [
+        ("Members meet near Jafet.", "Jafet"),  # a named place, in no list
+        ("A talk by Dr Haddad on pacing.", "Dr"),
+        ("A sunrise run.", "sunrise"),
+        ("We run on the green field.", "field"),
+        ("Two laps, then stretching.", "Two"),
+        ("Runs at 7.", "7"),
+        ("A talk in May.", "May"),
+    ],
+)
+def test_what_happens_never_names_a_name_date_time_place_or_number(text: str, word: str) -> None:
+    """F-624: the check is strict: no digit, no capitalised word inside a sentence, no listed time, place or count."""
+    assert pinned_detail(text) == word
+
+
+def test_plain_words_about_what_happens_pass() -> None:
+    assert pinned_detail("Members warm up and run together. Then they share breakfast; no one is timed.") is None
