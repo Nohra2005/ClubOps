@@ -70,6 +70,12 @@ AUTO_MEMBER: MemberId = "m-clubops-auto"  # `verified_by` of a fact added by cod
 _NEEDS_A_PERSON = ("may be outdated", "sender is not on the OSA list")
 
 
+def same_layer(new: KnowHowItem, known: KnowHowItem) -> bool:
+    """A rule (what OSA asks of events, read by the rules judge) and a club fact (a habit the planner turns into
+    tasks, a contact, a lesson) are different things: one never becomes a new version of the other (F-628)."""
+    return (new.kind is Kind.RULE) == (known.kind is Kind.RULE)
+
+
 def auto_applicable(proposal: KnowHowProposal) -> bool:
     """Only a plain new fact, with nothing odd about its source, applies without a person (D-138, D-151).
 
@@ -318,6 +324,13 @@ class KnowHowStore:
         target = self.latest(proposal.target_item) if proposal.target_item else None
         if proposal.op is not ProposalOp.CREATE and target is None:
             raise CapabilityError(ErrorCode.NOT_FOUND, "the proposal's target item does not exist")
+        if proposal.op in (ProposalOp.UPDATE, ProposalOp.MERGE) and target and not same_layer(candidate, target):
+            # F-628: a taught club habit approved as an "update" of an AUB rule turned the rule into a procedure,
+            # so plans lost the rule and never got the habit. A rule and a club fact never replace each other.
+            raise CapabilityError(
+                ErrorCode.CONFLICT,
+                "a rule and a club fact can't replace each other: reject this card and teach it again",
+            )
 
         match proposal.op:
             case ProposalOp.CREATE:

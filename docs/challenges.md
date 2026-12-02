@@ -67,7 +67,9 @@ connection errors in the model client and record the error type (live-round bug 
 
 A rule taught in chat never got its event/club label, so approving it failed (#264, F-600). An unsure label
 silently dropped a rule from plans until a person picks one at Review. Lesson: a label the code depends on is
-set by a person, never by a default.
+set by a person, never by a default. Later a taught club habit was matched as a "newer version" of an AUB rule
+and, once approved, turned the rule into a procedure, so plans lost both (F-628). Lesson: what kind a fact is
+decides where it reaches a plan, so an update may never change it.
 
 ## 6. Deploying is manual and fragile
 

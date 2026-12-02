@@ -21,6 +21,7 @@ from pydantic import SecretStr
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
 from clubops.capabilities.plan import event_steps
+from clubops.capabilities.runner import CapabilityError
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Role, SourceKind, SourceRef, Untrusted
 from clubops.contracts.event import EventSpec
@@ -31,6 +32,7 @@ from clubops.contracts.knowhow import (
     ProcedureDetails,
     ProposalOp,
     RelationshipDetails,
+    Scope,
     VerifyDecision,
     VerifyRequest,
 )
@@ -48,7 +50,7 @@ from clubops.learning.capture import (
 )
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
-from tests.factories import CLUB, actor, item, rule, verified
+from tests.factories import CLUB, actor, item, proposal, rule, verified
 
 NOW = datetime(2026, 10, 29, 9, 0, tzinfo=UTC)
 TODAY = date(2026, 10, 29)
@@ -1016,3 +1018,73 @@ def test_a_new_version_of_a_labelled_rule_keeps_its_label_without_a_model_call(
     assert p.op is ProposalOp.UPDATE and isinstance(p.candidate.details, RuleDetails)
     assert p.candidate.details.applies_to == "event"
     assert len(provider.prompts) == 2  # extract + match; no labelling call
+
+
+# ------------------------------------------------- F-628: a taught habit never replaces an AUB rule
+
+GREEN_FIELD = {
+    "kind": "procedure",
+    "title": "Book the Green Field with the sports office for runs",
+    "statement": "Any run on the Green Field must be booked with the sports office at least 10 days before.",
+    "quote": "book the Green Field with the sports office at least 10 days before",
+    "lasting": "lasting",
+    "stated_as": "agreed",
+    "source": 0,
+    "details": {
+        "goal": "Book the Green Field for a run",
+        "steps": [{"order": 1, "action": "Book the Green Field with the sports office", "lead_time_days": 10}],
+        "applies_when": ["any run on the Green Field"],
+    },
+}
+
+
+@pytest.fixture
+def field_rule(store: KnowHowStore) -> KnowHowStore:
+    store.backend.append(
+        verified(
+            rule("kh-aub-field").model_copy(
+                update={
+                    "title": "Green Field facilities are requested 2 weeks ahead",
+                    "statement": "Green Field and track bookings for a run are requested at least 2 weeks ahead.",
+                }
+            )
+        )
+    )
+    return store
+
+
+def test_a_taught_habit_is_never_matched_against_an_aub_rule(field_rule: KnowHowStore, tmp_path: Path) -> None:
+    """F-628 (live verification, 2 Dec): "book the Green Field 10 days before" came in as an update of the AUB Green
+    Field rule; approving it turned the rule into a procedure, so the next plan lost the rule and got no habit."""
+    provider = Provider(
+        {"facts": [GREEN_FIELD]},
+        {"matches": [{"fact": 0, "both_true": False, "op": "update", "target": "kh-aub-field", "why": "10 vs 14"}]},
+    )
+    text = "For any run we must book the Green Field with the sports office at least 10 days before."
+    [p] = capture(field_rule, tmp_path, provider, text).proposals
+    assert p.op is ProposalOp.CREATE and p.target_item is None
+    field_rule.submit(p)
+    field_rule.verify(VerifyRequest(proposal=p, decision=VerifyDecision.ACCEPT), actor(Role.PRESIDENT), NOW)
+    assert [r.item_id for r in field_rule.current(CLUB, TODAY, kinds=[Kind.RULE])] == ["kh-aub-field"]
+    [habit] = [h for h in field_rule.current(CLUB, TODAY, kinds=[Kind.PROCEDURE]) if h.scope is Scope.CLUB]
+    spec = EventSpec.model_validate(
+        {
+            "event_id": "ev-run",
+            "club_id": CLUB,
+            "revision": 1,
+            "title": "Group run",
+            "start": "2026-11-20T06:00:00+02:00",
+        }
+    )
+    [task] = [t for t in event_steps(spec, [habit], TODAY) if t.from_item == habit.item_id]
+    assert task.due == date(2026, 11, 10)  # the taught 10 days reach the plan
+
+
+def test_a_queued_card_that_would_turn_a_rule_into_a_habit_is_refused(field_rule: KnowHowStore) -> None:
+    """F-628: a card queued before the fix cannot replace the rule either; the rule stays as it was."""
+    habit = item("kh-green-field-habit", statement=GREEN_FIELD["statement"])
+    card = proposal(habit, ProposalOp.UPDATE, pid="p-old", target_item="kh-aub-field")
+    field_rule.submit(card)
+    with pytest.raises(CapabilityError):
+        field_rule.verify(VerifyRequest(proposal=card, decision=VerifyDecision.ACCEPT), actor(Role.PRESIDENT), NOW)
+    assert field_rule.latest("kh-aub-field").kind is Kind.RULE
