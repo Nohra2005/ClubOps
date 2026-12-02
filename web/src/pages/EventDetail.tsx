@@ -466,7 +466,9 @@ export default function EventDetail() {
   const action = useAction();
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
-  const tab = search.get('tab') ?? 'approvals';
+  // One list: each approval is its task (D-304). An old ?tab=approvals link opens the tasks.
+  const asked = search.get('tab');
+  const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
   const [editing, setEditing] = useState(false);
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
@@ -580,7 +582,6 @@ export default function EventDetail() {
               onChange={(tab) => setSearch({ tab })}
               label="Event sections"
               options={[
-                { value: 'approvals', label: 'Approvals', count: data.approvals.length },
                 { value: 'tasks', label: 'Tasks', count: data.tasks.length },
                 { value: 'proposal', label: 'Proposal' },
                 { value: 'drafts', label: 'Drafts' },
@@ -588,171 +589,25 @@ export default function EventDetail() {
                 { value: 'after', label: 'After the event' },
               ]}
             />
-            {tab === 'approvals' && (
-              <section className="panel">
-                <div className="panel-header">
-                  <div>
-                    <h2>What needs a green light?</h2>
-                    <p>Check why each item applies and the source behind it.</p>
-                  </div>
-                </div>
-                {event.error && (
-                  <ErrorNotice
-                    message="Could not refresh the event. Your displayed information may be out of date."
-                    retry={event.reload}
-                  />
-                )}
-                <ErrorNotice message={action.error} />
-                <div className="approval-list">
-                  {data.approvals
-                    .filter((row) => row.status !== 'not_needed')
-                    .map((row) => (
-                      <div
-                        className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
-                        key={row.approval_id}
-                      >
-                        {canEdit ? (
-                          <input
-                            type="checkbox"
-                            className="approval-check"
-                            aria-label={`Done: ${row.name}`}
-                            checked={row.status === 'done'}
-                            disabled={action.pending}
-                            onChange={async (e) => {
-                              const result = await action.run(() =>
-                                api.approval(
-                                  id,
-                                  row.approval_id,
-                                  e.target.checked ? 'done' : 'needed',
-                                ),
-                              );
-                              if (result.ok) event.reload();
-                            }}
-                          />
-                        ) : (
-                          <StatusBadge status={row.status} />
-                        )}
-                        <div>
-                          <h3>{row.name}</h3>
-                          {row.uncertain && row.question ? (
-                            <p className="approval-question">
-                              {row.question}
-                              {row.ask ? ` If the cabinet doesn't know, ask ${row.ask}.` : ''}
-                            </p>
-                          ) : (
-                            <p>{row.why}</p>
-                          )}
-                          <SourceChip source={row.source} />
-                        </div>
-                        <div className="approval-deadline">
-                          {row.deadline && (
-                            <>
-                              <span>{row.passed ? 'Passed' : 'Due'}</span>
-                              <strong>{formatDate(row.deadline)}</strong>
-                            </>
-                          )}
-                          {row.uncertain && (
-                            <StatusBadge
-                              status={row.status === 'ask_osa' ? 'ask_osa' : 'uncertain'}
-                            />
-                          )}
-                        </div>
-                        {canEdit && (
-                          <button
-                            type="button"
-                            className="approval-remove"
-                            aria-label={`Remove, not needed for this event: ${row.name}`}
-                            title="Not needed for this event"
-                            disabled={action.pending}
-                            onClick={async () => {
-                              const result = await action.run(() =>
-                                api.approval(id, row.approval_id, 'not_needed'),
-                              );
-                              if (result.ok) {
-                                notify('Approval moved to Removed approvals.');
-                                event.reload();
-                              }
-                            }}
-                          >
-                            ✕
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                </div>
-                {data.approvals.some((row) => row.status === 'not_needed') && (
-                  <section className="removed-approvals" aria-label="Removed approvals">
-                    <h3>Removed approvals</h3>
-                    <p>These no longer appear in your plan. You can restore them if needed.</p>
-                    <ul>
-                      {data.approvals
-                        .filter((row) => row.status === 'not_needed')
-                        .map((row) => (
-                          <li key={row.approval_id}>
-                            <span>{row.name}</span>
-                            <button
-                              type="button"
-                              className="button small"
-                              disabled={action.pending}
-                              onClick={async () => {
-                                const result = await action.run(() =>
-                                  api.approval(id, row.approval_id, 'needed'),
-                                );
-                                if (result.ok) {
-                                  notify('Approval restored.');
-                                  event.reload();
-                                }
-                              }}
-                            >
-                              Restore
-                            </button>{' '}
-                          </li>
-                        ))}
-                    </ul>
-                  </section>
-                )}
-                {(data.not_needed ?? []).some((r) => r.lifted) && (
-                  <div className="lifted-list">
-                    <h3>Dropped because of your answers</h3>
-                    {(data.not_needed ?? [])
-                      .filter((r) => r.lifted)
-                      .map((r) => (
-                        <p key={r.item_id}>
-                          <strong>{r.title}</strong>: {r.why}
-                          {r.quote && <> (you said: “{r.quote}”)</>}{' '}
-                          <SourceChip source={r.source} />
-                        </p>
-                      ))}
-                    <p>Wrong? Change the answer and plan again; the rule comes back.</p>
-                  </div>
-                )}
-                {(data.not_needed ?? []).some((r) => !r.lifted) && (
-                  <details className="not-needed">
-                    <summary>
-                      Not needed for this event (
-                      {(data.not_needed ?? []).filter((r) => !r.lifted).length})
-                    </summary>
-                    {(data.not_needed ?? [])
-                      .filter((r) => !r.lifted)
-                      .map((r) => (
-                        <p key={r.item_id}>
-                          <strong>{r.title}</strong>: not needed because {r.why}
-                          {r.quote && <> (“{r.quote}”)</>}
-                        </p>
-                      ))}
-                  </details>
-                )}
-              </section>
-            )}
             {tab === 'tasks' && (
               <>
                 <section className="panel">
                   <div className="panel-header">
                     <div>
                       <h2>A clear next step.</h2>
-                      <p>Tasks are assigned by role, so they stay with the club.</p>
+                      <p>
+                        Tasks are assigned by role, so they stay with the club. A task from a rule
+                        links its source.
+                      </p>
                     </div>
                   </div>
+                  {event.error && (
+                    <ErrorNotice
+                      message="Could not refresh the event. Your displayed information may be out of date."
+                      retry={event.reload}
+                    />
+                  )}
+                  <ErrorNotice message={action.error} />
                   <div className="task-list">
                     {[...data.tasks]
                       .sort((a, b) => a.due.localeCompare(b.due))
@@ -814,38 +669,124 @@ export default function EventDetail() {
                             <span className="due-label">{formatDate(task.due)}</span>
                             <StatusBadge status={task.state} />
                           </div>
-                          {hasFeature('tasks') ? (
-                            <select
-                              aria-label={`Role for ${task.title}`}
-                              value={task.owner_role}
-                              title={
-                                members.value?.find((m) => m.role === task.owner_role)?.name ??
-                                'No role holder assigned'
-                              }
-                              onChange={async (e) => {
-                                const result = await action.run(() =>
-                                  api.task(task.task_id, {
-                                    owner_role: e.target.value as typeof task.owner_role,
-                                  }),
-                                );
-                                if (result.ok) event.reload();
-                              }}
-                              disabled={action.pending}
-                            >
-                              {roles
-                                .filter((r) => r !== 'adviser')
-                                .map((role) => (
-                                  <option key={role} value={role}>
-                                    {roleLabels[role]}
-                                  </option>
-                                ))}
-                            </select>
-                          ) : (
-                            <span className="role-label">{roleLabels[task.owner_role]}</span>
-                          )}
+                          <div className="task-actions">
+                            {hasFeature('tasks') ? (
+                              <select
+                                aria-label={`Role for ${task.title}`}
+                                value={task.owner_role}
+                                title={
+                                  members.value?.find((m) => m.role === task.owner_role)?.name ??
+                                  'No role holder assigned'
+                                }
+                                onChange={async (e) => {
+                                  const result = await action.run(() =>
+                                    api.task(task.task_id, {
+                                      owner_role: e.target.value as typeof task.owner_role,
+                                    }),
+                                  );
+                                  if (result.ok) event.reload();
+                                }}
+                                disabled={action.pending}
+                              >
+                                {roles
+                                  .filter((r) => r !== 'adviser')
+                                  .map((role) => (
+                                    <option key={role} value={role}>
+                                      {roleLabels[role]}
+                                    </option>
+                                  ))}
+                              </select>
+                            ) : (
+                              <span className="role-label">{roleLabels[task.owner_role]}</span>
+                            )}
+                            {hasFeature('tasks') && task.requirement_id && (
+                              <button
+                                type="button"
+                                className="task-dismiss"
+                                aria-label={`Not needed for this event: ${task.title}`}
+                                title="Not needed for this event"
+                                disabled={action.pending}
+                                onClick={async () => {
+                                  const result = await action.run(() =>
+                                    api.task(task.task_id, { needed: false }),
+                                  );
+                                  if (result.ok) {
+                                    notify('Task moved to Marked not needed.');
+                                    reloaded();
+                                  }
+                                }}
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                   </div>
+                  {!!data.dismissed_tasks?.length && (
+                    <section className="dismissed-tasks" aria-label="Marked not needed">
+                      <h3>Marked not needed</h3>
+                      <p>These are left out of your plan. Restore one if it is needed after all.</p>
+                      <ul>
+                        {data.dismissed_tasks.map((task) => (
+                          <li key={task.task_id}>
+                            <span>{task.title}</span>
+                            {task.source && <SourceChip source={task.source} />}
+                            {hasFeature('tasks') && (
+                              <button
+                                type="button"
+                                className="button small"
+                                aria-label={`Restore ${task.title}`}
+                                disabled={action.pending}
+                                onClick={async () => {
+                                  const result = await action.run(() =>
+                                    api.task(task.task_id, { needed: true }),
+                                  );
+                                  if (result.ok) {
+                                    notify('Task restored.');
+                                    reloaded();
+                                  }
+                                }}
+                              >
+                                Restore
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {(data.not_needed ?? []).some((r) => r.lifted) && (
+                    <div className="lifted-list">
+                      <h3>Dropped because of your answers</h3>
+                      {(data.not_needed ?? [])
+                        .filter((r) => r.lifted)
+                        .map((r) => (
+                          <p key={r.item_id}>
+                            <strong>{r.title}</strong>: {r.why}
+                            {r.quote && <> (you said: “{r.quote}”)</>}{' '}
+                            <SourceChip source={r.source} />
+                          </p>
+                        ))}
+                      <p>Wrong? Change the answer and plan again; the rule comes back.</p>
+                    </div>
+                  )}
+                  {(data.not_needed ?? []).some((r) => !r.lifted) && (
+                    <details className="not-needed">
+                      <summary>
+                        Not needed for this event (
+                        {(data.not_needed ?? []).filter((r) => !r.lifted).length})
+                      </summary>
+                      {(data.not_needed ?? [])
+                        .filter((r) => !r.lifted)
+                        .map((r) => (
+                          <p key={r.item_id}>
+                            <strong>{r.title}</strong>: not needed because {r.why}
+                            {r.quote && <> (“{r.quote}”)</>}
+                          </p>
+                        ))}
+                    </details>
+                  )}
                 </section>
                 {data.event_type === 'weekly_run' && (
                   <RunPlanner event={data} onSaved={event.reload} />
