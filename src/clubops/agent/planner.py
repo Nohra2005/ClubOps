@@ -66,7 +66,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v19"
+PROMPT_VERSION = "planner-v20"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -129,8 +129,8 @@ class EventFacts(Contract):
         default=None,
         max_length=600,
         description="what happens at the event, in one or two plain sentences from the latest description and "
-        "answers (for the OSA proposal description); plain lower-case words, no name, date, time, place or number: "
-        "those have their own fields",
+        "answers (for the OSA proposal description), true to the event's current facts; no date, time, place or "
+        'number: those have their own fields. Quote the words it comes from in quotes["activities"]',
     )
     quotes: dict[str, str] = Field(
         default_factory=dict,
@@ -214,8 +214,9 @@ Tools:
   is quoted as its exact pieces joined with " ... ". When the event plainly does not need materials, food,
   prizes, sales or admission, put it in "not_needed" with a short reason instead. Otherwise never guess: leave
   it unknown.
-  Also give "activities": what happens at the event, in plain words from the latest words and answers (it needs
-  no quote): plain lower-case words, no name, date, time, place or number (they have their own fields).
+  Also give "activities": what happens at the event, in plain words from the latest words and answers, with
+  its quote like any fact. "Event so far" is authoritative: where the words differ (an edited place or day),
+  follow the facts. No date, time, place or number in it (they have their own fields).
   If only the day is known, record start as that day at 00:00+03:00 and ask for the start time (the OSA
   proposal needs it). Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
@@ -765,15 +766,14 @@ class Planner:
         heard = "\n".join([state.description.content, *state.answers])
         # A type of its own is one fact in two fields ("other" + its name): the type's quote covers both (F-618).
         quotes = {"event_type_other": facts.quotes.get("event_type"), **facts.quotes}
-        # "What happens" is the model's summary, not a quote. Code refuses one that names a date, time, place or
-        # number, so an old detail can't come back after an edit (F-624).
+        # "What happens" is the model's summary: it needs a quote like any fact, and code refuses only what it can
+        # check exactly, a digit, month or weekday (F-624, D-323).
         said = redact(given.pop("activities", "") or "").text.strip()
-        venues = [v for v in (spec.venue.name if spec.venue else None, (given.get("venue") or {}).get("name")) if v]
-        pinned = pinned_detail(said) or next((v for v in venues if v.lower() in said.lower()), None) if said else None
+        pinned = pinned_detail(said) if said else None
+        if said and not pinned:
+            given["activities"] = said
         changes = {k: v for k, v in given.items() if quote_found(quotes.get(k), spec, heard)}
         unquoted = sorted(set(given) - set(changes))
-        if said and not pinned:
-            changes["activities"] = said
         skipped = {
             k: redact(why).text.strip()[:200]
             for k, why in facts.not_needed.items()
@@ -783,8 +783,7 @@ class Planner:
         if not changes:
             if pinned:
                 raise Refused(
-                    f"Not recorded: activities names '{pinned}'. Say what happens in plain lower-case words, "
-                    "with no name, date, time, place or number"
+                    f"Not recorded: activities names '{pinned}'. Say what happens with no date, time, place or number"
                 )
             if unquoted:
                 raise Refused(
@@ -818,7 +817,7 @@ class Planner:
             raise Refused(f"Those facts don't fit together: {explain(err)}") from None
         note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
         if pinned:
-            note += f"; activities not recorded: it names '{pinned}' (no name, date, time, place or number)"
+            note += f"; activities not recorded: it names '{pinned}' (no date, time, place or number)"
         if unquoted:
             note += f"; not recorded without a quote: {', '.join(unquoted)}"
         return state.model_copy(update={"spec": new}), note

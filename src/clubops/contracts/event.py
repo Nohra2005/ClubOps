@@ -104,36 +104,22 @@ class Speaker(Contract):
     topic: str = Field(max_length=200)
 
 
-# "What happens" must not repeat a date, time, place or count: the event's own fields hold those and an edit can
-# change them, so a copy here could bring an old one back (F-624). The check is strict on purpose:
-# - no digit at all;
-# - no capitalised word except a sentence's first: named places, months, days and people are proper nouns;
-# - no word from the lists below (lower-case places, times of day, number words), so "the green field" or
-#   "a sunrise run" are refused too. "may" and "one" are allowed ("people may join", "no one").
-# The planner also refuses the venue's own name, even at the start of a sentence.
-_PINNED_WORDS = re.compile(
-    r"\b(today|tonight|tomorrow|yesterday|noon|midnight|o'?clock|morning|afternoon|evening|night|sunrise|sunset|"
-    r"weekend|week|weekly|month|monthly|year|daily|semester|term|"
-    r"(mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|"
-    r"october|november|december|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|"
-    r"forty|fifty|hundred|thousand|dozen|half|twice|"
-    r"hall|halls|field|room|rooms|auditorium|building|campus|gate|street|road|theater|theatre|gym|oval|stadium|"
-    r"library|cafeteria|beach|park|venue|lab|court|pool|track|lebanon|beirut|hamra)\b",
+# "What happens" must not repeat a date or time: the event's own fields hold those and an edit can change them
+# (F-624). Code checks only what it can check exactly: a digit, a month or a weekday. Whether a word names a place,
+# a person or a count is the model's reading; an edit clears this field and the re-plan rewrites it from the current
+# facts, so an old place can come back only if the model copies it (accepted gap, D-323). "May" counts only with its
+# capital ("people may join" is not a month).
+_PINNED = re.compile(
+    r"\d|\b(?-i:May)\b|\b((mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|"
+    r"august|september|october|november|december)\b",
     re.IGNORECASE,
 )
-_SENTENCE_START = re.compile(r"(?:^|[.!?]\s+)$")
 
 
 def pinned_detail(text: str) -> str | None:
-    """The first word in ``text`` that names, or may name, a date, time, place or number, if any."""
-    if digit := re.search(r"\d", text):
-        return digit.group(0)
-    if found := _PINNED_WORDS.search(text):
-        return found.group(0)
-    for word in re.finditer(r"[A-Za-z][\w'-]*", text):
-        if word.group(0)[0].isupper() and not _SENTENCE_START.search(text[: word.start()]):
-            return word.group(0)
-    return None
+    """The first digit, month or weekday in ``text``, if any."""
+    found = _PINNED.search(text)
+    return found.group(0) if found else None
 
 
 class CabinetAnswer(Contract):

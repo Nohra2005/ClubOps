@@ -936,7 +936,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v19"
+    assert PROMPT_VERSION == "planner-v20"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1266,40 +1266,57 @@ def test_a_speaker_the_user_describes_is_recorded_for_the_proposal(memory: KnowH
     assert state.spec.speakers == [who]
 
 
-def test_what_happens_is_recorded_without_dates_places_or_numbers(memory: KnowHowStore, directory: Directory) -> None:
+def test_what_happens_is_recorded_with_a_quote_and_without_dates(memory: KnowHowStore, directory: Directory) -> None:
     """F-624: what happens at the event lived only in the typed words, so Q18 left it out. The planner writes it in the
-    same update; code refuses one naming a date, time, place or number, so an edited detail can't come back."""
+    same update with a quote like any fact; code refuses only a digit, month or weekday (D-323)."""
     words = "Sunrise run on 19 December at 6am at the Green Field. We warm up, run together and share breakfast."
     venue = Venue(kind=VenueKind.GREEN_FIELD, name="Green Field")
-    stale = EventFacts(venue=venue, activities="A run at the Green Field at 6am.", quotes={"venue": "Green Field"})
-    good = EventFacts(activities="A warm-up, a run together and a shared breakfast.")
-    script = Script(step(Tool.UPDATE_EVENT, facts=stale), step(Tool.UPDATE_EVENT, facts=good))
-    state = planner(memory, directory, script, step_limit=2).start(request(words), "run-activities")
+    dated = EventFacts(venue=venue, activities="A run at 6am.", quotes={"venue": "Green Field", "activities": "6am"})
+    summary = "A warm-up, a run together and a shared breakfast."
+    invented = EventFacts(activities=summary, quotes={"activities": "we jog by the sea"})  # not the user's words
+    good = EventFacts(activities=summary, quotes={"activities": "We warm up, run together and share breakfast"})
+    script = Script(*(step(Tool.UPDATE_EVENT, facts=f) for f in (dated, invented, good)))
+    state = planner(memory, directory, script, step_limit=3).start(request(words), "run-activities")
     assert any("activities not recorded: it names '6'" in n for n in state.notes)
-    assert state.spec.activities == "A warm-up, a run together and a shared breakfast."
+    assert any("no exact words" in n and "activities" in n for n in state.notes)
+    assert state.spec.activities == summary
     with pytest.raises(ValidationError, match="activities must not name"):
         EventSpec.model_validate({**state.spec.model_dump(), "activities": "Run on Friday."})
+
+
+def test_an_edit_clears_what_happens_until_the_re_plan_rewrites_it(memory: KnowHowStore, directory: Directory) -> None:
+    """F-624 (5c): a summary written before an edit may name the old place; the edit clears it and the re-plan writes
+    it again from the current facts."""
+    from clubops.api.app import apply_fields
+
+    spec = EventSpec(event_id="ev-5c", club_id=CLUB, revision=1, activities="Members run laps on the oval.")
+    edited = apply_fields(spec, {"venue": "Synthetic hall"})
+    assert edited.activities is None and edited.revision == 2
+    redo = EventFacts(activities="Members run laps together.", quotes={"activities": "run laps together"})
+    words = "Members run laps together, then stretch."
+    state = planner(memory, directory, Script(step(Tool.UPDATE_EVENT, facts=redo)), step_limit=1).start(
+        request(words), "run-5c", spec=edited
+    )
+    assert state.spec.activities == "Members run laps together."
 
 
 @pytest.mark.parametrize(
     ("text", "word"),
     [
-        ("Members meet near Jafet.", "Jafet"),  # a named place, in no list
-        ("A talk by Dr Haddad on pacing.", "Dr"),
-        ("A sunrise run.", "sunrise"),
-        ("We run on the green field.", "field"),
-        ("Two laps, then stretching.", "Two"),
         ("Runs at 7.", "7"),
         ("A talk in May.", "May"),
+        ("A run every friday.", "friday"),
+        ("Since December.", "December"),
     ],
 )
-def test_what_happens_never_names_a_name_date_time_place_or_number(text: str, word: str) -> None:
-    """F-624: the check is strict: no digit, no capitalised word inside a sentence, no listed time, place or count."""
+def test_what_happens_never_names_a_digit_month_or_weekday(text: str, word: str) -> None:
+    """D-323: code checks only what it can check exactly; a place or a count is the model's reading."""
     assert pinned_detail(text) == word
 
 
 def test_plain_words_about_what_happens_pass() -> None:
-    assert pinned_detail("Members warm up and run together. Then they share breakfast; no one is timed.") is None
+    plain = "Members may warm up near Jafet on the green field. Two laps, then breakfast; no one is timed."
+    assert pinned_detail(plain) is None
 
 
 def test_a_start_given_in_two_sentences_is_recorded_from_its_quoted_pieces(

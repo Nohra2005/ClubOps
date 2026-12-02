@@ -25,8 +25,9 @@ no date, so they vanished until F-619 made them tasks too.
 
 Lesson from the proposal description (F-622, F-624): copying the typed words brought back a date the cabinet had
 since moved, and building it only from fields lost what happens at the event. The fix keeps both apart: the model
-writes what happens, and code refuses any date, time, place or number in it, because those live in fields an edit
-can change.
+writes what happens, quoted like any fact; an edit clears it and the re-plan rewrites it from the current facts.
+Word lists that guessed at places and counts were tried first and dropped (D-323): code checks only digits, months
+and weekdays, which it can check exactly.
 
 Lesson from quotes (F-625): "every fact needs its words" was checked as one unbroken run of text, but people give a
 day in one sentence and the time in the next. The rule stayed; the check now takes several exact pieces.
