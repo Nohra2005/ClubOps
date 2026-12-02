@@ -2804,8 +2804,30 @@ kbd {
   background: var(--surface-soft);
   color: var(--muted);
 }
-.review-disagreement {
-  background: var(--surface-soft);
+/* F-589: an update of a known fact is marked in red in the one Review list. */
+.review-icon.review-update {
+  color: var(--red);
+}
+.review-card.updated {
+  border-color: var(--red);
+  border-left-width: 4px;
+}
+.update-label {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red);
+  border: 1px solid var(--red);
+}
+.review-comparison.review-update {
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+.update-arrow {
+  align-self: center;
   color: var(--red);
 }
 .review-card blockquote {
@@ -2894,8 +2916,13 @@ kbd {
   .review-card-heading > .status {
     margin-left: 47px;
   }
-  .review-comparison {
+  .review-comparison,
+  .review-comparison.review-update {
     grid-template-columns: 1fr;
+  }
+  .update-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
   }
   .review-intro {
     padding: 18px;

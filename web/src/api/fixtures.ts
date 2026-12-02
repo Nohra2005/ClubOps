@@ -479,7 +479,9 @@ export function createWorkspace(clubId: string): Workspace {
           },
           {
             id: 'review-conflict',
-            type: 'disagreement',
+            type: 'merge',
+            op: 'update',
+            updated: true,
             title: 'Two different meeting times',
             statement: 'Synthetic guide: the meeting point opens at 07:00.',
             alternative: {

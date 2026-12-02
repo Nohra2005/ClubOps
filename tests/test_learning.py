@@ -269,21 +269,44 @@ def test_a_repeat_of_a_known_fact_becomes_a_merge(known: KnowHowStore, tmp_path:
     assert p.op is ProposalOp.MERGE and p.target_item == "kh-cafe-b-notice"
 
 
-def test_a_disagreement_is_left_for_a_person(known: KnowHowStore, tmp_path: Path) -> None:
-    two_days = {
-        **LESSON,
-        "statement": "Tell Cafe B two days before.",
-        "quote": "two days before",
-        "lasting": "lasting",
-        "stated_as": "fact",
-        "title": "Cafe B notice",
-    }
+TWO_DAYS = {
+    **LESSON,
+    "statement": "Tell Cafe B two days before.",
+    "quote": "two days before",
+    "lasting": "lasting",
+    "stated_as": "fact",
+    "title": "Cafe B notice",
+}
+
+
+@pytest.mark.parametrize("op", ["contradiction", "update"])
+def test_a_real_contradiction_becomes_an_update_the_newer_fact_wins(  # F-589
+    known: KnowHowStore, tmp_path: Path, op: str
+) -> None:
     provider = Provider(
-        {"facts": [two_days]},
-        {"matches": [{"fact": 0, "op": "contradiction", "target": "kh-cafe-b-notice", "why": "10 vs 2 days"}]},
+        {"facts": [TWO_DAYS]},
+        {"matches": [{"fact": 0, "both_true": False, "op": op, "target": "kh-cafe-b-notice", "why": "10 vs 2 days"}]},
     )
     [p] = capture(known, tmp_path, provider, "Now it's enough to tell Cafe B two days before.").proposals
-    assert p.op is ProposalOp.CONTRADICTION and p.conflicts_with == ["kh-cafe-b-notice"]
+    assert p.op is ProposalOp.UPDATE and p.target_item == "kh-cafe-b-notice" and p.conflicts_with == []
+
+
+@pytest.mark.parametrize("op", ["contradiction", "update"])
+def test_facts_that_can_both_be_true_are_a_new_fact_not_an_update(  # F-589
+    known: KnowHowStore, tmp_path: Path, op: str
+) -> None:
+    provider = Provider(
+        {"facts": [TWO_DAYS]},
+        {"matches": [{"fact": 0, "both_true": True, "op": op, "target": "kh-cafe-b-notice", "why": "two options"}]},
+    )
+    [p] = capture(known, tmp_path, provider, "Now it's enough to tell Cafe B two days before.").proposals
+    assert p.op is ProposalOp.CREATE and p.target_item is None and p.conflicts_with == []
+
+
+def test_the_matcher_is_asked_whether_both_facts_can_be_true_first() -> None:
+    from clubops.learning.capture import MATCH_SYSTEM
+
+    assert "both be true at the same time" in MATCH_SYSTEM and '"contradiction"' not in MATCH_SYSTEM
 
 
 def test_the_matcher_cannot_point_at_a_fact_it_was_not_shown(known: KnowHowStore, tmp_path: Path) -> None:
