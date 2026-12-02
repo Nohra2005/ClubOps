@@ -29,7 +29,7 @@ def build() -> FastAPI:
         members.add(club, "Synthetic Setup Adviser", f"{club}-adviser@example.com", Role.ADVISER)
     members.close()
     scripts = Scripts()
-    scripts.queue = [PLAN for _ in range(4)]
+    scripts.queue = [PLAN for _ in range(8)]
     return create_app(
         ApiConfig(data_dir, "synthetic-browser-secret", dev_login=True, cookie_secure=False),
         scripts.factory(),

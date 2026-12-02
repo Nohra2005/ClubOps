@@ -291,3 +291,7 @@ Show a compact month grid with date markers and a chronological agenda on phones
 ### C-52 motion and warning placement (2 Dec)
 
 Put the Knowledge date warning beside its status while keeping the date label separate. Use short view transitions for shared filters and main navigation, native dialog and popover transitions, and an animated warning disclosure, with immediate behavior when reduced motion is requested or a browser lacks the feature. This preserves accessible controls and avoids delaying API actions. Decision ID awaits Christophe?s next allocation.
+
+### C-53 explicit stale-approval recovery
+
+On an approval 409 the client disables repeat approval and offers an explicit reload. It never auto-approves the replacement revision. A two-session local API test checks exact event state and calendar counts before and after rejection, recovery and reload. Provider effects are separately J-28; evaluation thresholds and final results are T-64. Decision ID awaits Christophe?s next block.
