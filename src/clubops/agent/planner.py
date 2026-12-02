@@ -8,6 +8,7 @@ Safety lines the code enforces, whatever the model says:
 - the description is outside text: redacted and wrapped as data, never instructions;
 - 'finish' is refused until there is a plan for the current version of the event;
 - the same step twice in a row is refused (no paying for loops);
+- the same refusal three times stops the retrying: the agent asks the cabinet, or the run fails (F-597);
 - nothing is sent or approved here: a finished run leaves the event as 'planned' for a
   cabinet member to approve (D-41).
 """
@@ -23,7 +24,7 @@ from enum import StrEnum
 from typing import Any, Protocol, Self
 from zoneinfo import ZoneInfo
 
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
 
 from clubops.agent.readiness import (
     answer_fact,
@@ -36,7 +37,7 @@ from clubops.agent.readiness import (
 from clubops.agent.rules_check import check_rules
 from clubops.agent.rules_judge import quote_found, settled_by_code
 from clubops.capabilities.plan import event_steps, plan_backward, with_event_steps
-from clubops.capabilities.runner import CapabilityError
+from clubops.capabilities.runner import CapabilityError, explain
 from clubops.contracts.agent import AgentRun, AgentStep, PlanEventRequest, RunStatus, StepState
 from clubops.contracts.common import Contract, ErrorCode, Money, Untrusted
 from clubops.contracts.event import (
@@ -163,6 +164,9 @@ class RunState(Contract):
     defer_record: bool = False
     notes: list[str] = Field(default_factory=list, description="short results of earlier steps, newest last")
     last_call: str | None = Field(default=None, description="tool and arguments of the last step")
+    refusals: dict[str, int] = Field(
+        default_factory=dict, description="each refusal seen since the user spoke, and how often"
+    )
     rules: RuleApplication | None = None
     plan: Plan | None = None
 
@@ -211,6 +215,7 @@ SELF_CHECK = "Before finishing:"
 BEIRUT = ZoneInfo("Asia/Beirut")
 
 MAX_HABITS = 10  # club habits shown to the planner; more are left to search-memory
+MAX_SAME_REFUSALS = 3  # the same refusal this often: stop paying for retries (F-597)
 MAX_QUESTIONS = 4  # grouped questions per plan (D-276); what is still open is a plan note, never guessed (F-594)
 
 
@@ -509,6 +514,7 @@ class Planner:
             "run": run,
             "question_keys": [],
             "spec": spec,
+            "refusals": {},
         }
         state = state.model_copy(update=update)
         return self._loop(self._with_run(state, status=RunStatus.RUNNING))
@@ -549,7 +555,9 @@ class Planner:
                     # Tell the model what was wrong, so the retry can fix it instead of repeating it (F-160).
                     why = err.message.split(": ", 1)[-1]
                     note = f"your last answer was rejected ({why}); use only the fields and values in the schema"
-                    state = state.model_copy(update={"notes": [*state.notes, note]})
+                    state, stuck = self._refused(state, "think", why, note)
+                    if stuck is not None:
+                        return stuck
                     continue
                 state = self._step(state, "think", "ClubOps couldn't reach the model", StepState.FAILED, model_ms)
                 return self._with_run(state, status=RunStatus.FAILED)
@@ -583,7 +591,9 @@ class Planner:
                 state = self._spent(state, budget)
             except Refused as why:
                 state = self._step(state, step.tool, why.shown, StepState.FAILED, model_ms, tool_ms=_ms(started))
-                state = state.model_copy(update={"notes": [*state.notes, f"refused {step.tool}: {why}"]})
+                state, stuck = self._refused(state, step.tool, str(why), f"refused {step.tool}: {why}")
+                if stuck is not None:
+                    return stuck
                 continue
             state = self._step(state, step.tool, step.say, StepState.DONE, model_ms, tool_ms=_ms(started))
             state = state.model_copy(update={"notes": [*state.notes, note], "last_call": call})
@@ -677,8 +687,9 @@ class Planner:
             changes["end"] = moved + length
         try:
             new = EventSpec.model_validate({**spec.model_dump(), **changes, "revision": spec.revision + 1})
-        except ValueError as err:
-            raise Refused(f"Those facts don't fit together: {str(err).splitlines()[0][:120]}") from None
+        except ValidationError as err:
+            # Name the field and the reason: "1 validation error for EventSpec" left the model retrying blind (F-597).
+            raise Refused(f"Those facts don't fit together: {explain(err)}") from None
         note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
         if unquoted:
             note += f"; not recorded without a quote: {', '.join(unquoted)}"
@@ -755,6 +766,30 @@ class Planner:
         return state, "finished: plan waiting for a cabinet member's approval"
 
     # ---------------------------------------------------------------- helpers
+
+    def _refused(self, state: RunState, tool: str, why: str, note: str) -> tuple[RunState, RunState | None]:
+        """Count a refusal; on the third identical one stop retrying (F-597). Event details the cabinet can correct
+        become a question (within the question limit); anything else fails the run with the reason shown.
+
+        Returns the state with the note added, and the stopped run when the agent must not go on."""
+        key = f"{tool}: {why}"[:300]
+        seen = state.refusals.get(key, 0) + 1
+        if seen > 1:
+            note += f" (refused {seen} times: do not repeat it; change it or choose another step)"
+        state = state.model_copy(update={"notes": [*state.notes, note], "refusals": {**state.refusals, key: seen}})
+        if seen < MAX_SAME_REFUSALS:
+            return state, None
+        if tool == Tool.UPDATE_EVENT and _not_asking(state) is None:
+            question = (
+                f"ClubOps tried {seen} times and couldn't go on: {why[:200]}. "
+                "Can you check or correct these event details?"
+            )
+            state = self._step(state, Tool.ASK_USER, question, StepState.QUESTION)
+            return state, self._with_run(
+                state.model_copy(update={"question_keys": []}), status=RunStatus.WAITING_FOR_USER, last_call=None
+            )
+        state = self._step(state, tool, f"Stopped after {seen} identical refusals: {why}", StepState.FAILED)
+        return state, self._with_run(state, status=RunStatus.FAILED)
 
     def _step(
         self,
