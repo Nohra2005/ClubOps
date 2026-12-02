@@ -624,7 +624,7 @@ test('event source returns to the event and a rule task marked not needed stays 
     route.fulfill({ status: 404, json: { detail: 'missing' } }),
   );
   await page.route('**/api/tasks/**', async (route) => {
-    // One list (D-302, F-602): dismissing a rule's task moves it to the restorable list.
+    // One list (D-303, F-605): dismissing a rule's task moves it to the restorable list.
     const { needed } = route.request().postDataJSON() as { needed?: boolean };
     const all = [...event.tasks, ...(event.dismissed_tasks ?? [])];
     if (needed === false) row.not_needed = true;

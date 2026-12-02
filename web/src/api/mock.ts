@@ -528,7 +528,7 @@ export function createMockTransport(
         task.owner_role = body.owner_role as Role;
       }
       if (body.needed !== undefined) {
-        // A rule's approval is its task: dismiss it or restore it from the task list (D-302).
+        // A rule's approval is its task: dismiss it or restore it from the task list (D-303).
         if (typeof body.needed !== 'boolean') throw new ApiError('Unknown value.', 422);
         if (!task.requirement_id)
           throw new ApiError('Only a task that comes from a rule can be marked not needed.', 422);

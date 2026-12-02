@@ -157,7 +157,7 @@ export interface Task {
   draft_type?: DraftType;
   /** The approved club habit this task comes from. */
   from_item?: string;
-  /** A rule's task the cabinet marked not needed; listed for restoring (D-302). */
+  /** A rule's task the cabinet marked not needed; listed for restoring (D-303). */
   not_needed?: boolean;
   /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
@@ -222,7 +222,7 @@ export interface EventDetail extends EventSummary {
   warnings?: Warning[];
   /** Absent in the demo data. */
   not_needed?: NotNeeded[];
-  /** Each approval is its task (D-302). Open rule questions are plan notes, never tasks. */
+  /** Each approval is its task (D-303). Open rule questions are plan notes, never tasks. */
   tasks: Task[];
   /** Rule tasks marked not needed for this event, restorable from the task list. Absent in older data. */
   dismissed_tasks?: Task[];

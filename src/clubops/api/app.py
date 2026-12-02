@@ -199,7 +199,7 @@ class ApproveBody(BaseModel):
 class TaskBody(BaseModel):
     state: Literal["todo", "due_today", "overdue", "done"] | None = None
     owner_role: Role | None = None
-    needed: bool | None = None  # false: a rule's task is not needed for this event; true restores it (D-302)
+    needed: bool | None = None  # false: a rule's task is not needed for this event; true restores it (D-303)
 
 
 class FieldsBody(BaseModel):
@@ -907,7 +907,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         if body.needed is not None and "requirement_id" not in task:
             raise HTTPException(422, "Only a task that comes from a rule can be marked not needed.")
         with club(member.club_id) as (_, _, _, api):
-            if body.needed is not None:  # a rule's approval is its task: dismissing it dismisses the approval (D-302)
+            if body.needed is not None:  # a rule's approval is its task: dismissing it dismisses the approval (D-303)
                 api.set_approval(event_id, task["requirement_id"], "needed" if body.needed else "not_needed")
             if body.state is not None or body.owner_role is not None:
                 api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)

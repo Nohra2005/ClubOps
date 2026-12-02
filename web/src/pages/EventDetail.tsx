@@ -466,7 +466,7 @@ export default function EventDetail() {
   const action = useAction();
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
-  // One list: each approval is its task (D-302). An old ?tab=approvals link opens the tasks.
+  // One list: each approval is its task (D-303). An old ?tab=approvals link opens the tasks.
   const asked = search.get('tab');
   const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
   const [editing, setEditing] = useState(false);

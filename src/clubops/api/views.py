@@ -127,7 +127,7 @@ def tasks(
 ) -> list[dict[str, Any]]:
     """The event's tasks. A rule's approval is its task: it carries the rule's source, is ticked done like any task
     and can be dismissed as not needed (D-180). ``dismissed=True`` returns only the dismissed ones, so the event page
-    can list them for restoring; they never count as open work (D-302, F-602)."""
+    can list them for restoring; they never count as open work (D-303, F-605)."""
     if event.plan is None:
         return []
     by_req = {}
@@ -141,7 +141,7 @@ def tasks(
             continue
         task_id = f"{event.spec.event_id}/{t.task_id}"
         state, owner = changes.get(task_id, (None, None))
-        if state is None and status == "done":  # ticked on the old approvals list, before D-302
+        if state is None and status == "done":  # ticked on the old approvals list, before D-303
             state = "done"
         current = state or (
             TaskState.OVERDUE if t.due < today else TaskState.DUE_TODAY if t.due == today else TaskState.TODO
@@ -192,7 +192,7 @@ def approvals(
     statuses: dict[str, str] | None = None,
     today: date | None = None,
 ) -> list[dict[str, Any]]:
-    """The rule-based approvals behind the plan. Not sent to the web page (D-302): a settled one is shown as its
+    """The rule-based approvals behind the plan. Not sent to the web page (D-303): a settled one is shown as its
     task, an open one as a plan note. Kept for the plan notes and the tests."""
     if event.rules is None:
         return []
@@ -263,28 +263,57 @@ def not_needed(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[
     return sorted(out, key=lambda r: not r["lifted"])
 
 
+def _warned(d: DerivedRequirement, verdicts: dict[str, RuleVerdict]) -> RuleVerdict | None:
+    """The verdict that makes a limit a warning: the judge said it applies (its quote was checked against the event)
+    and gave a reason. "Unknown whether the club makes posters" is not a warning on this event (F-602), and a
+    warning with no reason is dropped (F-603): such a limit is shown once, in Tips."""
+    return next(
+        (
+            v
+            for i in d.from_items
+            if (v := verdicts.get(i)) is not None and v.verdict is Applicability.APPLIES and v.reason.strip()
+        ),
+        None,
+    )
+
+
 def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
-    """Limits the event may break (a last date, a blocked week). They are read and acknowledged, never a task, and
-    they never stop the plan from being approved: the president decides, usually with the adviser (F-349)."""
+    """Limits the event's facts trigger (a last date, a blocked week, a sponsor brand). They are read and
+    acknowledged, never a task, and they never stop the plan from being approved: the president decides, usually
+    with the adviser (F-349). Only limits the judge says apply, with a reason, are shown (F-602, F-603)."""
     if event.rules is None:
         return []
-    reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
     verdicts = {v.item_id: v for v in event.rules.verdicts}
     out = []
     for d in event.rules.requirements:
-        if not _restriction(d):
+        if not _restriction(d) or (v := _warned(d, verdicts)) is None:
             continue
-        rule_id = d.from_items[0]
-        item = rules.get(rule_id)
-        row = {
-            "warning_id": d.requirement.requirement_id,
-            "name": d.requirement.name,
-            "why": reasons.get(rule_id, ""),
-            "uncertain": d.uncertain,
-            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
-        }
-        out.append(_with_question(row, d, verdicts))
+        item = rules.get(v.item_id)
+        out.append(
+            {
+                "warning_id": d.requirement.requirement_id,
+                "name": d.requirement.name,
+                "why": v.reason.strip(),
+                "uncertain": False,
+                "source": source(item) if item else {"item_id": v.item_id, "label": "Rule no longer current"},
+            }
+        )
     return out
+
+
+def tips(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+    """General rules ("both") plus limits that may matter but that this event's facts do not trigger, each once
+    (F-347, F-602). Club-only rules stay in Knowledge."""
+    general = [r for r in rules.values() if isinstance(r.details, RuleDetails) and r.details.applies_to == "both"]
+    if event.rules is not None:
+        verdicts = {v.item_id: v for v in event.rules.verdicts}
+        for d in event.rules.requirements:
+            if _restriction(d) and _warned(d, verdicts) is None:
+                general += [rules[i] for i in d.from_items if i in rules]
+    return [
+        {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
+        for r in {r.item_id: r for r in general}.values()
+    ]
 
 
 def summary(record: EventRecord | None, event: PlannedEvent, task_rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -356,15 +385,11 @@ def detail(
             "warnings": warnings(event, rules),
             "not_needed": not_needed(event, rules),
             "tasks": task_rows,
-            # tasks the cabinet marked not needed, restorable from the task list (D-302, F-602)
+            # tasks the cabinet marked not needed, restorable from the task list (D-303, F-605)
             "dismissed_tasks": dismissed or [],
             "proposal": proposal or [],
             "drafts": {WEB_DRAFT[d.draft_type]: draft(d) for d in drafts or []},
-            "tips": [  # "both" rules the plan could not tie to this event; club-only rules stay in Knowledge (F-347)
-                {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
-                for r in rules.values()
-                if isinstance(r.details, RuleDetails) and r.details.applies_to == "both"
-            ],
+            "tips": tips(event, rules),
             "leaders": [],
             "route": "",
         }

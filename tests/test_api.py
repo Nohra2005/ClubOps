@@ -139,7 +139,7 @@ def plan(c: TestClient, scripts: Scripts, steps: list[NextStep] = PLAN) -> str:
 
 
 def approval_rows(data_dir: Path, event_id: str) -> list[dict[str, Any]]:
-    """The rule approvals behind a saved plan. The web page gets them only as tasks and plan notes (D-302)."""
+    """The rule approvals behind a saved plan. The web page gets them only as tasks and plan notes (D-303)."""
     store = ApiStore(data_dir, "running-club")
     try:
         event = store.event(event_id)
@@ -205,7 +205,7 @@ def test_plan_then_approve_sends_the_tasks_to_the_calendar(client: TestClient, s
 
     detail = client.get(f"/api/events/{event_id}").json()
     assert detail["fields"]["time"] == "16:00" and detail["fields"]["venue"] == "Green Field"
-    assert "approvals" not in detail  # one list: each approval is its task (D-302, F-602)
+    assert "approvals" not in detail  # one list: each approval is its task (D-303, F-605)
     names = {t.get("requirement_id") for t in detail["tasks"]}
     assert {"osa-proposal", "hostler-booking"} <= names
     task = next(t for t in detail["tasks"] if t["requirement_id"] == "osa-proposal")
@@ -585,7 +585,7 @@ def test_a_proposal_row_with_no_value_says_missing_not_you_said(client: TestClie
 def test_a_rule_task_can_be_marked_not_needed_and_restored_from_the_task_list(
     client: TestClient, scripts: Scripts
 ) -> None:
-    """D-180, D-302, F-602: an approval is its task. Dismissing it moves it to the dismissed list (kept for restore)
+    """D-180, D-303, F-605: an approval is its task. Dismissing it moves it to the dismissed list (kept for restore)
     and off the approved plan; there is no separate approvals list or endpoint any more."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
@@ -618,7 +618,7 @@ def test_a_rule_task_can_be_marked_not_needed_and_restored_from_the_task_list(
 
 
 def test_only_a_rule_task_can_be_marked_not_needed(client: TestClient, scripts: Scripts) -> None:
-    """F-602: a task with no rule behind it (a draft, a club habit) is done or not, never dismissed as an approval."""
+    """F-605: a task with no rule behind it (a draft, a club habit) is done or not, never dismissed as an approval."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     tasks = client.get(f"/api/events/{event_id}").json()["tasks"]
@@ -630,7 +630,7 @@ def test_only_a_rule_task_can_be_marked_not_needed(client: TestClient, scripts: 
 def test_a_rule_ticked_on_the_old_approvals_list_shows_as_a_done_task(
     client: TestClient, scripts: Scripts, data_dir: Path
 ) -> None:
-    """D-302: an approval marked done before the lists were merged keeps showing as done, now on its task."""
+    """D-303: an approval marked done before the lists were merged keeps showing as done, now on its task."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     task = next(t for t in client.get(f"/api/events/{event_id}").json()["tasks"] if "requirement_id" in t)
@@ -647,7 +647,7 @@ def test_an_open_rule_shows_its_question_and_is_a_plan_note(
     client: TestClient, scripts: Scripts, data_dir: Path
 ) -> None:
     """D-184: an approval the plan could not settle carries the question that settles it, and adds no task.
-    F-592, F-602: it is shown only as a plan note, never as a task; nothing asks it again after the plan."""
+    F-592, F-605: it is shown only as a plan note, never as a task; nothing asks it again after the plan."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()

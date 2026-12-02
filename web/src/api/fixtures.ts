@@ -182,7 +182,7 @@ export function eventFor(
         },
       ]),
     ),
-    // Each approval is its task (D-302); a rule question the plan could not settle is a plan note.
+    // Each approval is its task (D-303); a rule question the plan could not settle is a plan note.
     plan_notes: ['Not confirmed: Will guests from outside AUB come to the event? (Guest access)'],
     tasks: taskDefs
       .filter(([key]) => clubName === 'Running Club' || key !== 'coffee')
