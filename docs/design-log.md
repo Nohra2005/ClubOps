@@ -282,3 +282,7 @@ Status: **decided** · **proposed** (awaiting the owner's confirmation) · **sup
 ### C-50 interface decisions (2 Dec)
 
 Use a compact, keyboard and touch accessible date-warning disclosure instead of a narrow inline notice, preserve prominent warnings requiring immediate action, retain the light appearance only, and add a short route entrance that honors reduced motion. This avoids hiding consequential warnings and avoids remounting content for query changes. Christophe?s allocated decision-number range is exhausted; this entry is unnumbered pending the next team allocation.
+
+### C-51 phone calendar decision (2 Dec)
+
+Show a compact month grid with date markers and a chronological agenda on phones, preserving the same item detail actions and filters. Seven narrow columns truncate meaningful titles; a list alongside the month provides the full names without horizontal scrolling. The decision number awaits Christophe?s next allocation.

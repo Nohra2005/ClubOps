@@ -2942,6 +2942,10 @@ kbd {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
+.calendar-agenda,
+.calendar-day-marker {
+  display: none;
+}
 .calendar-day {
   min-height: 118px;
   padding: 11px 7px;
@@ -3073,7 +3077,39 @@ kbd {
   }
   .calendar-day {
     padding: 7px 2px;
-    min-height: 83px;
+    min-height: 46px;
+  }
+  .calendar-day .day-items {
+    display: none;
+  }
+  .calendar-day-marker {
+    display: block;
+    width: 5px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .calendar-agenda {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .calendar-agenda h3 {
+    margin: 0 0 2px;
+  }
+  .calendar-agenda-item {
+    display: grid;
+    grid-template-columns: 55px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .calendar-agenda-item strong {
+    overflow-wrap: anywhere;
   }
   .calendar-weekdays span {
     font-size: 12px;
