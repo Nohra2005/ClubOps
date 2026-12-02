@@ -45,6 +45,9 @@ claimed fixed until it is merged and deployed.
     stops and must be continued by a person; it is not finished silently.
 9. **Approvals without a notice period have an approximate date.** "Receipts within 1 week after the event" is a
     task due on the event day (F-619, D-315). The real deadline is in the task's name; the rule has no date field.
+10. **An end time nobody gave is assumed two hours after the start** (F-355, F-621). It shows as "Default · check this"
+    and as a plan note. Events planned before this fix still show it as "You said": the app cannot tell
+    which ends were assumed.
 
 ## Evaluation
 

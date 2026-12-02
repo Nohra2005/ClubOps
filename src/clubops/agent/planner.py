@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 from pydantic import Field, ValidationError, model_validator
 
 from clubops.agent.readiness import (
+    ASSUMED_END,
     answer_fact,
     answers_text,
     asked,
@@ -750,7 +751,6 @@ class Planner:
             if state.protected_fields:
                 return state, "The confirmed event details are already recorded"
             raise Refused("No new facts to record")
-        changes["assumed"] = {**{k: v for k, v in spec.assumed.items() if k not in changes}, **skipped}
         for key in ("start", "end"):
             when = changes.get(key)
             # The prompt example says +03:00 (summer); in winter Beirut is +02:00, so 8:00 became 7:00 (F-338).
@@ -759,10 +759,14 @@ class Planner:
                 changes[key] = when.replace(tzinfo=BEIRUT)
         # An event always has an end (approval needs one). With only a start, assume two hours; when the start
         # moves, the length stays. The president can change it any time (F-355).
+        # The assumed end is marked assumed, never stated, so the proposal does not claim the user gave it (F-621).
         moved = changes.get("start")
+        guessed = isinstance(moved, datetime) and "end" not in changes and (spec.end is None or "end" in spec.assumed)
         if isinstance(moved, datetime) and "end" not in changes:
             length = spec.end - spec.start if spec.start and spec.end else DEFAULT_LENGTH
             changes["end"] = moved + length
+        kept = {k: v for k, v in spec.assumed.items() if k not in changes}
+        changes["assumed"] = kept | skipped | ({"end": ASSUMED_END} if guessed else {})
         try:
             new = EventSpec.model_validate({**spec.model_dump(), **changes, "revision": spec.revision + 1})
         except ValidationError as err:

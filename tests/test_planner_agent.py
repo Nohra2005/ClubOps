@@ -786,6 +786,20 @@ def test_an_event_given_only_a_start_gets_an_end_and_keeps_its_length_when_moved
     )
     state = planner(memory, directory, script, step_limit=2).start(request(), "run-q4")
     assert state.spec.start == later and state.spec.end == later + timedelta(hours=2)
+    # F-621: the two hours are an assumption, never "stated"; a stated end clears it.
+    from clubops.agent.readiness import ASSUMED_END
+    from clubops.api.views import _origins, plan_notes
+
+    assert state.spec.assumed == {"end": ASSUMED_END}
+    assert _origins(state.spec)["end_time"] == {"origin": "default"}
+    assert f"Not confirmed: end time ({ASSUMED_END})" in plan_notes(state.spec, [])
+    from clubops.api.app import apply_fields
+
+    assert apply_fields(state.spec, {"title": "Run"}).assumed == {"end": ASSUMED_END}
+    assert apply_fields(state.spec, {"end_time": "12:00"}).assumed == {}  # the person gave the end
+    stated = Script(step(Tool.UPDATE_EVENT, facts=EventFacts(start=first, end=first + timedelta(hours=3))))
+    state = planner(memory, directory, stated, step_limit=1).start(request(), "run-q5")
+    assert state.spec.assumed == {} and _origins(state.spec)["end_time"] == {"origin": "stated"}
 
 
 def test_a_free_text_club_rule_is_not_an_event_approval_but_a_deadline_stays() -> None:
