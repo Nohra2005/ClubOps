@@ -150,7 +150,7 @@
 .app-shell--dock .page {
   padding: 14px clamp(10px, 2vw, 28px) 20px;
 }
-.app-shell--dock .page > .page-heading:has(+ .chat-library) {
+.app-shell--dock .route-enter > .page-heading:has(+ .chat-library) {
   position: absolute;
   width: 1px;
   height: 1px;

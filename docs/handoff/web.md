@@ -1316,3 +1316,9 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Verified:** Frontend quality passes (169 units, 43 tooling tests) and the synthetic long-question HTTP regression passes on desktop and phone. No paid model request or real event data used. CI and deployment remain pending.
 
 **Next:** Verify green PR checks, merge and deploy; check the saved run before any repeat answer. Separate WhatsApp draft failure needs a sanitized response contract and live acceptance.
+
+## 2026-12-02 - Christophe (C-50 interface polish)
+
+**Did:** Replaced cramped date-check notices in Knowledge and Review with a compact disclosure available on hover, focus and tap, with Escape dismissal. Removed the appearance switch and dark boot script, retaining light mode even for old preferences. Added reduced-motion-aware route entrances and preserved Chat shell sizing. Kept action-critical warnings visible after auditing warning usages.
+
+**Verification:** Frontend checks and synthetic desktop/phone regressions are run before publication; browser accessibility scan and CI remain the release gates. The warning is a source-check hint, not a new rule. Christophe?s D-250 to D-299 allocation is exhausted; the design entry is recorded unnumbered pending a new block.

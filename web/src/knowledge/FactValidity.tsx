@@ -1,4 +1,6 @@
 import { formatDate } from '../lib';
+import { AlertTriangle } from 'lucide-react';
+import { useId, useState } from 'react';
 
 /** A reminder to check the source, never an inferred expiry or university rule. */
 export function needsEndDateCheck(validTo: string | null | undefined, text: string) {
@@ -11,6 +13,8 @@ export function needsEndDateCheck(validTo: string | null | undefined, text: stri
 }
 
 export default function FactValidity({ validTo, text }: { validTo?: string | null; text: string }) {
+  const [open, setOpen] = useState(false);
+  const warningId = useId();
   return (
     <div className="fact-validity">
       <p className="inline-note">
@@ -25,10 +29,39 @@ export default function FactValidity({ validTo, text }: { validTo?: string | nul
         )}
       </p>
       {needsEndDateCheck(validTo, text) && (
-        <p className="notice warning">
-          This text mentions a date or term but has no end date. Check the source and confirm
-          whether an end date is needed.
-        </p>
+        <span
+          className="validity-warning"
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={(event) => {
+            if (!event.currentTarget.contains(document.activeElement)) setOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            className="validity-warning-trigger"
+            aria-label="End date warning"
+            aria-expanded={open}
+            aria-describedby={open ? warningId : undefined}
+            onFocus={() => setOpen(true)}
+            onClick={() => setOpen(true)}
+            onBlur={(event) => {
+              const container = event.currentTarget.parentElement;
+              if (!container?.contains(event.relatedTarget) && !container?.matches(':hover'))
+                setOpen(false);
+            }}
+          >
+            <AlertTriangle size={16} aria-hidden="true" />
+          </button>
+          {open && (
+            <span id={warningId} role="tooltip" className="validity-warning-popup">
+              This text mentions a date or term but has no end date. Check the source and confirm
+              whether an end date is needed.
+            </span>
+          )}
+        </span>
       )}
     </div>
   );

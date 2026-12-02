@@ -36,40 +36,6 @@
   background: var(--canvas);
 }
 
-:root[data-theme='afterdark'] {
-  color-scheme: dark;
-  --canvas: #0b2233;
-  --ink: #edf8ff;
-  --muted: #c3d9e7;
-  --line: #a8c9df42;
-  --paper: #142e43;
-  --surface-soft: #19394e;
-  --surface-raised: #173b52;
-  --green: #86f7d9;
-  --green-soft: #194d48;
-  --lime: #b5ffe7;
-  --red: #ffc3b8;
-  --red-soft: #422b34;
-  --amber: #ffdd96;
-  --amber-soft: #3c3423;
-  --blue: #b5d2ff;
-  --blue-soft: #233f59;
-  --success: #a2f3c2;
-  --success-soft: #193e34;
-  --on-accent: #082e34;
-  --focus: #b2ffef;
-  --glass: #102a3fe8;
-  --glass-edge: #d9f1ff47;
-  --glass-shine: #e8f6ff24;
-  --glass-shadow: 0 18px 52px #030e1d48;
-  --control: #1c3b51;
-  --control-hover: #284c61;
-  --scene:
-    radial-gradient(ellipse at 98% 0%, #259f9b65, transparent 51%),
-    radial-gradient(ellipse at 4% 84%, #2d73956e, transparent 55%),
-    radial-gradient(ellipse at 60% 62%, #4b758e30, transparent 50%), #0b2233;
-}
-
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass: var(--paper);
@@ -78,8 +44,7 @@
 }
 
 @media print {
-  :root,
-  :root[data-theme='afterdark'] {
+  :root {
     color-scheme: light;
     --canvas: #fff;
     --ink: #111;

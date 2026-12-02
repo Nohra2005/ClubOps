@@ -18,8 +18,7 @@ The frontend defaults to a synthetic demo API; set HTTP mode to connect the real
 
 ## What is ready
 
-The workspace and sign-in support [Frost and Afterdark](THEMES.md), selected with
-the header's sun/moon button. The browser remembers the choice.
+The workspace and sign-in use the light [Frost appearance](THEMES.md).
 
 C-01 through C-12 are implemented against the demo API:
 

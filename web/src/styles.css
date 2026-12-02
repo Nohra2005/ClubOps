@@ -3195,6 +3195,62 @@ kbd {
   font-size: 12px;
   color: var(--muted);
 }
+.fact-validity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.validity-warning {
+  position: relative;
+  display: inline-flex;
+}
+.validity-warning-trigger {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px;
+  color: var(--amber);
+  background: var(--amber-soft);
+  cursor: pointer;
+}
+.validity-warning-popup {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  width: min(260px, 75vw);
+  padding: 12px 14px;
+  color: var(--ink);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #142f4530;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.knowledge-meta .validity-warning-popup {
+  left: auto;
+  right: 0;
+}
+.route-enter {
+  animation: route-appear 220ms ease-out;
+}
+@keyframes route-appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-enter {
+    animation: none;
+  }
+}
 .knowledge-main .contact-line {
   font-size: 12px;
   color: var(--muted);
