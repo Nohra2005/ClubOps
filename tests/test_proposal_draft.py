@@ -14,6 +14,7 @@ from clubops.contracts.event import (
     EventSpec,
     EventType,
     Funding,
+    Speaker,
     Venue,
     VenueKind,
 )
@@ -206,3 +207,27 @@ def test_description_follows_the_current_facts_not_the_typed_words(template: For
     assert answer.origin is Origin.COMPUTED
     assumed = moved.model_copy(update={"assumed": {"end": "no end given"}})
     assert "09:00" not in str(draft_proposal(base.model_copy(update={"spec": assumed})).answers["q18"].value)
+
+
+def test_speaker_details_are_an_answer_beside_the_cv_file(template: FormTemplate) -> None:
+    """F-623 (live L02, L06, L08, T12, T13): Q21 asks for each speaker's name, nationality and subject and a CV.
+    It was typed as a file only, so the names never reached the Proposal tab. Every part is kept; a missing one
+    is named for a person to fill."""
+    base = request(template)
+    assert "q21" not in draft_proposal(base).answers  # no speaker, no row
+    spec = base.spec.model_copy(
+        update={
+            "speakers": [
+                Speaker(first_name="Sam", last_name="Synthetic", nationality="Lebanese", topic="Sports nutrition"),
+                Speaker(first_name="", last_name="", nationality="", topic="Injury care"),
+            ]
+        }
+    )
+    draft = draft_proposal(base.model_copy(update={"spec": spec}))
+    answer = draft.answers["q21"]
+    assert answer.value == (
+        "Sam Synthetic, Lebanese, Sports nutrition; name not given, nationality not given, Injury care"
+    )
+    assert answer.origin is Origin.STATED and answer.sources
+    assert [a.field_id for a in draft.attachments if a.field_id == "q21"] == ["q21"]  # the CV is still needed
+    assert not [i for i in validate_answers(template, draft) if i.path == "answers.q21"]

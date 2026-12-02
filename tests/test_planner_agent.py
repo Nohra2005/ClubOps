@@ -42,6 +42,7 @@ from clubops.contracts.event import (
     EventStatus,
     EventType,
     Funding,
+    Speaker,
     Venue,
     VenueKind,
 )
@@ -1211,3 +1212,16 @@ def test_a_type_of_its_own_is_recorded_with_the_one_quote_for_the_type(
     )
     assert (state.spec.event_type, state.spec.event_type_other) == (EventType.OTHER, "Q&A with a coach")
     assert "event_type" not in {q["key"] for q in planning_questions(state.spec, None)}
+
+
+def test_a_speaker_the_user_describes_is_recorded_for_the_proposal(memory: KnowHowStore, directory: Directory) -> None:
+    """F-623 (live L02): "A dietitian from outside AUB speaks" had nowhere to go, so the plan said "Assumed: no
+    speakers" and Q21 stayed empty. The planner records the speaker it is told about, parts not given left empty."""
+    who = Speaker(first_name="", last_name="", nationality="", topic="sports nutrition")
+    facts = EventFacts(speakers=[who], quotes={"speakers": "A dietitian from outside AUB speaks"})
+    script = Script(step(Tool.UPDATE_EVENT, facts=facts))
+    state = planner(memory, directory, script, step_limit=1).start(
+        request("Guest lecture on sports nutrition on 19 December at 5pm. A dietitian from outside AUB speaks."),
+        "run-speaker",
+    )
+    assert state.spec.speakers == [who]
