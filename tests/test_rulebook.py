@@ -442,7 +442,7 @@ def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp
 
 
 def test_the_judge_settles_what_the_event_already_says_and_never_asks_it(tmp_path: Path) -> None:
-    """F-616 (live T05, T10): "never assume no" was read as "ask whenever unsure", so a 5K around campus was asked
+    """F-612 (live T05, T10): "never assume no" was read as "ask whenever unsure", so a 5K around campus was asked
     about West Hall auditoriums and a Green Field run was asked whether it is outdoors on the Green Field. The
     judge must first read what the facts and answers do say, settle the rule from them with a quote, and ask only
     what they leave open."""

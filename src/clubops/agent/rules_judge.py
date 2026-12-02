@@ -39,7 +39,7 @@ from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 
-PROMPT_VERSION = "rules-judge-v10"  # v10: what the event already says settles a rule, never asked (F-616)
+PROMPT_VERSION = "rules-judge-v10"  # v10: what the event already says settles a rule, never asked (F-612)
 ANSWER_TOKENS = 8000  # about 25 rules with short reasons and questions, plus the model's thinking (F-363)
 LOG = logging.getLogger(__name__)
 
