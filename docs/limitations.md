@@ -54,6 +54,11 @@ claimed fixed until it is merged and deployed.
 11. **Speaker CVs are attached by hand** (F-623). The Proposal tab shows each speaker's name, nationality and
     subject when the cabinet gives them, and says which part is missing; the CV file itself is uploaded on the OSA
     form.
+12. **SDGs are ClubOps's guess, and some catering answers stay for a person** (F-629). The planner picks SDGs only
+    from the form's own list, with the event's words as its reason; they show as "Guessed · check this". Catering
+    counts, caterer and material counts fill only from what the cabinet said; the second catering option (Q48-Q51)
+    and whether catering cost is shared (Q52) are never filled. Events planned before this fix keep their empty
+    fields until the plan is rebuilt.
 
 ## Evaluation
 

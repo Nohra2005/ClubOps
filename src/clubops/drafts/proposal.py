@@ -68,7 +68,11 @@ def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
     name = field.source.removeprefix("event.")
     if name == "description":
         return _description(spec)
-    value: Any = getattr(spec, name.split(".")[0], None)
+    if name == "catering.menu":
+        return _menu(spec)
+    value: Any = spec
+    for part in name.split("."):  # "materials.tables", "catering.people": nested facts the cabinet gave (F-629)
+        value = getattr(value, part, None)
     if value is None or value == []:
         return None
     if name in {"start", "end"}:
@@ -80,9 +84,16 @@ def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
     if name == "ticket_price":
         return f"{value.amount} {value.currency}"
     if name == "sdgs":
-        return [next((choice for choice in field.choices if choice.startswith(f"SDG {n}:")), "") for n in value]
+        # Only the form's own choice text; a number with no choice is dropped, never written as "" (F-629).
+        picked = [choice for n in value for choice in field.choices if choice.startswith(f"SDG {n}:")]
+        return picked or None
     if name == "catering_items":
-        return ", ".join(value)
+        suppliers = spec.catering.suppliers if spec.catering else []
+        return ", ".join(value) + (f" (from {', '.join(suppliers)})" if suppliers else "")
+    if isinstance(value, int) and not isinstance(value, bool):
+        return str(value)
+    if name == "catering.price_per_person":
+        return f"{value.amount} {value.currency}"
     if isinstance(value, bool):
         return "Yes" if value else "No"
     if name == "funding":
@@ -92,6 +103,14 @@ def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
     if isinstance(value, StrEnum):
         return _choice(value, field.choices)
     return str(value)
+
+
+def _menu(spec: EventSpec) -> str | None:
+    """Q44 asks "Caterer - Menu": the suppliers and items the cabinet gave, a missing half named (F-629)."""
+    suppliers = ", ".join(spec.catering.suppliers) if spec.catering else ""
+    if not suppliers and not spec.catering_items:
+        return None
+    return f"{suppliers or 'caterer not given'} - {', '.join(spec.catering_items) or 'menu not given'}"
 
 
 def _funding(value: list[Funding], choices: list[str]) -> list[str] | None:
@@ -194,6 +213,8 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             # A value the planner set itself (assumed end, "not needed" no) is a default for a person to check (F-621).
             origin = Origin.DEFAULT if field.source.removeprefix("event.") in spec.assumed else Origin.STATED
             origin = Origin.COMPUTED if field.source == "event.description" else origin
+            # SDGs are the model's reading of what the event works toward, never the cabinet's words (F-629).
+            origin = Origin.INFERRED if field.source == "event.sdgs" else origin
             source = _source(SourceKind.USER_INPUT, spec.event_id, field.source)
         elif field.source.startswith("profile."):
             value = _profile_value(request, field.source)
@@ -211,7 +232,9 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             value=value,
             origin=origin,
             sources=[source] if source is not None and value is not None else [],
-            note="Needs a person to fill or confirm" if value is None else None,
+            note="Needs a person to fill or confirm"
+            if value is None
+            else ("Chosen by ClubOps from the event's words: check or change" if origin is Origin.INFERRED else None),
         )
     return ProposalDraft(
         form_id=request.template.form_id,

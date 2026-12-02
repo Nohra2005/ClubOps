@@ -97,6 +97,30 @@ class AttendanceRange(Contract):
         return self
 
 
+class Materials(Contract):
+    """Materials the cabinet said the event needs (OSA form Q34-Q43). Unknown stays empty (F-629)."""
+
+    tables: int | None = Field(default=None, ge=0)
+    chairs: int | None = Field(default=None, ge=0)
+    boards: int | None = Field(default=None, ge=0)
+    needs_tents: bool | None = None
+    tents: int | None = Field(default=None, ge=0)
+    needs_table_covers: bool | None = None
+    table_covers: int | None = Field(default=None, ge=0)
+    needs_outlets: bool | None = None
+    amperage: str | None = Field(default=None, max_length=40)
+    outlets: int | None = Field(default=None, ge=0)
+
+
+class Catering(Contract):
+    """Catering details the cabinet gave (OSA form Q44-Q47 and the suppliers of Q28). Unknown stays empty (F-629)."""
+
+    suppliers: list[str] = Field(default_factory=list, max_length=10, description="who provides the food or drinks")
+    people: int | None = Field(default=None, ge=1, description="how many people the food is for")
+    setup_time: str | None = Field(default=None, max_length=40)
+    price_per_person: Money | None = None
+
+
 class Speaker(Contract):
     first_name: str = Field(max_length=60)
     last_name: str = Field(max_length=60)
@@ -164,8 +188,10 @@ class EventSpec(Contract):
     catering_items: list[str] = Field(default_factory=list)
     has_prizes: bool | None = None
     has_sales: bool | None = None
+    materials: Materials | None = None
+    catering: Catering | None = None
     speakers: list[Speaker] = Field(default_factory=list)
-    sdgs: list[int] = Field(default_factory=list)
+    sdgs: list[int] = Field(default_factory=list, description="UN SDG numbers; chosen by the planner, so a guess")
     estimated_budget: Money | None = None
     collaborating_clubs: list[ClubId] = Field(default_factory=list)
     confirmed_by: MemberId | None = Field(default=None, description="set when a cabinet member confirms the spec")

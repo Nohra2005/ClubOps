@@ -41,11 +41,13 @@ from clubops.contracts.event import (
     Admission,
     AttendanceRange,
     Audience,
+    Catering,
     EventRecord,
     EventSpec,
     EventStatus,
     EventType,
     Funding,
+    Materials,
     Speaker,
     Venue,
     VenueKind,
@@ -936,7 +938,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v20"
+    assert PROMPT_VERSION == "planner-v21"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1337,3 +1339,34 @@ def test_a_start_given_in_two_sentences_is_recorded_from_its_quoted_pieces(
     assert quote_found("It is on 30 December 2026. It starts at 6pm.", state.spec, words)
     assert not quote_found("It is on 30 December 2026 ... 9", state.spec, words)
     assert 'joined with " ... "' in SYSTEM
+
+
+def test_catering_materials_and_sdgs_are_recorded_with_quotes(memory: KnowHowStore, directory: Directory) -> None:
+    """F-629 (live S01, S03): the people count, the caterer and "a table" had no field to go to, and no SDG was ever
+    chosen. The planner records each with its quote; a later answer adds to the counts given; an SDG without the
+    event's words is not recorded, and one that is not the form's choice is not a valid answer."""
+    words = (
+        "Heart health fun run on 19 December at 6am. We set up one table. Bread from Synthetic Bakery for 40 runners"
+    )
+    first = EventFacts(
+        catering_items=["bread"],
+        catering=Catering(suppliers=["Synthetic Bakery"], people=40),
+        materials=Materials(tables=1),
+        sdgs=["SDG 3: Good Health and Well-Being", "SDG 13: Climate Action"],
+        quotes={
+            "catering_items": "Bread",
+            "catering": "Bread from Synthetic Bakery for 40 runners",
+            "materials": "one table",
+            "sdgs": "Heart health fun run",
+        },
+    )
+    more = EventFacts(materials=Materials(chairs=10), quotes={"materials": "10 chairs"})
+    unquoted = EventFacts(sdgs=["SDG 4: Quality Education"], quotes={"sdgs": "a lecture on climate"})
+    script = Script(*(step(Tool.UPDATE_EVENT, facts=f) for f in (first, unquoted, more)))
+    state = planner(memory, directory, script, step_limit=3).start(request(words + ". We need 10 chairs."), "run-f629")
+    assert state.spec.catering == Catering(suppliers=["Synthetic Bakery"], people=40)
+    assert state.spec.materials == Materials(tables=1, chairs=10)
+    assert state.spec.sdgs == [3, 13]
+    assert any("no exact words" in n and "sdgs" in n for n in state.notes)
+    with pytest.raises(ValidationError):
+        EventFacts.model_validate({"sdgs": ["Good health"]})
