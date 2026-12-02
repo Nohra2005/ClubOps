@@ -3249,6 +3249,13 @@ kbd {
   font-size: 12px;
   color: var(--muted);
 }
+.knowledge-section-title {
+  margin: 18px 0 4px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
 .fact-statement {
   margin-bottom: 22px;
 }
