@@ -232,7 +232,7 @@ def test_a_key_google_ended_asks_for_a_reconnect_and_never_uses_the_host_key(
         google.valid.discard("app-refresh")
         clock.now += timedelta(minutes=1)
         refused = c.post("/api/inbox/fetch", headers=HEADERS)
-        assert refused.status_code == 409 and "connect the ClubOps inbox again" in refused.json()["detail"]
+        assert refused.status_code == 409 and "Reconnect Gmail" in refused.json()["detail"]
         assert c.get("/api/inbox/gmail").json()["state"] == "reconnect" and "host-refresh" not in google.refreshed
         assert callback(c, state_of(c)).endswith("gmail=connected")
         clock.now += timedelta(minutes=1)

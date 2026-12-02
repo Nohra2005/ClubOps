@@ -4,6 +4,9 @@ Free: no model call. Reading an e-mail is a separate, paid step: a cabinet membe
 or the app's daily read (D-272). Prints counts only, never e-mail content.
 
     uv run python scripts/fetch_inbox.py --data-dir data/private/app
+
+Use the app's data directory, session secret and Google settings. An in-app connection
+takes precedence over the legacy host refresh token, including when it needs reconnection.
 """
 
 from __future__ import annotations
@@ -15,11 +18,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from clubops.config import _read_dotenv
-from clubops.gmail_access import GmailKeyError, access_token, cabinet_senders, parse_extra_senders
+from clubops.gmail_access import cabinet_senders
+from clubops.gmail_connect import GmailConnectError, GmailService, gmail_settings_from_env
 from clubops.inbox.capture import PendingInbox
-from clubops.inbox.gmail import GmailGateway
-from clubops.inbox.guards import InboxLedger
-from clubops.inbox_intake import InboxNotes, intake, parse_osa_senders
+from clubops.inbox_intake import InboxNotes
 
 
 def main() -> int:
@@ -28,32 +30,17 @@ def main() -> int:
     parser.add_argument("--data-dir", type=Path, default=Path(values.get("CLUBOPS_DATA_DIR") or "data/app"))
     args = parser.parse_args()
 
+    settings = gmail_settings_from_env(values)
+    service = GmailService(args.data_dir, settings, session_secret=values.get("CLUBOPS_SESSION_SECRET", ""))
     try:
-        token = access_token(
-            values.get("CLUBOPS_GMAIL_CLIENT_ID"),
-            values.get("CLUBOPS_GMAIL_CLIENT_SECRET"),
-            values.get("CLUBOPS_GMAIL_REFRESH_TOKEN"),
-        )
-    except GmailKeyError as error:
+        counts = service.fetch(datetime.now(UTC))
+    except GmailConnectError as error:
         print(f"Gmail: {error}", file=sys.stderr)
         return 2
 
-    senders = cabinet_senders(args.data_dir, parse_extra_senders(values.get("CLUBOPS_INBOX_SENDERS")))
-    osa = parse_osa_senders(values.get("CLUBOPS_OSA_SENDERS"))
-    if not osa:
-        print("Inbox: CLUBOPS_OSA_SENDERS is empty in .env, so every e-mail would be skipped.", file=sys.stderr)
-        return 2
+    senders = cabinet_senders(args.data_dir, settings.extra_senders)
     queue = PendingInbox(args.data_dir / "inbox.db")
     notes = InboxNotes(args.data_dir / "inbox-notes.db")
-    counts = intake(
-        GmailGateway(token),
-        queue,
-        notes=notes,
-        ledger=InboxLedger(args.data_dir / "inbox-ledger.db"),
-        cabinet=senders,
-        osa_senders=osa,
-        received_at=datetime.now(UTC),
-    )
     print(
         f"Gmail: {counts['queued']} new e-mails queued, {counts['skipped']} skipped with a reason, "
         f"{counts['not_for_a_club']} not forwarded by a known cabinet address to a club. "

@@ -1114,3 +1114,11 @@ Reference documents:
 - What: Budget 8h. J-13/J-12/J-17/J-26: 3h calendar lost-acknowledgement regression and any needed fix; 2h permission and trusted-input controls; 1h score chatbot and draft outcomes; 2h prepare poster, independently run Christophe's walkthrough and rehearse.
 - Acceptance test: In tests/test_calendar_sync.py use a synthetic provider that persists the write then loses its acknowledgement. Restart the queue, retry the same approved revision and query provider state. Require one external item per intended destination, correct payload, empty queue after success and a consistent user-visible status. Test a denied attempt followed by legitimate approval; compare before/after state and sanitized trace. Run uv run pytest tests/test_calendar_sync.py tests/security tests/test_eval_chat.py tests/test_eval_proposals.py.
 - Done when: Publish public counts from authorized fixtures: blocked protected actions, legitimate actions accepted and benign false alarms with denominators. Document the trusted-mail exception and residual risk. Independently mark required draft fields and edits on a fresh case, and distinguish correct citation, wrong answer, warranted abstention and coverage miss in the chatbot result. Send Tatiana sanitized summaries for results/. Put measured denominators, store condition and limits on the poster; record walkthrough discrepancies for Christophe.
+
+### J-29 Reuse the app Gmail connection in the inbox fetch script
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: User authorized taking over the Gmail script fix across Tatiana's shared service and script ownership. Reuse the app fetch path and give an actionable reconnect message.
+- Done when: Stored-key precedence, host-key fallback, revoked-key recovery and transient failure regressions pass; safe CLI output, docs and handoff updated; root and web checks recorded in a PR.
