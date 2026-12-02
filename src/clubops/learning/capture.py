@@ -40,7 +40,7 @@ from clubops.contracts.knowhow import (
     RelationshipDetails,
     RuleDetails,
 )
-from clubops.knowhow.store import KnowHowStore
+from clubops.knowhow.store import KnowHowStore, same_layer
 from clubops.learning.scope_labeller import ScopeLabeller, with_label
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
@@ -886,12 +886,15 @@ class Learner:
         similar: dict[int, list[KnowHowItem]] = {}
         parties = [i for i in self.store.visible(club_id) if isinstance(i.details, RelationshipDetails) and i.club_id]
         for i, c in enumerate(candidates):
-            hits = self.store.search(club_id, f"{c.item.title} {c.item.statement}", limit=6, include_expired=True)
+            hits = self.store.search(club_id, f"{c.item.title} {c.item.statement}", limit=12, include_expired=True)
+            # F-628: only facts it may replace reach the matcher; a club habit never replaces an AUB rule.
+            hits = [h for h in hits if same_layer(c.item, h)]
             # The club's own facts about the same sponsor or office always reach the matcher (F-609): AUB rules
             # that mention sponsors filled the six search hits, so "X no longer sponsors us" was never compared
             # with the approved X sponsor fact and came in as a new fact instead of an update.
             text = f"{c.item.title} {c.item.statement}".casefold()
             same = [k for k in parties if len(name := k.details.party_name.casefold()) >= 3 and name in text]  # type: ignore[union-attr]
+            same = [k for k in same if same_layer(c.item, k)]
             hits = [*same, *(h for h in hits if h.item_id not in {k.item_id for k in same})][:6]
             if hits:
                 similar[i] = hits
