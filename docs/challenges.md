@@ -39,6 +39,8 @@ The planner chooses its own steps, so it can also choose the same step again and
 - A refused update sent 53 times until the cost cap stopped it (#258, F-597).
 - Re-asking an answered question until the 60-step limit on vague events ("something fun, maybe outside"),
   and questions over 400 characters ending the run (#273, F-609). Merged 2 Dec; not yet rechecked live.
+- A vague event whose day was never given re-asked the day or retried the plan until it failed with nothing
+  saved (F-626). Now the day is asked once; with no day the event is saved as a draft without a plan.
 
 Lesson: every refusal says what was wrong, and every repeat has a hard stop that still ends in a plan
 with the open point marked "Not confirmed".

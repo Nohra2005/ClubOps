@@ -9,8 +9,11 @@ import { formatDate, formatTime } from '../lib';
 import TermArrival from '../turnover/TermArrival';
 
 function EventCard({ event }: { event: EventSummary }) {
-  const day = new Date(event.start).getDate();
-  const month = new Date(event.start).toLocaleDateString('en-GB', { month: 'short' });
+  // An event saved before the cabinet gave its day has no start (F-626).
+  const day = event.start ? new Date(event.start).getDate() : '?';
+  const month = event.start
+    ? new Date(event.start).toLocaleDateString('en-GB', { month: 'short' })
+    : 'Day';
   return (
     <Link
       to={`/events/${encodeURIComponent(event.event_id)}`}
@@ -29,7 +32,9 @@ function EventCard({ event }: { event: EventSummary }) {
           </p>
           <p>
             <CalendarDays size={11} />
-            {formatDate(event.start)} · {formatTime(event.start)}
+            {event.start
+              ? `${formatDate(event.start)} · ${formatTime(event.start)}`
+              : 'Day not set'}
           </p>
         </div>
         <StatusBadge status={event.status} />

@@ -508,7 +508,7 @@ export default function EventDetail() {
             <div className="event-facts">
               <span>
                 <CalendarDays size={14} />
-                {formatDate(data.start)}
+                {data.start ? formatDate(data.start) : 'Day not set'}
               </span>
               <span>
                 <Clock3 size={14} />

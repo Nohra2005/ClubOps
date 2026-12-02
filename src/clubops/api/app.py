@@ -720,7 +720,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     approved_revision=old.approved_revision if old else None,
                 ),
                 expected_revision=state.base_revision,
-                record=planned_record(state.spec),
+                record=planned_record(state.spec) if state.spec.start else None,  # no day, no record (F-626)
             )
             if not saved:
                 step = state.run.steps[-1].model_copy(
@@ -912,12 +912,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         """Remove an event that was never approved, or one that was cancelled. Finished events stay as history."""
         with club(member.club_id) as (_, directory, _, api):
             record = directory.event(event_id)
-            if api.event(event_id) is None or record is None:
+            if api.event(event_id) is None:
                 raise HTTPException(404, "No such event.")
-            if record.status in (EventStatus.APPROVED, EventStatus.DONE, EventStatus.CLOSED):
+            if record is not None and record.status in (EventStatus.APPROVED, EventStatus.DONE, EventStatus.CLOSED):
                 raise HTTPException(409, "Cancel this event first. Finished events are kept as history.")
             api.delete_event(event_id)
-            directory.delete_event(event_id)
+            if record is not None:  # an event saved without a day has no record yet (F-626)
+                directory.delete_event(event_id)
 
     @app.patch("/api/tasks/{task_id:path}")
     def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
