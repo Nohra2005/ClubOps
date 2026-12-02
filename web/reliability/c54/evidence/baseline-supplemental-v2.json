@@ -1,0 +1,436 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-02T22:15:18.998Z",
+  "finished_at_utc": "2026-12-02T22:16:48.086Z",
+  "source_sha": "71dcd461cebb0ab4a030e2d1251694671a015ec6",
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "failed",
+  "rows": [
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2029,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 2,
+        "start_posts": 2,
+        "write_response_statuses": [202, 202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2264,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 2,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200, 200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6488,
+      "errors": [
+        "Error: expect(locator).toBeHidden() failed\n\nLocator:  locator('.connection-banner')\nExpected: hidden\nReceived: visible\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeHidden\" locator('.connection-banner') with timeout 5000ms\n  - waiting for locator('.connection-banner')\n    14 \u00c3\u2014 locator resolved to <div role=\"alert\" class=\"connection-banner\">Can't reach ClubOps. Your edits are kept on this \u00e2\u20ac\u00a6</div>\n       - unexpected value \"visible\"\n"
+      ],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": true,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 1980,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 2,
+        "start_posts": 2,
+        "write_response_statuses": [202, 202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2257,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 2,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200, 200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6484,
+      "errors": [
+        "Error: expect(locator).toBeHidden() failed\n\nLocator:  locator('.connection-banner')\nExpected: hidden\nReceived: visible\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeHidden\" locator('.connection-banner') with timeout 5000ms\n  - waiting for locator('.connection-banner')\n    14 \u00c3\u2014 locator resolved to <div role=\"alert\" class=\"connection-banner\">Can't reach ClubOps. Your edits are kept on this \u00e2\u20ac\u00a6</div>\n       - unexpected value \"visible\"\n"
+      ],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": true,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2139,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 2,
+        "start_posts": 2,
+        "write_response_statuses": [202, 202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2461,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 2,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200, 200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6173,
+      "errors": [
+        "Error: expect(locator).toBeHidden() failed\n\nLocator:  locator('.connection-banner')\nExpected: hidden\nReceived: visible\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeHidden\" locator('.connection-banner') with timeout 5000ms\n  - waiting for locator('.connection-banner')\n    14 \u00c3\u2014 locator resolved to <div role=\"alert\" class=\"connection-banner\">Can't reach ClubOps. Your edits are kept on this \u00e2\u20ac\u00a6</div>\n       - unexpected value \"visible\"\n"
+      ],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": true,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2084,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 2,
+        "start_posts": 2,
+        "write_response_statuses": [202, 202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2195,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 2,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200, 200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6166,
+      "errors": [
+        "Error: expect(locator).toBeHidden() failed\n\nLocator:  locator('.connection-banner')\nExpected: hidden\nReceived: visible\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeHidden\" locator('.connection-banner') with timeout 5000ms\n  - waiting for locator('.connection-banner')\n    14 \u00c3\u2014 locator resolved to <div role=\"alert\" class=\"connection-banner\">Can't reach ClubOps. Your edits are kept on this \u00e2\u20ac\u00a6</div>\n       - unexpected value \"visible\"\n"
+      ],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": true,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2045,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 2,
+        "start_posts": 2,
+        "write_response_statuses": [202, 202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 4282,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 2,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200, 200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6175,
+      "errors": [
+        "Error: expect(locator).toBeHidden() failed\n\nLocator:  locator('.connection-banner')\nExpected: hidden\nReceived: visible\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeHidden\" locator('.connection-banner') with timeout 5000ms\n  - waiting for locator('.connection-banner')\n    14 \u00c3\u2014 locator resolved to <div role=\"alert\" class=\"connection-banner\">Can't reach ClubOps. Your edits are kept on this \u00e2\u20ac\u00a6</div>\n       - unexpected value \"visible\"\n"
+      ],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": true,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 1898,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 2,
+        "start_posts": 2,
+        "write_response_statuses": [202, 202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2318,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 2,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200, 200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6607,
+      "errors": [
+        "Error: expect(locator).toBeHidden() failed\n\nLocator:  locator('.connection-banner')\nExpected: hidden\nReceived: visible\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeHidden\" locator('.connection-banner') with timeout 5000ms\n  - waiting for locator('.connection-banner')\n    14 \u00c3\u2014 locator resolved to <div role=\"alert\" class=\"connection-banner\">Can't reach ClubOps. Your edits are kept on this \u00e2\u20ac\u00a6</div>\n       - unexpected value \"visible\"\n"
+      ],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": true,
+        "write_response_statuses": []
+      }
+    }
+  ]
+}
