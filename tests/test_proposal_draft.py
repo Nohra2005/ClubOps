@@ -175,3 +175,12 @@ def test_a_value_that_is_not_a_form_choice_is_left_for_a_person(template: FormTe
     renamed = field.model_copy(update={"choices": ["AUB students only", "Open to everyone"]})
     spec = EventSpec(event_id="ev-synthetic-open", club_id="math-club", revision=1, audience=Audience.AUB_AND_GUESTS)
     assert _event_value(spec, renamed) is None
+
+
+def test_an_end_the_planner_assumed_is_a_default_not_stated(template: FormTemplate) -> None:
+    """F-621: the planner's two-hour end was labelled "stated" on the proposal; a planner-set value is a default."""
+    base = request(template)
+    assert draft_proposal(base).answers["q16"].origin.value == "stated"
+    guessed = base.spec.model_copy(update={"assumed": {"end": "assumed two hours after the start"}})
+    answer = draft_proposal(base.model_copy(update={"spec": guessed})).answers["q16"]
+    assert answer.value == "16:00" and answer.origin.value == "default"

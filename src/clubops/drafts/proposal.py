@@ -128,7 +128,8 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             continue
         if field.source.startswith("event."):
             value = _event_value(spec, field)
-            origin = Origin.STATED
+            # A value the planner set itself (assumed end, "not needed" no) is a default for a person to check (F-621).
+            origin = Origin.DEFAULT if field.source.removeprefix("event.") in spec.assumed else Origin.STATED
             source = _source(SourceKind.USER_INPUT, spec.event_id, field.source)
         elif field.source.startswith("profile."):
             value = _profile_value(request, field.source)

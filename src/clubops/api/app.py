@@ -1826,6 +1826,10 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
         end_time = values["end_time"] or values["time"]
         data["start"] = start
         data["end"] = datetime.fromisoformat(f"{day}T{end_time}").replace(tzinfo=views.BEIRUT)
+    # A default the person changed is theirs now: it no longer shows as "Default · check this" (F-621).
+    old = views.fields(spec)
+    names = {k: views.FIELD_NAMES.get(k, k) for k in spec.assumed}
+    data["assumed"] = {k: v for k, v in spec.assumed.items() if values.get(names[k]) == old.get(names[k])}
     data["revision"] = spec.revision + 1
     return EventSpec.model_validate(data)
 

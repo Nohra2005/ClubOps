@@ -18,6 +18,8 @@ from clubops.redaction import redact
 
 BEIRUT = ZoneInfo("Asia/Beirut")
 ANSWERS = "Answers from the cabinet:"
+# EventSpec.assumed reason for an end the planner set itself (start + 2 h): a default, never a stated fact (F-621).
+ASSUMED_END = "assumed two hours after the start; change it if wrong"
 
 # Event facts the OSA proposal requires (data/forms/osa_event_proposal_2026_2027.json), with the question to ask.
 _FACTS: tuple[tuple[str, str, str], ...] = (
