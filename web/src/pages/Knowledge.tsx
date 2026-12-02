@@ -28,6 +28,7 @@ import {
 import { useAction, useResource } from '../hooks';
 import { formatDate } from '../lib';
 import RestoreFact from '../knowledge/RestoreFact';
+import { RuleScopeField, SHOWS_UP, scopeEdit, type RuleScope } from '../knowledge/RuleScope';
 
 const tabs: { value: KnowledgeTab; label: string }[] = [
   { value: 'rules', label: 'AUB rules' },
@@ -78,6 +79,12 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
             {item.lead_time_days && (
               <span>
                 <strong>Lead time</strong> {item.lead_time_days} days
+              </span>
+            )}
+            {item.applies_to !== undefined && (
+              <span>
+                <strong>Shows up</strong>{' '}
+                {item.applies_to ? SHOWS_UP[item.applies_to] : 'Not picked yet: edit to pick'}
               </span>
             )}
           </div>
@@ -302,6 +309,7 @@ export function KnowledgeFact() {
   const [retiring, setRetiring] = useState(false);
   const [text, setText] = useState('');
   const [lead, setLead] = useState('');
+  const [scope, setScope] = useState<RuleScope | ''>('');
   const item = fact.value;
   if (fact.error && source?.quote)
     return (
@@ -421,6 +429,7 @@ export function KnowledgeFact() {
                         setLead(
                           item.lead_time_days === undefined ? '' : String(item.lead_time_days),
                         );
+                        setScope(item.applies_to ?? '');
                         setEditing(true);
                       }}
                     >
@@ -512,7 +521,12 @@ export function KnowledgeFact() {
                     Number(lead) !== item.lead_time_days &&
                     item.lead_time_days !== undefined;
                   const result = await action.run(() =>
-                    api.suggestEdit(id, text, leadChanged ? Number(lead) : undefined),
+                    api.suggestEdit(
+                      id,
+                      text,
+                      leadChanged ? Number(lead) : undefined,
+                      item.applies_to === undefined ? undefined : scopeEdit(scope, item.applies_to),
+                    ),
                   );
                   if (result.ok) {
                     notify(
@@ -552,6 +566,14 @@ export function KnowledgeFact() {
                       The planner enforces this number. Changing the words alone does not change it.
                     </span>
                   </label>
+                )}
+                {item.applies_to !== undefined && (
+                  <RuleScopeField
+                    value={scope}
+                    guessed={item.applies_to}
+                    disabled={action.pending}
+                    onChange={setScope}
+                  />
                 )}
                 <ErrorNotice message={action.error} />
                 <div className="form-actions">

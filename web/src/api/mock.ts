@@ -885,6 +885,8 @@ export function createMockTransport(
           actor: 'You',
         });
         fact.statement = requiredText(body.text);
+        if (body.applies_to === 'event' || body.applies_to === 'club' || body.applies_to === 'both')
+          fact.applies_to = body.applies_to;
       } else if (action === 'knowledge-retire') {
         const fact = data.knowledge.find((k) => k.item_id === body.item_id);
         if (!fact) throw new ApiError('Fact not found.', 404);

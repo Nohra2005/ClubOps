@@ -331,7 +331,7 @@ export interface ReviewDecision {
   valid_to?: string;
   /** A rule's notice period in days; absent keeps ClubOps' guess. */
   lead_time_days?: number;
-  /** A rule's scope, picked by the president when ClubOps wasn't sure. */
+  /** A rule's scope: sent only when the president picked one other than ClubOps' (F-522, F-631). */
   applies_to?: 'event' | 'club' | 'both';
   reason?: string;
   opened_at: string;
@@ -378,6 +378,8 @@ export interface KnowledgeItem {
   triggers?: string;
   requirements?: string;
   lead_time_days?: number;
+  /** A rule's scope (F-631); null when nobody picked one yet. Absent on facts. */
+  applies_to?: 'event' | 'club' | 'both' | null;
   year?: string;
   contact?: { name: string; role: string; office: string; email?: string; phone?: string };
   offers?: string;
