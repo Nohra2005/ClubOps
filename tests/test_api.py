@@ -666,7 +666,7 @@ def test_the_proposal_tab_hides_rows_that_do_not_apply_and_never_fills_a_non_aub
 
 def test_the_proposal_tab_shows_speaker_details_and_lets_a_person_correct_them(template: Any) -> None:
     """F-623: the Proposal tab skipped every file question, so Q21's speaker names never showed and could not
-    be typed. The other file-only questions stay off the tab."""
+    be typed. The other file questions show as files to attach, never typed (F-632)."""
     from datetime import date
     from types import SimpleNamespace
 
@@ -681,11 +681,47 @@ def test_the_proposal_tab_shows_speaker_details_and_lets_a_person_correct_them(t
     rows = {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
     assert rows["q21"]["value"] == "Sam Synthetic, Lebanese, Sports nutrition"
     assert rows["q21"]["origin"] == "stated"
-    assert not {"q29", "q30", "q31"} & set(rows)
+    assert all(rows[q]["file"] and not rows[q]["editable"] for q in ("q29", "q30", "q31"))
+    assert "CV" in rows["q21"]["note"]
     assert editable_field("q21") is None
     assert editable_field("q29") is not None
     typed = proposal_rows(spec, [boss], "m-president", date(2026, 12, 1), {"q21": "Sam Synthetic, French, Recovery"})
     assert {r["field_id"]: r["value"] for r in typed}["q21"] == "Sam Synthetic, French, Recovery"
+
+
+def test_the_proposal_tab_says_why_a_row_is_empty_and_answers_what_was_never_asked(template: Any) -> None:
+    """F-632: empty rows said only "Needs your input", Q48/Q52 were never filled, files were hidden and live answers
+    could not be typed. Each empty or guessed row now says why and what to do; Q48/Q52 default to "No" only when no
+    second caterer or partner club was given."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import proposal_rows
+    from clubops.contracts.common import Role
+    from clubops.contracts.event import Catering
+    from tests.test_proposal_draft import request
+
+    base = request(template).spec.model_copy(update={"has_catering": True})
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@aub.edu.lb")
+
+    def rows_of(spec: Any) -> dict[str, dict[str, Any]]:
+        return {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
+
+    rows = rows_of(base)
+    assert rows["q48"]["value"] == "No" and rows["q48"]["origin"] == "default" and rows["q48"]["note"]
+    assert rows["q52"]["value"] == "No" and rows["q52"]["origin"] == "default"
+    assert "q49" not in rows  # the second option's details hide once Q48 is No
+    assert rows["q05"]["note"].startswith("ClubOps never stores") and not rows["q05"]["editable"]
+    assert rows["q32"]["value"] == "" and "adviser" in rows["q32"]["note"]  # no adviser account: say how to fix
+    assert all(r["note"] for r in rows.values() if not r["value"])
+    assert rows["q09"]["editable"] and "note" not in rows["q09"]
+
+    two = base.model_copy(
+        update={"catering": Catering(suppliers=["Cafe A", "Cafe B"]), "collaborating_clubs": ["chess"]}
+    )
+    rows = rows_of(two)
+    assert rows["q48"]["origin"] == "missing" and "more than one caterer" in rows["q48"]["note"]
+    assert rows["q52"]["origin"] == "missing" and "chess" in rows["q52"]["note"]
 
 
 def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_dir: Path, scripts: Scripts) -> None:

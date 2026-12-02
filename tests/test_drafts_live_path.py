@@ -192,6 +192,7 @@ def test_a_typed_proposal_answer_is_kept_and_shown(data_dir: Path, scripts: Scri
             "label": rows["q18"]["label"],
             "value": "A synthetic description.",
             "origin": "stated",
+            "editable": True,
         }
         rows = {r["field_id"]: r for r in c.get(f"/api/events/{event_id}").json()["proposal"]}
         assert rows["q18"]["value"] == "A synthetic description." and rows["q18"]["origin"] == "stated"

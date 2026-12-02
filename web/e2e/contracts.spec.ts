@@ -651,8 +651,11 @@ test('event source returns to the event and a rule task marked not needed stays 
   ).toBeVisible();
   await page.getByRole('button', { name: 'Proposal', exact: true }).click();
   await expect(
-    page.getByText('Enter your AUB ID directly in the OSA form. ClubOps does not save it.'),
-  ).toBeVisible();
+    page.getByText(
+      'ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form.',
+    ),
+  ).toHaveCount(2);
+  await expect(page.getByText(/ClubOps cannot submit this form/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Edit Requester.s AUB ID number/i })).toHaveCount(
     0,
   );

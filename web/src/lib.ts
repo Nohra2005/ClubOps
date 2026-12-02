@@ -1,3 +1,4 @@
+import type { ProposalAnswer } from './api/types';
 export function formatDate(value: string, long = false) {
   const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
   return Number.isNaN(date.getTime())
@@ -41,4 +42,24 @@ export async function copyText(content: string) {
   if (!navigator.clipboard)
     throw new Error('Clipboard access is unavailable. Select the text to copy it.');
   await navigator.clipboard.writeText(content);
+}
+
+export function proposalLine(a: ProposalAnswer) {
+  const empty = a.file ? '[Attach the file on the OSA form]' : '[Needs your input]';
+  return `${a.field_id.toUpperCase()} · ${a.label}\n${a.value || empty}`;
+}
+
+/** What the person still has to do, counted from the rows (F-632). */
+export function proposalSummary(rows: ProposalAnswer[]) {
+  const missing = rows.filter((a) => !a.value && !a.file).length;
+  const check = rows.filter(
+    (a) => a.value && (a.origin === 'inferred' || a.origin === 'default'),
+  ).length;
+  const files = rows.filter((a) => a.file).length;
+  const parts = [
+    missing && `${missing} to fill`,
+    check && `${check} guessed or assumed to check`,
+    files && `${files} file${files === 1 ? '' : 's'} to attach if needed`,
+  ].filter(Boolean);
+  return `${rows.length} questions. ${parts.length ? `You still have: ${parts.join(', ')}.` : 'Every answer is filled; check each source.'}`;
 }

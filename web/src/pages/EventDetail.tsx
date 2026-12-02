@@ -46,7 +46,15 @@ import {
   StatusBadge,
 } from '../components/ui';
 import { useAction, useResource } from '../hooks';
-import { copyText, downloadText, formatDate, formatTime, todayInBeirut } from '../lib';
+import {
+  copyText,
+  downloadText,
+  formatDate,
+  formatTime,
+  proposalLine,
+  proposalSummary,
+  todayInBeirut,
+} from '../lib';
 
 function EditEvent({
   event,
@@ -104,7 +112,11 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
       <div>
         <div className="proposal-label">
           <h3>{answer.label}</h3>
-          <OriginTag origin={answer.origin} />
+          {answer.file ? (
+            <span className="origin origin-missing">File · attach on the form</span>
+          ) : (
+            <OriginTag origin={answer.origin} />
+          )}
         </div>
         {editing ? (
           <form
@@ -138,11 +150,14 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
           </form>
         ) : (
           <>
-            <p className={!answer.value ? 'missing-value' : ''}>
-              {api.mode === 'http' && answer.field_id === 'q05'
-                ? 'Enter your AUB ID directly in the OSA form. ClubOps does not save it.'
-                : answer.value || 'Needs your input'}
-            </p>
+            {(answer.value || !answer.note) && (
+              <p className={!answer.value ? 'missing-value' : ''}>
+                {answer.value || 'Needs your input'}
+              </p>
+            )}
+            {answer.note && (
+              <p className={!answer.value ? 'missing-value' : 'source-note'}>{answer.note}</p>
+            )}
             {answer.source ? (
               <SourceChip source={answer.source} />
             ) : (
@@ -152,7 +167,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         )}
         <ErrorNotice message={action.error} />
       </div>
-      {canEdit && api.mode === 'demo' && !editing && (
+      {canEdit && (answer.editable ?? api.mode === 'demo') && !editing && (
         <button
           className="icon-button"
           aria-label={`Edit ${answer.label}`}
@@ -812,21 +827,14 @@ export default function EventDetail() {
                 <div className="panel-header">
                   <div>
                     <h2>The OSA proposal draft</h2>
-                    <p>33 questions. Check missing answers and every source before submitting.</p>
+                    <p>{proposalSummary(data.proposal)}</p>
                   </div>
                   <div className="compact-actions">
                     <button
                       className="button small"
                       onClick={async () => {
                         const result = await action.run(() =>
-                          copyText(
-                            data.proposal
-                              .map(
-                                (a) =>
-                                  `${a.field_id.toUpperCase()} · ${a.label}\n${a.value || '[Needs your input]'}`,
-                              )
-                              .join('\n\n'),
-                          ),
+                          copyText(data.proposal.map(proposalLine).join('\n\n')),
                         );
                         if (result.ok) notify('Proposal copied. Nothing was submitted.');
                       }}
@@ -838,12 +846,7 @@ export default function EventDetail() {
                       onClick={() =>
                         downloadText(
                           `${data.event_id}-proposal.txt`,
-                          data.proposal
-                            .map(
-                              (a) =>
-                                `${a.field_id.toUpperCase()} · ${a.label}\n${a.value || '[Needs your input]'}`,
-                            )
-                            .join('\n\n'),
+                          data.proposal.map(proposalLine).join('\n\n'),
                         )
                       }
                     >
@@ -858,8 +861,10 @@ export default function EventDetail() {
                 )}
                 {api.mode === 'http' && (
                   <p className="inline-note">
-                    Copy these answers into the OSA form and make any corrections there. To update
-                    event details in ClubOps, use Edit details and rebuild the plan.
+                    ClubOps cannot submit this form: the OSA proposal is a Microsoft Form behind AUB
+                    sign-in. Fill or fix an answer here, then copy the answers into the OSA form and
+                    attach the files. An answer typed here changes only this draft; to change the
+                    event itself, use Edit details and rebuild the plan.
                   </p>
                 )}
                 {data.proposal.map((answer) => (

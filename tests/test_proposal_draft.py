@@ -121,8 +121,11 @@ def test_catering_branch_of_52_field_form_stays_pending_without_facts(template: 
     assert len(template.fields) == 52
     draft = draft_proposal(request(template, catering=True))
     assert draft.answers["q20"].value == "Yes"
-    assert all(draft.answers[f"q{i}"].value is None for i in range(44, 53))
-    assert all(draft.answers[f"q{i}"].sources == [] for i in range(44, 53))
+    unknown = [f"q{i}" for i in range(44, 53) if i not in (48, 52)]
+    assert all(draft.answers[q].value is None and draft.answers[q].sources == [] for q in unknown)
+    # never asked: "No" only as a default to check, with its reason, when no second caterer or partner was given (F-632)
+    assert all(draft.answers[q].value == "No" and draft.answers[q].origin is Origin.DEFAULT for q in ("q48", "q52"))
+    assert all(draft.answers[q].note for q in ("q48", "q52"))
     assert {issue.code for issue in validate_answers(template, draft)} == {"form.required"}
 
 

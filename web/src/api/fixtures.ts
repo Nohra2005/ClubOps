@@ -116,6 +116,12 @@ export function proposalFor(fields: EventFields, clubName: string): ProposalAnsw
           },
         }
       : {}),
+    ...([5, 8].includes(i + 1)
+      ? {
+          editable: false,
+          note: 'ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form.',
+        }
+      : {}),
   }));
 }
 

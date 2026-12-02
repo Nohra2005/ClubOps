@@ -18,13 +18,17 @@ from clubops.contracts.common import CABINET_ROLES, Role
 from clubops.contracts.event import EventSpec
 from clubops.contracts.forms import DraftProposalRequest, FormTemplate
 from clubops.contracts.rules import RuleApplication
-from clubops.drafts.proposal import FILE_WITH_TEXT, draft_proposal
+from clubops.drafts.proposal import FILE_WITH_TEXT, MISSING_NOTE, draft_proposal
 
 # Relative to the working directory, like the rulebook: the image runs from /app and copies data/forms there.
 TEMPLATE = Path("data/forms/osa_event_proposal_2026_2027.json")
 _FALLBACK_ADVISER = Person(first_name="-", last_name="-", aub_email="none@invalid.example")
 _BLANK_WHEN_NO_ADVISER = {"profile.adviser.name", "profile.adviser.aub_email"}
 _AUB_EMAIL_FIELDS = {"requester.aub_email", "profile.adviser.aub_email"}
+# What the person does when ClubOps cannot fill a row (F-632).
+FILE_NOTE = "A file: attach it on the OSA form if it applies. ClubOps cannot upload files."
+NO_ADVISER_NOTE = "This club has no adviser account yet. Add the adviser in Settings, or type the answer here."
+NOT_AUB_NOTE = "The sign-in address is not an AUB e-mail. Type the AUB e-mail here."
 
 
 def _person(name: str, email: str) -> Person:
@@ -74,35 +78,53 @@ def proposal_rows(
     draft = draft_proposal(
         DraftProposalRequest(spec=spec, rules=rules, profile=profile, requester=requester, template=template)
     )
-    rows = []
+    rows: list[dict[str, Any]] = []
     for field in template.fields:
-        answer = draft.answers.get(field.field_id)
-        if answer is None:  # a file to attach with no words the app knows
-            continue
-        value = answer.value
-        if value in ("", []) or (adviser is None and field.source in _BLANK_WHEN_NO_ADVISER):
-            value = None
-        if field.source in _AUB_EMAIL_FIELDS and "aub.edu" not in str(value):
-            value = None  # a sign-in address that is not an AUB one must not go into a field asking for it
-        typed = field.field_id in saved and field.source not in NEVER_STORED
-        if typed:
-            value = saved[field.field_id].strip() or None
-        # A row that only matters for another answer (tents, a second caterer...) or is optional and empty is left out.
+        # A row that only matters for another answer (tents, a second caterer...) is left out.
         cond = field.required_if
         if cond is not None:
             shown = draft.answers.get(cond.field_id)
             if shown is None or shown.value != cond.equals:
                 continue
-        elif value is None and not field.required and not typed:
+        answer = draft.answers.get(field.field_id)
+        if answer is None:  # a file with no words: listed so nobody forgets it, attached by a person (F-632)
+            if field.source in FILE_WITH_TEXT:  # Q21 with no speaker: nothing to attach
+                continue
+            rows.append(
+                {
+                    "field_id": field.field_id,
+                    "label": field.label,
+                    "value": "",
+                    "origin": "missing",
+                    "file": True,
+                    "editable": False,
+                    "note": FILE_NOTE,
+                }
+            )
             continue
-        if value is None:
-            rows.append({"field_id": field.field_id, "label": field.label, "value": "", "origin": "missing"})
-            continue
+        value = answer.value
+        note = answer.note
+        if value in ("", []):
+            value = None
+        if adviser is None and field.source in _BLANK_WHEN_NO_ADVISER:
+            value, note = None, NO_ADVISER_NOTE
+        if field.source in _AUB_EMAIL_FIELDS and value is not None and "aub.edu" not in str(value):
+            value, note = None, NOT_AUB_NOTE  # a sign-in address that is not an AUB one must not go into this field
+        typed = field.field_id in saved and field.source not in NEVER_STORED
+        if typed:
+            value = saved[field.field_id].strip() or None
+            note = None if value is not None else MISSING_NOTE
+        if cond is None and value is None and not field.required and not typed:
+            continue  # optional and empty
         row = {
             "field_id": field.field_id,
             "label": field.label,
-            "value": ", ".join(value) if isinstance(value, list) else value,
-            "origin": "stated" if typed else answer.origin.value,
+            "value": "" if value is None else ", ".join(value) if isinstance(value, list) else value,
+            "origin": "missing" if value is None else "stated" if typed else answer.origin.value,
+            "editable": field.source not in NEVER_STORED,
         }
+        note = note or (MISSING_NOTE if value is None else None)
+        if note:
+            row["note"] = note
         rows.append(row)
     return rows

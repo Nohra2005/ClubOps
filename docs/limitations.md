@@ -21,7 +21,9 @@ claimed fixed until it is merged and deployed.
    mode on condition that this limit is stated.
 3. **ClubOps cannot fill or submit the OSA event proposal.** It is a Microsoft Form behind AUB sign-in, and
    Microsoft Forms has no way for an app to fill it. ClubOps prepares every answer; the president copies
-   them into the form and presses submit (D-177).
+   them into the form, attaches the files and presses submit (D-177). The Proposal tab says this at the top,
+   counts what is left to fill, check or attach, and lets the cabinet type any answer except the ID and phone
+   (D-329).
 4. **OSA decides approvals and how clubs pay.** ClubOps lists which approvals and bookings apply, with the
    rule it read, but who approves, whether a request is accepted, and how money is paid or reimbursed are
    OSA's decisions. When ClubOps does not know a rule, it says who to ask; it does not invent one.
@@ -50,16 +52,20 @@ claimed fixed until it is merged and deployed.
 9. **Approvals without a notice period have an approximate date.** "Receipts within 1 week after the event" is a
     task due on the event day (F-619, D-315). The real deadline is in the task's name; the rule has no date field.
 10. **An end time nobody gave is assumed two hours after the start** (F-355, F-621). It shows as "Default · check this"
-    and as a plan note. Events planned before this fix still show it as "You said": the app cannot tell
+    with its reason and as a plan note; the cabinet can type the real end on the Proposal tab or change it with
+    Edit details. Events planned before this fix still show it as "You said": the app cannot tell
     which ends were assumed.
 11. **Speaker CVs are attached by hand** (F-623). The Proposal tab shows each speaker's name, nationality and
     subject when the cabinet gives them, and says which part is missing; the CV file itself is uploaded on the OSA
-    form.
+    form, and the row says so. The other files the form asks for (poster, expense form, funding confirmation,
+    guest list) show as files to attach; ClubOps cannot upload files.
 12. **SDGs are ClubOps's guess, and some catering answers stay for a person** (F-629). The planner picks SDGs only
     from the form's own list, with the event's words as its reason; they show as "Guessed · check this". Catering
-    counts, caterer and material counts fill only from what the cabinet said; the second catering option (Q48-Q51)
-    and whether catering cost is shared (Q52) are never filled. Events planned before this fix keep their empty
-    fields until the plan is rebuilt.
+    counts, caterer and material counts fill only from what the cabinet said; ClubOps never asks about a second catering
+    option (Q48-Q51) or a shared catering cost (Q52): with at most one caterer and no partner club recorded,
+    both show "No" as "Default · check this" (D-329); otherwise the row stays empty and says why. Every empty
+    or guessed row says what to do, and the cabinet can type the answer on the tab. Events planned before
+    F-629 keep their empty catering fields until the plan is rebuilt.
 
 ## Evaluation
 
