@@ -118,3 +118,27 @@ def test_missing_start_asks_a_question() -> None:
     spec = EventSpec(event_id="ev-fall-run", club_id=CLUB, revision=2)
     outcome = plan_backward(PlanRequest(spec=spec, rules=application(), today=date(2026, 10, 5)))
     assert outcome.data is None and outcome.questions[0].question_id == "event-start"
+
+
+def test_an_approval_with_no_lead_time_is_still_a_task_and_never_too_late() -> None:
+    """F-619: "receipts within 1 week after the event" has no notice period but must still be on the plan."""
+    receipts = rule(
+        "kh-rule-receipts",
+        Requirement(
+            requirement_id="receipts", kind=RequirementKind.DOCUMENT, name="Receipts within 1 week after the event"
+        ),
+        Requirement(requirement_id="limit", kind=RequirementKind.RESTRICTION, name="Up to $200 per event"),
+    )
+    rules = {receipts.item_id: receipts}
+    v = verdict("kh-rule-receipts", Applicability.APPLIES)
+    app = RuleApplication(
+        event_id="ev-fall-run",
+        spec_revision=2,
+        rulebook=[(v.item_id, 1)],
+        verdicts=[v],
+        requirements=derive_requirements([v], rules),
+    )
+    before = plan_backward(PlanRequest(spec=SPEC, rules=app, today=date(2026, 10, 5))).data
+    assert [(t.task_id, t.due, t.state) for t in before.tasks] == [("receipts", date(2026, 11, 7), TaskState.TODO)]
+    after = plan_backward(PlanRequest(spec=SPEC, rules=app, today=date(2026, 11, 9))).data
+    assert after.feasible and after.tasks[0].due == date(2026, 11, 9) and after.tasks[0].state is TaskState.DUE_TODAY

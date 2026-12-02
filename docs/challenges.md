@@ -20,6 +20,9 @@ a bigger model. The cost of that choice:
 Lesson: let the model read and judge, but keep settled answers fixed in code and make every answer carry its
 reason. Changing models would hide the problem, not solve it.
 
+Lesson from merging two lists (D-304): a merge can drop what only one list held. Approvals with no notice period had
+no date, so they vanished until F-619 made them tasks too.
+
 ## 2. The planner gets stuck in question loops
 
 The planner chooses its own steps, so it can also choose the same step again and again.

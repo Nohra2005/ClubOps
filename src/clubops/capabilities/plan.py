@@ -8,7 +8,7 @@ from clubops.capabilities.runner import CapabilityError, Outcome
 from clubops.contracts.common import ErrorCode, ItemId, Question
 from clubops.contracts.drafts import DraftType
 from clubops.contracts.event import EventSpec
-from clubops.contracts.knowhow import KnowHowItem, ProcedureDetails, RuleDetails
+from clubops.contracts.knowhow import KnowHowItem, ProcedureDetails, RequirementKind, RuleDetails
 from clubops.contracts.planning import Plan, PlanRequest, PlanTask, TaskState
 from clubops.contracts.rules import Applicability, DerivedRequirement, RuleVerdict
 from clubops.holidays import working_days_before
@@ -64,7 +64,21 @@ def plan_backward(request: PlanRequest) -> Outcome[Plan]:
         req = derived.requirement
         # An open rule is a question for the cabinet, not a task: "(to confirm)" tasks filled plans with forms the
         # event never needed (F-362, D-184). Once answered, the re-check makes it a task or drops it.
-        if req.lead_time_days is None or derived.uncertain:
+        if derived.uncertain or req.kind is RequirementKind.RESTRICTION:
+            continue
+        if req.lead_time_days is None:
+            # No notice period (e.g. "receipts within 1 week after the event"): still an approval the cabinet must do,
+            # so it is a task, due on the event day or today if that has passed, never "too late" (F-619, D-315).
+            due = max(event_day, today)
+            tasks.append(
+                PlanTask(
+                    task_id=req.requirement_id,
+                    title=req.name,
+                    due=due,
+                    requirement_id=req.requirement_id,
+                    state=_state(due, today),
+                )
+            )
             continue
         due = (
             working_days_before(event_day, req.lead_time_days)
