@@ -44,6 +44,19 @@
       "case_id": "V03",
       "original_application_failures_preserved": true,
       "provider_cost_usd": 0
+    },
+    {
+      "phase": "fixed-live",
+      "source_sha": "8e64960",
+      "attempted": 48,
+      "passed": 47,
+      "failed": 1,
+      "case_id": "V04 phone repeat3",
+      "classification": "synthetic script queue exhausted before test intervention",
+      "reason": "Expanded live suite needs 66 scripted PLAN responses (including rebuilds); fixture supplied 64. Final start returned 202 followed by run GET 404; no rebuild POST occurred.",
+      "correction": "Increase isolated fixture capacity to 256; rerun whole real-API batch with unchanged assertions.",
+      "original_result": "evidence/fixed-live.json",
+      "provider_cost_usd": 0
     }
   ]
 }
