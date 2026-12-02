@@ -48,7 +48,7 @@ from clubops.learning.capture import (
 )
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
-from tests.factories import CLUB, actor, item, verified
+from tests.factories import CLUB, actor, item, rule, verified
 
 NOW = datetime(2026, 10, 29, 9, 0, tzinfo=UTC)
 TODAY = date(2026, 10, 29)
@@ -905,3 +905,71 @@ def test_a_learned_rule_keeps_its_applies_when_line(store: KnowHowStore, tmp_pat
     [p] = capture(store, tmp_path, provider, SYNTHETIC_RULE_TEXT).proposals
     d = p.candidate.details
     assert d.triggers == ["unsure"] and d.applies_when == "events that serve food at night"  # type: ignore[union-attr]
+
+
+def test_teaching_counts_in_ai_cost(app_client: tuple[TestClient, Provider]) -> None:
+    """Teach calls were paid but showed $0 in usage (F-601)."""
+    c, provider = app_client
+    provider.answers.append({"facts": [LESSON]})
+    c.post("/api/chat/teach", json={"text": BLK}, headers=HEADERS)
+    calls = len(provider.prompts)
+    usage = c.get("/api/usage").json()
+    assert calls and usage["calls"] == calls
+    assert usage["cost_usd"] == pytest.approx(0.0007 * calls)  # 500 in at $1/M + 100 out at $2/M per call
+    assert usage["by_feature"] == [
+        {"name": "Teach the club", "calls": calls, "cost_usd": pytest.approx(0.0007 * calls)}
+    ]
+
+
+def test_a_failed_teach_still_counts_what_it_paid(app_client: tuple[TestClient, Provider]) -> None:
+    c, provider = app_client
+    provider.answers.extend(["not json"] * 5)
+    assert c.post("/api/chat/teach", json={"text": BLK}, headers=HEADERS).status_code == 502
+    calls = len(provider.prompts)
+    assert calls and c.get("/api/usage").json()["calls"] == calls
+
+
+def test_a_rule_taught_in_chat_gets_its_scope_label_and_approves(app_client: tuple[TestClient, Provider]) -> None:
+    """F-600: Teach the club never asked for the event/club label, so a taught rule came to Review unlabelled and a
+    plain Approve failed with 422; the live round lost every taught rule this way."""
+    from clubops.learning.capture import _hash, _slug
+
+    c, provider = app_client
+    fact = _rule_fact(["catering"])
+    rule_id = f"kh-{_slug(fact['title'])}-{_hash(fact['title'], fact['statement'])[:8]}"
+    provider.answers += [{"facts": [fact]}, {"labels": [{"item_id": rule_id, "applies_to": "event"}]}]
+    reply = c.post("/api/chat/teach", json={"text": SYNTHETIC_RULE_TEXT}, headers=HEADERS).json()
+    [card] = c.get("/api/review").json()
+    assert card["id"] == reply["review_id"] and card["applies_to"] == "event"
+    decided = c.post(f"/api/review/{card['id']}", json={"decision": "approve"}, headers=HEADERS)
+    assert decided.status_code == 200, decided.text
+
+
+def test_a_new_version_of_a_labelled_rule_keeps_its_label_without_a_model_call(
+    store: KnowHowStore, tmp_path: Path
+) -> None:
+    """F-600: an edit to a known rule (10 -> 14 days) arrived unlabelled too; the known rule's label carries over."""
+    from clubops.contracts.knowhow import RuleDetails
+    from clubops.learning.scope_labeller import ScopeLabeller
+
+    known = rule("kh-form-z1")
+    assert isinstance(known.details, RuleDetails)
+    known = known.model_copy(
+        update={
+            "title": "Form Z-1 for stargazing nights",
+            "statement": "Clubs serving food at a stargazing night file form Z-1 seven days before.",
+            "details": known.details.model_copy(update={"applies_to": "event"}),
+        }
+    )
+    store.backend.append(verified(known))
+    provider = Provider(
+        {"facts": [_rule_fact(["catering"])]},
+        {"matches": [{"fact": 0, "op": "update", "target": "kh-form-z1", "why": "new lead time"}]},
+    )
+    client = provider.client(tmp_path)
+    learner = Learner(client, store, ScopeLabeller(client))
+    request = CaptureRequest(club_id=CLUB, sources=[source(SYNTHETIC_RULE_TEXT, SourceKind.USER_INPUT)])
+    [p] = learner.capture(request, TODAY, Budget(max_usd=Decimal("0.05"), max_steps=8)).proposals
+    assert p.op is ProposalOp.UPDATE and isinstance(p.candidate.details, RuleDetails)
+    assert p.candidate.details.applies_to == "event"
+    assert len(provider.prompts) == 2  # extract + match; no labelling call

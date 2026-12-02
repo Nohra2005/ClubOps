@@ -409,6 +409,50 @@ test('HTTP planner polls running, shows the published question and handles at_li
   await expect(page.locator('.agent-question')).toContainText('Which venue should we use?');
 });
 
+test('planning accepts a long next question after an answer without resending', async ({
+  page,
+}) => {
+  let answers = 0;
+  const longQuestion = 'Please confirm the following synthetic event detail. '.repeat(6);
+  const run = {
+    run_id: 'run-long-question',
+    club_id: 'running-club',
+    event_id: null,
+    status: 'waiting_for_user',
+    steps_used: 1,
+    step_limit: 60,
+    cost_usd: '0.001',
+    cost_limit_usd: '0.05',
+  };
+  await page.route('**/api/runs/run-long-question', (route) =>
+    route.fulfill({
+      json: {
+        ...run,
+        steps: [
+          {
+            n: 1,
+            tool: 'ask-user',
+            state: 'question',
+            text: answers ? longQuestion : 'What time?',
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/runs/run-long-question/answer', (route) => {
+    answers++;
+    return route.fulfill({
+      json: { ...run, steps: [{ n: 1, tool: 'ask-user', state: 'question', text: longQuestion }] },
+    });
+  });
+  await page.goto('/events/new?run=run-long-question');
+  await page.getByPlaceholder('Your answer').fill('At noon');
+  await page.getByRole('button', { name: 'Answer and continue' }).click();
+  await expect(page.locator('.agent-question')).toContainText(longQuestion);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(answers).toBe(1);
+});
+
 test('HTTP stop leaves a limited run paused without sending an unsupported action', async ({
   page,
 }) => {

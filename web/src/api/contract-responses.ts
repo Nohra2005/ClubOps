@@ -14,7 +14,11 @@ function object(value: unknown): Record<string, unknown> {
 }
 
 function text(value: unknown, max: number, min = 0): string {
-  if (typeof value !== 'string' || value.trim().length < min || value.length > max)
+  if (
+    typeof value !== 'string' ||
+    Array.from(value.trim()).length < min ||
+    Array.from(value).length > max
+  )
     throw incompatible();
   return value;
 }
@@ -132,7 +136,7 @@ export function readAgentRun(value: unknown, expectedId: string): AgentRun {
     return {
       n: index + 1,
       tool: text(step.tool, 64, 2),
-      text: text(step.text, 200),
+      text: text(step.text, 400),
       state: step.state as (typeof stepStates)[number],
     };
   });
@@ -248,7 +252,6 @@ export function readDraft(value: unknown, eventId: string, type: DraftType): Dra
   )
     throw incompatible();
   const subject = data.subject == null ? undefined : text(data.subject, 200);
-  if ((type === 'sponsor_email') !== (subject !== undefined)) throw incompatible();
   return {
     type,
     text: text(data.body, 5000, 1),
