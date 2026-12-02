@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
+import { ApiError } from '../api/client';
 import { DEMO_TODAY } from '../api/fixtures';
 import {
   draftLabels,
@@ -471,6 +472,7 @@ export default function EventDetail() {
   const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
   const [editing, setEditing] = useState(false);
   const [rebuild, setRebuild] = useState(false);
+  const [staleApproval, setStaleApproval] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value?.event_id === id ? event.value : undefined;
   const reloaded = () => {
@@ -607,7 +609,7 @@ export default function EventDetail() {
                       retry={event.reload}
                     />
                   )}
-                  <ErrorNotice message={action.error} />
+                  <ErrorNotice message={staleApproval ? undefined : action.error} />
                   <div className="task-list">
                     {[...data.tasks]
                       .sort((a, b) => a.due.localeCompare(b.due))
@@ -908,7 +910,23 @@ export default function EventDetail() {
               </div>
             )}
             {tab === 'after' && <AfterEvent event={data} onSaved={event.reload} />}
-            <ErrorNotice message={action.error} />
+            <ErrorNotice
+              message={
+                staleApproval
+                  ? 'This plan changed in another session. Load the latest revision and review it before approving.'
+                  : action.error
+              }
+              retryLabel="Load latest revision"
+              retry={
+                staleApproval
+                  ? () => {
+                      action.clearError();
+                      setStaleApproval(false);
+                      event.reload();
+                    }
+                  : undefined
+              }
+            />
             {data.agent_run && <AgentSteps run={data.agent_run} folded />}
             {data.status === 'planned' && !data.plan_outdated && hasFeature('approve_plans') && (
               <ApproveBar
@@ -918,10 +936,18 @@ export default function EventDetail() {
                     ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
                     : 'Approving adds the plan’s tasks to your club calendar.'
                 }
-                pending={action.pending}
+                pending={action.pending || event.loading}
+                blocked={staleApproval}
                 onChanges={() => setEditing(true)}
                 onApprove={async () => {
-                  const result = await action.run(() => api.approvePlan(id, data.revision));
+                  const result = await action.run(async () => {
+                    try {
+                      return await api.approvePlan(id, data.revision);
+                    } catch (error) {
+                      if (error instanceof ApiError && error.status === 409) setStaleApproval(true);
+                      throw error;
+                    }
+                  });
                   if (result.ok) {
                     notify(
                       api.mode === 'demo'

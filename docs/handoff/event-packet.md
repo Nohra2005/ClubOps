@@ -27,3 +27,13 @@ No entries yet — `intake`, `apply-rules` and `draft-proposal`'s contracts exis
 **Did:** Added an explicit audience flag for approved procedure steps and their plan tasks. Approval sends those calendar items to the entire cabinet, including multiple holders of the same role. The plan keeps a task lead.
 
 **Validation:** Extended the synthetic teaching and Calendar regressions.
+
+## 2026-12-02 - Team grading follow-up (T-64)
+
+**Did:** Added the T-64 work package, effort estimate, verification steps and evidence requirements to [TASKS.md](../../TASKS.md#t-64-measure-planner-acceptance-and-publish-the-application-report).
+
+**State:** Assigned for implementation. Acceptance checks and final evidence are pending.
+
+**Next:** Start with the predeclared planner thresholds and archive one paired decision trace.
+
+**Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.

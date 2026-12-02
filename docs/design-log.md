@@ -301,4 +301,9 @@ Show a compact month grid with date markers and a chronological agenda on phones
 ### C-52 motion and warning placement (2 Dec)
 
 Put the Knowledge date warning beside its status while keeping the date label separate. Use short view transitions for shared filters and main navigation, native dialog and popover transitions, and an animated warning disclosure, with immediate behavior when reduced motion is requested or a browser lacks the feature. This preserves accessible controls and avoids delaying API actions. Decision ID awaits Christophe?s next allocation.
+
 | D-313 | 2026-12-02 | A too-late task is due now (F-617). The stored plan keeps the real OSA date; what people see is computed when shown: the task list gives it today as its due date and the missed date as `missed_deadline`, and approval sends any task whose day passed to the calendar on the approval day (an approval task titled "Too late ... was due <date>. Ask OSA for an exception"). The late list and the late note stay keyed on the missed date. No contract change | Rewrite due dates to today inside the plan at planning time (a contract change, and the stored date goes stale again the next day); keep the past date and rely on the "Too late" label | A past date in a task list or calendar is never acted on; computing "now" when shown stays right every day, and keeping the real date in the plan keeps the plan notes and late-note ids exact | decided |
+
+### C-53 explicit stale-approval recovery
+
+On an approval 409 the client disables repeat approval and offers an explicit reload. It never auto-approves the replacement revision. A two-session local API test checks exact event state and calendar counts before and after rejection, recovery and reload. Provider effects are separately J-28; evaluation thresholds and final results are T-64. Decision ID awaits Christophe?s next block.

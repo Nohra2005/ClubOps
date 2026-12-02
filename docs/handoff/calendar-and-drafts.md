@@ -542,3 +542,13 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 ## 2026-12-01 - Joey: J-27 shared Google Calendar limitation
 
 **Did:** Recorded the team's decision to keep one shared Google calendar. Removed PR #248's private-calendar requirement. ClubOps provides the My Tasks and All filters.
+
+## 2026-12-02 - Team grading follow-up (J-28)
+
+**Did:** Added the J-28 work package, effort estimate, verification steps and evidence requirements to [TASKS.md](../../TASKS.md#j-28-verify-retry-safety-approval-boundaries-and-user-facing-accuracy).
+
+**State:** Assigned for implementation. Acceptance checks and final evidence are pending.
+
+**Next:** Start with the provider-write/lost-acknowledgement fixture. Verify external and user-visible state after restart.
+
+**Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.

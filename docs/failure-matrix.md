@@ -476,3 +476,5 @@ Categories follow the course brief: invalid input · ambiguous input · tool fai
 | F-562 | Phone calendar event and task names are truncated to a few letters in seven narrow columns | unreadable layout | synthetic phone interface sweep, 2 Dec | Show month markers and a readable agenda using the same item actions and filters. | `web/e2e/calendar.spec.ts` | fixed; browser tested |
 
 | F-563 | Warning is separated from its status and interaction panels disappear abruptly | confusing layout and motion | Chris report, 2 Dec | Place row warning by status; transition the shared warning, dialog, popover, filter and navigation interactions with reduced-motion fallback. | `web/e2e/motion.spec.ts`; `web/e2e/contracts.spec.ts` | fixed; browser tested |
+
+| F-564 | A stale plan approval is rejected but the browser offers no specific recovery action | stale state | C-53 two-session synthetic browser regression | Block repeat stale approval, load current revision on explicit click, then require a new approval. Verify unchanged event and local calendar on the 409. | `web/e2e/live-api.spec.ts` (C-53) | fixed; local browser tested |

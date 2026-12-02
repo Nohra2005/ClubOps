@@ -1334,3 +1334,27 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** Moved Knowledge row date warnings next to status. Added exit and entry motion for warning disclosures, native dialogs and popovers; view transitions cover shared filters and the main dock, and routes retain their entrance animation. Reduced-motion and unsupported-browser fallbacks remain immediate.
 
 **Next:** Verify real desktop and phone interactions including focus, Escape, close animations and reduced motion, then CI and deployment. Not every independently implemented interaction is claimed animated. Decision number awaits allocation.
+
+## 2026-12-02 - Team grading follow-up (C-53)
+
+**Did:** Added the C-53 work package, effort estimate, verification steps and evidence requirements to [TASKS.md](../../TASKS.md#c-53-prove-stale-approval-recovery-and-ship-the-grader-walkthrough).
+
+**State:** Assigned for implementation. Acceptance checks and final evidence are pending.
+
+**Next:** Exercise two sessions against the real local API with a synthetic event, then document the clean-clone replay.
+
+**Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.
+
+## 2026-12-02 - Christophe (C-53 recovery and grader replay)
+
+**Did:** Implemented explicit 409 approval recovery, blocked repeat stale approval, and added a real local API/SQLite regression with two independent cookie sessions. Clean local clone of 92ac12f reproduced four browser cases; restoring old event UI made the recovery test fail and restoring the fixed UI passed. Published sanitized state receipts and current 13-criterion grading route in web/GRADING_GUIDE.md. No held-out cases run.
+
+**Verification:** Frontend quality passed before a targeted dependency lock refresh; clean npm install exposed cross-spawn and react-router advisories, so their compatible fixed versions are locked and receive fresh validation. Local task/schema/failure-matrix checks pass. C-53 stays doing: Joey independent reproduction, verification of Tatiana results, timed team rehearsal and final report linkage remain pending.
+
+**Next:** Run fresh checks, publish into the PR #275 planning branch per branch dependency rule, and supply the walkthrough link to the team in the PR. External exactly-once provider evidence is J-28, not claimed by this local calendar check.
+
+## 2026-12-02 - Christophe (C-53 integration)
+
+**Did:** PR #287 passed all eight GitHub checks and merged into its parent #275. Synced the parent with main de25b8d, preserving both shared decision entries. No new final planner evaluation is present in results/ (only the existing model-trial and chatbot reports), so verification of Tatiana?s T-64 results remains pending rather than claimed.
+
+**Next:** Verify fresh combined-head CI; merge and deploy. Joey must independently reproduce web/GRADING_GUIDE.md before C-53 can be complete; the author?s clean clone is not independent verification.
