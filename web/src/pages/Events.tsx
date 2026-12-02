@@ -73,7 +73,9 @@ function LateTasks({ tasks }: { tasks: LateTask[] }) {
               </span>
               <span className="overdue-note">
                 <i />
-                {t.days_late} day{t.days_late === 1 ? '' : 's'} late
+                {t.too_late
+                  ? 'Too late: ask OSA for an exception'
+                  : `${t.days_late} day${t.days_late === 1 ? '' : 's'} late`}
               </span>
             </Link>
           </li>

@@ -55,7 +55,7 @@ def planned(c: TestClient, scripts: Scripts, *, approve: bool) -> str:
 
 
 def note_puts(google: FakeGoogle) -> list[dict[str, object]]:
-    return [b for b in google.bodies if str(b.get("summary", "")).startswith("Late ")]
+    return [b for b in google.bodies if str(b.get("summary", "")).startswith(("Late ", "Too late: "))]
 
 
 def test_a_late_task_gets_one_note_for_owner_and_president_and_shows_on_home(
@@ -116,3 +116,20 @@ def test_late_notes_go_to_owner_and_president_once_per_due_date() -> None:
     moved = late_rows([{**row, "due": "2026-11-03"}], [], date(2026, 11, 4))
     assert late_notes("running-club", moved, {"ev-run-1"}, {n.item_id for n in notes}, date(2026, 11, 4))
     assert late_notes("running-club", rows, set(), set(), date(2026, 11, 4)) == []  # not approved: never sent
+
+
+def test_a_late_approval_task_says_too_late_and_ask_osa() -> None:
+    """F-598: a late task that is an OSA approval cannot just be done late; the note says to ask OSA."""
+    row = {
+        "task_id": "ev-run-1/osa-proposal",
+        "event_id": "ev-run-1",
+        "title": "OSA event proposal",
+        "owner_role": "president",
+        "due": "2026-11-02",
+        "state": "overdue",
+        "too_late": True,
+    }
+    rows = late_rows([row], [{"event_id": "ev-run-1", "title": "Campus fun run"}], date(2026, 11, 4))
+    assert rows[0]["too_late"] is True
+    notes = late_notes("running-club", rows, {"ev-run-1"}, set(), date(2026, 11, 4))
+    assert notes[0].title == "Too late: OSA event proposal (Campus fun run). Ask OSA for an exception."

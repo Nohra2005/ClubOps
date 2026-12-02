@@ -40,6 +40,7 @@ def late_rows(
             "owner_role": t["owner_role"],
             "due": t["due"],
             "days_late": (today - date.fromisoformat(t["due"])).days,
+            "too_late": bool(t.get("too_late")),
         }
         for t in tasks
         if t["state"] == "overdue"
@@ -65,7 +66,11 @@ def late_notes(
         owner = Role(row["owner_role"])
         owner_id, president_id = note_ids(row)
         days = row["days_late"]
-        title = f"Late {days} day{'s' if days != 1 else ''}: {row['title']} ({row['event']})"[:200]
+        title = (
+            f"Too late: {row['title']} ({row['event']}). Ask OSA for an exception."  # F-598
+            if row.get("too_late")
+            else f"Late {days} day{'s' if days != 1 else ''}: {row['title']} ({row['event']})"
+        )[:200]
         wanted = [(owner_id, owner)]
         if owner is not Role.PRESIDENT:
             wanted.append((president_id, Role.PRESIDENT))
