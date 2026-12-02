@@ -5,7 +5,8 @@ import json
 import pytest
 
 from clubops.capabilities.runner import Usage
-from clubops.contracts.drafts import Draft, DraftRequest, DraftType
+from clubops.contracts.drafts import DraftRequest, DraftType
+from clubops.drafts.answer import DraftText
 from clubops.drafts.whatsapp import StyleExample, draft_event_messages, draft_whatsapp
 from clubops.model import ModelRequest
 
@@ -14,15 +15,11 @@ class FakeModel:
     def __init__(self) -> None:
         self.prompt: ModelRequest | None = None
 
-    def complete(self, request: ModelRequest, output: type[Draft], budget: object = None) -> tuple[Draft, Usage]:
+    def complete(
+        self, request: ModelRequest, output: type[DraftText], budget: object = None
+    ) -> tuple[DraftText, Usage]:
         self.prompt = request
-        payload = json.loads(request.user)
-        return Draft(
-            event_id=payload["event_id"],
-            draft_type=payload["type"],
-            template_version="whatsapp-style-1",
-            body="See you there!",
-        ), Usage()
+        return output(body="See you there!"), Usage()
 
 
 def test_whatsapp_uses_only_approved_examples_from_this_club_and_redacts() -> None:
@@ -38,6 +35,11 @@ def test_whatsapp_uses_only_approved_examples_from_this_club_and_redacts() -> No
         model=model,
     )
     assert draft.state == "draft"
+    assert (draft.event_id, draft.draft_type, draft.template_version) == (
+        "ev-example",
+        DraftType.WHATSAPP_ANNOUNCEMENT,
+        "whatsapp-style-1",
+    )
     assert model.prompt is not None
     payload = json.loads(model.prompt.user)
     assert payload["style_examples"] == ["Hey team! My ID [AUB_ID]"]

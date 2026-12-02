@@ -41,8 +41,11 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
-  publicErrorDetail?: 'restore' | 'inbox-fetch';
+  // 'plain': the server wrote the error for people (drafts, proposal answers, F-600), so show its words.
+  publicErrorDetail?: 'restore' | 'inbox-fetch' | 'plain';
 }
+const PLAIN_ERROR_STATUSES = [404, 409, 422, 502, 503, 504];
+const GENERIC_ERROR = "ClubOps couldn't finish this. Your edits are still on this page.";
 export type Transport = (path: string, options?: RequestOptions) => Promise<unknown>;
 
 export class ApiClient {
@@ -224,17 +227,14 @@ export class ApiClient {
   }
   async draft(id: string, type: DraftType, instruction?: string) {
     try {
-      const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/drafts/${type}`, {
-        instruction,
-      });
+      const value = await this.request<unknown>(
+        `/events/${encodeURIComponent(id)}/drafts/${type}`,
+        { method: 'POST', body: { instruction }, publicErrorDetail: 'plain' },
+      );
       return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
     } catch (error) {
-      if (
-        error instanceof ApiError &&
-        error.status >= 500 &&
-        error.status !== 501 &&
-        !error.message.includes('incompatible data')
-      )
+      // The server's own plain-words reason is kept (F-600); only an unexplained failure gets the status.
+      if (error instanceof ApiError && error.status >= 500 && error.message === GENERIC_ERROR)
         throw new ApiError(
           `The draft service could not complete this request (HTTP ${error.status}). Nothing was sent. Please try again.`,
           error.status,
@@ -348,6 +348,11 @@ export class ApiClient {
     return this.extension('approval', { event_id, approval_id, status });
   }
   saveProposal(event_id: string, field_id: string, value: string) {
+    if (this.mode === 'http')
+      return this.request(
+        `/events/${encodeURIComponent(event_id)}/proposal/${encodeURIComponent(field_id)}`,
+        { method: 'PUT', body: { value }, publicErrorDetail: 'plain' },
+      );
     return this.extension('proposal', { event_id, field_id, value });
   }
   saveDraft(event_id: string, type: DraftType, text: string) {
@@ -355,6 +360,7 @@ export class ApiClient {
       return this.request(`/events/${encodeURIComponent(event_id)}/drafts/${type}`, {
         method: 'PUT',
         body: { text },
+        publicErrorDetail: 'plain',
       });
     return this.extension('draft', { event_id, type, text });
   }
@@ -432,7 +438,9 @@ export function httpTransport(base = '/api'): Transport {
             [403, 404, 409, 422].includes(response.status)) ||
             (options.publicErrorDetail === 'inbox-fetch' &&
               path === '/inbox/fetch' &&
-              response.status === 409)) &&
+              response.status === 409) ||
+            (options.publicErrorDetail === 'plain' &&
+              PLAIN_ERROR_STATUSES.includes(response.status))) &&
           response.headers.get('content-type')?.includes('application/json')
         ) {
           try {
@@ -457,7 +465,7 @@ export function httpTransport(base = '/api'): Transport {
                   ? 'This item changed. Reload it before approving.'
                   : response.status === 501
                     ? 'This feature is not connected to the server yet. Your edits are still here.'
-                    : "ClubOps couldn't finish this. Your edits are still on this page."),
+                    : GENERIC_ERROR),
           response.status,
         );
       }

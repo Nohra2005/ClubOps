@@ -32,8 +32,27 @@ def _person(name: str, email: str) -> Person:
     return Person(first_name=first or "-", last_name=last, aub_email=email)
 
 
-def proposal_rows(spec: EventSpec, members: list[Any], requester_id: str, today: date) -> list[dict[str, Any]]:
-    """``members`` are the club's accounts (``api.security.Member``). Returns the rows the web tab shows."""
+# Answers a person may not save on the server: the student ID and phone are never stored (see above).
+NEVER_STORED = frozenset({"requester.aub_id", "requester.phone"})
+
+
+def editable_field(field_id: str) -> str | None:
+    """Why a typed answer for this question cannot be kept, or None when it can (F-600)."""
+    template = FormTemplate.model_validate(json.loads(TEMPLATE.read_text()))
+    field = next((f for f in template.fields if f.field_id == field_id), None)
+    if field is None or field.source.startswith("attachment."):
+        return "That question is not on the OSA proposal form."
+    if field.source in NEVER_STORED:
+        return "ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form."
+    return None
+
+
+def proposal_rows(
+    spec: EventSpec, members: list[Any], requester_id: str, today: date, saved: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
+    """``members`` are the club's accounts (``api.security.Member``). Returns the rows the web tab shows.
+    ``saved`` holds the answers people typed on the tab; each wins over the filled-in value."""
+    saved = saved or {}
     template = FormTemplate.model_validate(json.loads(TEMPLATE.read_text()))
     adviser = next((m for m in members if m.role is Role.ADVISER), None)
     profile = ClubProfile(
@@ -65,13 +84,16 @@ def proposal_rows(spec: EventSpec, members: list[Any], requester_id: str, today:
             value = None
         if field.source in _AUB_EMAIL_FIELDS and "aub.edu" not in str(value):
             value = None  # a sign-in address that is not an AUB one must not go into a field asking for it
+        typed = field.field_id in saved and field.source not in NEVER_STORED
+        if typed:
+            value = saved[field.field_id].strip() or None
         # A row that only matters for another answer (tents, a second caterer...) or is optional and empty is left out.
         cond = field.required_if
         if cond is not None:
             shown = draft.answers.get(cond.field_id)
             if shown is None or shown.value != cond.equals:
                 continue
-        elif value is None and not field.required:
+        elif value is None and not field.required and not typed:
             continue
         if value is None:
             rows.append({"field_id": field.field_id, "label": field.label, "value": "", "origin": "missing"})
@@ -80,7 +102,7 @@ def proposal_rows(spec: EventSpec, members: list[Any], requester_id: str, today:
             "field_id": field.field_id,
             "label": field.label,
             "value": ", ".join(value) if isinstance(value, list) else value,
-            "origin": answer.origin.value,
+            "origin": "stated" if typed else answer.origin.value,
         }
         rows.append(row)
     return rows
