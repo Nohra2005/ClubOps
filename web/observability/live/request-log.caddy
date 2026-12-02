@@ -1,0 +1,66 @@
+# Only constant route/method categories are retained. Drop the entire request,
+# including path, query, client IP, cookies, headers and TLS/session metadata.
+map {path} {monitor_route} {
+    /api/me me
+    ~^/api/auth/(google|logout|dev)$ auth
+    /api/events/plan plan
+    /api/events events
+    ~^/api/events/[^/]+/approve-plan$ approve-plan
+    ~^/api/events/[^/]+(/.*)?$ event
+    ~^/api/runs/[^/]+/answer$ run-answer
+    ~^/api/runs/[^/]+/continue$ run-continue
+    ~^/api/runs/[^/]+$ runs
+    ~^/api/tasks/[^/]+$ tasks
+    /api/chat/ask chat-ask
+    /api/chat/teach chat-teach
+    ~^/api/review(/.*)?$ review
+    /api/calendar/connection calendar-connect
+    /api/calendar/connect calendar-connect
+    /api/calendar/callback calendar-callback
+    /api/calendar/sync calendar-sync
+    ~^/api/calendar(/.*)?$ calendar
+    ~^/api/knowledge(/.*)?$ knowledge
+    ~^/api/handover(/.*)?$ handover
+    ~^/api/setup(/.*)?$ setup
+    ~^/api/cabinet(/.*)?$ cabinet
+    ~^/api/roles(/.*)?$ roles
+    ~^/api/clubs/requests(/.*)?$ club-requests
+    ~^/api/documents(/.*)?$ documents
+    /api/usage usage
+    /api/inbox/fetch inbox-fetch
+    /api/inbox/gmail/callback gmail-callback
+    ~^/api/inbox/gmail(/.*)?$ gmail-connect
+    ~^/api/inbox(/.*)?$ inbox
+    default other
+}
+map {method} {monitor_method} {
+    GET GET
+    HEAD HEAD
+    POST POST
+    PUT PUT
+    PATCH PATCH
+    DELETE DELETE
+    OPTIONS OPTIONS
+    default OTHER
+}
+log {
+    output file /var/log/clubops/requests.jsonl {
+        roll_size 5MiB
+        roll_keep 2
+        roll_keep_for 24h
+    }
+    format filter {
+        wrap json
+        fields {
+            request delete
+            resp_headers delete
+            user_id delete
+            err_id delete
+            err_trace delete
+        }
+    }
+}
+log_append monitor_route {monitor_route}
+log_append monitor_method {monitor_method}
+@monitor_nonapi not path /api/*
+log_skip @monitor_nonapi

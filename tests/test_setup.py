@@ -219,3 +219,11 @@ def test_router_enforces_auth_csrf_validation_and_sanitizes_errors(tmp_path: Pat
         backend.fail_queue = False
         assert client.post(endpoint, json={"answer": "Different"}, headers=headers).status_code == 409
         assert client.post(endpoint, json={}, headers=headers).json()["index"] == 2
+
+
+def test_roles_question_asks_only_for_extra_roles_and_keeps_saved_positions() -> None:
+    """Rewording in place: a club partway through setup keeps the same question numbers."""
+    assert len(QUESTIONS) == 10
+    roles = QUESTIONS[3]
+    assert "sub-cabinet" in roles and "committees" in roles and "standard OSA cabinet roles" in roles
+    assert "name, e-mail, phone" in roles and "not people's names" not in roles  # names are wanted (D-267)

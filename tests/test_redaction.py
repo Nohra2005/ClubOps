@@ -1,4 +1,4 @@
-"""Redaction hides phones, AUB IDs, e-mails and links, and leaves ordinary numbers alone.
+"""Redaction hides AUB IDs only; links, phones, e-mails and names pass (D-174, D-270); ordinary numbers are left alone.
 
 All numbers, addresses and IDs here are made up.
 """
@@ -28,22 +28,23 @@ from clubops.redaction import redact
         "+961-76-123-456",
     ],
 )
-def test_phone_numbers_are_hidden(phone: str) -> None:
+def test_phone_numbers_are_kept(phone: str) -> None:
     out = redact(f"Call {phone} to register")
-    assert out.text == "Call [PHONE] to register"
-    assert out.counts["phone"] == 1
+    assert phone.strip("\u202a\u202c") in out.text  # the invisible marks go, the number stays
+    assert not out.counts
 
 
-def test_aub_id_email_and_link_are_hidden() -> None:
-    out = redact("ID 202312345, mail abc12@mail.aub.edu, form https://forms.office.com/r/XyZ123?embed=1 ok")
-    assert out.text == "ID [AUB_ID], mail [EMAIL], form [LINK forms.office.com] ok"
-    assert out.kinds == ["aub_id", "email", "other_pii"]
+def test_aub_id_is_hidden_but_the_email_and_link_stay() -> None:
+    out = redact("ID 202312345, mail abc12@mail.aub.edu, form https://forms.example.test/r/XyZ123?embed=1 ok")
+    assert out.text == "ID [AUB_ID], mail abc12@mail.aub.edu, form https://forms.example.test/r/XyZ123?embed=1 ok"
+    assert out.kinds == ["aub_id"]
 
 
-def test_a_link_keeps_only_the_website_name() -> None:
-    out = redact("Drive: https://mailaub-my.sharepoint.com/:x:/g/personal/abc12_mail_aub_edu/EYiw?e=t")
-    assert out.text == "Drive: [LINK mailaub-my.sharepoint.com]"
-    assert "abc12" not in out.text  # SharePoint links carry the AUB username
+def test_a_full_link_is_kept_so_the_planner_and_chat_can_give_it() -> None:
+    """F-523: links became "[LINK site]" before learning, so nobody could get the form link back."""
+    link = "https://forms.example.test/r/AbC123?embed=1#top"
+    out = redact(f"Register here: {link}.")
+    assert out.text == f"Register here: {link}." and not out.counts
 
 
 @pytest.mark.parametrize(
@@ -70,10 +71,10 @@ def test_ordinary_numbers_are_left_alone(ordinary: str) -> None:
 
 
 def test_several_items_are_counted() -> None:
-    out = redact("Ask 76 123456 or 81 234567, or write to a@b.com")
-    assert out.counts["phone"] == 2
-    assert out.counts["email"] == 1
-    assert out.kinds == ["phone", "email"]
+    out = redact("Ask 76 123456 or 81 234567, or write to a@b.com; IDs 202312345 and 202412345")
+    assert out.counts["aub_id"] == 2
+    assert out.text.startswith("Ask 76 123456 or 81 234567, or write to a@b.com")
+    assert out.kinds == ["aub_id"]
 
 
 def test_names_are_kept() -> None:
@@ -81,9 +82,8 @@ def test_names_are_kept() -> None:
     assert out.text == "Tala at OSA approved it"
 
 
-def test_office_contacts_can_be_kept_for_verified_office_mail() -> None:
+def test_office_contacts_always_pass_and_student_ids_are_hidden() -> None:
     text = "Form: https://forms.example.test/a?id=1 call 01 234 567 or sao@example.test, ID 202412345"
-    kept = redact(text, keep_office_contacts=True).text
+    kept = redact(text).text
     assert "https://forms.example.test/a?id=1" in kept and "01 234 567" in kept and "sao@example.test" in kept
-    assert "[AUB_ID]" in kept  # student IDs are still hidden
-    assert "forms.example.test/a" not in redact(text).text  # default is unchanged
+    assert "[AUB_ID]" in kept and "202412345" not in kept

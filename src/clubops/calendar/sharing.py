@@ -44,6 +44,28 @@ class GoogleCalendarSharing:
         except (OSError, httpx.HTTPError, ValueError) as exc:
             raise SharingError("calendar sharing failed; retry after checking authorization") from exc
 
+    def readers(self, calendar_id: str) -> set[str]:
+        """Everyone who already sees the calendar's events: its owner, writers and readers (F-527)."""
+        headers = {"Authorization": f"Bearer {self.access_token}"}
+        found: set[str] = set()
+        params: dict[str, str] = {"maxResults": "250"}
+        try:
+            with httpx.Client(transport=self.transport, timeout=15) as client:
+                for _ in range(20):  # a club calendar has a few dozen rules at most
+                    response = client.get(self._url(calendar_id), headers=headers, params=params)
+                    response.raise_for_status()
+                    page = response.json()
+                    for rule in page.get("items", []):
+                        scope = rule.get("scope", {})
+                        if rule.get("role") in {"owner", "writer", "reader"} and scope.get("type") == "user":
+                            found.add(str(scope.get("value", "")).strip().lower())
+                    if not page.get("nextPageToken"):
+                        break
+                    params["pageToken"] = str(page["nextPageToken"])
+        except (OSError, httpx.HTTPError, ValueError, AttributeError) as exc:
+            raise SharingError("could not read who sees the calendar") from exc
+        return found
+
     def revoke_reader(self, calendar_id: str, email: str) -> None:
         """Remove only a member's individual reader rule, if present."""
         address = email.strip().lower()

@@ -1,29 +1,88 @@
 # How to assess ClubOps
 
-Prepared 26 November 2026 for C-30, against merged main `4722838`. This is an
-evidence route, not a completed independent review or a predicted grade. The final
-report (T-27), final evaluation gates (C-22) and fresh setup acceptance (C-29) remain
-dependencies. Check the revision and date of every result before using it.
+## Start with the 55-point application review
 
-The course brief, `503N_798S.pdf`, page 5, gives the following **suggested weights,
-subject to change**. Page 6 requires failures, invalid inputs and security cases in
-the application demo. The PDF is supplied separately by the team; it is not copied
-into this repository.
+The grading rubric supplied on 2 December scores 13 application criteria out of
+5, then scales the raw total by 55/65. The instructor's 35 points, individual
+10-point defense and engineering bonus are separate. The older percentage table
+has been superseded. No score is guaranteed by this guide.
 
-## Rubric to evidence
+| Application criterion            | Evidence and outstanding check                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 1 User and workflow              | `docs/evidence.md`; T-64 must supply sourced workflow frequency or narrow the claim.                           |
+| 2 Success and user value         | T-64 must freeze usable-plan and accepted-packet thresholds before held-out runs.                              |
+| 3 Agentic design                 | `results/model-trial.md`; T-64 must pair a model decision with the simpler rulebook outcome.                   |
+| 4 Baseline and test design       | `eval/FROZEN.md`, `eval/README.md`; final paired comparisons and information/budget accounting remain pending. |
+| 5 Task completion                | C-53 local final-state replay below; officer acceptance and fresh-case denominators remain T-64.               |
+| 6 Tools, state and interface     | C-53 tests the stale revision through browser, real API and SQLite, including user recovery.                   |
+| 7 Traces and diagnosis           | C-53 sanitized state receipts below; model decision traces remain T-64.                                        |
+| 8 Constraint and cost            | `report/host-planner-usage-2026-11.json`; dated operational metadata, not usable-packet cost or review time.   |
+| 9 Failure handling               | C-53 stale recovery; J-28 separately verifies a successful external write with a lost acknowledgement.         |
+| 10 Security and human control    | `tests/security/CORPUS.md`; J-28 supplies paired denied/legitimate action evidence.                            |
+| 11 Error analysis and regression | `docs/failure-matrix.md`; final residual failure counts remain owner work.                                     |
+| 12 Engineering quality           | CI plus C-53's real-interface regression; a test passing is not an independent reproduction.                   |
+| 13 Reproducibility and report    | Key-free C-53 replay below; Joey's independent run and Tatiana's assembled report remain pending.              |
 
-Paths below are relative to this guide. Commands run from the repository root
-unless they explicitly begin with `cd web`.
+## C-53: stale approval and explicit recovery
 
-| Rubric item                                                | Evidence to inspect                                                                                                                                                                                                                                                                              | Reproduction or assessment                                                                                                                                                                  | Limit / remaining evidence                                                                                                                                                                                                                                |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Idea, problem formulation and agentic justification (20%)  | [Plan](../docs/plan.md), [architecture and decision boundaries](../docs/architecture.md), [design log](../docs/design-log.md)                                                                                                                                                                    | Follow one event through model-chosen tools, deterministic checks and human revision approval. Compare the baseline protocol in [eval/README.md](../eval/README.md).                        | Interview/time-saving claims need authorized source records. A proposed baseline protocol does not establish a measured benefit.                                                                                                                          |
-| Agent performance / research evidence and evaluation (20%) | [Frozen protocol](../eval/FROZEN.md), [model trial](../results/model-trial.md), [chatbot result](../results/chatbot-evaluation.md), [learning review workflow](LEARNING_EVALUATION.md)                                                                                                           | Run the free learning export below and inspect its blank rating columns. Authorized reviewers can use the private datasets and recordings described in [eval/README.md](../eval/README.md). | The model trial uses five practice events. The chatbot result uses one marker and a separate enriched store; Q18 is excluded. Final planning/learning/generalization results must be supplied by their owners.                                            |
-| AgentOps and observability (15%)                           | [Report scope and metrics](report/architecture-and-operations.md#cost-reporting-and-observability), [OTLP proof](observability/README.md), [run report tests](../tests/test_run_reports.py), [trace report tests](../tests/test_trace_reports.py), [usage tests](../tests/test_usage_reports.py) | `uv run pytest tests/test_run_reports.py tests/test_trace_reports.py tests/test_usage_reports.py`; optionally reproduce the isolated Jaeger demonstration from its guide.                   | Jaeger evidence is synthetic. Real producer hooks, deployed alerts, provider timing and cost coverage remain separate acceptance work. Missing metrics are unavailable, not zero.                                                                         |
-| Reliability, quality assurance and security (15%)          | [Failure matrix](../docs/failure-matrix.md), [threat model](../docs/threat-model.md), [security corpus](../tests/security/CORPUS.md), [HTTP integration tests](e2e/live-api.spec.ts), [Google connection tests](e2e/google-connections.spec.ts)                                                  | `make check`; `cd web` then `npm run test:e2e:http` and `npm run test:e2e:live`. Inspect invalid responses, role/CSRF denial, source warnings, retry and approval-revision cases.           | Browser fixtures and scripted models are not real OAuth or a measured defence-off/on attack rate. Review the scope of each security result.                                                                                                               |
-| Software engineering / research quality (10%)              | [Ownership protocol](../AGENTS.md), [contributing](../CONTRIBUTING.md), [schemas](../schemas/), [CI](../.github/workflows/ci.yml), [web workflow](../.github/workflows/web.yml), [container workflow](../.github/workflows/container.yml)                                                        | `make check`; `cd web` then `npm ci` and `npm run check`. Inspect meaningful commits and independent reviews on the PR timeline.                                                            | Historical green runs apply to their revisions. Branch-protection settings and independent reviews require separate verification.                                                                                                                         |
-| Poster and live demo / presentation (10%)                  | [Demo script](../docs/demo-script.md), [rehearsal guide](demo/README.md), [rehearsal evidence](demo/evidence/)                                                                                                                                                                                   | `cd web` then `npm run demo:check`; subsequently rehearse the deployed flow with the team, including missing facts, budget limit, hostile input and unauthorized action.                    | The checked synthetic rehearsal and silent recording do not complete the live team demonstration, final narrated backup or poster acceptance.                                                                                                             |
-| Documentation and reproducibility (10%)                    | [README setup](../README.md#quickstart), [deployment guide](DEPLOYMENT.md), [API](../docs/api.md), [data provenance](../docs/data-provenance.md), [actual teammate attempt](report/setup-attempt-2026-11-20.md)                                                                                  | Fresh clone: `docker compose up --build`, then local login at `http://127.0.0.1:8080/login`. Follow the check commands below.                                                               | The recorded teammate attempt stopped at the missing Docker engine. A completed fresh README-only setup and final report incorporation are still required. Some root documentation is dated; use current architecture/API entries and versioned receipts. |
+The [dated recovery receipt](report/c53-recovery/verification.json) pins the tested
+implementation SHA and records a clean local clone, four passing cases, and a
+broken/restored UI check. This was run by the author?s assistant; independent
+reproduction remains pending. Checkout that receipt?s SHA to reproduce its exact
+code. The subsequent dependency lock refresh resolves newly reported advisories
+and must receive fresh checks.
+
+Run from a fresh checkout, with uv, Python 3.11 or 3.12 and Node 22.12+ installed.
+No provider key, Google account, production data or Docker is needed. Ports 8001
+and 5175 must be free. Commands use the checked-in lockfiles:
+
+```sh
+uv sync --locked
+cd web
+npm ci
+npx playwright install chromium
+# On Linux install browser OS dependencies too: npx playwright install --with-deps chromium
+# POSIX shell:
+PLAYWRIGHT_CHANNEL=bundled npm run test:e2e:live -- live-api.spec.ts --reporter=line
+# PowerShell alternative:
+# $env:PLAYWRIGHT_CHANNEL='bundled'
+# npm.cmd run test:e2e:live -- live-api.spec.ts --reporter=line
+```
+
+Expected: four passed cases, two browser sizes for each of two tests. The first
+plans and approves a synthetic event and verifies persistence after reload. The
+C-53 test signs two independent cookie sessions into the same synthetic club.
+Session B edits and rebuilds while A retains its old revision. A's approval must
+return 409, preserve the exact event object, create zero local calendar items for
+that event and leave the calendar-sync status unchanged. The UI disables the
+stale approval and offers **Load latest revision**. The user reviews and explicitly
+approves the current revision. Reload must retain that exact revision and task
+list, with nonempty calendar items and no duplicate local item IDs.
+
+The expected failure is a passing negative test: the old approval is rejected.
+Use `-g C-53` to run only recovery. Receipts are saved in each test's directory
+under `web/test-results/` as `c53-state-receipt.json`. They contain synthetic
+revision/count/status facts and elapsed test time; they omit cookies and model
+content. Elapsed time is diagnostic, with a 35-second per-test ceiling, not a
+performance claim or comparison. Compare state exactly; environment-dependent
+wall time need not match. Test IDs are the full test title plus desktop/phone.
+
+Scope: this fixture uses real HTTP, SQLite and the planner with scripted model
+responses. Google is unconfigured. Zero local calendar writes and unchanged sync
+status do not establish exactly-once provider delivery; that is J-28. These are
+engineering checks, not held-out evaluations, accepted-packet rates, officer
+review time or an independent teammate reproduction.
+
+### Operational metrics and limits
+
+The receipt at `report/host-planner-usage-2026-11.json` was observed on
+30 November: 9 recorded planner runs, 7 successes, 2 failures, total $0.0206742,
+including failed spend, or $0.00295346 per successful recorded run. It has no
+per-call latency or retry metric and no officer-acceptance denominator. The dated
+`observability/live/production-check.json` supports monitoring setup at its
+recorded observation; it does not establish today's live revision or new results.
+C-53 scripted calls incur no provider charge and must not be mixed into paid
+performance or usability results.
 
 ## Free local checks
 
@@ -78,6 +137,14 @@ evaluation protocol's historical `make eval` references are not an implemented
 Makefile target; use each documented runner instead.
 
 ## Engineering bonus evidence
+
+Monitoring update, 1 December: the [sanitized live receipt](observability/live/production-check.json)
+records six authenticated Grafana panels, real-request ingestion within a minute,
+and observer alert firing/recovery at revision `ccc6fda`. The
+[operations guide](observability/live/README.md) documents privacy, private networking
+and retention. This is dated acceptance, not verification of today's running image.
+The report screenshot, detailed model producer metrics and outbound email alerts
+are still absent. Use the receipt separately from the synthetic OTLP demonstration.
 
 Page 5 offers up to +10% for demonstrated professional capability and impact,
 not the presence of a particular tool. It lists examples and does not prescribe

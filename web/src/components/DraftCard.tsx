@@ -5,6 +5,7 @@ import { draftLabels, type Draft, type DraftType } from '../api/types';
 import { useAction } from '../hooks';
 import { copyText } from '../lib';
 import { ErrorNotice, Modal } from './ui';
+import { AiActivity } from './AiActivity';
 
 export function DraftCard({
   type,
@@ -24,11 +25,14 @@ export function DraftCard({
   const [text, setText] = useState(draft?.text ?? '');
   const [rewrite, setRewrite] = useState(false);
   const [instruction, setInstruction] = useState('');
+  const [writing, setWriting] = useState(false);
   useEffect(() => {
     setText(draft?.text ?? '');
   }, [draft?.text]);
   const generate = async (instruction?: string) => {
+    setWriting(true);
     const result = await action.run(() => onGenerate(instruction));
+    setWriting(false);
     if (result.ok) {
       setRewrite(false);
       setInstruction('');
@@ -114,6 +118,7 @@ export function DraftCard({
         </div>
       )}
       <ErrorNotice message={action.error} />
+      {writing && !rewrite && <AiActivity label="Writing your draft…" />}
       <Modal
         open={rewrite}
         title={`Rewrite ${draftLabels[type].toLowerCase()}`}
@@ -149,6 +154,7 @@ export function DraftCard({
             </button>
           </div>
           <ErrorNotice message={action.error} />
+          {writing && <AiActivity label="Rewriting your draft…" />}
         </form>
       </Modal>
     </section>

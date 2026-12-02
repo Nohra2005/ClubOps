@@ -18,17 +18,18 @@ SEEN = "2026-10-12T12:00:00+03:00"
 REVIEWER = "m-tatiana-nohra"  # Running Club president; read all 25 rules on 2026-10-23
 REVIEWED_AT = "2026-11-08T13:40:00+03:00"  # bylaws rules read by the president on 2026-11-08
 
-FIN = ("document", "osa-financial-policy", "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf")
-POSTERS = ("document", "osa-poster-policy", "aub.edu.lb/SAO/activities/Documents/poster-policy.pdf")
-REQUEST = ("document", "osa-activity-request", "aub.edu.lb/SAO/activities/Documents/poster-display-request.pdf")
-FORM = ("form", "osa-event-proposal-2026-2027", "Microsoft Form, Event Proposal 2026-2027")
-USFC = ("document", "usfc-funding", "aub.edu.lb/SAO/activities/Pages/USFCFunding.aspx")
-SPORTS = ("document", "aub-sports-facilities-guidelines", "AUB policytech docid 1571")
-COMMS = ("document", "aub-online-communication-policy", "AUB policytech docid 2988")
-DIGITAL = ("document", "aub-communications-digital", "aub.edu.lb/communications/Pages/digital.aspx")
-ROOMS = ("document", "osa-room-reservation", "aub.edu.lb/SAO/activities/Pages/RoomReservation.aspx")
-IMPACT = ("form", "osa-impact-report-2026-2027", "Microsoft Form, Post-Event Impact Report 2026/27")
+FIN = ("document", "osa-financial-policy", "OSA Financial Policy (PDF)")
+POSTERS = ("document", "osa-poster-policy", "OSA Poster Policy (PDF)")
+REQUEST = ("document", "osa-activity-request", "OSA Student Activity / Poster Display Request form (PDF)")
+FORM = ("form", "osa-event-proposal-2026-2027", "OSA Event Proposal form 2026-2027 (Microsoft Form)")
+USFC = ("document", "usfc-funding", "OSA USFC Funding page")
+SPORTS = ("document", "aub-sports-facilities-guidelines", "AUB Sports Facilities Guidelines (PolicyTech 1571)")
+COMMS = ("document", "aub-online-communication-policy", "AUB Online Communication Policy (PolicyTech 2988)")
+DIGITAL = ("document", "aub-communications-digital", "AUB Communications, Digital Media page")
+ROOMS = ("document", "osa-room-reservation", "OSA Room Reservation page")
+IMPACT = ("form", "osa-impact-report-2026-2027", "OSA Post-Event Impact Report form 2026/27 (Microsoft Form)")
 PRESIDENT = ("user_input", "running-club-president-2026-10", "stated by the Running Club president")
+PRESIDENT_DEC = ("user_input", "running-club-president-2026-12", "stated by the Running Club president, 1 Dec 2026")
 BYLAWS = ("document", "osa-clubs-societies-bylaws-2026", "AUB OSA, Clubs & Societies Bylaws (2026)")
 
 Source = tuple[str, str, str]
@@ -62,7 +63,7 @@ def rule(  # noqa: PLR0917 (one row of data per call)
         "club_id": None,
         "title": title,
         "statement": statement,
-        "details": {"kind": "rule", "triggers": triggers, "requirements": reqs},
+        "details": {"kind": "rule", "triggers": triggers, "requirements": reqs, "applies_when": APPLIES_WHEN[slug]},
         "tags": [*tags, code.lower()],
         "sources": refs,
         "support": {"events": [], "source_count": len(refs)},
@@ -72,6 +73,42 @@ def rule(  # noqa: PLR0917 (one row of data per call)
         "version": 1,
     }
 
+
+# Which events each rule is about, in one plain line (D-182). Every line is taken from the rule's own statement and
+# source quotes, never added from elsewhere; tests/test_rulebook.py checks that its words come from them.
+APPLIES_WHEN = {
+    "proposal": "every club or society event",
+    "adviser": "every event proposal, which goes to the club's adviser",
+    "expense-form": "the club has revenues or expenses for the event, monetary or not (items given by sponsors are "
+    "not listed)",
+    "receipts": "the club has receipts or invoices for the event",
+    "majority-vote": "the club's expenses for the event are over $200",
+    "major-event": "the event is a conference, gala dinner or rally paper, or the club spends over $1,000 on it",
+    "sponsor-document": "the event has a sponsor giving money, goods, a discount, vouchers or a service",
+    "sponsor-ban": "the event has sponsors",
+    "prizes": "the event gives prizes",
+    "poster-approval": "posters are posted or flyers distributed for the event",
+    "communications-officer-materials": "the club makes promotional materials (posters, flyers, social media content)",
+    "records-within-one-week": "key documentation and approved records of the event",
+    "logo-use": "the club's material or digital communication would use AUB's logo or branding, or a logo of a "
+    "non-AUB entity",
+    "no-mass-email": "the club would promote the event, or send reminders, by mass e-mail",
+    "hostler-booking": "the event needs exclusive use of Hostler / CHSC facilities (Green Field, track, pool, "
+    "courts), not a meeting point at CHSC",
+    "room-booking": "the event needs a room reserved on WebReserve (West Hall auditoriums A, B, C, Bathish, room 310), "
+    "not Hostler / CHSC facilities",
+    "non-aub-guests": "guests from outside AUB come to the event",
+    "tickets": "the event is a ticketed event, a trip or a tournament",
+    "collaboration": "the event is a collaboration with other student organizations or departments",
+    "external-org": "the event is a collaboration with an NGO or other non-AUB organization",
+    "speakers": "the event has public speakers or performers",
+    "food": "the event includes catering (food or drinks the event serves), not people buying their own food",
+    "safety": "the event has activities with water, big crowds, roads or physical risk",
+    "filming": "official filming or photography on AUB premises to promote the event",
+    "usfc": "the event uses USFC funding",
+    "fundraiser": "the event is a fundraiser for a beneficiary",
+    "impact-report": "every event, after it ends",
+}
 
 TWO_WEEKS = 10  # "2 weeks before the event, excluding weekends/holidays" = 10 working days
 
@@ -85,6 +122,7 @@ RULES = [
         ["always"],
         [req("osa-proposal", "form", "OSA event proposal (online form)", TWO_WEEKS, True)],
         [
+            (FORM, "Event Proposal 2026-2027"),  # the form itself comes first: it is what the row asks for
             (
                 FIN,
                 "Finalized Expense form + Student Activity/Poster Display Request ... >= 2 weeks before the "
@@ -148,7 +186,7 @@ RULES = [
         "major-event",
         "Major events need 6 weeks",
         "Major events (conferences, gala dinners, rally paper, or a budget over $1,000) are submitted at least "
-        "6 weeks before.",
+        "6 weeks before. The budget is what the club spends; when each person pays for themselves, it spends nothing.",
         ["major_event"],
         [req("major-lead-time", "lead_time", "Submit the proposal 6 weeks before (major event)", 42)],
         [(FIN, "Major events (conferences, gala dinners, rally paper, or budget > $1,000): >= 6 weeks before.")],
@@ -203,13 +241,14 @@ RULES = [
         "poster-approval",
         "Posters and flyers need the OSA stamp",
         "Posters need OSA approval and a stamp before posting (official boards only, max A3, 75 per event); "
-        "flyer distribution needs approval in advance. Sponsor logos max 3 x 3 cm. Every club event is "
-        "promoted on the club's Instagram, and any Instagram post counts as a poster: attach it to the proposal.",
-        ["always"],
+        "flyer distribution needs approval in advance. Sponsor logos max 3 x 3 cm. Not every event has posters "
+        "or flyers. Any Instagram post for the event goes in the proposal.",
+        ["publicity"],
         [req("poster-approval", "approval", "OSA approval and stamp for posters and flyers", TWO_WEEKS, True)],
         [
             (POSTERS, "OSA approval + stamp before posting; submitted to West Hall 112."),
             (PRESIDENT, "Every club event is promoted on Instagram; any Instagram post should be in the proposal."),
+            (PRESIDENT_DEC, "Poster and flyer approval is not for every event."),
         ],
         ["publicity"],
     ),
@@ -296,22 +335,31 @@ RULES = [
         "hostler-booking",
         "Hostler facilities are requested 2 weeks ahead",
         "Hostler / CHSC facilities (Green Field, track, pool, courts) are requested at least 2 weeks ahead; "
-        "clubs come last in priority and may be bumped; one supervisor per 20 participants.",
+        "clubs come last in priority and may be bumped; one supervisor per 20 participants. It is not a WebReserve "
+        "room booking, and meeting at CHSC before a run or walk is not a facility booking.",
         ["hostler_venue"],
         [req("hostler-booking", "approval", "Hostler / CHSC facility request", 14)],
-        [(SPORTS, "Exclusive use: request >= 2 weeks ahead through the director of university sports")],
+        [
+            (SPORTS, "Exclusive use: request >= 2 weeks ahead through the director of university sports"),
+            (
+                PRESIDENT_DEC,
+                "Hostler is not a WebReserve room booking; a meeting point at CHSC is not a facility booking.",
+            ),
+        ],
         ["venue", "sports"],
     ),
     rule(
         "ROOM",
         "room-booking",
         "Rooms are reserved through WebReserve",
-        "Rooms for an event are reserved through AUB WebReserve (West Hall auditoriums A, B, C, Bathish, room 310).",
+        "Rooms for an event are reserved through AUB WebReserve (West Hall auditoriums A, B, C, Bathish, room 310). "
+        "Hostler / CHSC facilities are not booked on WebReserve: see the Hostler rule.",
         ["indoor_room"],
         [req("room-booking", "approval", "Reserve the room on WebReserve", TWO_WEEKS, True)],
         [
             (FORM, "For facility reservation, please refer to the following link: webreserve"),
             (ROOMS, "Click here to reserve any room"),
+            (PRESIDENT_DEC, "Hostler is not a WebReserve room booking."),
         ],
         ["venue"],
     ),
@@ -390,11 +438,13 @@ RULES = [
         "FOOD",
         "food",
         "Food and drinks: list items and suppliers",
-        "Events with food or drinks list the items and suppliers, using the procurement set menus; OSA sets a "
-        "food ceiling per event type.",
+        "Events that include catering (food or drinks the event serves, from a caterer or supplier) list the items "
+        "and suppliers, using the procurement set menus; OSA sets a food ceiling per event type. People buying "
+        "their own food at a restaurant is not catering.",
         ["catering"],
         [req("food-list", "document", "List of food items and suppliers (procurement set menus)", TWO_WEEKS, True)],
         [
+            (FORM, "Does your event include catering?"),
             (FORM, "please provide the list of items and the corresponding suppliers"),
             (FIN, "Food ceiling set by OSA per event type."),
         ],

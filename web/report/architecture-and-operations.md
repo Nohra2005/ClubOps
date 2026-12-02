@@ -118,10 +118,10 @@ Render configuration needs persistent storage; the configuration alone is not ev
 or successful deployment. In-process planning also means durable background-job recovery and
 horizontal scaling are not supported claims. Finish active runs before restart.
 
-The actual host is an Azure VM. The last inspected candidate was `clubops:6749fb0`,
-full revision `6749fb00ea8efeabeabb682f0786a0b4ef85ea51`, on 26 November. It includes
-main `4722838` and the label fixes from #168 (merged on 27 November). See the dated host receipt below;
-this version observation is distinct from main's merge state and final acceptance.
+The actual host is an Azure VM. The monitoring acceptance receipt records deployed
+revision `ccc6fda337d03fe050a8f7681bc189605e692986` on 1 December, with consistent
+SQLite backups and preserved host settings. This dated observation is distinct
+from main's merge state, the current runtime revision and final club acceptance.
 
 ## Cost reporting and observability
 
@@ -139,8 +139,22 @@ explicit run/step/model-call associations and aware timing windows. The
 [observability guide and evidence](../observability/README.md) document actual local
 Jaeger readback for a synthetic run. That proves the exporter/viewer path for supplied
 metadata; it does not prove real agent producer hooks or a deployed dashboard and
-alert. Real provider measurements, producer integration and hosted monitoring remain
-C-20/C-25/C-26 acceptance work. No synthetic zero cost is treated as a measured bill.
+alert. No synthetic zero cost is treated as a measured bill.
+
+Separately, the [live monitoring receipt](../observability/live/production-check.json)
+records HTTPS acceptance on 1 December: authenticated access, anonymous dashboard
+denial, samples from all six Grafana panels, a public request visible within one
+minute, and observer-down alert firing and recovery. The stack uses Grafana,
+Prometheus and a bounded exporter on the existing VM, behind the HTTPS proxy;
+Prometheus and the exporter remain private. The dashboard shows observer status,
+server errors, recorded monthly planner spend and successes, API response time,
+and active alerts. Observer status does not prove every product feature works.
+API latency is measured at the proxy; it is not model latency. Recorded planner
+spend is not complete provider billing and must not be added to overlapping model
+spend. Detailed model tokens, latency and retry metrics still depend on feature
+producers (C-20). The report screenshot remains outstanding under the no-browser
+constraint. Outbound email alerts are not configured. See the
+[operations guide](../observability/live/README.md) for privacy and retention.
 
 ## Verification and remaining acceptance
 
@@ -213,3 +227,23 @@ not successful phone login, the signed-in president view, Google consent, mailbo
 fetch, external calendar writes or recovery. Those flows still need actual
 acceptance records. No secrets, private databases or account values belong in the
 public receipt or this report.
+
+## 30 November deployment and measured planner usage
+
+The bottom dock is live at revision `92b860c`, with seven private SQLite
+backups and preserved host settings. The public JavaScript and CSS contain the
+dock. Login and SPA routes returned 200, and the session endpoint returned 401
+without sign-in. The user confirmed working live Chat, Calendar Connect and Inbox.
+
+A read-only report from the host's November planner metadata records nine runs,
+seven successful plans and two failed runs across 47 planner steps. Recorded
+planner spend was $0.0206742. Cost per successful plan, including failed spend,
+was approximately $0.00295. These are pilot records rather than a frozen
+evaluation, and they exclude costs without recorded planner metadata. Detailed
+trace metrics remain unavailable. The aggregate receipt is
+[host-planner-usage-2026-11.json](host-planner-usage-2026-11.json).
+
+Remaining presentation evidence includes the actual team rehearsal and narrated
+backup, fresh teammate setup, final evaluation results and approved report
+incorporation. No persistent cabinet turnover or event-conversation history
+claim is made while their API contracts are pending.

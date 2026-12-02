@@ -116,6 +116,96 @@ describe('published 0.2.0 contract responses', () => {
     expect(Object.keys(draftTypes)).toEqual(draftSchema.$defs.DraftType.enum);
   });
 
+  it('accepts complete questions up to the published limit including emoji, and refuses longer ones', () => {
+    const max = planSchema.$defs.AgentStep.properties.text.maxLength;
+    expect(max).toBe(400);
+    for (const question of ['Q'.repeat(201), 'Q'.repeat(400), '🏃'.repeat(400)]) {
+      const result = readAgentRun(
+        {
+          ...run,
+          status: 'waiting_for_user',
+          steps: [{ ...run.steps[0], state: 'question', text: question }],
+        },
+        run.run_id,
+      );
+      expect(result.question?.text).toBe(question);
+    }
+    expect(() =>
+      readAgentRun(
+        {
+          ...run,
+          status: 'waiting_for_user',
+          steps: [{ ...run.steps[0], state: 'question', text: 'Q'.repeat(401) }],
+        },
+        run.run_id,
+      ),
+    ).toThrow('incompatible data');
+  });
+
+  it('shows live activity only while planning or submitting, never while a poll is paused', () => {
+    const working = readAgentRun(run, run.run_id);
+    expect(renderToStaticMarkup(<AgentSteps run={working} />)).toContain('Working on your plan');
+    expect(renderToStaticMarkup(<AgentSteps run={working} connectionPaused />)).not.toContain(
+      'Working on your plan',
+    );
+    const waiting = readAgentRun(
+      {
+        ...run,
+        status: 'waiting_for_user',
+        steps: [{ ...run.steps[0], state: 'question', text: 'Where?' }],
+      },
+      run.run_id,
+    );
+    expect(
+      renderToStaticMarkup(<AgentSteps run={waiting} pending onAnswer={() => {}} />),
+    ).toContain('Sending your answer');
+    expect(renderToStaticMarkup(<AgentSteps run={waiting} onAnswer={() => {}} />)).not.toContain(
+      'Working on your plan',
+    );
+    const failedAnswer = renderToStaticMarkup(
+      <AgentSteps
+        run={waiting}
+        onAnswer={() => {}}
+        error="Not confirmed"
+        onCheckStatus={() => {}}
+      />,
+    );
+    expect(failedAnswer).toContain('may have reached the server');
+    expect(failedAnswer).toContain('Check plan status');
+  });
+
+  it('offers Try again only when the AI service could not be reached (F-614)', () => {
+    const dropped = readAgentRun(
+      {
+        ...run,
+        status: 'failed',
+        steps: [
+          {
+            n: 1,
+            tool: 'reach-model',
+            text: 'The AI service could not be reached (timed out). Your progress is kept: press Try again',
+            state: 'failed',
+          },
+        ],
+      },
+      run.run_id,
+    );
+    const html = renderToStaticMarkup(
+      <AgentSteps run={dropped} onContinue={() => {}} resumeSameRun />,
+    );
+    expect(html).toContain('Try again');
+    expect(html).not.toContain('Go back to Events');
+    const broken = readAgentRun(
+      { ...run, status: 'failed', steps: [{ ...run.steps[0], state: 'failed' }] },
+      run.run_id,
+    );
+    const other = renderToStaticMarkup(
+      <AgentSteps run={broken} onContinue={() => {}} resumeSameRun />,
+    );
+    expect(other).not.toContain('Try again');
+    expect(other).toContain('Go back to Events');
+  });
+
   it.each(Object.entries(runStatuses))(
     'renders the published run state %s as %s',
     (wire, screen) => {
@@ -232,6 +322,20 @@ describe('published 0.2.0 contract responses', () => {
       expect(() => readDraft({ ...draft, ...change }, draft.event_id, 'sponsor_email')).toThrow(
         'incompatible data',
       );
+  });
+
+  it('accepts the optional draft subject allowed by the published schema', () => {
+    expect(draftSchema.$defs.Draft.required).not.toContain('subject');
+    expect(
+      readDraft({ ...draft, subject: null }, draft.event_id, 'sponsor_email').subject,
+    ).toBeUndefined();
+    expect(
+      readDraft(
+        { ...draft, draft_type: 'whatsapp_announcement', subject: 'Example' },
+        draft.event_id,
+        'announcement',
+      ).subject,
+    ).toBe('Example');
   });
 
   it('accepts the published no-fact teaching reply without inventing a review target', () => {

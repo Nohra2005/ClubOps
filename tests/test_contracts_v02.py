@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from clubops.contracts.agent import AgentRun, AgentStep, RunStatus, StepState
 from clubops.contracts.calendar import CalendarItem, ItemKind, Reminder
-from clubops.contracts.directory import Asset, AssetKind, Contact
+from clubops.contracts.directory import Asset, AssetKind
 from clubops.contracts.drafts import Draft, DraftType
 from clubops.contracts.event import EventRecord, EventStatus
 
@@ -154,13 +154,6 @@ def test_a_closed_event_records_its_outcome() -> None:
         EventRecord(**base, status=EventStatus.CLOSED)
 
 
-def test_contacts_can_be_shared_or_club_only() -> None:
-    Contact(contact_id="ct-osa-office", club_id=None, name="Student Activities", organization="OSA")
-    Contact(contact_id="ct-cafe", club_id="running-club", name="Cafe manager", organization="Cafe C")
-    with pytest.raises(ValidationError):
-        Contact(contact_id="bad-id", club_id=None, name="X", organization="Y")
-
-
 def test_an_image_asset_gives_both_sizes_or_neither() -> None:
     common: dict[str, Any] = {
         "asset_id": "as-club-logo",
@@ -189,3 +182,16 @@ def test_a_profile_is_a_club_unless_it_says_society() -> None:
     ClubProfile(**base, kind=GroupKind.SOCIETY, faculty="MSFEA")
     with pytest.raises(ValidationError):
         ClubProfile(**base, faculty="MSFEA")  # a club has no faculty
+
+
+def test_each_person_pays_for_themselves_fits_with_no_expenses_but_no_expenses_excludes_club_money() -> None:
+    """D-181: a funding value for "each person pays for themselves"; 'no_expenses' still excludes the club's sources."""
+    import pytest as _pytest
+
+    from clubops.contracts.event import EventSpec, Funding
+
+    base = {"event_id": "ev-synthetic-walk", "club_id": "math-club", "revision": 1}
+    EventSpec(**base, funding=[Funding.PARTICIPANTS_PAY, Funding.NO_EXPENSES])
+    EventSpec(**base, funding=[Funding.PARTICIPANTS_PAY, Funding.CLUB_ACCOUNT])
+    with _pytest.raises(ValueError, match="no_expenses"):
+        EventSpec(**base, funding=[Funding.NO_EXPENSES, Funding.CLUB_ACCOUNT])

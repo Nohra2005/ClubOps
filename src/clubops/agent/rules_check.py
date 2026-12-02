@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from clubops.capabilities.plan import derive_requirements
-from clubops.contracts.event import Admission, Audience, EventSpec, EventType, Funding, VenueKind
+from clubops.contracts.event import CLUB_PAYS_NOTHING, Admission, Audience, EventSpec, EventType, Funding, VenueKind
 from clubops.contracts.knowhow import KnowHowItem, RuleDetails
 from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 
@@ -30,17 +30,22 @@ def _funding_has(source: Funding) -> _Test:
     return lambda s: None if not s.funding else source in s.funding
 
 
+def _club_pays_nothing(s: EventSpec) -> bool:
+    """No expenses, or each person pays for themselves: the club handles no money (D-181)."""
+    return bool(s.funding) and set(s.funding) <= CLUB_PAYS_NOTHING
+
+
 def _budget_over(limit: int) -> _Test:
     def test(s: EventSpec) -> bool | None:
         if s.estimated_budget is None:
-            return False if s.funding == [Funding.NO_EXPENSES] else None
+            return False if _club_pays_nothing(s) else None
         return s.estimated_budget.currency == "USD" and s.estimated_budget.amount > limit
 
     return test
 
 
 def _expenses(s: EventSpec) -> bool | None:
-    if s.funding == [Funding.NO_EXPENSES]:
+    if _club_pays_nothing(s):
         return False
     if Funding.CLUB_ACCOUNT in s.funding or (s.estimated_budget is not None and s.estimated_budget.amount > 0):
         return True
@@ -56,13 +61,14 @@ def _major(s: EventSpec) -> bool | None:
     return False if over is False and s.event_type is not None else None
 
 
-_HOSTLER_WORDS = ("hostler", "chsc", "track", "pool", "court", "green field")
-
-
 def _hostler(s: EventSpec) -> bool | None:
+    """Only the Green Field is a Hostler facility by its kind. A name that mentions CHSC or the track may be just a
+    meeting point (F-366), so other campus places and routes are left to the model, which reads the rule's line."""
     if s.venue is None:
         return None
-    return s.venue.kind is VenueKind.GREEN_FIELD or any(w in s.venue.name.lower() for w in _HOSTLER_WORDS)
+    if s.venue.kind is VenueKind.GREEN_FIELD:
+        return True
+    return None if s.venue.kind in (VenueKind.OTHER_ON_CAMPUS, VenueKind.ROUTE) else False
 
 
 def _indoor_room(s: EventSpec) -> bool | None:
@@ -70,7 +76,7 @@ def _indoor_room(s: EventSpec) -> bool | None:
         return None
     if s.venue.kind in (VenueKind.WEST_HALL, VenueKind.CLASSROOM):
         return True
-    return None if s.venue.kind is VenueKind.OTHER_ON_CAMPUS else False
+    return None if s.venue.kind is VenueKind.OTHER_ON_CAMPUS else False  # a route or the Green Field is no room
 
 
 # Triggers only the event description can settle; the model judge decides them.
@@ -108,10 +114,32 @@ def _norm(trigger: str) -> str:
     return trigger.strip().lower().replace("-", "_").replace(" ", "_")
 
 
+# A learned rule whose events fit none of the names above (F-544). Code can't test it, so it stays a visible
+# "check this" row in the plain-code check; the model judge reads its "applies when" line instead.
+UNSURE = "unsure"
+
+
+def trigger_names() -> list[str]:
+    """Every trigger name code or the model judge understands: the closed list a learned rule picks from."""
+    return sorted({*TRIGGERS, *MODEL_TRIGGERS})
+
+
+def known_trigger(raw: str) -> str | None:
+    name = _norm(raw)
+    return name if name in TRIGGERS or name in MODEL_TRIGGERS else None
+
+
 def _plain(path: str) -> str:
     """'spec.has_prizes' -> 'prizes'; a bare 'spec' is the rule that fits every event."""
     name = path.removeprefix("spec").removeprefix(".").removeprefix("has_")
     return name.replace("_", " ") or "every event"
+
+
+def question_for(rule: KnowHowItem) -> str:
+    """The plain question an open rule puts to the cabinet when nobody wrote a better one (D-184)."""
+    about = rule.details.applies_when if isinstance(rule.details, RuleDetails) and rule.details.applies_when else None
+    text = f"Is this true for the event: {about}?" if about else f"Does this rule concern the event: {rule.title}?"
+    return text[:300]
 
 
 def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
@@ -178,6 +206,7 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
         verdict=verdict,
         reason=reason[:400],
         facts_used=sorted(set(used)),
+        question=question_for(rule) if verdict is Applicability.UNCERTAIN else None,
     )
 
 

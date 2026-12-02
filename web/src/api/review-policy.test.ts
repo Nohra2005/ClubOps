@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWorkspace } from './fixtures';
-import { canBatchApprove, canReview, isShared, reviewGroups } from './review-policy';
+import { canBatchApprove, canReview, isShared, isUpdate, reviewList } from './review-policy';
 import type { ReviewCard } from './types';
 
 const fact = createWorkspace('running-club').review.find((card) => card.type === 'fact')!;
@@ -11,7 +11,7 @@ describe('review scope and individual approval boundaries', () => {
     for (const update of [
       { shared: true },
       { type: 'rule' },
-      { type: 'disagreement' },
+      { type: 'merge', op: 'update', updated: true },
       { type: 'merge' },
       { warning: 'Check the source' },
       { outdated: true },
@@ -28,8 +28,8 @@ describe('review scope and individual approval boundaries', () => {
     );
   });
 
-  it('requires a president for every shared card type, including disagreements and merges', () => {
-    for (const type of ['fact', 'merge', 'disagreement', 'rule'] as const) {
+  it('requires a president for every shared card type, including updates and merges', () => {
+    for (const type of ['fact', 'merge', 'rule'] as const) {
       const shared = { ...fact, type, shared: true };
       expect(canReview(shared, true, false)).toBe(false);
       expect(canReview(shared, true, true)).toBe(true);
@@ -40,27 +40,22 @@ describe('review scope and individual approval boundaries', () => {
     expect(isShared({ ...fact, type: 'rule' })).toBe(true);
   });
 
-  it('places all disagreements ahead of every source group without losing source order', () => {
-    const card = (id: string, group: string, type: ReviewCard['type'] = 'fact') => ({
-      ...fact,
-      id,
-      group,
-      type,
-    });
-    const groups = reviewGroups([
-      card('fact-a', 'First'),
-      card('conflict-a', 'Second', 'disagreement'),
-      card('fact-b', 'Second'),
-      card('conflict-b', 'Third', 'disagreement'),
-      card('fact-c', 'Disagreements to resolve'),
+  it('shows one list with updates of known facts first, in server order otherwise (F-589)', () => {
+    const card = (id: string, extra: Partial<ReviewCard> = {}) => ({ ...fact, id, ...extra });
+    const update = { type: 'merge', op: 'update', updated: true } as const;
+    const list = reviewList([
+      card('fact-a'),
+      card('update-a', update),
+      card('merge-a', { type: 'merge', op: 'merge', updated: false }),
+      card('update-b', update),
     ]);
-    expect(groups.flatMap((group) => group.cards.map((card) => card.id))).toEqual([
-      'conflict-a',
-      'conflict-b',
-      'fact-a',
-      'fact-b',
-      'fact-c',
-    ]);
-    expect(new Set(groups.map((group) => group.key)).size).toBe(groups.length);
+    expect(list.map((c) => c.id)).toEqual(['update-a', 'update-b', 'fact-a', 'merge-a']);
+  });
+
+  it('treats an older contradiction card as an update when the server sends no flag', () => {
+    expect(isUpdate({ ...fact, op: 'contradiction' })).toBe(true);
+    expect(isUpdate({ ...fact, op: 'update' })).toBe(true);
+    expect(isUpdate({ ...fact, op: 'merge' })).toBe(false);
+    expect(isUpdate(fact)).toBe(false);
   });
 });

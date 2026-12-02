@@ -56,7 +56,13 @@ def capture_email(
         sources=[
             Untrusted(
                 content=content,
-                source=SourceRef(kind=SourceKind.EMAIL, source_id=f"gmail/{message_id}", observed_at=sent_at),
+                source=SourceRef(
+                    kind=SourceKind.EMAIL,
+                    source_id=f"gmail/{message_id}",
+                    # what a person sees on the source chip; the message id stays in source_id (F-534)
+                    locator=f"E-mail of {sent_at:%d %b %Y}: {mail['Subject'] or '(no subject)'}"[:200],
+                    observed_at=sent_at,
+                ),
             )
         ],
     )
@@ -91,6 +97,14 @@ class PendingInbox:
                 (club_id,),
             ).fetchall()
         return [(message_id, CaptureRequest.model_validate_json(raw)) for message_id, raw in rows]
+
+    def waiting(self) -> list[tuple[str, str]]:
+        """(club, message id) of every e-mail not yet read, for the daily read (D-272). Ids only, no mail."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            rows = db.execute(
+                "SELECT club_id, message_id FROM inbox_capture WHERE processed=0 ORDER BY club_id, message_id"
+            ).fetchall()
+        return [(club_id, message_id) for club_id, message_id in rows]
 
     def mark_processed(self, message_id: str, club_id: str) -> None:
         with closing(sqlite3.connect(self.path)) as db, db:

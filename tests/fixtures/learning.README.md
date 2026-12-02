@@ -39,3 +39,10 @@ human-rating workflow and limitations are documented in `web/LEARNING_EVALUATION
 On 2026-11-24 the two extraction recordings were regenerated the same way (public CLI, `httpx.MockTransport`,
 the same fake answers) because the extraction prompt now also lists deadlines (`learn-extract-v4`, F-316). The
 answer recording is unchanged. No provider, private input or human rating was used.
+
+On 2026-12-01 the two extraction recordings were re-keyed for `learn-extract-v5` (the prompt now keeps names,
+e-mails and phones, D-267). Same fake answers; only the key and prompt version changed. No provider was used.
+
+On 2026-12-01 the two extraction recordings were re-keyed again for `learn-extract-v6` (the prompt now says who to
+call or how to book is not a rule, F-369). Same fake answers; only the key and prompt version changed. No provider
+was used.

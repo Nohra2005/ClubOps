@@ -99,10 +99,13 @@ def test_passed_lead_time_makes_plan_infeasible_with_earliest_date() -> None:
     assert {t.state for t in plan.tasks} == {TaskState.OVERDUE}
 
 
-def test_uncertain_requirement_task_says_to_confirm() -> None:
+def test_an_open_rule_is_a_question_not_a_task() -> None:
+    """F-362: an open rule became a "(to confirm)" task, so forms the event never needed filled the plan and the
+    calendar. It is now a question for the cabinet (D-184); the re-check after the answer makes it a task or not."""
     rules = application(verdict("kh-rule-guests", Applicability.UNCERTAIN))
     plan = plan_backward(PlanRequest(spec=SPEC, rules=rules, today=date(2026, 10, 5))).data
-    assert plan is not None and plan.tasks[0].title.endswith("(to confirm)")
+    assert plan is not None and plan.tasks == []
+    assert rules.requirements[0].uncertain  # still listed, as an open question, in the approvals
 
 
 def test_rules_for_older_spec_revision_are_rejected() -> None:
@@ -115,3 +118,27 @@ def test_missing_start_asks_a_question() -> None:
     spec = EventSpec(event_id="ev-fall-run", club_id=CLUB, revision=2)
     outcome = plan_backward(PlanRequest(spec=spec, rules=application(), today=date(2026, 10, 5)))
     assert outcome.data is None and outcome.questions[0].question_id == "event-start"
+
+
+def test_an_approval_with_no_lead_time_is_still_a_task_and_never_too_late() -> None:
+    """F-619: "receipts within 1 week after the event" has no notice period but must still be on the plan."""
+    receipts = rule(
+        "kh-rule-receipts",
+        Requirement(
+            requirement_id="receipts", kind=RequirementKind.DOCUMENT, name="Receipts within 1 week after the event"
+        ),
+        Requirement(requirement_id="limit", kind=RequirementKind.RESTRICTION, name="Up to $200 per event"),
+    )
+    rules = {receipts.item_id: receipts}
+    v = verdict("kh-rule-receipts", Applicability.APPLIES)
+    app = RuleApplication(
+        event_id="ev-fall-run",
+        spec_revision=2,
+        rulebook=[(v.item_id, 1)],
+        verdicts=[v],
+        requirements=derive_requirements([v], rules),
+    )
+    before = plan_backward(PlanRequest(spec=SPEC, rules=app, today=date(2026, 10, 5))).data
+    assert [(t.task_id, t.due, t.state) for t in before.tasks] == [("receipts", date(2026, 11, 7), TaskState.TODO)]
+    after = plan_backward(PlanRequest(spec=SPEC, rules=app, today=date(2026, 11, 9))).data
+    assert after.feasible and after.tasks[0].due == date(2026, 11, 9) and after.tasks[0].state is TaskState.DUE_TODAY

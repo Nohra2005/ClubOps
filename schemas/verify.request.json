@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.3.0 \u00b7 capability verify 0.1.1 \u00b7 generated",
+  "$comment": "clubops 0.12.0 \u00b7 capability verify 0.1.2 \u00b7 generated",
   "$defs": {
     "DecisionDetails": {
       "additionalProperties": false,
@@ -551,8 +551,22 @@
             }
           ],
           "default": null,
-          "description": "reference to a cabinet-only contact, never the raw number",
+          "description": "unused (D-271); kept for stored facts",
           "title": "Contact Ref"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Email"
         },
         "kind": {
           "const": "relationship",
@@ -585,6 +599,33 @@
           "title": "Party Type",
           "type": "string"
         },
+        "person": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "who to reach, e.g. 'Rana Haddad'",
+          "title": "Person"
+        },
+        "phone": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phone"
+        },
         "preferred_channel": {
           "anyOf": [
             {
@@ -597,6 +638,20 @@
           ],
           "default": null,
           "title": "Preferred Channel"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "their role, e.g. 'events coordinator'",
+          "title": "Role"
         }
       },
       "required": [
@@ -742,6 +797,20 @@
           "description": "event: asked of each event; club: about running the club, shown as a tip; both: unsure or both; empty: not labelled yet",
           "title": "Applies To"
         },
+        "applies_when": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "one plain line, taken from the rule's own source text, saying which events the rule is about; the rule judge reads it (D-182)",
+          "title": "Applies When"
+        },
         "kind": {
           "const": "rule",
           "default": "rule",
@@ -868,6 +937,12 @@
             }
           ],
           "default": null
+        },
+        "calendar_all_cabinet": {
+          "default": false,
+          "description": "send the calendar task to the whole cabinet",
+          "title": "Calendar All Cabinet",
+          "type": "boolean"
         },
         "channel": {
           "anyOf": [

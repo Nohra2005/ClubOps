@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
+  Bell,
+  ChevronDown,
   CalendarDays,
   Clock3,
   Copy,
@@ -15,15 +17,19 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
+import { ApiError } from '../api/client';
 import { DEMO_TODAY } from '../api/fixtures';
 import {
+  draftLabels,
   roleLabels,
   roles,
   type EventDetail as EventData,
   type ProposalAnswer,
   type DraftType,
+  type Warning,
 } from '../api/types';
 import { AgentSteps } from '../components/AgentSteps';
+import { reminderFingerprint } from './reminderState';
 import { DraftCard } from '../components/DraftCard';
 import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
 import { Feedback } from '../components/Feedback';
@@ -86,7 +92,8 @@ function EditEvent({
 }
 
 function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () => void }) {
-  const { api, canEdit } = useApp();
+  const { api, hasFeature } = useApp();
+  const canEdit = hasFeature('plan_events');
   const { id = '' } = useParams();
   const action = useAction();
   const [editing, setEditing] = useState(false);
@@ -132,7 +139,9 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         ) : (
           <>
             <p className={!answer.value ? 'missing-value' : ''}>
-              {answer.value || 'Needs your input'}
+              {api.mode === 'http' && answer.field_id === 'q05'
+                ? 'Enter your AUB ID directly in the OSA form. ClubOps does not save it.'
+                : answer.value || 'Needs your input'}
             </p>
             {answer.source ? (
               <SourceChip source={answer.source} />
@@ -143,7 +152,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         )}
         <ErrorNotice message={action.error} />
       </div>
-      {canEdit && !editing && (
+      {canEdit && api.mode === 'demo' && !editing && (
         <button
           className="icon-button"
           aria-label={`Edit ${answer.label}`}
@@ -157,7 +166,8 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
 }
 
 function RunPlanner({ event, onSaved }: { event: EventData; onSaved: () => void }) {
-  const { api, canEdit } = useApp();
+  const { api, hasFeature } = useApp();
+  const canEdit = hasFeature('plan_events');
   const action = useAction();
   const [leaders, setLeaders] = useState(event.leaders);
   const [route, setRoute] = useState(event.route);
@@ -283,7 +293,8 @@ function RunPlanner({ event, onSaved }: { event: EventData; onSaved: () => void 
 }
 
 function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void }) {
-  const { api, canEdit, notify, refresh } = useApp();
+  const { api, hasFeature, notify, refresh } = useApp();
+  const canEdit = hasFeature('upload');
   const action = useAction();
   const [answers, setAnswers] = useState<Record<string, string>>(
     event.after_event ?? {
@@ -374,7 +385,7 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
           <DraftCard
             type="impact_report"
             draft={event.drafts.impact_report}
-            canEdit={canEdit}
+            canEdit={hasFeature('drafts')}
             onGenerate={async (instruction) => {
               await api.draft(event.event_id, 'impact_report', instruction);
               onSaved();
@@ -390,37 +401,81 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
   );
 }
 
-// A warning is read, not done: "I've read this" is remembered in this browser only, per event (F-349).
-const seenKey = (eventId: string, warningId: string) => `clubops-warning:${eventId}:${warningId}`;
-function wasSeen(eventId: string, warningId: string): boolean {
-  try {
-    return localStorage.getItem(seenKey(eventId, warningId)) === '1';
-  } catch {
-    return false;
-  }
-}
-function markSeen(eventId: string, warningId: string) {
-  try {
-    localStorage.setItem(seenKey(eventId, warningId), '1');
-  } catch {
-    /* storage can be blocked; the warning simply shows again */
-  }
+function EventReminders({ warnings, storageKey }: { warnings: Warning[]; storageKey: string }) {
+  const signatures = warnings.map(reminderFingerprint);
+  const [closed, setClosed] = useState<string[]>(() => {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+      return Array.isArray(value)
+        ? value.filter((item): item is string => typeof item === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [opened, setOpened] = useState(false);
+  const hasNew = signatures.some((signature) => !closed.includes(signature));
+  const open = opened || hasNew;
+  if (!warnings.length) return null;
+  return (
+    <section className="event-reminders" aria-label="Event reminders">
+      <button
+        type="button"
+        className="event-reminders-toggle"
+        aria-expanded={open}
+        onClick={() => {
+          if (open) {
+            setOpened(false);
+            setClosed(signatures);
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(signatures));
+            } catch {
+              /* stays closed for this visit */
+            }
+          } else setOpened(true);
+        }}
+      >
+        <Bell size={18} />{' '}
+        <span>
+          <strong>Reminders</strong>
+          <small>
+            {warnings.length} {warnings.length === 1 ? 'item' : 'items'} to keep in mind
+          </small>
+        </span>
+        <ChevronDown size={18} />
+      </button>
+      <div className={`reminders-disclosure${open ? ' is-open' : ''}`} inert={!open}>
+        <div className="event-reminders-list">
+          {warnings.map((w) => (
+            <article key={w.warning_id}>
+              <strong>{w.name}</strong>
+              {w.why && <p>{w.why}</p>}
+              <SourceChip source={w.source} />
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export default function EventDetail() {
   const { id = '' } = useParams();
-  const { api, canEdit, notify, refresh } = useApp();
-  const event = useResource(() => api.event(id), [api, id]);
+  const { api, me, hasFeature, notify, refresh } = useApp();
+  const canEdit = hasFeature('plan_events');
+  const event = useResource(() => api.event(id), [api, id], true);
   const members = useResource(() => api.cabinet(), [api]);
   const action = useAction();
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
-  const tab = search.get('tab') ?? 'approvals';
-  const [seen, setSeen] = useState<string[]>([]);
+  // One list: each approval is its task (D-304). An old ?tab=approvals link opens the tasks.
+  const asked = search.get('tab');
+  const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
   const [editing, setEditing] = useState(false);
   const [rebuild, setRebuild] = useState(false);
+  const [staleApproval, setStaleApproval] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
-  const data = event.value;
+  const data = event.value?.event_id === id ? event.value : undefined;
   const reloaded = () => {
     event.reload();
     refresh();
@@ -430,7 +485,11 @@ export default function EventDetail() {
       <Link to="/events" className="back-link">
         <ArrowLeft size={14} /> All events
       </Link>
-      <Resource loading={event.loading} error={event.error} retry={event.reload}>
+      <Resource
+        loading={!data && event.loading}
+        error={!data ? event.error : undefined}
+        retry={event.reload}
+      >
         {data && (
           <>
             <PageHeading
@@ -458,7 +517,7 @@ export default function EventDetail() {
             <div className="event-facts">
               <span>
                 <CalendarDays size={14} />
-                {formatDate(data.start)}
+                {data.start ? formatDate(data.start) : 'Day not set'}
               </span>
               <span>
                 <Clock3 size={14} />
@@ -508,43 +567,32 @@ export default function EventDetail() {
                 </div>
               </div>
             )}
-            {(data.warnings ?? []).filter(
-              (w) => !seen.includes(w.warning_id) && !wasSeen(id, w.warning_id),
-            ).length > 0 && (
-              <div className="notice warning">
-                <div>
-                  <strong>Heads up: read these before you go ahead.</strong>
-                  <p>
-                    They are limits, not tasks. You can still approve the plan; if one really
-                    applies, ask your adviser first.
-                  </p>
-                  {(data.warnings ?? [])
-                    .filter((w) => !seen.includes(w.warning_id) && !wasSeen(id, w.warning_id))
-                    .map((w) => (
-                      <div className="warning-row" key={w.warning_id}>
-                        <strong>{w.name}</strong>
-                        {w.why && <p>{w.why}</p>}
-                        <SourceChip source={w.source} />{' '}
-                        <button
-                          className="button small"
-                          onClick={() => {
-                            markSeen(id, w.warning_id);
-                            setSeen([...seen, w.warning_id]);
-                          }}
-                        >
-                          I've read this
-                        </button>
-                      </div>
-                    ))}
-                </div>
-              </div>
+            <EventReminders
+              key={`${api.mode}:${me.club.id}:${me.user.member_id}:${id}`}
+              storageKey={JSON.stringify([
+                'clubops-reminders-v1',
+                api.mode,
+                me.club.id,
+                me.user.member_id,
+                id,
+              ])}
+              warnings={data.warnings ?? []}
+            />
+            {!!data.plan_notes?.length && (
+              <section className="panel" aria-label="Plan notes">
+                <h2>Plan notes</h2>
+                <ul>
+                  {data.plan_notes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+              </section>
             )}
             <FilterTabs
               value={tab}
               onChange={(tab) => setSearch({ tab })}
               label="Event sections"
               options={[
-                { value: 'approvals', label: 'Approvals', count: data.approvals.length },
                 { value: 'tasks', label: 'Tasks', count: data.tasks.length },
                 { value: 'proposal', label: 'Proposal' },
                 { value: 'drafts', label: 'Drafts' },
@@ -552,65 +600,25 @@ export default function EventDetail() {
                 { value: 'after', label: 'After the event' },
               ]}
             />
-            {tab === 'approvals' && (
-              <section className="panel">
-                <div className="panel-header">
-                  <div>
-                    <h2>What needs a green light?</h2>
-                    <p>Check why each item applies and the source behind it.</p>
-                  </div>
-                </div>
-                <div className="approval-list">
-                  {data.approvals.map((row) => (
-                    <div
-                      className={`approval-row${row.uncertain ? ' uncertain-row' : ''}`}
-                      key={row.approval_id}
-                    >
-                      <div>
-                        <h3>{row.name}</h3>
-                        <p>{row.why}</p>
-                        <SourceChip source={row.source} />
-                      </div>
-                      <div className="approval-deadline">
-                        <span>Due</span>
-                        <strong>{formatDate(row.deadline)}</strong>
-                        {row.uncertain && <StatusBadge status="uncertain" />}
-                      </div>
-                      {canEdit ? (
-                        <label className="field">
-                          <span className="sr-only">Status for {row.name}</span>
-                          <select
-                            value={row.status}
-                            disabled={action.pending}
-                            onChange={async (e) => {
-                              const result = await action.run(() =>
-                                api.approval(id, row.approval_id, e.target.value),
-                              );
-                              if (result.ok) event.reload();
-                            }}
-                          >
-                            <option value="needed">Needed</option>
-                            <option value="requested">Requested</option>
-                            <option value="granted">Granted</option>
-                          </select>
-                        </label>
-                      ) : (
-                        <StatusBadge status={row.status} />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
             {tab === 'tasks' && (
               <>
                 <section className="panel">
                   <div className="panel-header">
                     <div>
                       <h2>A clear next step.</h2>
-                      <p>Tasks are assigned by role, so they stay with the club.</p>
+                      <p>
+                        Tasks are assigned by role, so they stay with the club. A task from a rule
+                        links its source.
+                      </p>
                     </div>
                   </div>
+                  {event.error && (
+                    <ErrorNotice
+                      message="Could not refresh the event. Your displayed information may be out of date."
+                      retry={event.reload}
+                    />
+                  )}
+                  <ErrorNotice message={staleApproval ? undefined : action.error} />
                   <div className="task-list">
                     {[...data.tasks]
                       .sort((a, b) => a.due.localeCompare(b.due))
@@ -619,7 +627,7 @@ export default function EventDetail() {
                           className={`task-row${task.state === 'done' ? ' task-done' : ''}`}
                           key={task.task_id}
                         >
-                          {canEdit ? (
+                          {hasFeature('tasks') ? (
                             <input
                               type="checkbox"
                               aria-label={`Mark ${task.title} done`}
@@ -630,8 +638,9 @@ export default function EventDetail() {
                                   api.task(task.task_id, {
                                     state: e.target.checked
                                       ? 'done'
-                                      : task.due <
-                                          (api.mode === 'demo' ? DEMO_TODAY : todayInBeirut())
+                                      : task.too_late ||
+                                          task.due <
+                                            (api.mode === 'demo' ? DEMO_TODAY : todayInBeirut())
                                         ? 'overdue'
                                         : 'todo',
                                   }),
@@ -647,43 +656,151 @@ export default function EventDetail() {
                           <div className="task-title">
                             <h3>{task.title}</h3>
                             {task.source && <SourceChip source={task.source} />}
+                            {task.from_item && <span className="inline-note">Club habit</span>}
+                            {task.too_late && task.state !== 'done' && (
+                              <span className="overdue-note">
+                                Too late: ask OSA for an exception
+                                {task.missed_deadline &&
+                                  ` (was due ${formatDate(task.missed_deadline)})`}
+                              </span>
+                            )}
+                            {task.draft_type && (
+                              <button
+                                type="button"
+                                className="link-button"
+                                onClick={() =>
+                                  setSearch({
+                                    tab: task.draft_type === 'impact_report' ? 'after' : 'drafts',
+                                  })
+                                }
+                              >
+                                {data.drafts[task.draft_type] ? 'Open' : 'Write'} the{' '}
+                                {draftLabels[task.draft_type].toLowerCase()} draft
+                              </button>
+                            )}
                           </div>
                           <div>
                             <span className="due-label">{formatDate(task.due)}</span>
                             <StatusBadge status={task.state} />
                           </div>
-                          {canEdit ? (
-                            <select
-                              aria-label={`Role for ${task.title}`}
-                              value={task.owner_role}
-                              title={
-                                members.value?.find((m) => m.role === task.owner_role)?.name ??
-                                'No role holder assigned'
-                              }
-                              onChange={async (e) => {
-                                const result = await action.run(() =>
-                                  api.task(task.task_id, {
-                                    owner_role: e.target.value as typeof task.owner_role,
-                                  }),
-                                );
-                                if (result.ok) event.reload();
-                              }}
-                              disabled={action.pending}
-                            >
-                              {roles
-                                .filter((r) => r !== 'adviser')
-                                .map((role) => (
-                                  <option key={role} value={role}>
-                                    {roleLabels[role]}
-                                  </option>
-                                ))}
-                            </select>
-                          ) : (
-                            <span className="role-label">{roleLabels[task.owner_role]}</span>
-                          )}
+                          <div className="task-actions">
+                            {hasFeature('tasks') ? (
+                              <select
+                                aria-label={`Role for ${task.title}`}
+                                value={task.owner_role}
+                                title={
+                                  members.value?.find((m) => m.role === task.owner_role)?.name ??
+                                  'No role holder assigned'
+                                }
+                                onChange={async (e) => {
+                                  const result = await action.run(() =>
+                                    api.task(task.task_id, {
+                                      owner_role: e.target.value as typeof task.owner_role,
+                                    }),
+                                  );
+                                  if (result.ok) event.reload();
+                                }}
+                                disabled={action.pending}
+                              >
+                                {roles
+                                  .filter((r) => r !== 'adviser')
+                                  .map((role) => (
+                                    <option key={role} value={role}>
+                                      {roleLabels[role]}
+                                    </option>
+                                  ))}
+                              </select>
+                            ) : (
+                              <span className="role-label">{roleLabels[task.owner_role]}</span>
+                            )}
+                            {hasFeature('tasks') && task.requirement_id && (
+                              <button
+                                type="button"
+                                className="task-dismiss"
+                                aria-label={`Not needed for this event: ${task.title}`}
+                                title="Not needed for this event"
+                                disabled={action.pending}
+                                onClick={async () => {
+                                  const result = await action.run(() =>
+                                    api.task(task.task_id, { needed: false }),
+                                  );
+                                  if (result.ok) {
+                                    notify('Task moved to Marked not needed.');
+                                    reloaded();
+                                  }
+                                }}
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                   </div>
+                  {!!data.dismissed_tasks?.length && (
+                    <section className="dismissed-tasks" aria-label="Marked not needed">
+                      <h3>Marked not needed</h3>
+                      <p>These are left out of your plan. Restore one if it is needed after all.</p>
+                      <ul>
+                        {data.dismissed_tasks.map((task) => (
+                          <li key={task.task_id}>
+                            <span>{task.title}</span>
+                            {task.source && <SourceChip source={task.source} />}
+                            {hasFeature('tasks') && (
+                              <button
+                                type="button"
+                                className="button small"
+                                aria-label={`Restore ${task.title}`}
+                                disabled={action.pending}
+                                onClick={async () => {
+                                  const result = await action.run(() =>
+                                    api.task(task.task_id, { needed: true }),
+                                  );
+                                  if (result.ok) {
+                                    notify('Task restored.');
+                                    reloaded();
+                                  }
+                                }}
+                              >
+                                Restore
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {(data.not_needed ?? []).some((r) => r.lifted) && (
+                    <div className="lifted-list">
+                      <h3>Dropped because of your answers</h3>
+                      {(data.not_needed ?? [])
+                        .filter((r) => r.lifted)
+                        .map((r) => (
+                          <p key={r.item_id}>
+                            <strong>{r.title}</strong>: {r.why}
+                            {r.quote && <> (you said: “{r.quote}”)</>}{' '}
+                            <SourceChip source={r.source} />
+                          </p>
+                        ))}
+                      <p>Wrong? Change the answer and plan again; the rule comes back.</p>
+                    </div>
+                  )}
+                  {(data.not_needed ?? []).some((r) => !r.lifted) && (
+                    <details className="not-needed">
+                      <summary>
+                        Not needed for this event (
+                        {(data.not_needed ?? []).filter((r) => !r.lifted).length})
+                      </summary>
+                      {(data.not_needed ?? [])
+                        .filter((r) => !r.lifted)
+                        .map((r) => (
+                          <p key={r.item_id}>
+                            <strong>{r.title}</strong>: not needed because {r.why}
+                            {r.quote && <> (“{r.quote}”)</>}
+                          </p>
+                        ))}
+                    </details>
+                  )}
                 </section>
                 {data.event_type === 'weekly_run' && (
                   <RunPlanner event={data} onSaved={event.reload} />
@@ -739,6 +856,12 @@ export default function EventDetail() {
                     Use sample information in this demo. This draft is never submitted to OSA.
                   </p>
                 )}
+                {api.mode === 'http' && (
+                  <p className="inline-note">
+                    Copy these answers into the OSA form and make any corrections there. To update
+                    event details in ClubOps, use Edit details and rebuild the plan.
+                  </p>
+                )}
                 {data.proposal.map((answer) => (
                   <ProposalRow
                     key={`${answer.field_id}-${answer.value}`}
@@ -763,14 +886,13 @@ export default function EventDetail() {
                       'instagram',
                       'poster',
                       'expense',
-                      'volunteers',
                     ] as DraftType[]
                   ).map((type) => (
                     <DraftCard
                       key={type}
                       type={type}
                       draft={data.drafts[type]}
-                      canEdit={canEdit}
+                      canEdit={hasFeature('drafts')}
                       onGenerate={async (instruction) => {
                         await api.draft(id, type, instruction);
                         event.reload();
@@ -797,9 +919,25 @@ export default function EventDetail() {
               </div>
             )}
             {tab === 'after' && <AfterEvent event={data} onSaved={event.reload} />}
-            <ErrorNotice message={action.error} />
+            <ErrorNotice
+              message={
+                staleApproval
+                  ? 'This plan changed in another session. Load the latest revision and review it before approving.'
+                  : action.error
+              }
+              retryLabel="Load latest revision"
+              retry={
+                staleApproval
+                  ? () => {
+                      action.clearError();
+                      setStaleApproval(false);
+                      event.reload();
+                    }
+                  : undefined
+              }
+            />
             {data.agent_run && <AgentSteps run={data.agent_run} folded />}
-            {data.status === 'planned' && !data.plan_outdated && canEdit && (
+            {data.status === 'planned' && !data.plan_outdated && hasFeature('approve_plans') && (
               <ApproveBar
                 title="Ready for your cabinet's approval."
                 description={
@@ -807,10 +945,18 @@ export default function EventDetail() {
                     ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
                     : 'Approving adds the plan’s tasks to your club calendar.'
                 }
-                pending={action.pending}
+                pending={action.pending || event.loading}
+                blocked={staleApproval}
                 onChanges={() => setEditing(true)}
                 onApprove={async () => {
-                  const result = await action.run(() => api.approvePlan(id, data.revision));
+                  const result = await action.run(async () => {
+                    try {
+                      return await api.approvePlan(id, data.revision);
+                    } catch (error) {
+                      if (error instanceof ApiError && error.status === 409) setStaleApproval(true);
+                      throw error;
+                    }
+                  });
                   if (result.ok) {
                     notify(
                       api.mode === 'demo'
@@ -842,19 +988,20 @@ export default function EventDetail() {
                 }}
               />
             )}
-            {canEdit && ['draft', 'planned', 'approved', 'cancelled'].includes(data.status) && (
-              <div className="form-actions">
-                {data.status === 'approved' ? (
-                  <button className="button" onClick={() => setCalling('cancel')}>
-                    Cancel event
-                  </button>
-                ) : (
-                  <button className="button" onClick={() => setCalling('delete')}>
-                    Delete event
-                  </button>
-                )}
-              </div>
-            )}
+            {hasFeature('approve_plans') &&
+              ['draft', 'planned', 'approved', 'cancelled'].includes(data.status) && (
+                <div className="form-actions">
+                  {data.status === 'approved' ? (
+                    <button className="button" onClick={() => setCalling('cancel')}>
+                      Cancel event
+                    </button>
+                  ) : (
+                    <button className="button" onClick={() => setCalling('delete')}>
+                      Delete event
+                    </button>
+                  )}
+                </div>
+              )}
             <Modal
               open={calling !== null}
               title={calling === 'cancel' ? 'Cancel this event?' : 'Delete this event?'}
@@ -892,8 +1039,8 @@ export default function EventDetail() {
             </Modal>
             <Modal open={rebuild} title="Rebuild this plan?" onClose={() => setRebuild(false)}>
               <p>
-                The agent will re-check the changed details. This starts a new AI run, with a limit
-                of 8 steps or $0.05.
+                The agent will re-check the changed details. This starts a new AI run, with a cost
+                limit of $0.05.
               </p>
               <p>Your saved draft stays available. The new plan needs your approval.</p>
               <ErrorNotice message={action.error} />

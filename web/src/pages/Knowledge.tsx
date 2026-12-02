@@ -1,4 +1,4 @@
-import FactValidity from '../knowledge/FactValidity';
+import FactValidity, { FactEndDateWarning } from '../knowledge/FactValidity';
 import { Linkified } from '../components/Linkified';
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
@@ -14,7 +14,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import type { KnowledgeItem, KnowledgeTab, Source } from '../api/types';
+import type { ContactSection, KnowledgeItem, KnowledgeTab, Source } from '../api/types';
 import {
   PageHeading,
   EmptyState,
@@ -34,8 +34,19 @@ const tabs: { value: KnowledgeTab; label: string }[] = [
   { value: 'tips', label: 'Club tips' },
   { value: 'documents', label: 'Documents' },
   { value: 'contacts', label: 'Contacts' },
-  { value: 'sponsors', label: 'Sponsors' },
 ];
+/** One Contacts tab, in these sections (F-605). */
+const contactSections: { value: ContactSection; label: string }[] = [
+  { value: 'aub', label: 'AUB contacts' },
+  { value: 'sponsors', label: 'Sponsors' },
+  { value: 'organisations', label: 'NGOs, other clubs and organisations' },
+  { value: 'vendors', label: 'Vendors and venues' },
+  { value: 'other', label: 'Other' },
+];
+function knowledgeTab(raw: string | null, query: string): KnowledgeTab | '' {
+  if (raw === 'sponsors') return 'contacts'; // old links to the Sponsors tab (F-605)
+  return (raw ?? (query ? '' : 'rules')) as KnowledgeTab | '';
+}
 function KnowledgeRow({ item }: { item: KnowledgeItem }) {
   const { canEdit, api } = useApp();
   return (
@@ -73,8 +84,28 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
         )}
         {item.contact && (
           <p className="contact-line">
-            {item.contact.role} · {item.contact.office}
+            {[item.contact.name, item.contact.role, item.contact.office]
+              .filter((part, i, all) => part && all.indexOf(part) === i)
+              .join(' · ')}
             {canEdit && item.contact.email && <> · {item.contact.email}</>}
+            {canEdit && item.contact.phone && <> · {item.contact.phone}</>}
+          </p>
+        )}
+        {item.tab === 'documents' && item.uploaded_at && (
+          <p className="contact-line">
+            Uploaded {formatDate(item.uploaded_at)}
+            {item.uploaded_by && <> by {item.uploaded_by}</>}
+          </p>
+        )}
+        {item.tab === 'documents' && item.learned && item.learned.length > 0 && (
+          <p className="contact-line">
+            Learned:{' '}
+            {item.learned.map((fact, i) => (
+              <span key={fact.item_id}>
+                {i > 0 && ', '}
+                <Link to={`/knowledge/${encodeURIComponent(fact.item_id)}`}>{fact.title}</Link>
+              </span>
+            ))}
           </p>
         )}
         {item.offers && (
@@ -92,7 +123,10 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
         </div>
       </div>
       <div className="knowledge-meta">
-        <StatusBadge status={item.status} />
+        <div className="knowledge-status-line">
+          <StatusBadge status={item.status} />
+          <FactEndDateWarning validTo={item.valid_to} text={item.statement} />
+        </div>
         {api.mode === 'http' && (
           <span>
             {item.scope === 'aub' ? 'AUB-wide' : 'Club-only'}
@@ -100,7 +134,7 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
           </span>
         )}
         <span>Checked {formatDate(item.last_checked)}</span>
-        <FactValidity validTo={item.valid_to} text={item.statement} />
+        <FactValidity validTo={item.valid_to} text={item.statement} showWarning={false} />
         {item.year && <small>{item.year}</small>}
       </div>
       <Link
@@ -118,7 +152,7 @@ export default function Knowledge() {
   const { api, isPresident } = useApp();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
-  const tab = (params.get('tab') ?? (query ? '' : 'rules')) as KnowledgeTab | '';
+  const tab = knowledgeTab(params.get('tab'), query);
   const result = useResource(() => api.knowledge(tab, query), [api, tab, query]);
   const [lifetime, setLifetime] = useState<'current' | 'archive'>('current');
   const records = (result.value ?? []).filter(
@@ -200,9 +234,21 @@ export default function Knowledge() {
                 {records.length} records{query ? ` matching “${query}”` : ''}
               </span>
             </div>
-            {records.map((item) => (
-              <KnowledgeRow item={item} key={item.item_id} />
-            ))}
+            {tab === 'contacts'
+              ? contactSections.map((section) => {
+                  const rows = records.filter(
+                    (item) => (item.section ?? 'other') === section.value,
+                  );
+                  return rows.length ? (
+                    <section key={section.value} aria-label={section.label}>
+                      <h3 className="knowledge-section-title">{section.label}</h3>
+                      {rows.map((item) => (
+                        <KnowledgeRow item={item} key={item.item_id} />
+                      ))}
+                    </section>
+                  ) : null;
+                })
+              : records.map((item) => <KnowledgeRow item={item} key={item.item_id} />)}
           </section>
         ) : (
           <EmptyState
@@ -240,9 +286,16 @@ export default function Knowledge() {
 
 export function KnowledgeFact() {
   const { id = '' } = useParams();
-  const { api, canEdit, isPresident, notify, refresh, me } = useApp();
+  const { api, hasFeature, isPresident, notify, refresh, me } = useApp();
+  const canEdit = hasFeature('knowledge_edit');
   const location = useLocation();
   const source = (location.state as { source?: Source } | null)?.source;
+  const origin = (location.state as { returnTo?: unknown } | null)?.returnTo;
+  const returnTo =
+    typeof origin === 'string' && /^\/events(?:\/|\?|$)/.test(origin) && !origin.startsWith('//')
+      ? origin
+      : '/knowledge';
+  const backLabel = returnTo === '/knowledge' ? 'Knowledge' : 'Back to event';
   const fact = useResource(() => api.fact(id), [api, id]);
   const action = useAction();
   const [editing, setEditing] = useState(false);
@@ -253,8 +306,8 @@ export function KnowledgeFact() {
   if (fact.error && source?.quote)
     return (
       <>
-        <Link to="/knowledge" className="back-link">
-          <ArrowLeft size={14} /> Knowledge
+        <Link to={returnTo} className="back-link">
+          <ArrowLeft size={14} /> {backLabel}
         </Link>
         <PageHeading
           title={source.label}
@@ -270,8 +323,8 @@ export function KnowledgeFact() {
     );
   return (
     <>
-      <Link to="/knowledge" className="back-link">
-        <ArrowLeft size={14} /> Knowledge
+      <Link to={returnTo} className="back-link">
+        <ArrowLeft size={14} /> {backLabel}
       </Link>
       <Resource loading={fact.loading} error={fact.error} retry={fact.reload}>
         {item && (
@@ -311,7 +364,7 @@ export function KnowledgeFact() {
                   <p>
                     {item.contact.role} · {item.contact.office}
                   </p>
-                  {canEdit ? (
+                  {me.role !== 'adviser' ? (
                     <>
                       <p>
                         {item.contact.email && (
@@ -327,13 +380,38 @@ export function KnowledgeFact() {
                   )}
                 </div>
               )}
+              {item.tab === 'documents' && (
+                <div className="fact-contact">
+                  <p>
+                    {item.uploaded_at && <>Uploaded {formatDate(item.uploaded_at, true)}</>}
+                    {item.uploaded_by && <> by {item.uploaded_by}</>}
+                  </p>
+                  <h3>Facts learned from this file</h3>
+                  {item.learned?.length ? (
+                    <ul>
+                      {item.learned.map((fact) => (
+                        <li key={fact.item_id}>
+                          <Link to={`/knowledge/${encodeURIComponent(fact.item_id)}`}>
+                            {fact.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="inline-note">
+                      None approved yet. Facts found in it wait in Review until someone approves
+                      them.
+                    </p>
+                  )}
+                </div>
+              )}
               {item.auto && (
                 <p className="inline-note">
                   Added automatically from a trusted OSA e-mail. Check it, then edit or undo it if
                   it is wrong.
                 </p>
               )}
-              {canEdit && (
+              {canEdit && item.tab !== 'documents' && (
                 <div className="form-actions">
                   {item.status !== 'retired' && (
                     <button

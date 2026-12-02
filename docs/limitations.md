@@ -1,0 +1,83 @@
+# Known limitations
+
+What ClubOps does not do, or does not do well yet, stated plainly. Each item was checked against the code
+or the docs on 1 December 2026 (main `b96f2a1`). A fix in progress is marked as such; nothing here is
+claimed fixed until it is merged and deployed.
+
+## Outside our control (AUB, OSA, Google, Microsoft)
+
+1. **ClubOps uses Google, not AUB's official Microsoft 365.** AUB accounts, mail and calendars are on
+   Microsoft (Outlook). ClubOps signs people in with Google, writes to Google Calendar and reads OSA e-mail
+   from its own Gmail inbox. Connecting to Microsoft 365 needs AUB IT's approval, which we did not have
+   (D-28, D-56, D-68). In practice: each cabinet member needs a Google account on the cabinet list,
+   presidents must forward OSA e-mail from Outlook to the ClubOps address by hand or with a rule they set
+   up themselves (D-113), and calendar entries land in Google Calendar, not in Outlook.
+2. **The Google app stays in Testing mode** (D-122, office hours Q8). Only people the operator adds as test
+   users (up to 100) can sign in; anyone else is refused by Google. Google cancels the Gmail inbox key and
+   any connected calendar key every 7 days, so the operator renews the inbox key before each demo or
+   evaluation, and a club reconnects its calendar when asked (F-207, F-324). Publishing the app would need
+   Google's review and a paid yearly security check for Gmail read access. Dr. Mohanna accepted Testing
+   mode on condition that this limit is stated.
+3. **ClubOps cannot fill or submit the OSA event proposal.** It is a Microsoft Form behind AUB sign-in, and
+   Microsoft Forms has no way for an app to fill it. ClubOps prepares every answer; the president copies
+   them into the form and presses submit (D-177).
+4. **OSA decides approvals and how clubs pay.** ClubOps lists which approvals and bookings apply, with the
+   rule it read, but who approves, whether a request is accepted, and how money is paid or reimbursed are
+   OSA's decisions. When ClubOps does not know a rule, it says who to ask; it does not invent one.
+
+## Planning and knowledge
+
+5. **Approval waits for the event facts the OSA proposal needs, not for the person's own details.** Since D-276
+   the planner asks for missing proposal facts (the start time included) and Approve is blocked until each is
+   answered or, for a rule question, sent to OSA. The student ID and phone are never stored, so the person types
+   them into the form; the adviser comes from the club's setup. An event that really starts at midnight reads as
+   "start time missing".
+6. **Facts learned before 30 November may show `[PHONE]` or `[EMAIL]`.** Until D-174 (30 Nov), phone numbers
+   and e-mail addresses were replaced with these placeholders before the text reached the model, so facts
+   learned then were saved that way. New facts keep them (D-174, D-267), but old facts were not rewritten:
+   the number is only recovered if someone re-teaches the fact or edits it in Review.
+   Contacts learned before 1 December also have no contact card (person, role, e-mail, phone, D-271); their
+   names and numbers stay in the fact text, which the planner and chatbot still read.
+7. **One model, one provider.** Every model call goes to Claude Haiku 5.5 through OpenRouter (D-90). A passing
+    provider error is retried twice (D-97); if OpenRouter or that model is down, planning, learning and chat
+    stop. The client accepts any OpenAI-compatible provider, but there is no automatic switch to another one.
+8. **A plan can stop early.** Each plan has a $0.05 cost cap and a 60-step ceiling. A plan that hits the cap
+    stops and must be continued by a person; it is not finished silently.
+9. **Approvals without a notice period have an approximate date.** "Receipts within 1 week after the event" is a
+    task due on the event day (F-619, D-315). The real deadline is in the task's name; the rule has no date field.
+10. **An end time nobody gave is assumed two hours after the start** (F-355, F-621). It shows as "Default · check this"
+    and as a plan note. Events planned before this fix still show it as "You said": the app cannot tell
+    which ends were assumed.
+11. **Speaker CVs are attached by hand** (F-623). The Proposal tab shows each speaker's name, nationality and
+    subject when the cabinet gives them, and says which part is missing; the CV file itself is uploaded on the OSA
+    form.
+
+## Evaluation
+
+9. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic
+    events and 13 ASME events, 3 runs each, on one model. Most real data comes from the Running Club;
+    ASME has less. These numbers show direction, not statistical significance, and may not carry over to
+    other clubs.
+10. **Labels come from the clubs, not OSA.** Which approvals each event needs was labelled by club
+    presidents (D-83, eval/README.md). OSA did not review those labels.
+11. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
+    repeatable but checks code against answers recorded once. Quality with the live model is measured only
+    in the final evaluation (T-26).
+
+## Operations
+
+12. **Deploys are manual.** No CI job deploys. The operator runs `scripts/deploy_vm.sh` (D-275) on the Azure VM
+    (`clubops-prod`) through the Azure serial console: it backs up the databases, builds a merged commit, and
+    switches only if the new container is healthy, keeping the old image to roll back to.
+13. **One small server and SQLite.** The app runs as one API worker behind Caddy on one VM, with SQLite
+    files on its disk. There is no second server and no automatic failover.
+14. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
+    only the normal traces and error messages; reproducing it needs the debug log switched on and the run
+    repeated.
+
+## Reproducing our results
+
+Anyone can run the app locally, the tests and the synthetic evaluation without a key (see the README
+Quickstart and [eval/README.md](../eval/README.md)). The private Running Club and ASME event files and their
+recordings are not in the repo, because they hold real club data; their file hashes are in
+`eval/FROZEN.md`, so a grader with access can check they were not changed.

@@ -3,6 +3,7 @@ A fake Google (an httpx mock) stands in for the real one. Synthetic people and e
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from clubops.api.app import ApiConfig, create_app
 from clubops.calendar.service import CalendarSettings, cabinet_addresses, settings_from_env
+from clubops.calendar.sync import google_id
 from clubops.contracts.common import Role
 from tests import test_api as base
 from tests.test_api import HEADERS, NOW, Scripts, plan, sign_in
@@ -28,7 +30,10 @@ class FakeGoogle:
     def __init__(self) -> None:
         self.down = False
         self.revoked = False
+        self.refuse: dict[str, object] | None = None  # a Google error body sent with 403
         self.writes: list[tuple[str, str]] = []
+        self.bodies: list[dict[str, object]] = []
+        self.readers: list[str] = []  # who the calendar's sharing rules list (F-527)
 
     def transport(self) -> httpx.MockTransport:
         def handle(request: httpx.Request) -> httpx.Response:
@@ -38,7 +43,14 @@ class FakeGoogle:
                 return httpx.Response(200, json={"access_token": "short-lived"})
             if self.down:
                 return httpx.Response(503, json={})
+            if self.refuse is not None:
+                return httpx.Response(403, json=self.refuse)
+            if request.method == "GET" and request.url.path.endswith("/acl"):
+                rules = [{"role": "reader", "scope": {"type": "user", "value": a}} for a in self.readers]
+                return httpx.Response(200, json={"items": rules})
             self.writes.append((request.method, request.url.path))
+            if request.method == "PUT":
+                self.bodies.append(json.loads(request.content))
             return httpx.Response(200, json={})
 
         return httpx.MockTransport(handle)
@@ -72,7 +84,7 @@ def client(data_dir: Path, scripts: Scripts, google: FakeGoogle) -> Iterator[Tes
 def approve(c: TestClient, scripts: Scripts) -> str:
     sign_in(c)
     event_id = str(c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"])
-    revision = c.get(f"/api/events/{event_id}").json()["revision"]
+    revision = base.revision(c, event_id)
     reply = c.post(f"/api/events/{event_id}/approve-plan", json={"revision": revision}, headers=HEADERS)
     assert reply.status_code == 200, reply.text
     return event_id
@@ -110,6 +122,23 @@ def test_a_google_outage_keeps_the_items_and_a_retry_sends_each_once(
     assert client.post("/api/calendar/sync", headers=HEADERS).json()["waiting"] == 0
     assert google.writes == first  # nothing is sent twice; the stable ids keep one copy in Google
     assert len(google.event_ids()) == len({p for _, p in first if _ == "PUT"})
+
+
+def test_google_s_own_reason_reaches_the_calendar_status_and_retry_clears_it(
+    client: TestClient, scripts: Scripts, google: FakeGoogle
+) -> None:
+    """F-526: a permanent Google refusal showed only "retry later"; the status now says what Google answered."""
+    google.refuse = {"error": {"code": 403, "message": "te02@mail.aub.edu", "errors": [{"reason": "forbidden"}]}}
+    approve(client, scripts)
+    status = client.get("/api/calendar/sync").json()
+    assert status["waiting"] >= 2 and status["problem"].startswith("Google answered 403 (forbidden)")
+    assert "mail.aub.edu" not in str(status)  # Google's free text never reaches the browser
+    google.refuse = None
+    assert client.post("/api/calendar/sync", headers=HEADERS).json() == {
+        "connected": True,
+        "waiting": 0,
+        "problem": None,
+    }
 
 
 def test_a_revoked_key_is_reported_and_the_work_stays_queued(
@@ -205,3 +234,31 @@ def test_a_planned_event_that_was_never_approved_can_be_deleted_and_never_reache
     assert client.delete(f"/api/events/{event_id}", headers=HEADERS).status_code == 204
     assert client.get("/api/events").json() == [] and google.writes == []
     assert client.delete(f"/api/events/{event_id}", headers=HEADERS).status_code == 404
+
+
+def test_a_cabinet_member_who_reads_the_club_calendar_is_not_invited_too(
+    client: TestClient, scripts: Scripts, google: FakeGoogle
+) -> None:
+    """F-527: the president already sees the shared calendar, so an invite was a second copy of every item."""
+    google.readers = ["TP01@mail.aub.edu"]
+    approve(client, scripts)
+    invited = {a["email"] for b in google.bodies for a in b.get("attendees", [])}  # type: ignore[union-attr]
+    assert google.bodies and "tp01@mail.aub.edu" not in invited
+
+
+def test_re_approving_removes_what_the_new_plan_dropped_and_resends_nothing_unchanged(
+    client: TestClient, scripts: Scripts, google: FakeGoogle
+) -> None:
+    """F-528: a re-approval queued the new items but left the dropped ones on Google for good."""
+    event_id = approve(client, scripts)
+    detail = client.get(f"/api/events/{event_id}").json()
+    task = detail["tasks"][0]
+    dropped = google_id("running-club", f"{event_id}/{task['task_id'].split('/')[-1]}")
+    assert dropped in google.event_ids()
+    assert client.patch(f"/api/tasks/{task['task_id']}", json={"needed": False}, headers=HEADERS).status_code == 200
+    after = client.get(f"/api/events/{event_id}").json()
+    google.writes.clear()
+    again = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": after["revision"]}, headers=HEADERS)
+    assert again.status_code == 200, again.text
+    assert ("DELETE", dropped) in {(m, p.rsplit("/", 1)[-1]) for m, p in google.writes}
+    assert all(m == "DELETE" for m, _ in google.writes)  # unchanged items are not written (or e-mailed) again

@@ -1181,3 +1181,197 @@ width, reserves space below the last control, and supports reduced motion.
 
 **Next:** Ship independently through its own PR. C-41's separate event history
 preview can adopt the same shell once it is synced with main.
+
+## 2026-11-30 - Christophe (C-43 frontend role grants)
+
+**Did:** Kept the published role key, name and known grants from the active
+session. Chat, Review and Inbox now use their own grants when provided. Older
+sessions and the sample workspace keep their existing behavior.
+
+**Next:** Apply the remaining action grants and build the role management and
+sign-up screens. J-25's backend is in main via #178.
+
+## 2026-11-30 - Christophe (C-43 role management and readiness)
+
+**Did:** Added custom role create/edit/delete, permission selection and role-key
+assignment when adding members. Added a Google-verified club request from the
+public sign-in page. Existing members show their actual role in HTTP mode,
+because the API does not publish a membership PATCH operation. Event planning,
+tasks, drafts, knowledge editing and Calendar controls use their documented grants.
+No role, request, grant or credential is persisted in browser storage.
+
+**Verified:** Synthetic HTTP flows cover a failed role save with retained values,
+successful edit, member creation with a custom role, deletion confirmation and
+a single Google-verified request despite duplicate callbacks. Real access approval
+and membership changes require the president or operator using the app.
+
+## 2026-11-30 - Christophe (C-31 contract issue title)
+
+**Did:** A read-only board refresh exposed an identity mismatch: issue #169's
+title begins with C-39, while the task mirror uses the same prefix for drafts.
+The board adapter now recognizes that specific dependency issue by repository
+and issue number, preserving its content and assignments. Other title collisions,
+unknown issues and duplicates retain their refusal checks.
+
+**Verified:** Native and GitHub adapter tests pass, including the known issue's
+task-like title and unchanged rejection of unknown or duplicated cards. Live
+reconciliation follows the final merged task source.
+
+The live snapshot also contains #184, the C-41 server contract request. It is
+now explicitly registered to the API owner, like #169. Neither issue is removed
+or rewritten; a future C-41 task card stays a separate identity.
+
+
+## 2026-11-30 - Christophe (final publication and acceptance boundary)
+
+**Did:** C-43 merged through #197 with all five required checks passing and
+Azure deployed b86515f after seven consistent SQLite backups. Host configuration
+was preserved. Public pages return 200 and protected /api/me returns 401.
+The C-31 receipt formatting correction changes no board data or application code.
+
+**Acceptance:** Chris reports Tatiana opened event creation and fixed unrelated
+rule selection through classification and prompt changes. He reports she did not
+test Calendar connection in that attempt. No complete plan approval/task/calendar
+flow or phone acceptance is inferred from that report. Those checks remain in
+web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
+
+
+## 2026-12-01 - Christophe (C-26 live monitoring preparation)
+
+**Did:** Added a bounded Prometheus exporter for sanitized Caddy access records and existing monthly reporting metadata; no backend implementation or contract edits. Prepared pinned Grafana/Prometheus images, dashboard, alert rules and a host installer with private networking and rollback. C-26 stays doing until deployment, actual scrape, alert and screenshot verification.
+
+**Verified:** Thirteen exporter regressions and mypy pass. Full web quality passes (162 units, 43 tools). Caddy 2.11.7 validates the enabled logging configuration. Full Python suite: 1065 pass; the one output-directory harness failure passes with its required outside-repository temporary path. Existing shared environment reports schema differences; exact locked-environment verification and CI remain required. Azure accepted sign-in but the remote command failed; replacement helper reports safe error codes and awaits renewed authorization. No monitoring installation is claimed.
+
+**Follow-up:** The official Caddy binary passed a real loopback request test: synthetic query, cookie, authorization and custom-header markers are absent from the emitted log, while the constant route and method remain. Exact uv.lock environment passes schema, Ruff/format and mypy checks; full locked suite is running. PR #211 is open. Azure remote-command creation returns HTTP 400 BadRequest; the temporary command limit is being investigated without changing the app.
+
+**Locked verification:** 1065 passed, one optional skip, 93.10% coverage; schemas, Ruff/format and mypy pass under uv.lock. Two additional aggregation/HTTP endpoint tests pass (15 monitoring regressions total). Caddy query/header privacy proof is committed. Installer now waits for unauthenticated API denial and can return administrator access encrypted to a task-local public key; plaintext is never emitted. Remote command HTTP 400 remains under diagnosis; controller now checks only completed ClubOps helper artifacts before retry.
+
+
+## 2026-12-01 - Christophe (C-26 simple overview)
+
+**Did:** Reduced the default Grafana dashboard from fourteen panels to six at Chris's request. Preserved the datasource, metrics and alert rules. Status is exporter availability, costs/outcomes are recorded planner metadata, and no-traffic/error states remain explicit. Live installation remains blocked on VM command execution and SSH; no deployment or monitoring completion is claimed here.
+
+
+## 2026-12-01 - Christophe (C-26 HTTPS proxy application)
+
+**Did:** Added a restart fallback for an unavailable Caddy admin reload, including rollback. The host reached monitoring-container readiness but failed at proxy reload; it restored the application configuration. No live Grafana claim until the public route and dashboard are verified.
+
+**Verified:** Regression covers reload success, restart fallback and restart failure propagation.
+
+
+## 2026-12-01 - Christophe (C-26 live monitoring verified)
+
+**Did:** Deployed green main `ccc6fda` after consistent SQLite backups while preserving the existing host environment. Grafana is live behind HTTPS with the six-panel overview. Login requires the private administrator credentials. No new public ports, paid model requests, or production club-data mutations were used for acceptance.
+
+**Verified:** `web/observability/live/production-check.json` records authenticated access, anonymous dashboard denial, successful queries and samples for all six widgets, real-request ingestion within a minute, and observer-down alert firing/recovery. Browser automation was not used for acceptance at Chris's request. Credentials and raw host diagnostics remain ignored and private.
+
+**Remaining:** C-26 stays doing for a report screenshot and the detailed-model producer metrics that remain under C-20/feature owners. Outbound email notifications are not configured. Recorded planner spend is not a complete provider billing total.
+## 2026-12-01 - Christophe (C-44, PR #242 integration)
+
+**Did:** At Chris's request, picked up Tatiana's late-task PR #242. Its eight failing HTTP cases came from fixtures that did not recognize the new read-only `/api/tasks/late` request. Added that exact route to the rehearsal and role fixture and session request allowlist; unexpected actions and writes remain refused.
+
+**State:** Frontend quality/build passes (164 units, 43 tools). Python lint, format, types, schemas and tasks pass; the full Python suite is running. Prepared for publication on #242 from an isolated worktree based on e4d20ec. No production changes or browser control.
+
+**Next:** Verify the new PR-head CI before merging #242.
+
+**Open questions / blockers:** Chris confirmed overdue notifications only. Removing advance task reminders touches Joey's Calendar ownership; owner agreement is pending under AGENTS.md. The integration correction alone does not remove those reminders.
+
+## 2026-12-01 - Christophe (C-30 course-brief evidence audit)
+
+**Did:** Read all six pages of the supplied course PDF through text extraction. Added web/FINAL_EVIDENCE_AUDIT.md and linked it from the owned grading guide, with the seven suggested weights, final deliverables, bonus boundaries and concrete missing evidence/owners at main 592fef2. No grading score, poster visual assessment or independent final review is claimed.
+
+**State:** Documentation-only change; local formatting, link targets, task validation and diff checks are checked before publication. Full CI runs on the PR. Other owners' evidence/rubric/result documents remain unchanged. C-30 stays doing because T-27/C-22/C-29 are incomplete. Separately, refreshed monitoring PR #238 now passes all five checks and awaits independent review.
+
+**Next:** Final evaluation tables and trace samples, bounded poster/report claims and an actual reproduction command need owner follow-up before a final independent assessment. No new design decision, production changes or browser control.
+## 2026-12-01 - Christophe (C-26 evidence reconciliation)
+
+**Did:** Synced #238 with main 592fef2, preserving both appended handoff entries. Refreshed owned readiness, report and grading documents against the committed live receipt. Dated acceptance is separate from the unverified current runtime; screenshot, detailed-model coverage and outbound notifications remain absent. C-26 stays doing. No new design decision or application behavior.
+
+**State:** Documentation checks and fresh PR-head CI are required before merge. C-44's earlier integration is now merged in #242 after all five checks passed; its advance-reminder owner dependency remains open. No production changes or browser control.
+
+**Next:** Obtain independent review of #238 once the refreshed checks pass.
+
+## 2026-12-01 - Christophe (C-46 planning and reminders)
+
+**Did:** Long planning questions wrap and answers use a multiline field. Event warnings appear in a single collapsible reminders panel, remain sourced and reopenable, and changed warnings reopen. Browser-local state is scoped to mode, club, member and event and stores fingerprints rather than text; no server acknowledgment or approval change.
+
+**State:** Frontend lint, formatting, 165 units, 43 tools, types and build pass. PR/CI and deployment remain pending. No browser automation or live acceptance was performed. C-46 stays doing until deployed.
+
+**Next:** Reconcile concurrent event page work, run fresh CI, merge and deploy per Chris's standing instruction.
+## 2026-12-01 - C-45 calendar filters
+
+**Did:** Made My Tasks the default. It shows club events plus the current role's tasks and applicable all-cabinet tasks. All shows all items. Calendar events and tasks use distinct colors.
+
+**Validation:** Added coverage to the HTTP calendar regression for both filters.
+
+## 2026-12-02 - Christophe (C-47 event interactions)
+
+**Did:** Source links retain the originating event and tab; event approval refresh retains the current event while loading and exposes failures. Removed approvals are presented as a labeled list with Restore and action feedback. Added disclosure and row transitions honoring reduced motion. Draft server failures show a sanitized HTTP status; no server diagnostic is exposed. Chris identified the AUB ID proposal edit as the unavailable action: live proposal editing is unpublished and the ID is entered directly in OSA's form (D-276); removed the misleading edit controls in HTTP mode and added guidance.
+
+**State:** Frontend checks and synthetic HTTP regression are pending CI. Proposal field edits, pace leaders and feedback use demo-only operations; no live endpoint was invented. WhatsApp draft has a live route according to D-279, but the reported live failure's cause is unverified. No paid model call was made for diagnosis. No browser control.
+
+**Next:** Complete CI and deploy per Chris's instruction. Determine which unavailable action Chris saw and obtain sanitized error status for the live draft failure; server-side work belongs to its owner.
+
+## 2026-12-02 - Christophe (C-48 AI activity)
+
+**Did:** Added a polite animated activity row below actual planning steps while the run works or a response is submitted, an immediate starting state, and a paused status on polling failure. Added waiting indicators to draft generation, setup, inbox AI reads and document teaching; Chat already had a thinking state. Reduced-motion preferences disable nonessential motion.
+
+**State:** Frontend lint, formatting, 167 units, 43 tooling tests, types and build pass. CI and deployment remain pending. No invented step, paid AI call or local browser control. Earlier C-47 deployment timed out without a fresh marker; current live revision remains unverified.
+
+**Next:** Pass CI, merge and verify no existing deployment is active before deploying the merged revision. Live WhatsApp draft failure still requires sanitized diagnostic evidence.
+
+## 2026-12-02 - Christophe (C-49 planning contract)
+
+**Did:** Chris reported incompatible data after answering a planning question. The published AgentStep schema permits 400 characters but the adapter accepted only 200. Updated the limit and Unicode character counting; draft subject validation also unnecessarily rejected values allowed by its schema. Added an explicit status check after an unconfirmed answer without automatically resending. Asked Tatiana on #261 to confirm the endpoint response and saved-answer recovery; the actual rejected response remains unknown.
+
+**Verified:** Frontend quality passes (169 units, 43 tooling tests) and the synthetic long-question HTTP regression passes on desktop and phone. No paid model request or real event data used. CI and deployment remain pending.
+
+**Next:** Verify green PR checks, merge and deploy; check the saved run before any repeat answer. Separate WhatsApp draft failure needs a sanitized response contract and live acceptance.
+
+## 2026-12-02 - Christophe (C-50 interface polish)
+
+**Did:** Replaced cramped date-check notices in Knowledge and Review with a compact disclosure available on hover, focus and tap, with Escape dismissal. Removed the appearance switch and dark boot script, retaining light mode even for old preferences. Added reduced-motion-aware route entrances and preserved Chat shell sizing. Kept action-critical warnings visible after auditing warning usages.
+
+**Verification:** Frontend checks and synthetic desktop/phone regressions are run before publication; browser accessibility scan and CI remain the release gates. The warning is a source-check hint, not a new rule. Christophe?s D-250 to D-299 allocation is exhausted; the design entry is recorded unnumbered pending a new block.
+
+## 2026-12-02 - Christophe (C-51 phone calendar)
+
+**Did:** The interface sweep found phone month-grid item names truncated. Added a chronological agenda with full names and existing item actions, retaining a compact month grid with day markers, month controls and filters. Desktop grid stays in place. Decision is unnumbered pending a new Christophe ID allocation.
+
+**Next:** Verify desktop and phone calendar and full CI, then deploy. The screenshot sweep covered default synthetic views, not every possible data state.
+
+## 2026-12-02 - Christophe (C-52 interaction motion)
+
+**Did:** Moved Knowledge row date warnings next to status. Added exit and entry motion for warning disclosures, native dialogs and popovers; view transitions cover shared filters and the main dock, and routes retain their entrance animation. Reduced-motion and unsupported-browser fallbacks remain immediate.
+
+**Next:** Verify real desktop and phone interactions including focus, Escape, close animations and reduced motion, then CI and deployment. Not every independently implemented interaction is claimed animated. Decision number awaits allocation.
+
+## 2026-12-02 - Team grading follow-up (C-53)
+
+**Did:** Added the C-53 work package, effort estimate, verification steps and evidence requirements to [TASKS.md](../../TASKS.md#c-53-prove-stale-approval-recovery-and-ship-the-grader-walkthrough).
+
+**State:** Assigned for implementation. Acceptance checks and final evidence are pending.
+
+**Next:** Exercise two sessions against the real local API with a synthetic event, then document the clean-clone replay.
+
+**Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.
+
+## 2026-12-02 - Christophe (C-53 recovery and grader replay)
+
+**Did:** Implemented explicit 409 approval recovery, blocked repeat stale approval, and added a real local API/SQLite regression with two independent cookie sessions. Clean local clone of 92ac12f reproduced four browser cases; restoring old event UI made the recovery test fail and restoring the fixed UI passed. Published sanitized state receipts and current 13-criterion grading route in web/GRADING_GUIDE.md. No held-out cases run.
+
+**Verification:** Frontend quality passed before a targeted dependency lock refresh; clean npm install exposed cross-spawn and react-router advisories, so their compatible fixed versions are locked and receive fresh validation. Local task/schema/failure-matrix checks pass. C-53 stays doing: Joey independent reproduction, verification of Tatiana results, timed team rehearsal and final report linkage remain pending.
+
+**Next:** Run fresh checks, publish into the PR #275 planning branch per branch dependency rule, and supply the walkthrough link to the team in the PR. External exactly-once provider evidence is J-28, not claimed by this local calendar check.
+
+## 2026-12-02 - Christophe (C-53 integration)
+
+**Did:** PR #287 passed all eight GitHub checks and merged into its parent #275. Synced the parent with main de25b8d, preserving both shared decision entries. No new final planner evaluation is present in results/ (only the existing model-trial and chatbot reports), so verification of Tatiana?s T-64 results remains pending rather than claimed.
+
+**Next:** Verify fresh combined-head CI; merge and deploy. Joey must independently reproduce web/GRADING_GUIDE.md before C-53 can be complete; the author?s clean clone is not independent verification.
+
+## 2026-12-02 - Christophe (C-41 preview integration)
+
+**Did:** At Chris?s request to finish and merge remaining own PRs, synced #183 with main 3ad0973. Retained current feature-grant checks and pending-response scrolling while integrating sample event/General conversation history. The completed sample preview is the merge scope; the HTTP conversation contract is still absent under #184, so C-41 remains blocked for live persistence/context.
+
+**Verified:** Frontend checks pass (175 units, 43 tooling tests), plus six desktop/phone chat and conversation regressions. Fresh combined CI is required before merge. No live conversation endpoint was invented and no production event data was used.

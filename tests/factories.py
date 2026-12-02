@@ -95,3 +95,37 @@ def verified(it: KnowHowItem, by: str = "m-tester") -> KnowHowItem:
 
 
 __all__ = ["CLUB", "NOW", "TODAY", "Support", "actor", "item", "proposal", "rule", "source", "verified"]
+
+
+def contact_fact(item_id: str = "kh-water-sponsor-contact") -> KnowHowItem:
+    """A club contact (D-271), synthetic. The long statement pushes the contact past the planner's 140 letters."""
+    return item(
+        item_id,
+        title="Water sponsor contact",
+        statement="The water sponsor gives free bottles for runs above fifty people if asked two weeks ahead and "
+        "thanked on the poster; ask their events person.",
+        details={
+            "kind": "relationship",
+            "party_name": "Synthetic Water Co",
+            "party_type": "sponsor",
+            "person": "Rami Synthetic",
+            "role": "events",
+            "email": "rami@example.com",
+            "phone": "+961 76 123 456",
+        },
+        tags=["water"],
+    )
+
+
+def quoted(step: Any, prompt: str) -> Any:
+    """A scripted update-event step as a careful model gives it: each fact quotes the user's words (F-594).
+    The whole description (or the newest answer) is quoted, so tests about other things need no quotes of their own;
+    a step that already has quotes, or marks fields not needed, is left as written."""
+    facts = getattr(step, "facts", None)
+    if facts is None or facts.quotes or facts.not_needed:
+        return step
+    words = prompt.split("<user_description>\n", 1)[-1].split("\n</user_description>", 1)[0].strip()
+    answers = [line.removeprefix("A: ") for line in prompt.splitlines() if line.startswith("A: ")]
+    words = words if len(words) >= 3 or not answers else answers[-1]
+    given = facts.model_dump(exclude_none=True, exclude={"quotes", "not_needed"})
+    return step.model_copy(update={"facts": facts.model_copy(update={"quotes": dict.fromkeys(given, words)})})

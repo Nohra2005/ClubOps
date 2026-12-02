@@ -51,17 +51,6 @@ function event(id: string): EventDetail {
       description: DESCRIPTION,
     },
     origins: { venue: { origin: 'stated' } },
-    approvals: [
-      {
-        approval_id: 'synthetic-booking',
-        name: 'Confirm the room booking (example only)',
-        why: 'Synthetic internal checklist, not an AUB requirement.',
-        deadline: '2026-11-18',
-        status: 'needed',
-        uncertain: false,
-        source,
-      },
-    ],
     tasks: [
       {
         task_id: 'task-c28-booking',
@@ -70,9 +59,11 @@ function event(id: string): EventDetail {
         due: '2026-11-18',
         owner_role: 'events',
         state: 'todo',
+        requirement_id: 'synthetic-booking',
         source,
       },
     ],
+    dismissed_tasks: [],
     proposal: [],
     drafts: {},
     tips: [],
@@ -256,6 +247,7 @@ export class RehearsalScenario {
     if (method === 'GET') {
       if (name === '/me') return ok(this.me());
       if (name === '/events') return ok([this.normal, this.restricted]);
+      if (name === '/tasks/late') return ok([]);
       if (name === `/events/${EVENT_ID}`) return ok(this.normal);
       if (name === `/events/${DENIED_ID}`) return ok(this.restricted);
       if (name === `/runs/${RUN_ID}`) return ok(this.run(false));

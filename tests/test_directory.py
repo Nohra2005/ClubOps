@@ -1,4 +1,4 @@
-"""Contacts, assets and event history: shared vs club files, restart, club separation. Synthetic data."""
+"""Assets and event history: shared vs club files, restart, club separation. Synthetic data."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 
 from clubops.capabilities.runner import CapabilityError
 from clubops.contracts.common import ErrorCode
-from clubops.contracts.directory import Asset, AssetKind, Contact
+from clubops.contracts.directory import Asset, AssetKind
 from clubops.contracts.event import EventRecord, EventStatus
 from clubops.knowhow.directory import Directory
 
@@ -22,34 +22,31 @@ def ours(tmp_path: Path) -> Iterator[Directory]:
     d.close()
 
 
-def office() -> Contact:
-    return Contact(contact_id="ct-osa", club_id=None, name="Student Activities", organization="OSA")
-
-
-def cafe() -> Contact:
-    return Contact(contact_id="ct-cafe", club_id="running-club", name="Cafe manager", organization="Cafe C")
+def logo(club_id: str | None, asset_id: str) -> Asset:
+    return Asset(
+        asset_id=asset_id, club_id=club_id, name="Logo", kind=AssetKind.LOGO, owner="X", official=True, file_ref="f"
+    )
 
 
 def event(event_id: str, on: date) -> EventRecord:
     return EventRecord(event_id=event_id, club_id="running-club", title="Run", on=on, status=EventStatus.DONE)
 
 
-def test_shared_contacts_are_seen_by_every_club_but_club_contacts_are_not(tmp_path: Path, ours: Directory) -> None:
-    ours.put_contact(office())
-    ours.put_contact(cafe())
-    assert [c.contact_id for c in ours.contacts()] == ["ct-osa", "ct-cafe"]
+def test_shared_assets_are_seen_by_every_club_but_club_assets_are_not(tmp_path: Path, ours: Directory) -> None:
+    ours.put_asset(logo(None, "as-osa-form"))
+    ours.put_asset(logo("running-club", "as-club-logo"))
+    assert [a.asset_id for a in ours.assets()] == ["as-osa-form", "as-club-logo"]
 
     theirs = Directory(tmp_path, "asme")
     try:
-        assert [c.contact_id for c in theirs.contacts()] == ["ct-osa"]
+        assert [a.asset_id for a in theirs.assets()] == ["as-osa-form"]
     finally:
         theirs.close()
 
 
 def test_a_club_cannot_write_another_clubs_entries(ours: Directory) -> None:
-    other = Contact(contact_id="ct-someone", club_id="asme", name="Someone", organization="ASME")
     with pytest.raises(CapabilityError) as exc:
-        ours.put_contact(other)
+        ours.put_asset(logo("asme", "as-asme-logo"))
     assert exc.value.code is ErrorCode.NOT_AUTHORIZED
 
 

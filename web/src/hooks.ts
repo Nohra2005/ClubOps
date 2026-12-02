@@ -8,6 +8,10 @@ export function useResource<T>(load: () => Promise<T>, keys: unknown[], retain =
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  const loadedKeys = useRef<unknown[]>([]);
+  const sameResource =
+    loadedKeys.current.length === keys.length &&
+    keys.every((key, index) => Object.is(key, loadedKeys.current[index]));
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -17,12 +21,20 @@ export function useResource<T>(load: () => Promise<T>, keys: unknown[], retain =
       .current()
       .then((result) => {
         if (active) {
+          loadedKeys.current = [...keys];
           setValue(result);
           setLoading(false);
         }
       })
       .catch((cause: unknown) => {
         if (!active) return;
+        if (
+          loadedKeys.current.length !== keys.length ||
+          !keys.every((key, index) => Object.is(key, loadedKeys.current[index]))
+        ) {
+          loadedKeys.current = [...keys];
+          setValue(undefined);
+        }
         setError(
           cause instanceof Error ? cause.message : 'Something went wrong. Please try again.',
         );
@@ -35,7 +47,12 @@ export function useResource<T>(load: () => Promise<T>, keys: unknown[], retain =
     };
     // Callers declare the identity of a resource; inline loader functions do not refetch it.
   }, [...keys, revision]);
-  return { value, error, loading, reload: () => setRevision((n) => n + 1) };
+  return {
+    value: sameResource ? value : undefined,
+    error,
+    loading: !sameResource || loading,
+    reload: () => setRevision((n) => n + 1),
+  };
 }
 
 /** The ref locks synchronously, before React renders a disabled button. */

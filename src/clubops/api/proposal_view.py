@@ -18,11 +18,13 @@ from clubops.contracts.common import CABINET_ROLES, Role
 from clubops.contracts.event import EventSpec
 from clubops.contracts.forms import DraftProposalRequest, FormTemplate
 from clubops.contracts.rules import RuleApplication
-from clubops.drafts.proposal import draft_proposal
+from clubops.drafts.proposal import FILE_WITH_TEXT, draft_proposal
 
-TEMPLATE = Path(__file__).resolve().parents[3] / "data" / "forms" / "osa_event_proposal_2026_2027.json"
+# Relative to the working directory, like the rulebook: the image runs from /app and copies data/forms there.
+TEMPLATE = Path("data/forms/osa_event_proposal_2026_2027.json")
 _FALLBACK_ADVISER = Person(first_name="-", last_name="-", aub_email="none@invalid.example")
 _BLANK_WHEN_NO_ADVISER = {"profile.adviser.name", "profile.adviser.aub_email"}
+_AUB_EMAIL_FIELDS = {"requester.aub_email", "profile.adviser.aub_email"}
 
 
 def _person(name: str, email: str) -> Person:
@@ -30,8 +32,27 @@ def _person(name: str, email: str) -> Person:
     return Person(first_name=first or "-", last_name=last, aub_email=email)
 
 
-def proposal_rows(spec: EventSpec, members: list[Any], requester_id: str, today: date) -> list[dict[str, Any]]:
-    """``members`` are the club's accounts (``api.security.Member``). Returns the rows the web tab shows."""
+# Answers a person may not save on the server: the student ID and phone are never stored (see above).
+NEVER_STORED = frozenset({"requester.aub_id", "requester.phone"})
+
+
+def editable_field(field_id: str) -> str | None:
+    """Why a typed answer for this question cannot be kept, or None when it can (F-608)."""
+    template = FormTemplate.model_validate(json.loads(TEMPLATE.read_text()))
+    field = next((f for f in template.fields if f.field_id == field_id), None)
+    if field is None or (field.source.startswith("attachment.") and field.source not in FILE_WITH_TEXT):
+        return "That question is not on the OSA proposal form."
+    if field.source in NEVER_STORED:
+        return "ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form."
+    return None
+
+
+def proposal_rows(
+    spec: EventSpec, members: list[Any], requester_id: str, today: date, saved: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
+    """``members`` are the club's accounts (``api.security.Member``). Returns the rows the web tab shows.
+    ``saved`` holds the answers people typed on the tab; each wins over the filled-in value."""
+    saved = saved or {}
     template = FormTemplate.model_validate(json.loads(TEMPLATE.read_text()))
     adviser = next((m for m in members if m.role is Role.ADVISER), None)
     profile = ClubProfile(
@@ -56,19 +77,32 @@ def proposal_rows(spec: EventSpec, members: list[Any], requester_id: str, today:
     rows = []
     for field in template.fields:
         answer = draft.answers.get(field.field_id)
-        if answer is None:  # a file to attach, not an answer
+        if answer is None:  # a file to attach with no words the app knows
             continue
         value = answer.value
         if value in ("", []) or (adviser is None and field.source in _BLANK_WHEN_NO_ADVISER):
             value = None
+        if field.source in _AUB_EMAIL_FIELDS and "aub.edu" not in str(value):
+            value = None  # a sign-in address that is not an AUB one must not go into a field asking for it
+        typed = field.field_id in saved and field.source not in NEVER_STORED
+        if typed:
+            value = saved[field.field_id].strip() or None
+        # A row that only matters for another answer (tents, a second caterer...) or is optional and empty is left out.
+        cond = field.required_if
+        if cond is not None:
+            shown = draft.answers.get(cond.field_id)
+            if shown is None or shown.value != cond.equals:
+                continue
+        elif value is None and not field.required and not typed:
+            continue
         if value is None:
-            rows.append({"field_id": field.field_id, "label": field.label, "value": "", "origin": "stated"})
+            rows.append({"field_id": field.field_id, "label": field.label, "value": "", "origin": "missing"})
             continue
         row = {
             "field_id": field.field_id,
             "label": field.label,
             "value": ", ".join(value) if isinstance(value, list) else value,
-            "origin": answer.origin.value,
+            "origin": "stated" if typed else answer.origin.value,
         }
         rows.append(row)
     return rows

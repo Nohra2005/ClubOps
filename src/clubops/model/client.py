@@ -27,7 +27,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from clubops import debuglog
-from clubops.capabilities.runner import CapabilityError, Usage
+from clubops.capabilities.runner import CapabilityError, Usage, explain
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import ErrorCode
 from clubops.model.budget import Budget
@@ -190,6 +190,12 @@ class ModelClient:
                 ErrorCode.INTERNAL,
                 "model not configured: set CLUBOPS_BASE_URL, CLUBOPS_API_KEY and CLUBOPS_MODEL",
             )
+        if s.price_in_per_mtok <= 0 or s.price_out_per_mtok <= 0:  # F-521: never count a live call as $0
+            raise CapabilityError(
+                ErrorCode.INTERNAL,
+                "model prices not set: set CLUBOPS_PRICE_IN_PER_MTOK and CLUBOPS_PRICE_OUT_PER_MTOK above 0, "
+                "or every cost reads $0 and the per-plan cap never stops a run",
+            )
         body: dict[str, Any] = {
             "model": s.model,
             "messages": request.messages(),
@@ -312,10 +318,8 @@ class ModelClient:
                 ErrorCode.MALFORMED_MODEL_OUTPUT, f"model answer did not match {output.__name__}: not JSON", usage=usage
             ) from exc
         except ValidationError as exc:
-            first = exc.errors()[0]
-            where = ".".join(str(part) for part in first["loc"]) or "answer"
             raise CapabilityError(
                 ErrorCode.MALFORMED_MODEL_OUTPUT,
-                f"model answer did not match {output.__name__}: {where}: {first['msg']}"[:200],
+                f"model answer did not match {output.__name__}: {explain(exc)}"[:300],
                 usage=usage,
             ) from exc

@@ -17,7 +17,7 @@ class RunStatus(StrEnum):
     RUNNING = "running"
     WAITING_FOR_USER = "waiting_for_user"  # the last step is a question
     DONE = "done"
-    AT_LIMIT = "at_limit"  # stopped at 8 steps or the cost limit; the user may continue or stop
+    AT_LIMIT = "at_limit"  # stopped at the cost limit (or the step ceiling); the user may continue or stop
     FAILED = "failed"
 
 
@@ -31,7 +31,10 @@ class StepState(StrEnum):
 class AgentStep(Contract):
     n: int = Field(ge=1)
     tool: Slug = Field(description="what the agent chose to do, e.g. 'search-memory', 'apply-rules', 'ask-user'")
-    text: str = Field(max_length=200, description="one plain line for the steps panel")
+    text: str = Field(
+        max_length=400,
+        description="one plain line for the steps panel (200 characters); a question to the user is kept whole (F-537)",
+    )
     state: StepState
     model_ms: int | None = Field(default=None, ge=0, description="time the model took to choose this step")
     tool_ms: int | None = Field(default=None, ge=0, description="time the tool took (including any model call in it)")

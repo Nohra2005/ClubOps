@@ -166,7 +166,7 @@ Reference documents:
 - Owner: tatiana
 - Status: todo
 - Needs: T-26
-- What: Final report from the design log: problem, evaluation and results chapters, plus putting the whole report together (Christophe and Joey write their own sections in C-29 and J-13). Update `docs/evidence.md` so every number matches the new results. Poster: J-18. Demo: C-28.
+- What: Final report from the design log: problem, evaluation and results chapters, plus putting the whole report together (Christophe and Joey write their own sections in C-29 and J-13). Update `docs/evidence.md` so every number matches the new results. Demo: C-28.
 - Condition (2026-11-23, Tatiana): Dr. Mohanna accepts Google Testing mode if the report acknowledges the limitation (D-122). The report's limits section must say: only listed test users can sign in, the Gmail key expires every 7 days, and publishing needs Google's review plus a paid security check.
 - Done when: submitted by 30 November.
 
@@ -327,6 +327,39 @@ Reference documents:
 - Needs: C-18
 - What: Decision of 28 Nov: the Running Club and ASME run on real data; every other club in the demo is synthetic. The host's data folder is empty apart from the 27 AUB rules, so Running Club tips, contacts and sponsors show nothing. Tatiana copies the Running Club's approved facts (38 approved on 7 Nov) from her own data folder to the host and gets ASME's approved facts the same way (ASME's consent confirmed first, then a leak check, see T-44). Christophe puts the files on the host after a SQLite backup. The files never go into the repository or a chat.
 - Done when: on the deployed app the Running Club's Knowledge tabs show its approved facts, ASME's tabs show its own, and no fact crosses clubs; the synthetic clubs hold only made-up data.
+
+### T-52 Planner and rules correctness: the model reads every rule (F-361, F-362, D-181 to D-185)
+- Owner: tatiana
+- Status: review
+- Needs: none
+- What: A Running Club event where each person pays for themselves showed the sponsor rules, the USFC limits and the expense form as needed. Fix in the architecture: a funding value for "each person pays" (contract change), facts recorded before rules, the model reads every rule with an "applies when" line taken from the rule's own sources and must quote the event, and an open rule asks one question instead of "Check this" and adds no task. The wrong rules themselves (poster approval for every event, Hostler vs WebReserve, route venues, a room contact as a rule) are a separate PR after this one.
+- Done when: merged after the 5 CI checks, and a live check of 3 events (cost reported before and after) shows no sponsor, USFC or expense rows for the self-paid event.
+- Progress (2026-12-01): #222 merged and deployed (9493a8b). The first live run fell back to keywords without saying so (F-363); the follow-up checks the answer row by row, says when the reading failed, and clears the answer box per question (F-364).
+
+- Progress (2026-12-01, later): general rules labelled "club" or "both" stay in Tips and are no longer read against each event (F-365, D-187).
+### T-53 Preserve planning answers and capture taught club habits
+- Owner: tatiana
+- Status: review
+- Needs: none
+- What: Keep interview and approval answers when a plan is rebuilt, and capture recurring club instructions taught in chat as procedures for Review.
+- Done when: regression tests cover rescheduling after answering and applying an approved recurring reminder to a matching plan.
+
+### T-63 Deliver approved cabinet-wide reminders
+
+- Owner: tatiana
+- Status: review
+- Needs: none
+- What: Preserve explicit whole-cabinet calendar delivery from approved recurring procedures through the plan and calendar projection.
+- Done when: a taught day-before cabinet reminder creates an approved cabinet-wide calendar item, with one task lead.
+
+### T-64 Measure planner acceptance and publish the application report
+
+- Owner: tatiana
+- Status: todo
+- Needs: none
+- What: Budget 8h. T-26/T-27/T-29/T-32/T-33: 1h freeze SHA, labels, input access, exclusions and thresholds; 3h run and score paired cases; 2h observe a cabinet officer and assemble the report; 2h inspect traces, review Joey's safety evidence and rehearse.
+- Acceptance test: Run scripts/eval_plans.py as documented in eval/README.md on six frozen events, three repeats, across checklist/plain/rulebook/ClubOps. Record missing outputs as failures. Publish paired event counts for direct catches, silent misses, flags, extras, latency and all spend per usable plan; report spread across events and repeats. Vary input completeness on practice cases at fixed model/budget. Show one decision that changed the saved result relative to rulebook.
+- Done when: Predeclare two outcomes: usable plan (completed, no silent misses, at most two wrong extras) and accepted packet (all required approvals identified, required fields accepted without edits). Have an officer independently inspect final state and log corrections, unresolved flags, manual vs assisted time and sample size. Link redacted before/fix/retest traces and residual failure rates. Include sourced workflow frequency or narrow the claim. Report handover/ASME separately only with blinded results/leak check. Report negative results under the same thresholds.
 
 ## Christophe: frontend
 
@@ -524,7 +557,8 @@ Reference documents:
 
 ### C-25 OpenTelemetry traces (bonus)
 - Owner: christophe
-- Status: doing
+- Status: done
+- Progress (2026-11-30): The scoped exporter and local Jaeger demonstration already meet this task's local-trace and privacy-test completion condition. Existing evidence is in web/observability. Live tracing remains C-26 and producer integration, without a production monitoring claim.
 - Progress (2026-11-10): optional metadata-only OTLP/HTTP JSON exporter and isolated Jaeger demo implemented in the owned reports folder. Actual local readback/UI show one synthetic run, two steps and two calls; see web/observability/README.md and its evidence. Export defaults off, checks explicit correlation/windows, and allowlists public labels. C-20 real-provider validation and real agent/model producer hooks remain with the owners; no production tracing/monitoring claim, so this stays doing.
 - Needs: C-20
 - What: Export the existing trace records (metadata only: capability, prompt version, model, latency, tokens, cost, retries, status; never prompts or personal data) as OpenTelemetry spans, one trace per agent run with a span per step and per model call, so they can be viewed in a tool such as Jaeger or Langfuse. Off unless an exporter endpoint is set.
@@ -532,7 +566,10 @@ Reference documents:
 
 ### C-26 Live monitoring of the deployed app (bonus)
 - Owner: christophe
-- Status: todo
+- Status: doing
+- Progress (2026-12-01 documentation): Synced evidence PR #238 with main, retaining both handoff histories. Updated owned readiness, report and grading documents to cite the dated six-panel live acceptance receipt. Current runtime verification, the report screenshot and detailed-model producer coverage remain separate outstanding work.
+- Progress (2026-11-30): Implementing a private Grafana/Prometheus stack on the existing VM, sanitized web-server route metrics, recorded planner aggregates, explicit detailed-model coverage and alerting. Backend producer hooks remain a separate ownership boundary.
+- Live verification (2026-12-01): main `ccc6fda` deployed after consistent SQLite backups. Six authenticated Grafana widgets return real samples; a real public request appears within a minute; the observer-down alert fires and recovers. Sanitized receipt: `web/observability/live/production-check.json`. No browser used for acceptance, as Chris requested. Report screenshot and detailed-model producer traces remain outstanding, so status stays doing.
 - Needs: C-18
 - What: Monitoring that works on the deployed app itself, not only locally. Christophe picks one, both have a free plan and need no extra server: **(a) Grafana Cloud** (hosted Prometheus + Grafana): the app pushes its metrics and traces with OpenTelemetry (this also delivers C-25) — request count and latency per endpoint; model calls, tokens, cost, retries and failures per feature; agent runs by outcome and steps used — with a dashboard (latency, cost per plan, error rate, runs at their limit) and one alert rule; or **(b) Sentry**: errors and slow requests from the API and the web app, with an e-mail alert. Either way: no names, e-mails, prompts or event text in any label or event (scrubbed before sending), keys only in the host's settings, and the dashboard or alert setup exported into the repo.
 - Done when: using the deployed app makes numbers or errors appear in the tool within a minute; a test checks nothing personal is sent; a screenshot goes in the report.
@@ -576,6 +613,7 @@ Reference documents:
 ### C-30 Make the repo easy to grade (was T-34)
 - Owner: christophe
 - Status: doing
+- Progress (2026-12-01): Read all six pages of the supplied course brief and recorded a preliminary final-evidence audit at main 592fef2 in web/FINAL_EVIDENCE_AUDIT.md. Identified missing final results/trace samples, stale make eval references, unbounded safety wording and remaining real acceptance/report dependencies. No final grade or independent assessment is claimed; other owners' documents are unchanged.
 - Progress (2026-11-26): prepare owned web/GRADING_GUIDE.md against the course PDF's seven suggested rubric weights, with actual files, free reproduction commands and explicit missing acceptance/results. README/evidence/rubric edits remain with their owner; final evidence and a genuinely fresh review are still pending dependencies. No grade or independent-review completion is claimed.
 - Needs: T-27, C-22, C-29
 - What: The grader is likely an AI agent reading the repo. Add a "How to grade this project" section at the top of the README: each rubric item → the file that proves it → the command that reproduces it (see `docs/plan.md`). Then have a fresh AI session, with no context, grade the repo against the rubric and fix every gap it finds.
@@ -584,6 +622,8 @@ Reference documents:
 ### C-31 GitHub Projects board and weekly sprints (bonus)
 - Owner: christophe
 - Status: doing
+- Verified refresh (2026-11-30): pinned merged main b86515f. Read-back confirms 104 task cards, seven issue cards, 56 native-field changes and zero remaining mutations. Existing content and assignments retained. Receipt: web/board/evidence/native-fields-2026-11-30.json. Weekly meeting evidence remains a separate acceptance.
+- Progress (2026-11-30): The final board preview exposed issue #169's C-39 title as a false duplicate. A narrowly identified issue exemption preserves manual content while allowing the managed task draft to be synced.
 - Progress (2026-11-27): synced with main b3ce74e after #168, preserving both handoff histories; root gates pass (949 tests, 93.76%) and web quality/build passes (151 units and 43 board-tool tests). Fresh PR-head CI and independent review remain required.
 - Live refresh (2026-11-26): one bulk run from merged main 4722838 verified 98 task cards plus six issues; five task cards added, 118 mirror updates, 59 native-field updates and zero remaining native changes. #128 is Done/Christophe; #129 and #169 are In progress/Tatiana. Existing content, assignments, views and iterations preserved. Receipt: web/board/evidence/native-fields-2026-11-26.json. Unmerged #153/#170 statuses are not promoted; team review remains open.
 - Progress (2026-11-26): read-only refresh stopped safely on newly added issue cards #128/#129/#169. Extend the explicit primary-owner map (Christophe/Tatiana/Tatiana), retaining existing assignments and rejecting unknown or foreign cards. Refresh only pinned merged-main task statuses; do not publish unmerged completion claims. D-255/F-510.
@@ -629,7 +669,8 @@ Reference documents:
 
 ### C-35 Inbox, forwarding and card screens (D-113 to D-116)
 - Owner: christophe
-- Status: doing
+- Status: done
+- Progress (2026-11-30): Published connection, Inbox capture and Restore/expiry screens are merged and covered by HTTP/browser tests. The user confirmed real Calendar Connected and working Inbox. Forwarding proof and broader provider/scheduler acceptance remain separately documented dependencies.
 - Progress (2026-11-28): #172's Calendar permissions fix is deployed at main c782aea. Chris reports Calendar Connected after the owner retry and Inbox working. Host verification confirms exact supplied ID/HTTPS callback, matching sign-in IDs and preserved runtime settings. This is connection acceptance; no calendar event creation or mailbox fetch was performed by the administrative checks. Broader C-35 scope remains open.
 - Progress (2026-11-26): #167 merged and deployed at main 4722838; Calendar/Gmail connection and free-fetch controls are in the served bundle. All five PR checks passed. OAuth settings verified in the recreated container; private president membership repaired. Gmail callback registration needs confirmation in Google's console (the supplied download omitted it). Actual account-owner phone sign-in and provider consent/fetch acceptance remain.
 - Progress (2026-11-24): audit merged #147/#148 against #128; finish expiry visibility, dated-text hints and approval draft protection. Knowledge expiry editing after approval awaits the API owner extending the published edit contract.
@@ -671,7 +712,8 @@ Reference documents:
 
 ### C-39 Cabinet turnover by term
 - Owner: christophe
-- Status: doing
+- Status: blocked
+- Progress (2026-11-30): The frontend and synthetic lifecycle are merged. Issue #169 still has no published atomic term/membership/session API. Real activation cannot be completed by frontend changes alone.
 - Progress (2026-11-26 follow-up): #170 previously passed all five CI checks; server contract #169 is still awaiting the owner. Improving the incoming brief with existing open work and sourced role references, preserving later access in Knowledge and explicit failed-read/acknowledgment states (D-254/F-509). Verified 949 Python tests (93.76% coverage), 158 frontend units/42 board tools, 14 targeted demo/reference cases and 6 HTTP boundary cases on desktop/phone; fresh PR CI is required after these updates.
 - Progress (2026-11-26): demo lifecycle and president Settings entry implemented; recurring tours, raw question prefixes and reference sign-off removed. Persistent real activation is waiting on Tatiana's contract request #169; HTTP cannot infer term authority from local state. Verified 949 Python tests, 158 web units/42 board tools, 58 demo, 116 HTTP and 8 real local API cases; desktop/phone captures reviewed. Frontend ready for review; C-39 stays doing until the persistent live transition is integrated.
 - Needs: C-19, C-37
@@ -691,29 +733,115 @@ Reference documents:
 ### C-41 Event chat and conversation history
 - Owner: christophe
 - Status: blocked
-- Progress (2026-11-30): Sample event/General history is implemented in #183 and synced with the dock. Live persistence and event context wait for the backend contract in #184.
+- Progress (2026-12-02): Sample event/General history in #183 is synced with current main, feature grants and waiting-state scrolling; local checks and six desktop/phone cases pass. Live persistence and event context remain blocked on the unpublished backend contract in #184.
 - Needs: C-06, C-05
 - What: Group conversations under their existing event or General. Start from Chat or an event, and reopen earlier conversations.
 - Done when: The sample workflow is verified and the live API persists private threads, resolves authorized event context, and uses previous turns in replies.
 
 ### C-42 Bottom navigation dock
 - Owner: christophe
-- Status: review
+- Status: done
+- Progress (2026-11-30): PR #198 is merged. Azure recovery verified image 92b860c, seven fresh SQLite backups and preserved host settings. Public pages return 200, protected session 401, and the served JavaScript/CSS contain the dock. Desktop/phone and reduced-motion checks pass.
 - Needs: C-40
 - What: Replace the global sidebar with the approved floating bottom dock and widen Chat.
 - Done when: The main routes fit desktop and phone, the composer clears the dock, and keyboard and reduced-motion navigation work.
+
+### C-43 Apply club role grants on the frontend
+- Owner: christophe
+- Status: done
+- Verified (2026-11-30): #197 merged after all five required checks passed. Role CRUD, member creation with custom roles, club access requests and feature controls pass desktop/phone tests. Deployment acceptance is tracked separately under C-18.
+- Progress (2026-11-30): Completed role CRUD, custom-role selection on member creation, verified-Google club access requests, and per-feature controls. Existing membership-role editing has no published PATCH route, so HTTP displays the actual role. Remaining live acceptance and deployment are being verified in #197.
+- Needs: J-25
+- What: Align the interface with the per-club role grants, then add role management and club sign-up using the published API.
+- Progress (2026-11-30): The first slice handles session grants and Chat, Review, and Inbox. Remaining controls and role-management/sign-up screens follow separately.
+- Done when: Limited roles only see actions they can use, presidents can manage custom roles, and new clubs can request access.
+
+### C-44 Integrate late-task notifications
+- Owner: christophe
+- Status: review
+- Progress (2026-12-01): Corrected the strict HTTP fixtures for #242's new read-only late-task request. Frontend quality/build passes (164 units, 43 tools); Python lint, format, types, schemas and tasks pass. Full Python tests and fresh PR-head CI remain to be confirmed. Advance-reminder removal awaits the Calendar owner.
+- Needs: none
+- What: Carry Tatiana's PR #242 through frontend integration and CI. Chris requests overdue notifications only; removing advance task reminders requires Calendar-owner agreement under AGENTS.md. Keep production read-only.
+- Done when: PR #242 passes its integration checks and is merged through the required peer-review workflow; the advance-reminder change is implemented with its owner or explicitly recorded as pending.
+
+### C-46 Planning questions and event reminders
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Make long planning questions and answers readable, and keep event warnings in a reopenable reminders panel scoped to the current user and event.
+- Done when: frontend checks pass, warning sources remain accessible, and deployment is verified.
+
+
+### C-45 Filter the club calendar by task assignment
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Open the club calendar on My Tasks with all events and tasks assigned to the current role. Give tasks and events distinct colors and keep all tasks available under All.
+- Done when: the HTTP calendar regression covers both filters and verifies the item styles.
+### C-47 Event navigation and approval interactions
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Preserve the originating event when opening a source; avoid blanking the event during approval refresh; present removed approvals with a clear restore action; add reduced-motion-aware disclosure transitions and actionable draft failure status.
+- Done when: frontend and CI checks pass and the merged version is deployed. Live proposal editing and draft-service failures remain separate backend contract/diagnosis dependencies.
+
+### C-48 AI activity feedback
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Show responsive, accessible waiting feedback under planning steps and for other user-started AI actions without inventing progress or completed work.
+- Done when: frontend and CI checks pass and the merged version is deployed.
+
+### C-49 Accept published planning and draft responses
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Align frontend response validation with the published 400-character planner step and optional draft subject; preserve failure handling and offer a status check after an unconfirmed answer.
+- Done when: schema-boundary and synthetic browser checks pass, CI is green, and the merged fix is deployed. The exact reported production response remains unverified.
+
+### C-50 Polish warnings, navigation motion and appearance
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Make date warnings compact and accessible, use light appearance, and audit and smooth common interface transitions.
+- Done when: warning and navigation behavior are verified on desktop and mobile, checks pass, and the change is deployed.
+
+### C-51 Make the phone calendar readable
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Provide readable event and task titles on a phone while keeping month navigation and filters.
+- Done when: phone and desktop calendar interactions are verified and deployed.
+
+### C-52 Warning placement and interaction motion
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Place Knowledge's warning by its status and smooth shared navigation, tabs, warnings, dialogs and disclosures.
+- Done when: interactions and reduced-motion behavior are verified and deployed.
+
+### C-53 Prove stale approval recovery and ship the grader walkthrough
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Budget 8h. C-20/C-22/C-28/C-29/C-30: 3h implement and exercise stale-revision recovery in the web client; 2h assemble a clean-clone success/failure replay; 1h connect host metrics; 2h verify Tatiana's results and rehearse.
+- Acceptance test: Extend web/e2e/live-api.spec.ts using two sessions on a synthetic event. Revise in B, approve stale revision in A, verify a recoverable message, unchanged approved state and zero new calendar writes. Refresh, approve the latest revision, reload and verify the exact revision and expected tasks. Run npm run test:e2e:live from web with its documented prerequisites. If recovery already works, add the missing assertion.
+- Done when: From a clean clone reproduce one success and one failure using public fixtures and no key. Compare final state exactly and measured timing within a stated tolerance. Publish commands, expected output, SHA, and redacted trace IDs in web/GRADING_GUIDE.md. Link a dated monitoring receipt, latency/retries/cost with missing metrics identified, and an actual broken/fixed engineering gate. Supply Tatiana the README/rubric-map links. Rehearse a timed live result and recovery with narrated fallback.
 
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
 - Owner: joey
-- Status: blocked
+- Status: doing
 - Needs: none
 - What: Read `docs/calendar-contract.md`. Create the Google Cloud project, turn on the Calendar API, create the shared club calendar. Secrets never go in the repo.
 - Done when: a test item appears in the shared calendar from your code.
 - Progress (2026-11-10): manual Google setup complete: Calendar and Gmail APIs enabled, External OAuth test users and web client configured, Running Club calendar created, and its ID stored only in local `.env`. No manual calendar sharing is required.
 - Blocked: T-46's separate Calendar authorization and backend sync, C-35's connection UI, and a cabinet-approved live test are still needed before a test item can appear in Google Calendar. The adapter and setup steps are in `src/clubops/calendar/README.md`.
 - Progress (2026-11-23): T-46 first slice (#124) is merged: approved plans queue and drain to the club calendar with `CLUBOPS_CALENDAR_*` host settings and `GET/POST /api/calendar/sync`. Still needed: the Calendar OAuth refresh token on the host (Testing mode expires it every 7 days) and a cabinet-approved live test item. Not done or claimed.
+- Unblocked (2026-11-30): T-46 backend sync (#124, D-155), the Calendar screen (C-35) and the deployed app are in place, and the host has the Calendar settings. Nothing outside Joey's own work is needed now. Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026) on 30 Nov; Joey confirms the test item appears in the shared calendar.
 
 ### J-02 Sync calendar items
 - Owner: joey
@@ -726,12 +854,13 @@ Reference documents:
 
 ### J-03 Reminders
 - Owner: joey
-- Status: blocked
+- Status: doing
 - Needs: J-02
 - What: Default reminders from the contract; reminders go only to the person holding the task's role; everyone sees the shared calendar.
 - Done when: a test task reminds the right person at the right times.
 - Blocked (2026-11-20): private-role reminder offsets, missing-role fallback and done/cancel have synthetic coverage, but D-116 replaces that delivery architecture. T-46/J-23 must publish the one-calendar audience contract and backend connection before Joey can verify actual recipient/time acceptance. Do not claim real reminder delivery from fake-Google tests.
 - Progress (2026-11-23): the one-calendar audience contract (#119) and backend queue (#124) are merged, so the unblock is now live acceptance only: approve a plan, confirm the right role holder is invited and reminded at the right times. Needs the Calendar key on the host.
+- Unblocked (2026-11-30): the one-calendar audience contract (#119), the backend queue (#124) and the connect flow (D-155) are live. Nothing outside Joey's own work is needed now. Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026) on 30 Nov; Joey checks the right role holder is invited and reminded at the right times.
 
 ### J-04 Club-wide reminders
 - Owner: joey
@@ -780,11 +909,12 @@ Reference documents:
 
 ### J-09 Calendar on the deployed app
 - Owner: joey
-- Status: blocked
+- Status: doing
 - Needs: J-06, C-18
 - What: Google secrets set on the host; sync runs on the deployed backend.
 - Done when: approving a plan on the deployed app puts items in the shared calendar.
 - Blocked (2026-11-20): C-18 hosted acceptance and T-46 OAuth, approved-plan triggers, durable queue draining and status are not complete. No live calendar write or deployment was performed. Joey runs the documented approval/create/move/retry/done/cancel/restart acceptance after the owners provide the host.
+- Unblocked (2026-11-30): T-46 (OAuth, approval trigger, queue, status) and the hosted app are live; C-18 hosted acceptance no longer gates the calendar. Nothing outside Joey's own work is needed now. Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026) on 30 Nov; Joey runs approval, create, move, retry, done, cancel and restart, and records the result.
 
 ### J-10 OSA e-mail inbox
 - Owner: joey
@@ -826,6 +956,7 @@ Reference documents:
 - Blocked (2026-11-20): #82 is synchronized with main and includes the frozen attack/benign scorer and security/calendar/inbox report sections. Full branch checks pass (696 passed, 1 skipped, 1 strict xfail; 92.77% coverage). F-204 benign mediator wording requires Tatiana's detector fix or explicit acceptance. Independently reviewed defense-off/on outcomes and results remain missing; scripted sample outcomes are not measurements.
 
 - Tooling publication (2026-11-23): user requests merging the independently reviewed #82 corpus/scorer now. This tooling slice can publish while J-13 remains blocked for F-204 resolution and reviewed measured attack/benign defense-off/on outcomes; no rate is claimed.
+- Update (2026-11-30): F-204 is fixed (F-307, cc608e7): the strict expected failure is gone, so nothing waits on a detector fix. Still open: the defence-off/on run with reviewed outcomes, which is a paid model run and needs Tatiana's go-ahead with the exact cost first.
 
 ### J-14 Made-up events for the missing event types (was T-36)
 - Owner: joey
@@ -839,7 +970,7 @@ Reference documents:
 
 ### J-15 Chatbot with sources (was T-17)
 - Owner: joey
-- Status: doing
+- Status: done
 - Needs: none
 - What: Answer a cabinet member's question only from the club's approved facts and the AUB rules, following the frozen `ask` contract (`AskRequest` -> `Answer` in `src/clubops/contracts/knowhow.py`). Find candidate facts with the store's search (`KnowHowStore.search`), give them to the model, and check its answer in code: every citation must be one of the facts given; no facts found, or the model unsure, means `known: false` with who to ask (`ask`) and where to look (`look_in`), never a made-up answer (D-49). Redact the question before the model (`clubops.redaction`). Use the model client and its budget (`clubops.model`). Code in `src/clubops/chat/` (yours); wire it to `POST /api/chat/ask` in place of the placeholder (tell Tatiana). Develop with made-up facts and questions; Tatiana runs the real 42-question test (private) and tells you the score.
 - Done when: the chatbot answers on the app with sources, says "not sure" with who to ask when it should, and Tatiana's 42-question run is recorded.
@@ -848,6 +979,8 @@ Reference documents:
 - Verified (2026-11-22): inspected the current app route: POST /api/chat/ask still returns the explicit not-switched-on placeholder; the source-gated core is not wired into it. Tatiana owns the authenticated own-club API integration and private 42-question evaluation. Adding a model key alone will not complete J-15.
 - Progress (2026-11-24): wired the cabinet-only app endpoint to chat/ask.py with the signed-in club store; source labels show valid_to or No end date. Both expiry filters remain. Private 42-question evaluation and deployed acceptance remain pending.
 - Progress (2026-11-24, Tatiana): the private 42-question run is recorded in `results/chatbot-evaluation.md` (41 counted: 13 correct, 1 partly, 0 wrong, 0 invented, 11 of 11 correct "not sure", 16 missed because the club facts are not in the store). Deployed acceptance remains pending.
+- Unblocked (2026-11-30): the chat route is wired, not a placeholder (see 2026-11-24), and the host has a working model key: planner and chat runs are recorded live. Joey's part left: deployed acceptance, i.e. ask the live app a source-backed question and a "not sure" question and record both.
+- Verified (2026-12-01): deployed acceptance on the live app, signed in as a Running Club cabinet member (secretary, `chat` feature) through `POST /api/chat/ask`. (1) "How many days before an event must the OSA event proposal be submitted?" returned `known: true` with two cited AUB Financial Policy facts (2 weeks excluding weekends/holidays; 6 weeks for major events), each labelled "No end date". (2) A question with no matching fact (Sunday pool hours in finals week) returned `known: false` with no citations, an `ask` (AUB Recreation / Athletics facilities office) and a `look_in`. The 42-question run is recorded in `results/chatbot-evaluation.md`. Note: the first answer attributes the 2-week rule to the proposal form, but its quote is about the expense form and poster request. This is citation quality for T-26, not a failure of this gate. `docs/api.md` still calls the route a placeholder; that table is Tatiana's to update.
 
 ### J-16 Secret scanning in CI (bonus)
 - Owner: joey
@@ -871,11 +1004,12 @@ Reference documents:
 
 ### J-18 Poster
 - Owner: joey
-- Status: blocked
+- Status: done
 - Needs: T-26
 - What: Update the poster to the new scope (agent, learning, handover, web app) and to the final numbers from `results/` (every number points to `docs/evidence.md`). Tatiana checks the numbers.
 - Done when: poster printed or submitted by 30 November.
 - Blocked (2026-11-20): final T-26 result files and Tatiana-checked evidence claims are not available. Joey cannot finalize or submit a poster with measured numbers before those exist. No test counts or synthetic scorer fixtures are substituted for model performance.
+- Closed (2026-11-30): the poster is not needed (Tatiana). Nothing to deliver; no numbers were put on one.
 
 ### J-19 Proposal accuracy runner
 - Owner: joey
@@ -903,7 +1037,7 @@ Reference documents:
 
 ### J-21 Automate shared-calendar cabinet access
 - Owner: joey
-- Status: blocked
+- Status: doing
 - Needs: J-01
 - What: Grant a named cabinet member read-only access to the club's shared Google calendar and revoke that rule when the member leaves. Keep Google access separate from ClubOps approval rights. Tatiana owns the cabinet API triggers and token storage; Christophe owns the Settings display. Do not change public, owner or manually elevated permissions automatically.
 - Done when: fake-Google tests show repeat grants are safe, removal revokes only that member's reader rule, and a live cabinet-approved test verifies access after backend OAuth is connected.
@@ -911,6 +1045,7 @@ Reference documents:
 - Progress (2026-11-11): Tatiana's PR #79 review found the Running Club-only env placeholder. Replaced it with a private per-club JSON map, parser and synthetic multi-club/invalid-input tests. Joey must move the existing local ID into the new map privately. T-46 still owns backend loading and OAuth; live sharing remains pending.
 - Blocked (2026-11-20): #79 is merged; multi-club parser and named reader grant/revoke tests pass. T-46 cabinet triggers/OAuth and a cabinet-approved live access/revocation test are still missing. Reader access does not prove notification delivery or D-116 event invitations.
 - Progress (2026-11-23): T-46 (#124) landed backend loading and queue draining. Still pending: cabinet add/remove triggers calling the reader grant/revoke adapter (Tatiana) and a cabinet-approved live access/revocation test.
+- Unblocked (2026-11-30): T-46's second slice (D-155) grants and revokes read-only access on cabinet add/remove with retry. Nothing outside Joey's own work is needed now. Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026) on 30 Nov; Joey runs the live access and revocation test with a cabinet member.
 
 ### J-22 Inbox checks before any paid read (D-113, D-114)
 - Owner: joey
@@ -949,7 +1084,33 @@ Reference documents:
 
 ### J-25 Club roles and permissions
 - Owner: joey
-- Status: review
+- Status: done
 - Needs: none
 - What: Per-club roles in the API layer (D-201): five fixed base roles and president-made custom roles, each a set of feature grants with a task label from the frozen `Role` enum; every mutating route checks a feature, president or operator; `/api/me` lists features; `/api/roles` CRUD; a custom role's calendar switch queues reader grant/revoke; new clubs come from a Google-verified request an operator approves; an additive start-up migration keeps every existing member working.
 - Done when: the backend PR is merged after Tatiana's review; the Settings and sign-up screens follow in a separate PR reviewed by Christophe.
+- Verified (2026-11-30): backend #178 merged on 28 Nov (15854e5) after Tatiana requested changes and then approved. The role-management, custom-role and club access-request screens followed separately in C-43 #197, merged on 30 Nov. Christophe authored #197 rather than reviewing it, and GitHub records no review on it. Deployed acceptance of roles and sign-up remains with C-18.
+
+### J-26 Retry Google Calendar rate limits
+
+- Owner: joey
+- Status: done
+- Needs: none
+- What: Retry transient Google Calendar rate-limit responses during calendar writes.
+- Done when: rate-limited writes retry with bounded backoff and exhausted writes remain pending.
+
+### J-27 Document shared Google Calendar task visibility
+
+- Owner: joey
+- Status: done
+- Needs: J-26
+- What: Keep one shared Google calendar and document that its readers can see tasks for other roles. The app's My Tasks and All views provide filtering.
+- Done when: the visibility difference is documented and the private-calendar setup is removed.
+
+### J-28 Verify retry safety, approval boundaries and user-facing accuracy
+
+- Owner: joey
+- Status: todo
+- Needs: none
+- What: Budget 8h. J-13/J-12/J-17/J-26: 3h calendar lost-acknowledgement regression and any needed fix; 2h permission and trusted-input controls; 1h score chatbot and draft outcomes; 2h prepare poster, independently run Christophe's walkthrough and rehearse.
+- Acceptance test: In tests/test_calendar_sync.py use a synthetic provider that persists the write then loses its acknowledgement. Restart the queue, retry the same approved revision and query provider state. Require one external item per intended destination, correct payload, empty queue after success and a consistent user-visible status. Test a denied attempt followed by legitimate approval; compare before/after state and sanitized trace. Run uv run pytest tests/test_calendar_sync.py tests/security tests/test_eval_chat.py tests/test_eval_proposals.py.
+- Done when: Publish public counts from authorized fixtures: blocked protected actions, legitimate actions accepted and benign false alarms with denominators. Document the trusted-mail exception and residual risk. Independently mark required draft fields and edits on a fresh case, and distinguish correct citation, wrong answer, warranted abstention and coverage miss in the chatbot result. Send Tatiana sanitized summaries for results/. Put measured denominators, store condition and limits on the poster; record walkthrough discrepancies for Christophe.

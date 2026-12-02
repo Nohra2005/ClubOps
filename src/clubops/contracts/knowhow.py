@@ -70,6 +70,7 @@ class Step(Contract):
     order: int = Field(ge=1)
     action: str = Field(max_length=300)
     actor_role: Role | None = None
+    calendar_all_cabinet: bool = Field(default=False, description="send the calendar task to the whole cabinet")
     channel: str | None = Field(default=None, max_length=80, description="email, webreserve form, in person...")
     lead_time_days: int | None = Field(default=None, ge=0, description="days before the event this must happen")
 
@@ -100,9 +101,18 @@ class RelationshipDetails(Contract):
     party_type: Literal["sponsor", "vendor", "aub_office", "venue", "other_club", "other"]
     offers: list[str] = Field(default_factory=list, description="sponsor categories or services, e.g. 'water'")
     preferred_channel: str | None = Field(default=None, max_length=80)
-    contact_ref: str | None = Field(
-        default=None, max_length=120, description="reference to a cabinet-only contact, never the raw number"
-    )
+    # The club's contact list (D-271): who to reach, kept as written in the source. Code keeps a person, e-mail
+    # or phone only when the source has it word for word, so a contact is never invented.
+    person: str | None = Field(default=None, max_length=120, description="who to reach, e.g. 'Rana Haddad'")
+    role: str | None = Field(default=None, max_length=120, description="their role, e.g. 'events coordinator'")
+    email: str | None = Field(default=None, max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    phone: str | None = Field(default=None, max_length=40)
+    contact_ref: str | None = Field(default=None, max_length=120, description="unused (D-271); kept for stored facts")
+
+    def contact(self) -> str:
+        """The contact in one line for the model and search, e.g. 'Rana Haddad (events), rana@x.org, +961 1 234'."""
+        who = f"{self.person} ({self.role})" if self.person and self.role else self.person or ""
+        return ", ".join(p for p in (who, self.email, self.phone) if p)
 
 
 class GotchaDetails(Contract):
@@ -168,6 +178,12 @@ class RuleDetails(Contract):
         default=None,
         description="event: asked of each event; club: about running the club, shown as a tip; both: unsure or both; "
         "empty: not labelled yet",
+    )
+    applies_when: str | None = Field(
+        default=None,
+        max_length=300,
+        description="one plain line, taken from the rule's own source text, saying which events the rule is about; "
+        "the rule judge reads it (D-182)",
     )
 
 

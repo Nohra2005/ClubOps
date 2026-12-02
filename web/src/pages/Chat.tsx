@@ -5,6 +5,7 @@ import { useApp } from '../AppContext';
 import { ChatLibrary } from '../chat/ChatLibrary';
 import { type ChatMessage, type ChatReply } from '../api/types';
 import { Feedback } from '../components/Feedback';
+import { AiActivity } from '../components/AiActivity';
 import {
   PageHeading,
   ErrorNotice,
@@ -104,7 +105,9 @@ function ChatPanel({
     'What did we learn from the last run?',
   ],
 }: ChatPanelProps) {
-  const { api, me, canEdit, refresh } = useApp();
+  const { api, me, hasFeature, refresh } = useApp();
+  const canEdit = hasFeature('chat');
+
   const [search] = useSearchParams();
   const [messages, setMessages] = useState(initialMessages);
   const [text, setText] = useState(
@@ -129,7 +132,7 @@ function ChatPanel({
         : 'smooth',
       block: 'end',
     });
-  }, [messages]);
+  }, [messages, api.mode, action.pending]);
   async function send(content = text, inputMode = mode) {
     if (!content.trim() || sending.current || !canEdit) return;
     sending.current = true;
@@ -303,7 +306,7 @@ function ChatPanel({
             </>
           ) : (
             <p className="inline-note">
-              Adviser view is read only. Browse Knowledge for your club's approved facts.
+              Your role cannot send chat messages. Browse Knowledge for your club's approved facts.
             </p>
           )}
         </div>
@@ -338,6 +341,7 @@ function ChatPanel({
             </button>
           </div>
           <ErrorNotice message={action.error} />
+          {action.pending && <AiActivity label="Preparing proposed lessons…" />}
         </form>
       </Modal>
     </>

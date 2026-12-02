@@ -516,3 +516,39 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Next:** Confirm the host runs the merged J-15 change with the intended model settings, then complete deployed acceptance and Tatiana's private 42-question evaluation.
 
 **Validation:** Non-secret configuration values checked; `git diff --check` passed. No live/model call or deployment performed; runtime tests were not repeated for this documentation-only addition.
+
+## 2026-11-30 - Joey: board reconciliation after J-25 (J-25, J-18)
+
+**Did:** Pulled main `2e06b3a`. Marked J-25 done: #178 was merged after Tatiana approved it, and the screens followed separately in C-43 #197. #197 was authored by Christophe and has no recorded review. J-01/J-03/J-09/J-21 unblock notes and the J-18 closure came from Tatiana's #207, so this PR keeps her wording and doesn't add duplicates.
+
+**State:** Docs-only. No live calendar write, Google call or deployment was made. J-01/J-03/J-09/J-21 stay blocked only on a cabinet-approved live session. J-18 is closed (poster not needed).
+
+**Next:** Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026), then Joey runs one live session on the deployed app: approve a plan, then create, move, retry, done/cancel and restart; check reminder recipients and timing; grant and revoke reader access for one member.
+
+## 2026-12-01 - Joey: J-15 deployed acceptance
+
+**Did:** On the live app (signed in as a Running Club cabinet member), asked one question backed by a source and one with no source through `POST /api/chat/ask`. The first answered with two cited AUB Financial Policy facts. The second returned `known: false` with who to ask and where to look. With Tatiana's recorded 42-question run, J-15 is done.
+
+**State:** Two small paid model calls; no other live writes. Two things to pass on: the first answer pairs the 2-week rule with the proposal form while its quote is about the expense/poster request (citation quality, for T-26); and `docs/api.md` still calls chat a placeholder (Tatiana's table).
+
+**Next:** Calendar session: Tatiana retries the 3 stuck items (7 Dec approvals) and a plan approved after D-176 is used for the J-03 recipient check. J-13 needs a cost estimate for the defence-off/on run.
+
+## 2026-12-01 - Joey: J-26 calendar rate limits
+
+**Did:** Added automatic backoff for Google event writes rejected with 429 or recognized 403 rate limits. The existing queue retains a write if all attempts fail.
+
+**Validation:** Mocked Google responses exercise successful recovery, exhausted retries and ordinary permission denials.
+
+## 2026-12-01 - Joey: J-27 shared Google Calendar limitation
+
+**Did:** Recorded the team's decision to keep one shared Google calendar. Removed PR #248's private-calendar requirement. ClubOps provides the My Tasks and All filters.
+
+## 2026-12-02 - Team grading follow-up (J-28)
+
+**Did:** Added the J-28 work package, effort estimate, verification steps and evidence requirements to [TASKS.md](../../TASKS.md#j-28-verify-retry-safety-approval-boundaries-and-user-facing-accuracy).
+
+**State:** Assigned for implementation. Acceptance checks and final evidence are pending.
+
+**Next:** Start with the provider-write/lost-acknowledgement fixture. Verify external and user-visible state after restart.
+
+**Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.

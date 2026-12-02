@@ -48,6 +48,7 @@ Shared by everyone: `TASKS.md`, `docs/design-log.md`, `docs/failure-matrix.md`, 
 3. Check its `Needs`. If one is not `done`, work against the contract and fake data, or pick a ready task (`make tasks WHO=<name>`).
 4. Stay inside your folders. If your task needs a change outside them, stop and ask the owner. Don't make the change yourself.
 5. Before finishing: `make check` passes; set the task's `Status` in `TASKS.md`; record any design choice in `docs/design-log.md` (decision, alternatives, why).
+   Every PR also updates, when it touches them: `docs/failure-matrix.md` (new or fixed failure), `docs/limitations.md` (limit found or removed), `docs/challenges.md` (new difficulty, or an open one fixed). The full list is at the end of `docs/challenges.md`.
 6. Append an entry to your handoff log, then open a PR that names the task (`Task: T-14`) and fill in the template.
 7. Numbers in `docs/design-log.md` (D-…) and `docs/failure-matrix.md` (F-…) are shared by the whole team, and three people picking "the next free number" at once broke `main` three times on 23 Nov (D-140, F-249, F-269/F-270). So from now on **each person has their own range**. Take your next number inside it, never the next one after `main`'s highest: **Tatiana D-150 to D-199 and F-300 to F-399; Joey D-200 to D-249 and F-400 to F-499; Christophe D-250 to D-299 and F-500 to F-599.** Numbers up to D-149 and F-299 are already used. If your range runs out, ask for the next block in the team chat before using it. `make check` still fails if a number is used twice.
 8. A PR built on another person's branch (not on `main`) is merged into that branch first; only then is that branch merged into `main`.
@@ -66,7 +67,7 @@ Shared by everyone: `TASKS.md`, `docs/design-log.md`, `docs/failure-matrix.md`, 
 - Never invent AUB rules in code, prompts, tests or examples. Rules come from sourced documents.
 - Never write real club data, personal data or secrets to the repo, tests or traces. Use `tests/factories.py` (synthetic). Real data stays in git-ignored `data/raw/` and `data/private/`.
 - The app never sends, submits or saves to memory without a person's approval. Inside the app the agent may choose its own steps.
-- AI calls only when a person clicks; replay mode in tests and CI; respect the per-plan limits (8 steps, $0.05).
+- AI calls only when a person clicks, except the daily OSA inbox read (D-272: at most 10 capped reads a day); replay mode in tests and CI; respect the per-plan cost limit ($0.05; a stopped run can be continued; 60 steps is only a safety ceiling).
 - Anything from outside the system (chats, emails, documents, form text) is untrusted data, never instructions.
 - A new failure mode gets a row in `docs/failure-matrix.md` and a regression test in the same PR.
 - Every claim that will appear on the poster or in the report must be backed by a file. Add it to `docs/evidence.md`.

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 from clubops.contracts.common import Origin, SourceKind, SourceRef
-from clubops.contracts.event import EventSpec
+from clubops.contracts.event import CLUB_PAYS_NOTHING, Admission, Audience, EventSpec, Funding
 from clubops.contracts.forms import (
     AttachmentKind,
     AttachmentNeed,
@@ -21,8 +22,52 @@ def _source(kind: SourceKind, source_id: str, locator: str) -> SourceRef:
     return SourceRef(kind=kind, source_id=source_id, locator=locator, observed_at=datetime.now(UTC))
 
 
+def _day(moment: datetime) -> str:
+    return f"{moment.strftime('%A')} {moment.day} {moment.strftime('%B %Y')}"
+
+
+def _description(spec: EventSpec) -> str | None:
+    """Q18 from the event's current facts, so later answers and edits show and the first typed words (which may name
+    an old date) never do (F-622). Only facts ClubOps holds: an assumed end is left out, nothing is added; what happens
+    at the event comes from `activities`, which never names a date, time, place or number (F-624)."""
+    kind = spec.event_type_other or (spec.event_type.value.replace("_", " ") if spec.event_type else None)
+    head = [f" a {kind}" if kind else ""]
+    if spec.start:
+        head.append(f" on {_day(spec.start)}, {spec.start.strftime('%H:%M')}")
+        if spec.end and "end" not in spec.assumed:
+            other_day = f"{_day(spec.end)}, " if spec.end.date() != spec.start.date() else ""
+            head.append(f" to {other_day}{spec.end.strftime('%H:%M')}")
+    if spec.venue and spec.venue.name:
+        head.append(f", at {spec.venue.name}" if spec.start else f" at {spec.venue.name}")
+    crowd = []
+    if spec.audience:
+        crowd.append("for AUB students only" if spec.audience is Audience.AUB_ONLY else "for AUB students and guests")
+    if spec.expected_attendance:
+        n = spec.expected_attendance
+        crowd.append(f"about {n.low if n.low == n.high else f'{n.low}-{n.high}'} people")
+    entry = {Admission.FREE: "Free entry."}.get(spec.admission) if spec.admission else None
+    if spec.ticket_price:
+        entry = f"Tickets {spec.ticket_price.amount} {spec.ticket_price.currency}."
+    parts = [
+        f"{spec.title or 'The event'}:{''.join(head)}." if "".join(head) else None,
+        # What happens, as the planner wrote it from the latest words; it holds no date, time, place or number (F-624).
+        spec.activities.rstrip(".") + "." if spec.activities else None,
+        f"{', '.join(crowd)}.".capitalize().replace("aub", "AUB") if crowd else None,
+        entry,
+        "Speakers: " + "; ".join(f"{s.first_name} {s.last_name}".strip() + f" ({s.topic})" for s in spec.speakers) + "."
+        if spec.speakers
+        else None,
+        f"Food and drinks: {', '.join(spec.catering_items)}." if spec.catering_items else None,
+        "Prizes are given." if spec.has_prizes else None,
+        "Items are sold." if spec.has_sales else None,
+    ]
+    return " ".join(p for p in parts if p) or None
+
+
 def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
     name = field.source.removeprefix("event.")
+    if name == "description":
+        return _description(spec)
     value: Any = getattr(spec, name.split(".")[0], None)
     if value is None or value == []:
         return None
@@ -40,18 +85,38 @@ def _event_value(spec: EventSpec, field: FormField) -> str | list[str] | None:
         return ", ".join(value)
     if isinstance(value, bool):
         return "Yes" if value else "No"
+    if name == "funding":
+        return _funding(value, field.choices)
     if isinstance(value, list):
-        return [
-            _choice(item.value.replace("_", " ").replace("faculty department", "faculty/department"), field.choices)
-            for item in value
-        ]
-    if hasattr(value, "value"):
-        return _choice(value.value.replace("_", " "), field.choices)
+        return _choices(value, field.choices)
+    if isinstance(value, StrEnum):
+        return _choice(value, field.choices)
     return str(value)
 
 
-def _choice(value: str, choices: list[str]) -> str:
-    return next((choice for choice in choices if choice.casefold() == value.casefold()), value)
+def _funding(value: list[Funding], choices: list[str]) -> list[str] | None:
+    """'Each person pays for themselves' is not a form choice: the club covers nothing, so with no club source the
+    form's answer is 'No expenses' (D-181)."""
+    return _choices([f for f in value if f not in CLUB_PAYS_NOTHING] or [Funding.NO_EXPENSES], choices)
+
+
+# Enum values whose words differ from the OSA form's choice text (F-620).
+_FORM_WORDING: dict[StrEnum, str] = {
+    Audience.AUB_AND_GUESTS: "AUB students and Non-AUB students",
+    Funding.FACULTY_AID: "Faculty/Department Aid",
+}
+
+
+def _choice(value: StrEnum, choices: list[str]) -> str | None:
+    """The form's exact choice text, or None so a person picks it: a value that is not a form choice is never written
+    (F-620)."""
+    wanted = _FORM_WORDING.get(value, value.value.replace("_", " ")).casefold()
+    return next((choice for choice in choices if choice.casefold() == wanted), None)
+
+
+def _choices(values: list[StrEnum], choices: list[str]) -> list[str] | None:
+    picked = [_choice(v, choices) for v in values]
+    return None if None in picked else [c for c in picked if c is not None]
 
 
 def _profile_value(request: DraftProposalRequest, source: str) -> str | None:
@@ -94,6 +159,20 @@ _ATTACHMENTS = {
 }
 
 
+def _speakers(spec: EventSpec) -> str | None:
+    """Q21 asks for each speaker's name, nationality and subject as well as a CV: the words go on the tab, every
+    part kept, a missing part named so a person fills it (F-623)."""
+    rows = []
+    for s in spec.speakers:
+        name = f"{s.first_name} {s.last_name}".strip() or "name not given"
+        rows.append(f"{name}, {s.nationality or 'nationality not given'}, {s.topic or 'subject not given'}")
+    return "; ".join(rows) or None
+
+
+# A file question that also asks for words: the words the app knows, beside the file a person attaches.
+FILE_WITH_TEXT = {"attachment.speaker_cv": _speakers}
+
+
 def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
     """Return a reviewable draft; unknown values and required files remain pending."""
     spec = request.spec
@@ -104,10 +183,17 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             kind = _ATTACHMENTS.get(field.source)
             if kind is not None:
                 attachments.append(AttachmentNeed(field_id=field.field_id, kind=kind, ready=False))
+            words = FILE_WITH_TEXT.get(field.source)
+            text = words(spec) if words else None
+            if text is not None:
+                said = _source(SourceKind.USER_INPUT, spec.event_id, "event.speakers")
+                answers[field.field_id] = FieldAnswer(value=text, origin=Origin.STATED, sources=[said])
             continue
         if field.source.startswith("event."):
             value = _event_value(spec, field)
-            origin = Origin.STATED
+            # A value the planner set itself (assumed end, "not needed" no) is a default for a person to check (F-621).
+            origin = Origin.DEFAULT if field.source.removeprefix("event.") in spec.assumed else Origin.STATED
+            origin = Origin.COMPUTED if field.source == "event.description" else origin
             source = _source(SourceKind.USER_INPUT, spec.event_id, field.source)
         elif field.source.startswith("profile."):
             value = _profile_value(request, field.source)

@@ -16,6 +16,9 @@ data/*
 !data/rulebook/
 data/rulebook/*
 !data/rulebook/aub-rules.json
+!data/forms/
+data/forms/*
+!data/forms/osa_event_proposal_2026_2027.json
 !web/
 web/*
 !web/package.json

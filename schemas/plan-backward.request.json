@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.3.0 \u00b7 capability plan-backward 0.1.1 \u00b7 generated",
+  "$comment": "clubops 0.12.0 \u00b7 capability plan-backward 0.2.1 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -48,6 +48,53 @@
       "title": "Audience",
       "type": "string"
     },
+    "CabinetAnswer": {
+      "additionalProperties": false,
+      "description": "A cabinet answer, kept whole with its question outside the free-text description (F-548).",
+      "properties": {
+        "about": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the requirement_id of the approval it settles; None for a fact",
+          "title": "About"
+        },
+        "answer": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Answer",
+          "type": "string"
+        },
+        "keys": {
+          "description": "every point the question covered (proposal fields and approval ids): none is asked again",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Keys",
+          "type": "array"
+        },
+        "question": {
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "answer"
+      ],
+      "title": "CabinetAnswer",
+      "type": "object"
+    },
     "DerivedRequirement": {
       "additionalProperties": false,
       "properties": {
@@ -80,6 +127,20 @@
     "EventSpec": {
       "additionalProperties": false,
       "properties": {
+        "activities": {
+          "anyOf": [
+            {
+              "maxLength": 600,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "what happens at the event, in plain words from the cabinet's latest words and answers; never a date, time, place or number (those live in their own fields, so an edit can't leave an old one here)",
+          "title": "Activities"
+        },
         "admission": {
           "anyOf": [
             {
@@ -90,6 +151,24 @@
             }
           ],
           "default": null
+        },
+        "answers": {
+          "description": "the cabinet's answers; kept across edits and rebuilds",
+          "items": {
+            "$ref": "#/$defs/CabinetAnswer"
+          },
+          "maxItems": 40,
+          "title": "Answers",
+          "type": "array"
+        },
+        "assumed": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "proposal fields the planner judged not needed for this event, with its reason (shown on the plan)",
+          "maxProperties": 10,
+          "title": "Assumed",
+          "type": "object"
         },
         "audience": {
           "anyOf": [
@@ -372,7 +451,8 @@
         "external_sponsor",
         "faculty_department_aid",
         "usfc",
-        "no_expenses"
+        "no_expenses",
+        "participants_pay"
       ],
       "title": "Funding",
       "type": "string"
@@ -536,6 +616,20 @@
     "RuleVerdict": {
       "additionalProperties": false,
       "properties": {
+        "ask": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "uncertain only: who can answer if the cabinet can't, e.g. OSA",
+          "title": "Ask"
+        },
         "facts_used": {
           "items": {
             "pattern": "^[a-z_][a-z0-9_.\\[\\]]*$",
@@ -553,6 +647,34 @@
           "minimum": 1,
           "title": "Item Version",
           "type": "integer"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "uncertain only: one plain question for the cabinet that would settle the rule (D-184)",
+          "title": "Question"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the event's own words, or a recorded fact as 'field: value', that the verdict rests on; code checks that it is really there (D-183)",
+          "title": "Quote"
         },
         "reason": {
           "maxLength": 400,
@@ -609,7 +731,8 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "$ref": "#/$defs/VenueKind"
+          "$ref": "#/$defs/VenueKind",
+          "description": "route: a run or walk from a start point to an end point; name it 'start to end'. Its start is a meeting point, not a booked facility"
         },
         "name": {
           "maxLength": 120,
@@ -631,7 +754,8 @@
         "classroom",
         "other_on_campus",
         "off_campus",
-        "online"
+        "online",
+        "route"
       ],
       "title": "VenueKind",
       "type": "string"

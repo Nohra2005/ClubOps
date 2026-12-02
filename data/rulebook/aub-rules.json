@@ -18,7 +18,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "every club or society event"
   },
   "tags": [
    "proposal",
@@ -26,16 +27,23 @@
   ],
   "sources": [
    {
+    "kind": "form",
+    "source_id": "osa-event-proposal-2026-2027",
+    "locator": "OSA Event Proposal form 2026-2027 (Microsoft Form)",
+    "quote": "Event Proposal 2026-2027",
+    "observed_at": "2026-10-12T12:00:00+03:00"
+   },
+   {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Finalized Expense form + Student Activity/Poster Display Request ... >= 2 weeks before the event, excluding weekends/holidays",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
   ],
   "support": {
    "events": [],
-   "source_count": 1
+   "source_count": 2
   },
   "status": "verified",
   "verified_by": "m-tatiana-nohra",
@@ -61,7 +69,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "every event proposal, which goes to the club's adviser"
   },
   "tags": [
    "proposal",
@@ -72,7 +81,7 @@
    {
     "kind": "form",
     "source_id": "osa-event-proposal-2026-2027",
-    "locator": "Microsoft Form, Event Proposal 2026-2027",
+    "locator": "OSA Event Proposal form 2026-2027 (Microsoft Form)",
     "quote": "Adviser's AUB Email ... otherwise your form won't be submitted correctly to your adviser",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -105,7 +114,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the club has revenues or expenses for the event, monetary or not (items given by sponsors are not listed)"
   },
   "tags": [
    "money",
@@ -115,7 +125,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "All revenues/expenses (monetary or not) need OSA approval before any commitment.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    },
@@ -153,7 +163,8 @@
      "kind": "document",
      "name": "Receipts and invoices within 1 week after the event"
     }
-   ]
+   ],
+   "applies_when": "the club has receipts or invoices for the event"
   },
   "tags": [
    "money",
@@ -164,7 +175,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Receipts/invoices within 1 week after the event; after 4 weeks automatically rejected.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -197,7 +208,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the club's expenses for the event are over $200"
   },
   "tags": [
    "money",
@@ -207,7 +219,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Expenses over $200 need a majority vote of members, recorded in minutes, submitted with the proposal.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -226,7 +238,7 @@
   "scope": "aub",
   "club_id": null,
   "title": "Major events need 6 weeks",
-  "statement": "Major events (conferences, gala dinners, rally paper, or a budget over $1,000) are submitted at least 6 weeks before.",
+  "statement": "Major events (conferences, gala dinners, rally paper, or a budget over $1,000) are submitted at least 6 weeks before. The budget is what the club spends; when each person pays for themselves, it spends nothing.",
   "details": {
    "kind": "rule",
    "triggers": [
@@ -239,7 +251,8 @@
      "name": "Submit the proposal 6 weeks before (major event)",
      "lead_time_days": 42
     }
-   ]
+   ],
+   "applies_when": "the event is a conference, gala dinner or rally paper, or the club spends over $1,000 on it"
   },
   "tags": [
    "proposal",
@@ -250,7 +263,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Major events (conferences, gala dinners, rally paper, or budget > $1,000): >= 6 weeks before.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -283,7 +296,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event has a sponsor giving money, goods, a discount, vouchers or a service"
   },
   "tags": [
    "sponsors",
@@ -293,7 +307,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Sponsor documents state the sponsorship type (money, goods, discount, vouchers, service) and the return (e.g. logo)",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -324,7 +338,8 @@
      "kind": "restriction",
      "name": "Check no sponsor is an energy drink, alcohol, cigarette or bar brand"
     }
-   ]
+   ],
+   "applies_when": "the event has sponsors"
   },
   "tags": [
    "sponsors",
@@ -334,7 +349,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "No sponsors related to energy drinks, alcohol, cigarettes or bars.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -365,7 +380,8 @@
      "kind": "document",
      "name": "E-mail winners' names, IDs and amounts; prizes on the expense form"
     }
-   ]
+   ],
+   "applies_when": "the event gives prizes"
   },
   "tags": [
    "prizes",
@@ -375,7 +391,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Prizes: email with winners' names, IDs, contacts, amounts; no cash handling; prizes in the Expense form.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -394,11 +410,11 @@
   "scope": "aub",
   "club_id": null,
   "title": "Posters and flyers need the OSA stamp",
-  "statement": "Posters need OSA approval and a stamp before posting (official boards only, max A3, 75 per event); flyer distribution needs approval in advance. Sponsor logos max 3 x 3 cm. Every club event is promoted on the club's Instagram, and any Instagram post counts as a poster: attach it to the proposal.",
+  "statement": "Posters need OSA approval and a stamp before posting (official boards only, max A3, 75 per event); flyer distribution needs approval in advance. Sponsor logos max 3 x 3 cm. Not every event has posters or flyers. Any Instagram post for the event goes in the proposal.",
   "details": {
    "kind": "rule",
    "triggers": [
-    "always"
+    "publicity"
    ],
    "requirements": [
     {
@@ -408,7 +424,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "posters are posted or flyers distributed for the event"
   },
   "tags": [
    "publicity",
@@ -418,7 +435,7 @@
    {
     "kind": "document",
     "source_id": "osa-poster-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/poster-policy.pdf",
+    "locator": "OSA Poster Policy (PDF)",
     "quote": "OSA approval + stamp before posting; submitted to West Hall 112.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    },
@@ -428,11 +445,18 @@
     "locator": "stated by the Running Club president",
     "quote": "Every club event is promoted on Instagram; any Instagram post should be in the proposal.",
     "observed_at": "2026-10-12T12:00:00+03:00"
+   },
+   {
+    "kind": "user_input",
+    "source_id": "running-club-president-2026-12",
+    "locator": "stated by the Running Club president, 1 Dec 2026",
+    "quote": "Poster and flyer approval is not for every event.",
+    "observed_at": "2026-10-12T12:00:00+03:00"
    }
   ],
   "support": {
    "events": [],
-   "source_count": 2
+   "source_count": 3
   },
   "status": "verified",
   "verified_by": "m-tatiana-nohra",
@@ -456,7 +480,8 @@
      "kind": "restriction",
      "name": "Promotional materials follow the publicity policy; the Communications Officer designs or supervises them"
     }
-   ]
+   ],
+   "applies_when": "the club makes promotional materials (posters, flyers, social media content)"
   },
   "tags": [
    "publicity",
@@ -497,7 +522,8 @@
      "kind": "document",
      "name": "Key documentation and approved records sent to OSA within one week of approval"
     }
-   ]
+   ],
+   "applies_when": "key documentation and approved records of the event"
   },
   "tags": [
    "records",
@@ -538,7 +564,8 @@
      "kind": "restriction",
      "name": "No AUB logo without Communications approval; no non-AUB logos"
     }
-   ]
+   ],
+   "applies_when": "the club's material or digital communication would use AUB's logo or branding, or a logo of a non-AUB entity"
   },
   "tags": [
    "publicity",
@@ -549,7 +576,7 @@
    {
     "kind": "document",
     "source_id": "aub-online-communication-policy",
-    "locator": "AUB policytech docid 2988",
+    "locator": "AUB Online Communication Policy (PolicyTech 2988)",
     "quote": "AUB's logo or other branding elements may NOT be used in digital communication without prior approval from the Office of Communications.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    },
@@ -587,7 +614,8 @@
      "kind": "restriction",
      "name": "Promote through the events site, screens or social media"
     }
-   ]
+   ],
+   "applies_when": "the club would promote the event, or send reminders, by mass e-mail"
   },
   "tags": [
    "publicity",
@@ -597,7 +625,7 @@
    {
     "kind": "document",
     "source_id": "aub-communications-digital",
-    "locator": "aub.edu.lb/communications/Pages/digital.aspx",
+    "locator": "AUB Communications, Digital Media page",
     "quote": "Mass email may NOT promote events (no reminders either).",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -616,7 +644,7 @@
   "scope": "aub",
   "club_id": null,
   "title": "Hostler facilities are requested 2 weeks ahead",
-  "statement": "Hostler / CHSC facilities (Green Field, track, pool, courts) are requested at least 2 weeks ahead; clubs come last in priority and may be bumped; one supervisor per 20 participants.",
+  "statement": "Hostler / CHSC facilities (Green Field, track, pool, courts) are requested at least 2 weeks ahead; clubs come last in priority and may be bumped; one supervisor per 20 participants. It is not a WebReserve room booking, and meeting at CHSC before a run or walk is not a facility booking.",
   "details": {
    "kind": "rule",
    "triggers": [
@@ -629,7 +657,8 @@
      "name": "Hostler / CHSC facility request",
      "lead_time_days": 14
     }
-   ]
+   ],
+   "applies_when": "the event needs exclusive use of Hostler / CHSC facilities (Green Field, track, pool, courts), not a meeting point at CHSC"
   },
   "tags": [
    "venue",
@@ -640,14 +669,21 @@
    {
     "kind": "document",
     "source_id": "aub-sports-facilities-guidelines",
-    "locator": "AUB policytech docid 1571",
+    "locator": "AUB Sports Facilities Guidelines (PolicyTech 1571)",
     "quote": "Exclusive use: request >= 2 weeks ahead through the director of university sports",
+    "observed_at": "2026-10-12T12:00:00+03:00"
+   },
+   {
+    "kind": "user_input",
+    "source_id": "running-club-president-2026-12",
+    "locator": "stated by the Running Club president, 1 Dec 2026",
+    "quote": "Hostler is not a WebReserve room booking; a meeting point at CHSC is not a facility booking.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
   ],
   "support": {
    "events": [],
-   "source_count": 1
+   "source_count": 2
   },
   "status": "verified",
   "verified_by": "m-tatiana-nohra",
@@ -659,7 +695,7 @@
   "scope": "aub",
   "club_id": null,
   "title": "Rooms are reserved through WebReserve",
-  "statement": "Rooms for an event are reserved through AUB WebReserve (West Hall auditoriums A, B, C, Bathish, room 310).",
+  "statement": "Rooms for an event are reserved through AUB WebReserve (West Hall auditoriums A, B, C, Bathish, room 310). Hostler / CHSC facilities are not booked on WebReserve: see the Hostler rule.",
   "details": {
    "kind": "rule",
    "triggers": [
@@ -673,7 +709,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event needs a room reserved on WebReserve (West Hall auditoriums A, B, C, Bathish, room 310), not Hostler / CHSC facilities"
   },
   "tags": [
    "venue",
@@ -683,21 +720,28 @@
    {
     "kind": "form",
     "source_id": "osa-event-proposal-2026-2027",
-    "locator": "Microsoft Form, Event Proposal 2026-2027",
+    "locator": "OSA Event Proposal form 2026-2027 (Microsoft Form)",
     "quote": "For facility reservation, please refer to the following link: webreserve",
     "observed_at": "2026-10-12T12:00:00+03:00"
    },
    {
     "kind": "document",
     "source_id": "osa-room-reservation",
-    "locator": "aub.edu.lb/SAO/activities/Pages/RoomReservation.aspx",
+    "locator": "OSA Room Reservation page",
     "quote": "Click here to reserve any room",
+    "observed_at": "2026-10-12T12:00:00+03:00"
+   },
+   {
+    "kind": "user_input",
+    "source_id": "running-club-president-2026-12",
+    "locator": "stated by the Running Club president, 1 Dec 2026",
+    "quote": "Hostler is not a WebReserve room booking.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
   ],
   "support": {
    "events": [],
-   "source_count": 2
+   "source_count": 3
   },
   "status": "verified",
   "verified_by": "m-tatiana-nohra",
@@ -723,7 +767,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "guests from outside AUB come to the event"
   },
   "tags": [
    "guests",
@@ -733,14 +778,14 @@
    {
     "kind": "document",
     "source_id": "osa-activity-request",
-    "locator": "aub.edu.lb/SAO/activities/Documents/poster-display-request.pdf",
+    "locator": "OSA Student Activity / Poster Display Request form (PDF)",
     "quote": "Non-AUB community guests require approval.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    },
    {
     "kind": "form",
     "source_id": "osa-event-proposal-2026-2027",
-    "locator": "Microsoft Form, Event Proposal 2026-2027",
+    "locator": "OSA Event Proposal form 2026-2027 (Microsoft Form)",
     "quote": "For non-AUB guests, please provide a list of their names in an excel file",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -771,7 +816,8 @@
      "kind": "document",
      "name": "Excel of participants, tracking numbers and amounts paid"
     }
-   ]
+   ],
+   "applies_when": "the event is a ticketed event, a trip or a tournament"
   },
   "tags": [
    "money",
@@ -781,7 +827,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Ticketed events / trips / tournaments: Excel of participants, tracking numbers, amount paid each.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -814,7 +860,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event is a collaboration with other student organizations or departments"
   },
   "tags": [
    "partners",
@@ -824,7 +871,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Collaboration with other student orgs/departments: state the expense/revenue split.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -857,7 +904,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event is a collaboration with an NGO or other non-AUB organization"
   },
   "tags": [
    "partners",
@@ -867,7 +915,7 @@
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Collaboration with NGOs / non-AUB entities: overview of the entity, its role, the expense split.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -900,7 +948,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event has public speakers or performers"
   },
   "tags": [
    "speakers",
@@ -910,14 +959,14 @@
    {
     "kind": "form",
     "source_id": "osa-event-proposal-2026-2027",
-    "locator": "Microsoft Form, Event Proposal 2026-2027",
+    "locator": "OSA Event Proposal form 2026-2027 (Microsoft Form)",
     "quote": "please provide the following (First Name, Last Name, Nationality), the subject of their talk and attach a brief CV",
     "observed_at": "2026-10-12T12:00:00+03:00"
    },
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Speakers/performers must be free of charge.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -936,7 +985,7 @@
   "scope": "aub",
   "club_id": null,
   "title": "Food and drinks: list items and suppliers",
-  "statement": "Events with food or drinks list the items and suppliers, using the procurement set menus; OSA sets a food ceiling per event type.",
+  "statement": "Events that include catering (food or drinks the event serves, from a caterer or supplier) list the items and suppliers, using the procurement set menus; OSA sets a food ceiling per event type. People buying their own food at a restaurant is not catering.",
   "details": {
    "kind": "rule",
    "triggers": [
@@ -950,7 +999,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event includes catering (food or drinks the event serves), not people buying their own food"
   },
   "tags": [
    "food",
@@ -960,21 +1010,28 @@
    {
     "kind": "form",
     "source_id": "osa-event-proposal-2026-2027",
-    "locator": "Microsoft Form, Event Proposal 2026-2027",
+    "locator": "OSA Event Proposal form 2026-2027 (Microsoft Form)",
+    "quote": "Does your event include catering?",
+    "observed_at": "2026-10-12T12:00:00+03:00"
+   },
+   {
+    "kind": "form",
+    "source_id": "osa-event-proposal-2026-2027",
+    "locator": "OSA Event Proposal form 2026-2027 (Microsoft Form)",
     "quote": "please provide the list of items and the corresponding suppliers",
     "observed_at": "2026-10-12T12:00:00+03:00"
    },
    {
     "kind": "document",
     "source_id": "osa-financial-policy",
-    "locator": "aub.edu.lb/SAO/activities/Documents/Financial Policy.pdf",
+    "locator": "OSA Financial Policy (PDF)",
     "quote": "Food ceiling set by OSA per event type.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
   ],
   "support": {
    "events": [],
-   "source_count": 2
+   "source_count": 3
   },
   "status": "verified",
   "verified_by": "m-tatiana-nohra",
@@ -1000,7 +1057,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "the event has activities with water, big crowds, roads or physical risk"
   },
   "tags": [
    "safety",
@@ -1010,7 +1068,7 @@
    {
     "kind": "document",
     "source_id": "osa-activity-request",
-    "locator": "aub.edu.lb/SAO/activities/Documents/poster-display-request.pdf",
+    "locator": "OSA Student Activity / Poster Display Request form (PDF)",
     "quote": "Some activities need an EHSRM (safety) recommendation.",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -1043,7 +1101,8 @@
      "lead_time_days": 10,
      "working_days": true
     }
-   ]
+   ],
+   "applies_when": "official filming or photography on AUB premises to promote the event"
   },
   "tags": [
    "publicity",
@@ -1053,7 +1112,7 @@
    {
     "kind": "document",
     "source_id": "aub-online-communication-policy",
-    "locator": "AUB policytech docid 2988",
+    "locator": "AUB Online Communication Policy (PolicyTech 2988)",
     "quote": "Official filming/photography on AUB premises to promote AUB programs or events ... needs Office of Communications authorization",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -1084,7 +1143,8 @@
      "kind": "restriction",
      "name": "USFC money cannot pay for catering, prizes or salaries"
     }
-   ]
+   ],
+   "applies_when": "the event uses USFC funding"
   },
   "tags": [
    "money",
@@ -1094,7 +1154,7 @@
    {
     "kind": "document",
     "source_id": "usfc-funding",
-    "locator": "aub.edu.lb/SAO/activities/Pages/USFCFunding.aspx",
+    "locator": "OSA USFC Funding page",
     "quote": "Event must be AUB-approved first; no catering, no prizes, no salaries",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -1125,7 +1185,8 @@
      "kind": "document",
      "name": "Proof of payment to the beneficiary (in the impact report)"
     }
-   ]
+   ],
+   "applies_when": "the event is a fundraiser for a beneficiary"
   },
   "tags": [
    "money",
@@ -1136,7 +1197,7 @@
    {
     "kind": "form",
     "source_id": "osa-impact-report-2026-2027",
-    "locator": "Microsoft Form, Post-Event Impact Report 2026/27",
+    "locator": "OSA Post-Event Impact Report form 2026/27 (Microsoft Form)",
     "quote": "funds raised, proof of payment to beneficiary (fundraisers)",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }
@@ -1167,7 +1228,8 @@
      "kind": "form",
      "name": "Post-Event Impact Report after the event"
     }
-   ]
+   ],
+   "applies_when": "every event, after it ends"
   },
   "tags": [
    "after-event",
@@ -1177,7 +1239,7 @@
    {
     "kind": "form",
     "source_id": "osa-impact-report-2026-2027",
-    "locator": "Microsoft Form, Post-Event Impact Report 2026/27",
+    "locator": "OSA Post-Event Impact Report form 2026/27 (Microsoft Form)",
     "quote": "Impact: attendees, impact on club, goal achieved, LESSONS LEARNED",
     "observed_at": "2026-10-12T12:00:00+03:00"
    }

@@ -1,16 +1,25 @@
 import FactValidity from '../knowledge/FactValidity';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Check, CheckCheck, FileText, GitMerge, Scale, ShieldCheck, Upload, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  CheckCheck,
+  FileText,
+  GitMerge,
+  RefreshCw,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useApp } from '../AppContext';
-import type { ReviewCard, ReviewDecision, ReviewFilter, Source } from '../api/types';
+import type { ReviewCard, ReviewDecision, Source } from '../api/types';
 import { Linkified } from '../components/Linkified';
-import { canBatchApprove, canReview, isShared, reviewGroups } from '../api/review-policy';
+import { canBatchApprove, canReview, isShared, isUpdate, reviewList } from '../api/review-policy';
 import {
   PageHeading,
   EmptyState,
   ErrorNotice,
-  FilterTabs,
   Modal,
   Resource,
   SourceChip,
@@ -19,7 +28,6 @@ import {
 import { useAction, useResource } from '../hooks';
 import CardLifecyclePreview from '../inbox/CardLifecyclePreview';
 
-const authority = { official_document: 3, office_email: 2, stated_by_president: 1 };
 function ReviewSource({ source }: { source: Source }) {
   return (
     <>
@@ -47,11 +55,12 @@ function ReviewItem({
   highlighted: boolean;
   scopeChanged: (id: string, changed: boolean) => void;
 }) {
-  const { api, canEdit, isPresident, notify } = useApp();
+  const { api, hasFeature, isPresident, notify } = useApp();
+  const canEdit = hasFeature('review_approve');
   const action = useAction();
   const ref = useRef<HTMLElement>(null);
   const openedAt = useRef('');
-  const [dialog, setDialog] = useState<'edit' | 'reject' | 'both' | null>(null);
+  const [dialog, setDialog] = useState<'edit' | 'reject' | null>(null);
   const [text, setText] = useState(card.statement);
   const [reason, setReason] = useState('');
   const [shared, setShared] = useState(isShared(card));
@@ -59,6 +68,10 @@ function ReviewItem({
   const [lead, setLead] = useState(
     card.lead_time_days === undefined ? '' : String(card.lead_time_days),
   );
+  // F-522: ClubOps wasn't sure what a rule is about; a person picks before approving.
+  const askScope = card.applies_to === null && card.op !== 'retire';
+  const [scope, setScope] = useState<'' | 'event' | 'club' | 'both'>('');
+  const scopeMissing = askScope && scope === '';
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
@@ -68,7 +81,8 @@ function ReviewItem({
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
-  const scopeChoice = ['fact', 'merge', 'disagreement', 'rule'].includes(card.type);
+  const scopeChoice = ['fact', 'merge', 'rule'].includes(card.type);
+  const updated = isUpdate(card);
   const showEnd = scopeChoice && card.valid_to !== undefined;
   const endChanged = showEnd && end !== (card.valid_to ?? '');
   const showLead = card.lead_time_days !== undefined;
@@ -87,6 +101,7 @@ function ReviewItem({
       ...(scopeChoice && isPresident && !card.shared_locked ? { shared } : {}),
       ...(endChanged ? { valid_to: end } : {}),
       ...(leadChanged ? { lead_time_days: Number(lead) } : {}),
+      ...(askScope && scope ? { applies_to: scope } : {}),
     };
     const result = await action.run(() => api.decide(card.id, payload));
     if (result.ok) {
@@ -104,27 +119,29 @@ function ReviewItem({
   const Icon =
     card.type === 'rule'
       ? ShieldCheck
-      : card.type === 'disagreement'
-        ? Scale
+      : updated
+        ? RefreshCw
         : card.type === 'merge'
           ? GitMerge
           : card.type === 'document'
             ? FileText
             : CheckCheck;
   const canDecide = canReview(card, canEdit, isPresident);
-  const strongerA =
-    authority[card.source.authority ?? 'stated_by_president'] >
-    authority[card.alternative?.source.authority ?? 'stated_by_president'];
   return (
-    <article className={`review-card${highlighted ? ' highlighted' : ''}`} ref={ref} id={card.id}>
+    <article
+      className={`review-card${updated ? ' updated' : ''}${highlighted ? ' highlighted' : ''}`}
+      ref={ref}
+      id={card.id}
+    >
       <div className="review-card-heading">
-        <span className={`review-icon review-${card.type}`}>
+        <span className={`review-icon review-${updated ? 'update' : card.type}`}>
           <Icon size={18} />
         </span>
         <div>
           <span className="tiny-label">{card.type === 'rule' ? 'Shared rule' : card.kind}</span>
           <h3>{card.title}</h3>
           {isShared(card) && <span className="tiny-label">Shared with all AUB clubs</span>}
+          {updated && <span className="update-label">Needs review — updated</span>}
         </div>
         <StatusBadge status={card.status} />
       </div>
@@ -151,13 +168,30 @@ function ReviewItem({
           </div>
         </section>
       )}
-      {card.alternative ? (
+      {updated && card.alternative ? (
+        <div className="review-comparison review-update" aria-label="Old fact and its update">
+          <div>
+            <div className="comparison-heading">Old (in Knowledge now)</div>
+            <p>
+              <Linkified text={card.alternative.statement} />
+            </p>
+            <FactValidity validTo={card.alternative.valid_to} text={card.alternative.statement} />
+            <ReviewSource source={card.alternative.source} />
+          </div>
+          <ArrowRight className="update-arrow" size={18} aria-label="replaced by" />
+          <div>
+            <div className="comparison-heading">New (replaces it once approved)</div>
+            <p>
+              <Linkified text={card.statement} />
+            </p>
+            <FactValidity validTo={showEnd ? end || null : card.valid_to} text={card.statement} />
+            <ReviewSource source={card.source} />
+          </div>
+        </div>
+      ) : card.alternative ? (
         <div className="review-comparison">
           <div>
-            <div className="comparison-heading">
-              {card.type === 'merge' ? 'Proposed fact' : 'Version A'}
-              {card.type === 'disagreement' && strongerA && <span>Stronger source</span>}
-            </div>
+            <div className="comparison-heading">Proposed fact</div>
             <p>
               <Linkified text={card.statement} />
             </p>
@@ -165,14 +199,7 @@ function ReviewItem({
             <ReviewSource source={card.source} />
           </div>
           <div>
-            <div className="comparison-heading">
-              {card.type === 'merge' ? 'Already in Knowledge' : 'Version B'}
-              {card.type === 'disagreement' &&
-                !strongerA &&
-                card.alternative.source.authority !== card.source.authority && (
-                  <span>Stronger source</span>
-                )}
-            </div>
+            <div className="comparison-heading">Already in Knowledge</div>
             <p>
               <Linkified text={card.alternative.statement} />
             </p>
@@ -196,6 +223,26 @@ function ReviewItem({
         </p>
       )}
       {card.why && <p className="inline-note">Why: {card.why}</p>}
+      {askScope && (
+        <label className="field">
+          <span>
+            ClubOps wasn&apos;t sure: is this rule about each event or about running the club?
+          </span>
+          <span>
+            <select
+              value={scope}
+              disabled={action.pending || !canDecide}
+              onChange={(event) => setScope(event.target.value as typeof scope)}
+              aria-label="What this rule is about"
+            >
+              <option value="">Pick one before approving</option>
+              <option value="event">Each event: check it on every plan</option>
+              <option value="club">Running the club: keep it out of plans</option>
+              <option value="both">A general rule for everything: show it in Tips only</option>
+            </select>
+          </span>
+        </label>
+      )}
       {showLead && (
         <label className="field">
           <span>Notice period (days)</span>
@@ -307,45 +354,45 @@ function ReviewItem({
         </div>
       ) : canDecide ? (
         <div className="review-actions">
-          {card.type === 'disagreement' ? (
+          {updated ? (
             <>
               <button
                 className="button small primary"
-                disabled={action.pending}
-                onClick={() => decide('keep_a')}
+                disabled={action.pending || scopeMissing}
+                onClick={() => decide('merge')}
               >
-                Keep A
+                <RefreshCw size={12} /> Approve update
               </button>
               <button
                 className="button small"
-                disabled={action.pending}
-                onClick={() => decide('keep_b')}
+                disabled={action.pending || scopeMissing}
+                onClick={() => decide('keep_both')}
               >
-                Keep B
+                Keep both
               </button>
               <button
-                className="button small"
+                className="text-button muted"
                 disabled={action.pending}
-                onClick={() => setDialog('both')}
+                onClick={() => setDialog('reject')}
               >
-                Both are true
+                <X size={12} /> Keep old
               </button>
             </>
           ) : card.type === 'merge' ? (
             <>
               <button
                 className="button small primary"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => decide('merge')}
               >
-                <GitMerge size={12} /> {card.op === 'update' ? 'Replace old' : 'Merge'}
+                <GitMerge size={12} /> Merge
               </button>
               <button
                 className="button small"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => decide('keep_both')}
               >
-                {card.op === 'update' ? 'Add as new rule' : 'Keep both'}
+                Keep both
               </button>
             </>
           ) : card.type === 'document' ? (
@@ -387,7 +434,7 @@ function ReviewItem({
             <>
               <button
                 className="button small primary"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => decide('approve')}
               >
                 <Check size={12} />
@@ -395,7 +442,7 @@ function ReviewItem({
               </button>
               <button
                 className="button small"
-                disabled={action.pending}
+                disabled={action.pending || scopeMissing}
                 onClick={() => setDialog('edit')}
               >
                 Edit then approve
@@ -419,8 +466,8 @@ function ReviewItem({
         title={
           dialog === 'edit'
             ? 'Edit before approving'
-            : dialog === 'both'
-              ? 'When are both versions true?'
+            : updated
+              ? 'Keep the old fact?'
               : 'Reject this proposal?'
         }
         onClose={() => setDialog(null)}
@@ -428,7 +475,7 @@ function ReviewItem({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            decide(dialog === 'reject' ? 'reject' : dialog === 'both' ? 'both' : 'approve');
+            decide(dialog === 'reject' ? 'reject' : 'approve');
           }}
         >
           {dialog === 'edit' ? (
@@ -444,27 +491,23 @@ function ReviewItem({
             </label>
           ) : (
             <label className="field">
-              <span>
-                {dialog === 'both' ? 'Explain the context for each version' : 'Reason (optional)'}
-              </span>
+              <span>Reason (optional)</span>
               <textarea
                 rows={4}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                required={dialog === 'both'}
                 maxLength={2000}
               />
             </label>
           )}
           <div className="form-actions">
-            <button
-              className="button primary"
-              disabled={action.pending || (dialog === 'both' && !reason.trim())}
-            >
+            <button className="button primary" disabled={action.pending}>
               {action.pending
                 ? 'Saving…'
                 : dialog === 'reject'
-                  ? 'Reject proposal'
+                  ? updated
+                    ? 'Keep old'
+                    : 'Reject proposal'
                   : 'Confirm decision'}
             </button>
             <button className="button" type="button" onClick={() => setDialog(null)}>
@@ -479,10 +522,11 @@ function ReviewItem({
 }
 
 export default function Review() {
-  const { api, canEdit, refresh, notify } = useApp();
-  const [search, setSearch] = useSearchParams();
-  const filter = (search.get('filter') ?? 'all') as ReviewFilter;
-  const review = useResource(() => api.review(filter), [api, filter]);
+  const { api, hasFeature, refresh, notify } = useApp();
+  const canEdit = hasFeature('review_approve');
+  const [search] = useSearchParams();
+  // F-589: one list. An update of a known fact is marked on its card instead of a separate section.
+  const review = useResource(() => api.review('all'), [api]);
   const batch = useAction();
   const [scopeDrafts, setScopeDrafts] = useState<Set<string>>(new Set());
   const batchEligible = (card: ReviewCard) => canBatchApprove(card) && !scopeDrafts.has(card.id);
@@ -497,7 +541,7 @@ export default function Review() {
     [],
   );
   const groupOpenedAt = useRef(new Date().toISOString());
-  const groups = reviewGroups(review.value ?? []);
+  const cards = reviewList(review.value ?? []);
   const reload = () => {
     review.reload();
     refresh();
@@ -539,56 +583,42 @@ export default function Review() {
         }
       />
       <CardLifecyclePreview />
-      <FilterTabs
-        value={filter}
-        onChange={(filter) => setSearch({ filter })}
-        label="Review filters"
-        options={[
-          { value: 'all', label: 'All' },
-          { value: 'facts', label: 'New facts' },
-          { value: 'disagreements', label: 'Disagreements' },
-          { value: 'documents', label: 'Old documents' },
-          { value: 'plans', label: 'Plans' },
-        ]}
-      />
       <ErrorNotice message={batch.error} />
       <Resource loading={review.loading} error={review.error} retry={review.reload}>
-        {groups.length === 0 ? (
+        {cards.length === 0 ? (
           <EmptyState
             title="Nothing to review."
             description="You're all caught up. New lessons and proposed changes will appear here."
           />
         ) : (
-          groups.map(({ key, title, cards }) => (
-            <section className="review-group" key={key}>
-              <div className="group-heading">
-                <h2>
-                  {title}
-                  <span>
-                    {cards.length} {cards.length === 1 ? 'item' : 'items'}
-                  </span>
-                </h2>
-                {canEdit && cards.some(batchEligible) && (
-                  <button
-                    className="text-button"
-                    disabled={batch.pending}
-                    onClick={() => approveGroup(cards)}
-                  >
-                    <CheckCheck size={13} /> Approve all facts
-                  </button>
-                )}
-              </div>
-              {cards.map((card) => (
-                <ReviewItem
-                  key={card.id}
-                  card={card}
-                  highlighted={search.get('item') === card.id}
-                  scopeChanged={scopeChanged}
-                  reload={reload}
-                />
-              ))}
-            </section>
-          ))
+          <section className="review-group">
+            <div className="group-heading">
+              <h2>
+                Waiting for review
+                <span>
+                  {cards.length} {cards.length === 1 ? 'item' : 'items'}
+                </span>
+              </h2>
+              {canEdit && cards.some(batchEligible) && (
+                <button
+                  className="text-button"
+                  disabled={batch.pending}
+                  onClick={() => approveGroup(cards)}
+                >
+                  <CheckCheck size={13} /> Approve all facts
+                </button>
+              )}
+            </div>
+            {cards.map((card) => (
+              <ReviewItem
+                key={card.id}
+                card={card}
+                highlighted={search.get('item') === card.id}
+                scopeChanged={scopeChanged}
+                reload={reload}
+              />
+            ))}
+          </section>
         )}
       </Resource>
     </>

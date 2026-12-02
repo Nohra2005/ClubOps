@@ -145,3 +145,19 @@ No entries yet — `capture`'s contract (`CaptureRequest`/`CaptureResult` in `sr
 **Next:** Pull main, run the chatbot test once more, report both runs.
 
 **Open questions / blockers:** None.
+
+## 2026-12-01 - T-53 recurring reminders taught in chat
+
+**Did:** Added a Teach the club prompt and grounded extraction for explicit recurring calendar reminders. The candidate goes through Review and keeps the stated audience in its task text and the stated lead time. Plan tasks still use the existing single calendar owner.
+
+**Next:** After release, teach and approve a synthetic reminder, then create a matching event to check the Review and planning flow.
+
+## 2026-12-02 - Team grading follow-up (T-64)
+
+**Did:** Added the T-64 work package, effort estimate, verification steps and evidence requirements to [TASKS.md](../../TASKS.md#t-64-measure-planner-acceptance-and-publish-the-application-report).
+
+**State:** Assigned for implementation. Acceptance checks and final evidence are pending.
+
+**Next:** Freeze the submission SHA and models before the first held-out run. Keep practice reruns and final cases separate.
+
+**Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.

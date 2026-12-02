@@ -15,8 +15,12 @@ export default function GoogleConnectionPanel(props: {
   service: GoogleService;
   onFetched?: () => void;
 }) {
-  const { api, canEdit } = useApp();
-  return api.mode === 'http' && canEdit ? <Connection {...props} /> : null;
+  const { api, hasFeature, isPresident } = useApp();
+  const allowed =
+    props.service === 'calendar'
+      ? isPresident || hasFeature('calendar_access')
+      : hasFeature('inbox');
+  return api.mode === 'http' && allowed ? <Connection {...props} /> : null;
 }
 function Connection({ service, onFetched }: { service: GoogleService; onFetched?: () => void }) {
   const { api, isPresident } = useApp();

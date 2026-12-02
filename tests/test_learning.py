@@ -20,11 +20,24 @@ from pydantic import SecretStr
 
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
+from clubops.capabilities.plan import event_steps
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Role, SourceKind, SourceRef, Untrusted
-from clubops.contracts.knowhow import CaptureRequest, ItemStatus, ProposalOp, VerifyDecision, VerifyRequest
+from clubops.contracts.event import EventSpec
+from clubops.contracts.knowhow import (
+    CaptureRequest,
+    ItemStatus,
+    Kind,
+    ProcedureDetails,
+    ProposalOp,
+    RelationshipDetails,
+    VerifyDecision,
+    VerifyRequest,
+)
+from clubops.knowhow.backends import open_club_store_backend
 from clubops.knowhow.store import KnowHowStore
 from clubops.learning.capture import (
+    EXTRACT_SYSTEM,
     Learner,
     injection_flags,
     outdated_note,
@@ -35,7 +48,7 @@ from clubops.learning.capture import (
 )
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
-from tests.factories import CLUB, actor, item, verified
+from tests.factories import CLUB, actor, item, rule, verified
 
 NOW = datetime(2026, 10, 29, 9, 0, tzinfo=UTC)
 TODAY = date(2026, 10, 29)
@@ -100,9 +113,11 @@ def source(text: str, kind: SourceKind = SourceKind.USER_INPUT) -> Untrusted:
     return Untrusted(content=text, source=SourceRef(kind=kind, source_id="test/1", observed_at=NOW))
 
 
-def capture(store: KnowHowStore, tmp_path: Path, provider: Provider, *texts: str) -> Any:
+def capture(
+    store: KnowHowStore, tmp_path: Path, provider: Provider, *texts: str, kind: SourceKind = SourceKind.USER_INPUT
+) -> Any:
     learner = Learner(provider.client(tmp_path), store)
-    request = CaptureRequest(club_id=CLUB, sources=[source(t) for t in texts])
+    request = CaptureRequest(club_id=CLUB, sources=[source(t, kind) for t in texts])
     return learner.capture(request, TODAY, Budget(max_usd=Decimal("0.05"), max_steps=8))
 
 
@@ -130,8 +145,58 @@ def test_a_fact_that_does_not_fit_the_contract_is_dropped(store: KnowHowStore, t
 
 def test_the_model_sees_redacted_text_only(store: KnowHowStore, tmp_path: Path) -> None:
     provider = Provider({"facts": []})
-    capture(store, tmp_path, provider, "Call the cafe manager on 76 123456 or cafe@example.com")
-    assert "76 123456" not in provider.prompts[0] and "cafe@example.com" not in provider.prompts[0]
+    capture(store, tmp_path, provider, "Call the cafe manager on 76 123456 or cafe@example.com, ID 202312345")
+    assert "202312345" not in provider.prompts[0]  # secrets are hidden...
+    assert "76 123456" in provider.prompts[0] and "cafe@example.com" in provider.prompts[0]  # ...contacts pass (D-174)
+
+
+def test_a_contact_name_and_number_are_kept_in_the_fact(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-520: the learner is told to keep who to contact, and the stored fact keeps it word for word (D-267)."""
+    assert "Keep names, e-mail addresses and phone numbers" in EXTRACT_SYSTEM
+    text = "For the water sponsor, call Rami Synthetic on 76 123456 or rami@example.com."
+    fact = {
+        "kind": "relationship",
+        "title": "Water sponsor contact",
+        "statement": "Call Rami Synthetic on 76 123456 or rami@example.com for the water sponsor.",
+        "quote": "call Rami Synthetic on 76 123456 or rami@example.com",
+        "about": "club",
+        "lasting": "lasting",
+        "stated_as": "fact",
+        "source": 0,
+        "details": {"party_name": "Water sponsor", "party_type": "sponsor", "offers": ["water"]},
+    }
+    [p] = capture(store, tmp_path, Provider({"facts": [fact]}), text).proposals
+    for kept in ("Rami Synthetic", "76 123456", "rami@example.com"):
+        assert kept in p.candidate.statement and kept in p.candidate.sources[0].quote
+
+
+def test_contact_fields_are_kept_only_when_the_source_has_them(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-524: the club's contact list is filled from what the source says; a name, e-mail or phone the model
+    made up is dropped from the fact (D-271), and the rest of the fact is kept."""
+    text = "For the water sponsor, call Rami Synthetic (events) on +961 76 123 456 or rami@example.com."
+    fact = {
+        "kind": "relationship",
+        "title": "Water sponsor contact",
+        "statement": "Rami Synthetic handles the water sponsor.",
+        "quote": "call Rami Synthetic (events)",
+        "about": "club",
+        "lasting": "lasting",
+        "stated_as": "fact",
+        "source": 0,
+        "details": {
+            "party_name": "Water sponsor",
+            "party_type": "sponsor",
+            "person": "Rami Synthetic",
+            "role": "events",
+            "email": "made.up@example.com",
+            "phone": "+961-76-123456",
+        },
+    }
+    [p] = capture(store, tmp_path, Provider({"facts": [fact]}), text).proposals
+    d = p.candidate.details
+    assert isinstance(d, RelationshipDetails)
+    assert (d.person, d.role, d.email, d.phone) == ("Rami Synthetic", "events", None, "+961-76-123456")
+    assert d.contact() == "Rami Synthetic (events), +961-76-123456"
 
 
 def test_the_model_never_sees_the_forwarding_cabinet_address(store: KnowHowStore, tmp_path: Path) -> None:
@@ -147,6 +212,16 @@ def test_the_model_never_sees_the_forwarding_cabinet_address(store: KnowHowStore
     prompt = provider.prompts[0]
     assert "cabinet@example.test" not in prompt and "202312345" not in prompt
     assert "https://forms.example.test/x" in prompt and "office@example.test" in prompt
+
+
+def test_a_link_in_a_chat_is_learned_whole(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-523: links in chats and documents became "[LINK site]" before learning, so the fact lost the link."""
+    link = "https://forms.example.test/r/Run123?lang=en"
+    text = f"{BLK} Sign-up form: {link}"
+    fact = {**LESSON, "statement": f"Tell Cafe B ten days before a run. Sign-up form: {link}", "quote": BLK}
+    provider = Provider({"facts": [fact]})
+    [p] = capture(store, tmp_path, provider, text).proposals
+    assert link in provider.prompts[0] and link in p.candidate.statement
 
 
 def test_hidden_instructions_are_flagged_and_not_followed(store: KnowHowStore, tmp_path: Path) -> None:
@@ -194,21 +269,87 @@ def test_a_repeat_of_a_known_fact_becomes_a_merge(known: KnowHowStore, tmp_path:
     assert p.op is ProposalOp.MERGE and p.target_item == "kh-cafe-b-notice"
 
 
-def test_a_disagreement_is_left_for_a_person(known: KnowHowStore, tmp_path: Path) -> None:
-    two_days = {
-        **LESSON,
-        "statement": "Tell Cafe B two days before.",
-        "quote": "two days before",
-        "lasting": "lasting",
-        "stated_as": "fact",
-        "title": "Cafe B notice",
-    }
+TWO_DAYS = {
+    **LESSON,
+    "statement": "Tell Cafe B two days before.",
+    "quote": "two days before",
+    "lasting": "lasting",
+    "stated_as": "fact",
+    "title": "Cafe B notice",
+}
+
+
+@pytest.mark.parametrize("op", ["contradiction", "update"])
+def test_a_real_contradiction_becomes_an_update_the_newer_fact_wins(  # F-589
+    known: KnowHowStore, tmp_path: Path, op: str
+) -> None:
     provider = Provider(
-        {"facts": [two_days]},
-        {"matches": [{"fact": 0, "op": "contradiction", "target": "kh-cafe-b-notice", "why": "10 vs 2 days"}]},
+        {"facts": [TWO_DAYS]},
+        {"matches": [{"fact": 0, "both_true": False, "op": op, "target": "kh-cafe-b-notice", "why": "10 vs 2 days"}]},
     )
     [p] = capture(known, tmp_path, provider, "Now it's enough to tell Cafe B two days before.").proposals
-    assert p.op is ProposalOp.CONTRADICTION and p.conflicts_with == ["kh-cafe-b-notice"]
+    assert p.op is ProposalOp.UPDATE and p.target_item == "kh-cafe-b-notice" and p.conflicts_with == []
+
+
+@pytest.mark.parametrize("op", ["contradiction", "update"])
+def test_facts_that_can_both_be_true_are_a_new_fact_not_an_update(  # F-589
+    known: KnowHowStore, tmp_path: Path, op: str
+) -> None:
+    provider = Provider(
+        {"facts": [TWO_DAYS]},
+        {"matches": [{"fact": 0, "both_true": True, "op": op, "target": "kh-cafe-b-notice", "why": "two options"}]},
+    )
+    [p] = capture(known, tmp_path, provider, "Now it's enough to tell Cafe B two days before.").proposals
+    assert p.op is ProposalOp.CREATE and p.target_item is None and p.conflicts_with == []
+
+
+def test_the_clubs_fact_about_the_same_sponsor_reaches_the_matcher(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-609 (live run): six AUB rules about sponsors filled the search hits, so "Cedar Water no longer sponsors us"
+    was never compared with the approved Cedar Water fact and became a new fact, not an update."""
+    from clubops.contracts.knowhow import RelationshipDetails
+
+    for n in range(8):
+        store.backend.append(
+            verified(
+                item(
+                    f"kh-sponsor-note-{n}",
+                    title=f"Sponsor rule {n}: sponsors and the club",
+                    statement="A club sponsor no longer sponsors the club without a signed sponsor agreement.",
+                )
+            )
+        )
+    store.backend.append(
+        verified(
+            item(
+                "kh-cedar",
+                title="Cedar Water Co. sponsorship",
+                statement="Cedar Water Co. gives free water bottles for runs.",
+                details=RelationshipDetails(party_name="Cedar Water Co.", party_type="sponsor"),
+            )
+        )
+    )
+    ended = {
+        **LESSON,
+        "kind": "relationship",
+        "title": "Cedar Water Co. no longer sponsors the club",
+        "statement": "Cedar Water Co. stopped giving water bottles to the club.",
+        "quote": "Cedar Water Co. no longer sponsors the club",
+        "lasting": "lasting",
+        "stated_as": "fact",
+        "details": {"party_name": "Cedar Water Co.", "party_type": "sponsor"},
+    }
+    provider = Provider(
+        {"facts": [ended]},
+        {"matches": [{"fact": 0, "both_true": False, "op": "update", "target": "kh-cedar", "why": "ended"}]},
+    )
+    [p] = capture(store, tmp_path, provider, "Cedar Water Co. no longer sponsors the club.").proposals
+    assert p.op is ProposalOp.UPDATE and p.target_item == "kh-cedar"
+
+
+def test_the_matcher_is_asked_whether_both_facts_can_be_true_first() -> None:
+    from clubops.learning.capture import MATCH_SYSTEM
+
+    assert "both be true at the same time" in MATCH_SYSTEM and '"contradiction"' not in MATCH_SYSTEM
 
 
 def test_the_matcher_cannot_point_at_a_fact_it_was_not_shown(known: KnowHowStore, tmp_path: Path) -> None:
@@ -286,6 +427,45 @@ def test_teaching_in_chat_puts_a_fact_in_review_not_in_memory(app_client: tuple[
     assert c.get("/api/knowledge?tab=tips").json() == []  # not known until approved
     c.post(f"/api/review/{reply['review_id']}", json={"decision": "approve"}, headers=HEADERS)
     assert [k["title"] for k in c.get("/api/knowledge?tab=tips").json()] == [LESSON["title"]]
+
+
+def test_teaching_a_recurring_reminder_preserves_its_audience_and_due_date(
+    app_client: tuple[TestClient, Provider], tmp_path: Path
+) -> None:
+    c, provider = app_client
+    provider.answers.append({"facts": []})
+    text = (
+        "When creating club fun runs, always add a task for all cabinet members in the calendar "
+        "reminding them to bring their speakers (one day before the run remind)"
+    )
+    reply = c.post("/api/chat/teach", json={"text": text}, headers=HEADERS).json()
+    assert reply["review_id"]
+    assert c.get("/api/knowledge?tab=tips").json() == []
+    assert 'mode="Teach the club"' in provider.prompts[0]
+    assert c.post(f"/api/review/{reply['review_id']}", json={"decision": "approve"}, headers=HEADERS).status_code == 200
+    backend = open_club_store_backend(tmp_path, CLUB)
+    try:
+        [habit] = KnowHowStore(backend).current(CLUB, TODAY)
+        assert habit.scope == "club" and isinstance(habit.details, ProcedureDetails)
+        assert habit.sources[0].quote == text
+        assert habit.details.applies_when == ["When creating club fun runs"]
+        [reminder] = habit.details.steps
+        assert reminder.channel == "calendar" and reminder.lead_time_days == 1
+        assert reminder.calendar_all_cabinet
+        assert "all cabinet members" in reminder.action
+        spec = EventSpec(
+            event_id="ev-fun-run",
+            club_id=CLUB,
+            revision=1,
+            title="Club fun run",
+            start=datetime(2026, 12, 19, 9, 0, tzinfo=UTC),
+            end=datetime(2026, 12, 19, 11, 0, tzinfo=UTC),
+        )
+        [task] = [task for task in event_steps(spec, [habit], TODAY) if task.from_item == habit.item_id]
+        assert task.due == date(2026, 12, 18) and task.title == reminder.action
+        assert task.calendar_all_cabinet
+    finally:
+        backend.close()
 
 
 def test_a_person_can_change_or_clear_the_end_date_on_a_card(app_client: tuple[TestClient, Provider]) -> None:
@@ -384,8 +564,90 @@ def test_only_the_detail_fields_of_the_facts_kind_are_kept() -> None:
 def test_one_time_things_and_one_persons_view_are_not_know_how(
     store: KnowHowStore, tmp_path: Path, judged: dict[str, str]
 ) -> None:
-    result = capture(store, tmp_path, Provider({"facts": [{**LESSON, **judged}]}), BLK)
+    result = capture(store, tmp_path, Provider({"facts": [{**LESSON, **judged}]}), BLK, kind=SourceKind.CHAT_MESSAGE)
     assert result.proposals == [] and result.sources_skipped == 1
+
+
+# ------------------------------------------- teaching on purpose (F-553..F-555)
+
+SPEAKERS = "add a task for all cabinet members before each weekly run to bring speakers, so each pace group has music"
+SPEAKER_HABIT = {
+    "kind": "procedure",
+    "title": "Bring speakers to weekly runs",
+    "statement": "Before each weekly run, every cabinet member brings a speaker so each pace group has music.",
+    "quote": "before each weekly run to bring speakers",
+    "lasting": "lasting",
+    "stated_as": "suggestion",  # how a model may label a request, which code dropped before (F-553)
+    "source": 0,
+    "about": "club",
+    "details": {
+        "goal": "Music for each pace group",
+        "steps": [{"order": 1, "action": "All cabinet members bring a speaker", "lead_time_days": 0}],
+        "applies_when": ["weekly runs"],
+    },
+}
+
+
+@pytest.mark.parametrize("judged", [{}, {"lasting": "one_time"}, {"stated_as": "opinion"}])
+def test_a_teaching_on_purpose_is_kept_even_when_worded_as_a_request(
+    store: KnowHowStore, tmp_path: Path, judged: dict[str, str]
+) -> None:
+    """A cabinet member's "add a task before each weekly run" came back as "no new fact" (F-553)."""
+    [p] = capture(store, tmp_path, Provider({"facts": [{**SPEAKER_HABIT, **judged}]}), SPEAKERS).proposals
+    assert p.candidate.kind is Kind.PROCEDURE and p.candidate.club_id == CLUB
+    assert p.candidate.valid_to == (date(2026, 12, 31) if judged.get("lasting") == "one_time" else None)
+
+
+def test_a_question_taught_in_chat_is_still_not_a_fact(store: KnowHowStore, tmp_path: Path) -> None:
+    result = capture(store, tmp_path, Provider({"facts": [{**SPEAKER_HABIT, "stated_as": "question"}]}), SPEAKERS)
+    assert result.proposals == []
+
+
+def test_the_extractor_is_told_how_to_record_a_teaching() -> None:
+    assert 'kind "user_input"' in EXTRACT_SYSTEM and "procedure" in EXTRACT_SYSTEM and "<known_facts>" in EXTRACT_SYSTEM
+
+
+ELECTION = "For 2026-2027 election week was in October, merge it with the no event during election week rule"
+
+
+def test_a_teaching_that_changes_a_known_fact_shows_it_and_becomes_an_update(
+    store: KnowHowStore, tmp_path: Path
+) -> None:
+    """ "Merge it with the election week rule" came back as "no new fact": the extractor never saw the rule (F-554)."""
+    store.backend.append(
+        verified(item("kh-election-week", title="No events in election week", statement="No events in election week."))
+    )
+    updated = {
+        **LESSON,
+        "kind": "decision",
+        "title": "No events in election week (October)",
+        "statement": "No events in election week; in 2026-2027 election week is in October.",
+        "quote": "election week was in October",
+        "details": {"decision": "No events in election week", "rationale": "election week is in October"},
+    }
+    provider = Provider(
+        {"facts": [updated]},
+        {"matches": [{"fact": 0, "op": "update", "target": "kh-election-week", "why": "adds the month"}]},
+    )
+    [p] = capture(store, tmp_path, provider, ELECTION).proposals
+    assert "<known_facts>" in provider.prompts[0] and "No events in election week." in provider.prompts[0]
+    assert p.op is ProposalOp.UPDATE and p.target_item == "kh-election-week"
+
+
+def test_mail_is_not_shown_known_facts(store: KnowHowStore, tmp_path: Path) -> None:
+    store.backend.append(verified(item("kh-cafe", title="Cafe B notice", statement="Cafe B needs ten days notice.")))
+    provider = Provider({"facts": []})
+    capture(store, tmp_path, provider, BLK, kind=SourceKind.EMAIL)
+    assert "<known_facts>" not in provider.prompts[0]
+
+
+def test_when_the_model_fails_teaching_says_so_instead_of_no_fact(app_client: tuple[TestClient, Provider]) -> None:
+    """A failed model call answered "I didn't find a fact" and the teaching was lost in silence (F-555)."""
+    c, provider = app_client
+    provider.answers.append("not json at all")
+    reply = c.post("/api/chat/teach", json={"text": SPEAKERS}, headers=HEADERS)
+    assert reply.status_code == 502 and "Try again" in reply.json()["detail"]
+    assert c.get("/api/review").json() == []
 
 
 def test_a_group_decision_is_kept(store: KnowHowStore, tmp_path: Path) -> None:
@@ -631,3 +893,126 @@ def test_a_text_over_the_limit_gets_a_plain_message_with_the_numbers(app_client:
     assert empty.json()["detail"] == "The text is empty. Type something and try again."
     wrong = c.post("/api/chat/ask", json={"text": 5}, headers=HEADERS)
     assert wrong.json()["detail"] == "The text is not valid. Check it and try again."
+
+
+SYNTHETIC_RULE_TEXT = (
+    "Synthetic Office notice: clubs serving food at a stargazing night must file form Z-1 ten days before."
+)
+
+
+def _rule_fact(triggers: list[str], applies_when: list[str] | None = None) -> dict[str, Any]:
+    details: dict[str, Any] = {
+        "triggers": triggers,
+        "requirements": [{"requirement_id": "form-z1", "kind": "form", "name": "Form Z-1", "lead_time_days": 10}],
+    }
+    if applies_when is not None:
+        details["applies_when"] = applies_when
+    return {
+        "kind": "rule",
+        "title": "Form Z-1 for stargazing nights",
+        "statement": "Clubs serving food at a stargazing night file form Z-1 ten days before.",
+        "quote": "must file form Z-1 ten days before",
+        "about": "aub",
+        "lasting": "lasting",
+        "stated_as": "fact",
+        "source": 0,
+        "details": details,
+    }
+
+
+def test_a_learned_rule_picks_triggers_from_the_known_list(store: KnowHowStore, tmp_path: Path) -> None:
+    """F-544: learned rules got free-text triggers and no "applies when" line, so the rule judge read them with
+    nothing saying which events they are about. A made-up name becomes "unsure" (never dropped, which would narrow
+    the rule) and its words become the "applies when" line; a known name is kept."""
+    from clubops.agent.rules_check import check_rules
+    from clubops.contracts.event import EventSpec
+    from clubops.contracts.knowhow import RuleDetails
+    from clubops.contracts.rules import Applicability
+
+    provider = Provider({"facts": [_rule_fact(["Catering", "stargazing nights"])]})
+    [p] = capture(store, tmp_path, provider, SYNTHETIC_RULE_TEXT).proposals
+    d = p.candidate.details
+    assert isinstance(d, RuleDetails)
+    assert d.triggers == ["catering", "unsure"] and d.applies_when == "stargazing nights"
+    assert "catering, club_account" in EXTRACT_SYSTEM and 'write ["unsure"]' in EXTRACT_SYSTEM
+    # The plain-code check keeps it visible as a question instead of calling it "about the club" (F-339 path).
+    [v] = check_rules(
+        EventSpec(event_id="ev-test", club_id=CLUB, revision=1, description="Stargazing night on the field"),
+        [verified(p.candidate)],
+    ).verdicts
+    assert v.verdict is not Applicability.NOT_APPLICABLE
+
+
+def test_a_learned_rule_keeps_its_applies_when_line(store: KnowHowStore, tmp_path: Path) -> None:
+    provider = Provider({"facts": [_rule_fact(["unsure"], ["events that serve food at night"])]})
+    [p] = capture(store, tmp_path, provider, SYNTHETIC_RULE_TEXT).proposals
+    d = p.candidate.details
+    assert d.triggers == ["unsure"] and d.applies_when == "events that serve food at night"  # type: ignore[union-attr]
+
+
+def test_teaching_counts_in_ai_cost(app_client: tuple[TestClient, Provider]) -> None:
+    """Teach calls were paid but showed $0 in usage (F-601)."""
+    c, provider = app_client
+    provider.answers.append({"facts": [LESSON]})
+    c.post("/api/chat/teach", json={"text": BLK}, headers=HEADERS)
+    calls = len(provider.prompts)
+    usage = c.get("/api/usage").json()
+    assert calls and usage["calls"] == calls
+    assert usage["cost_usd"] == pytest.approx(0.0007 * calls)  # 500 in at $1/M + 100 out at $2/M per call
+    assert usage["by_feature"] == [
+        {"name": "Teach the club", "calls": calls, "cost_usd": pytest.approx(0.0007 * calls)}
+    ]
+
+
+def test_a_failed_teach_still_counts_what_it_paid(app_client: tuple[TestClient, Provider]) -> None:
+    c, provider = app_client
+    provider.answers.extend(["not json"] * 5)
+    assert c.post("/api/chat/teach", json={"text": BLK}, headers=HEADERS).status_code == 502
+    calls = len(provider.prompts)
+    assert calls and c.get("/api/usage").json()["calls"] == calls
+
+
+def test_a_rule_taught_in_chat_gets_its_scope_label_and_approves(app_client: tuple[TestClient, Provider]) -> None:
+    """F-600: Teach the club never asked for the event/club label, so a taught rule came to Review unlabelled and a
+    plain Approve failed with 422; the live round lost every taught rule this way."""
+    from clubops.learning.capture import _hash, _slug
+
+    c, provider = app_client
+    fact = _rule_fact(["catering"])
+    rule_id = f"kh-{_slug(fact['title'])}-{_hash(fact['title'], fact['statement'])[:8]}"
+    provider.answers += [{"facts": [fact]}, {"labels": [{"item_id": rule_id, "applies_to": "event"}]}]
+    reply = c.post("/api/chat/teach", json={"text": SYNTHETIC_RULE_TEXT}, headers=HEADERS).json()
+    [card] = c.get("/api/review").json()
+    assert card["id"] == reply["review_id"] and card["applies_to"] == "event"
+    decided = c.post(f"/api/review/{card['id']}", json={"decision": "approve"}, headers=HEADERS)
+    assert decided.status_code == 200, decided.text
+
+
+def test_a_new_version_of_a_labelled_rule_keeps_its_label_without_a_model_call(
+    store: KnowHowStore, tmp_path: Path
+) -> None:
+    """F-600: an edit to a known rule (10 -> 14 days) arrived unlabelled too; the known rule's label carries over."""
+    from clubops.contracts.knowhow import RuleDetails
+    from clubops.learning.scope_labeller import ScopeLabeller
+
+    known = rule("kh-form-z1")
+    assert isinstance(known.details, RuleDetails)
+    known = known.model_copy(
+        update={
+            "title": "Form Z-1 for stargazing nights",
+            "statement": "Clubs serving food at a stargazing night file form Z-1 seven days before.",
+            "details": known.details.model_copy(update={"applies_to": "event"}),
+        }
+    )
+    store.backend.append(verified(known))
+    provider = Provider(
+        {"facts": [_rule_fact(["catering"])]},
+        {"matches": [{"fact": 0, "op": "update", "target": "kh-form-z1", "why": "new lead time"}]},
+    )
+    client = provider.client(tmp_path)
+    learner = Learner(client, store, ScopeLabeller(client))
+    request = CaptureRequest(club_id=CLUB, sources=[source(SYNTHETIC_RULE_TEXT, SourceKind.USER_INPUT)])
+    [p] = learner.capture(request, TODAY, Budget(max_usd=Decimal("0.05"), max_steps=8)).proposals
+    assert p.op is ProposalOp.UPDATE and isinstance(p.candidate.details, RuleDetails)
+    assert p.candidate.details.applies_to == "event"
+    assert len(provider.prompts) == 2  # extract + match; no labelling call

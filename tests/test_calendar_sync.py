@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from datetime import date, datetime
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import pytest
 
 from clubops.calendar.items import cabinet_elections_item, cancel_items, event_items, impact_form_item, osa_rule_checks
 from clubops.calendar.queue import SyncQueue
-from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway, SyncError, google_id
+from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway, SyncError, google_id, google_reason
 from clubops.contracts.calendar import CalendarItem, ItemKind, ItemStatus, Reminder
 from clubops.contracts.common import Role
 from clubops.contracts.event import EventSpec
@@ -19,13 +20,16 @@ class FakeGateway:
     def __init__(self) -> None:
         self.events: dict[str, dict[str, object]] = {}
         self.fail = False
+        self.silent: set[str] = set()  # written with sendUpdates=none
 
-    def put(self, calendar_id: str, event_id: str, body: dict[str, object]) -> None:
+    def put(self, calendar_id: str, event_id: str, body: dict[str, object], *, notify: bool = True) -> None:
         if self.fail:
             raise OSError("offline")
         self.events[f"{calendar_id}/{event_id}"] = body
+        if not notify:
+            self.silent.add(f"{calendar_id}/{event_id}")
 
-    def delete(self, calendar_id: str, event_id: str) -> None:
+    def delete(self, calendar_id: str, event_id: str, *, notify: bool = True) -> None:
         if self.fail:
             raise OSError("offline")
         self.events.pop(f"{calendar_id}/{event_id}", None)
@@ -170,9 +174,167 @@ def test_approved_plan_becomes_role_tasks_and_stale_plan_is_rejected() -> None:
         ],
     )
     with pytest.raises(ValueError, match="approved"):
-        event_items(spec, plan, approved=False)
-    items = event_items(spec, plan, approved=True)
+        event_items(spec, plan, approved=False, today=date(2026, 10, 1))
+    items = event_items(spec, plan, approved=True, today=date(2026, 10, 1))
     assert [(i.kind, i.owner_role) for i in items] == [(ItemKind.EVENT, "all_cabinet"), (ItemKind.TASK, Role.EVENTS)]
+    cabinet_task = plan.tasks[0].model_copy(update={"calendar_all_cabinet": True})
+    cabinet_plan = plan.model_copy(update={"tasks": [cabinet_task]})
+    assert event_items(spec, cabinet_plan, approved=True, today=date(2026, 10, 1))[1].owner_role == "all_cabinet"
     assert all(i.status is ItemStatus.CANCELLED for i in cancel_items(items))
     with pytest.raises(ValueError, match="stale"):
-        event_items(spec.model_copy(update={"revision": 3}), plan, approved=True)
+        event_items(spec.model_copy(update={"revision": 3}), plan, approved=True, today=date(2026, 10, 1))
+
+
+def test_a_task_whose_date_passed_goes_to_the_calendar_today() -> None:
+    """F-617: an approval task already late at approval landed in Google Calendar on its past date (A04, A05)."""
+    start = datetime.fromisoformat("2026-11-03T18:00:00+02:00")
+    spec = EventSpec(
+        event_id="ev-soon", club_id="math-club", revision=1, title="Training", start=start, end=start.replace(hour=20)
+    )
+    tasks = [
+        PlanTask(
+            task_id="osa-proposal",
+            title="OSA event proposal",
+            due=date(2026, 10, 20),
+            requirement_id="osa-proposal",
+            state=TaskState.OVERDUE,
+        ),
+        PlanTask(
+            task_id="announcement", title="Post the event announcement", due=date(2026, 10, 27), state=TaskState.OVERDUE
+        ),
+        PlanTask(task_id="day-before-reminder", title="Send the reminder", due=date(2026, 11, 2), state=TaskState.TODO),
+    ]
+    plan = Plan(event_id="ev-soon", spec_revision=1, feasible=False, tasks=tasks)
+    proposal, announce, reminder = event_items(spec, plan, approved=True, today=date(2026, 10, 30))[1:]
+    assert (proposal.date, proposal.title) == (
+        date(2026, 10, 30),
+        "Too late: OSA event proposal (was due 2026-10-20). Ask OSA for an exception.",
+    )
+    assert (announce.date, announce.title) == (date(2026, 10, 30), "Post the event announcement")
+    assert reminder.date == date(2026, 11, 2)
+
+
+def _google_error(status: int, body: object) -> httpx.HTTPStatusError:
+    request = httpx.Request("PUT", "https://www.googleapis.com/calendar/v3/calendars/x/events/y")
+    return httpx.HTTPStatusError("failed", request=request, response=httpx.Response(status, json=body, request=request))
+
+
+@pytest.mark.parametrize(
+    ("status", "reason", "says"),
+    [
+        (403, "rateLimitExceeded", "retry later"),
+        (403, "forbidden", "cannot write to the club calendar"),
+        (404, "notFound", "cannot write to the club calendar"),
+        (401, "authError", "connect Google Calendar again"),
+        (400, "invalid", "refused this item"),
+        (503, "backendError", "retry later"),
+    ],
+)
+def test_google_status_and_reason_are_kept_without_its_free_text(status: int, reason: str, says: str) -> None:
+    """F-526: every Google error became "retry later" and the real reason was thrown away."""
+    body = {"error": {"code": status, "message": "Invalid attendee tp01@example.test", "errors": [{"reason": reason}]}}
+    text = google_reason(_google_error(status, body))
+    assert text.startswith(f"Google answered {status} ({reason})") and says in text
+    assert "example.test" not in text  # Google's free text can quote an address; only the code is kept
+
+
+def test_an_odd_google_reason_or_body_is_dropped_but_the_status_is_kept() -> None:
+    assert google_reason(_google_error(400, {"error": {"errors": [{"reason": "<script>"}]}})).startswith(
+        "Google answered 400:"
+    )
+    assert google_reason(_google_error(502, ["not", "a", "dict"])) == "Google answered 502; retry later"
+
+
+def test_one_bad_item_does_not_stop_the_queue_and_keeps_its_own_reason(tmp_path: Path) -> None:
+    """F-526: a ValueError on one item stopped the club's whole queue with a generic message."""
+    gateway = FakeGateway()
+    sync = CalendarSync(gateway, {"math-club": "shared"})
+    queue = SyncQueue(tmp_path / "calendar.sqlite")
+    bad = task().model_copy(update={"item_id": "ev-example/a-member-task", "owner_role": Role.MEMBER})
+    queue.enqueue(bad, approved=True)
+    queue.enqueue(task(), approved=True)
+    synced = queue.drain(sync, lambda _: {Role.PRESIDENT: "president@example.com", Role.EVENTS: "events@example.com"})
+    assert [item.item_id for item, _ in synced] == ["ev-example/book-room"]
+    assert [item.item_id for item in queue.pending()] == ["ev-example/a-member-task"]
+    with sqlite3.connect(queue.path) as db:
+        assert db.execute("SELECT last_error FROM pending_calendar").fetchall() == [
+            ("calendar tasks go to cabinet roles only",)
+        ]
+
+
+def test_readers_of_the_shared_calendar_are_not_invited_and_reminders_send_no_mail(tmp_path: Path) -> None:
+    """F-527: each holder got the item twice (shared calendar + invite) and an e-mail for every reminder event."""
+    gateway = FakeGateway()
+    roles = {Role.PRESIDENT: "President@example.com", Role.EVENTS: "events@example.com"}
+    sync = CalendarSync(
+        gateway,
+        {"math-club": "shared"},
+        readers=frozenset({"president@example.com"}),
+        cabinet_emails=frozenset({"events-second@example.com"}),
+    )
+    item = task().model_copy(update={"owner_role": "all_cabinet"})
+    sync.sync(item, approved=True, role_emails=roles)
+    for body in gateway.events.values():
+        # Both Events role holders see the item, and the president reads the shared calendar already.
+        assert body["attendees"] == [{"email": "events-second@example.com"}, {"email": "events@example.com"}]
+    reminders = {k for k in gateway.events if not k.endswith(google_id("math-club", item.item_id))}
+    assert reminders and gateway.silent == reminders  # only the item itself e-mails its guests
+
+    queue = SyncQueue(tmp_path / "calendar.db")
+    assert queue.enqueue(task(), approved=True)
+    queue.drain(sync, lambda _: roles)
+    assert not queue.enqueue(task(), approved=True)  # unchanged and already in Google: no second write or e-mail
+    assert queue.pending() == []
+    assert queue.enqueue(task().model_copy(update={"title": "Book a bigger room"}), approved=True)
+
+
+def test_google_writes_ask_for_mail_only_when_told() -> None:
+    seen: list[str | None] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.params.get("sendUpdates"))
+        return httpx.Response(200, json={})
+
+    gateway = GoogleCalendarGateway("synthetic-token", transport=httpx.MockTransport(handle))
+    gateway.put("shared", "abc123", {"summary": "Synthetic task"})
+    gateway.put("shared", "abc124", {"summary": "Reminder"}, notify=False)
+    gateway.delete("shared", "abc124", notify=False)
+    assert seen == ["all", "none", "none"]
+
+
+@pytest.mark.parametrize(
+    ("status", "reason", "recover", "attempts"),
+    [
+        (403, "rateLimitExceeded", True, 2),
+        (403, "userRateLimitExceeded", True, 2),
+        (429, "rateLimitExceeded", False, 4),
+        (403, "forbidden", False, 1),
+    ],
+)
+def test_google_calendar_retries_only_rate_limits(
+    monkeypatch: pytest.MonkeyPatch, status: int, reason: str, recover: bool, attempts: int
+) -> None:
+    requests: list[httpx.Request] = []
+    delays: list[float] = []
+    monkeypatch.setattr("clubops.calendar.sync.sleep", delays.append)
+    monkeypatch.setattr("clubops.calendar.sync.random", lambda: 0.5)
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.method == "PUT":
+            return httpx.Response(404)
+        if recover and len(requests) == 3:
+            return httpx.Response(200, json={})
+        return httpx.Response(status, json={"error": {"errors": [{"reason": reason}]}})
+
+    gateway = GoogleCalendarGateway("synthetic-token", transport=httpx.MockTransport(handle))
+    if recover:
+        gateway.put("shared", "abc123", {"summary": "Synthetic task"})
+    else:
+        with pytest.raises(httpx.HTTPStatusError) as error:
+            gateway.put("shared", "abc123", {"summary": "Synthetic task"})
+        assert error.value.response.status_code == status
+
+    assert [request.method for request in requests] == ["PUT"] + ["POST"] * attempts
+    assert len({request.content for request in requests[1:]}) == 1
+    assert delays == [1.5, 2.5, 4.5][: attempts - 1]

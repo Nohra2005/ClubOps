@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
+from random import random
+from time import sleep
 from typing import Protocol
 
 import httpx
@@ -19,12 +22,44 @@ _EMAIL = TypeAdapter(EmailStr)
 
 
 class CalendarGateway(Protocol):
-    def put(self, calendar_id: str, event_id: str, body: dict[str, object]) -> None: ...
-    def delete(self, calendar_id: str, event_id: str) -> None: ...
+    def put(self, calendar_id: str, event_id: str, body: dict[str, object], *, notify: bool = True) -> None: ...
+    def delete(self, calendar_id: str, event_id: str, *, notify: bool = True) -> None: ...
 
 
 class SyncError(Exception):
     """Google is unavailable; the caller should retain a pending sync job."""
+
+
+_CODE = re.compile(r"[A-Za-z_]{1,64}")
+_RATE_LIMIT_REASONS = {"rateLimitExceeded", "userRateLimitExceeded", "RESOURCE_EXHAUSTED"}
+
+
+def _google_code(response: httpx.Response) -> str:
+    try:
+        error = response.json().get("error", {})
+        found = (error.get("errors") or [{}])[0].get("reason") or error.get("status") or ""
+        return found if isinstance(found, str) and _CODE.fullmatch(found) else ""
+    except (ValueError, AttributeError, IndexError, KeyError):
+        return ""
+
+
+def google_reason(exc: Exception) -> str:
+    """Google's status and short reason code, kept so a person can see why an item waits (F-526).
+
+    Only the status number and Google's fixed reason code are kept, never Google's free text, which can quote an
+    address. Over 5xx, 429 and usage limits a retry can work; other 4xx answers need a person to fix something."""
+    if not isinstance(exc, httpx.HTTPStatusError):
+        return "Google could not be reached; retry later"
+    status = exc.response.status_code
+    code = _google_code(exc.response)
+    said = f"Google answered {status}" + (f" ({code})" if code else "")
+    if status >= 500 or status == 429 or code in _RATE_LIMIT_REASONS or "limit" in code.lower():
+        return f"{said}; retry later"
+    if status == 401:
+        return f"{said}: the Calendar key was refused; connect Google Calendar again"
+    if status in (403, 404):
+        return f"{said}: this Google account cannot write to the club calendar; check the calendar and its owner"
+    return f"{said}: Google refused this item; it waits until it is changed or removed"
 
 
 @dataclass(frozen=True)
@@ -84,10 +119,15 @@ class CalendarSync:
         gateway: CalendarGateway,
         calendars: Mapping[str, str],
         reminder_calendars: Mapping[str, Mapping[Role, str]] | None = None,
+        *,
+        readers: frozenset[str] = frozenset(),
+        cabinet_emails: frozenset[str] = frozenset(),
     ) -> None:
         self.gateway = gateway
         self.calendars = calendars
         self.reminder_calendars = reminder_calendars
+        self.readers = frozenset(a.strip().lower() for a in readers)  # see the shared calendar already (F-527)
+        self.cabinet_emails = cabinet_emails
 
     def sync(
         self,
@@ -137,7 +177,7 @@ class CalendarSync:
                 for old_calendar in {calendar_id, *role_calendars.values()} - active_targets:
                     self.gateway.delete(old_calendar, reminder_id)
         except (OSError, httpx.HTTPError) as exc:
-            raise SyncError("calendar not synced; retry later") from exc
+            raise SyncError(google_reason(exc)) from exc
         return SyncResult(synced=True, missing_roles=missing)
 
     def _sync_cabinet(self, item: CalendarItem, role_emails: Mapping[Role, str]) -> SyncResult:
@@ -148,6 +188,7 @@ class CalendarSync:
         recipients: set[str] = set()
         if item.status is ItemStatus.OPEN:
             roles = CABINET_ROLES if item.owner_role == "all_cabinet" else {item.owner_role}
+            addresses = set(self.cabinet_emails) if item.owner_role == "all_cabinet" else set()
             for role in sorted(roles):
                 address = role_emails.get(role)
                 if not address:
@@ -155,10 +196,14 @@ class CalendarSync:
                     address = role_emails.get(Role.PRESIDENT)
                 if not address:
                     raise ValueError("president cabinet address is not configured")
+                addresses.add(address)
+            for address in addresses:
                 try:
                     recipients.add(str(_EMAIL.validate_python(address)))
                 except ValidationError:
                     raise ValueError("invalid cabinet address configuration") from None
+        # One channel per person (F-527): whoever already sees the shared calendar is not invited a second time.
+        recipients = {a for a in recipients if a.lower() not in self.readers}
         audience: dict[str, object] = {
             "attendees": [{"email": address} for address in sorted(recipients)],
             "guestsCanInviteOthers": False,
@@ -176,11 +221,11 @@ class CalendarSync:
                 reminder_id = google_id(item.club_id, item.item_id, f"reminder-{index}")
                 if item.status is ItemStatus.OPEN and index < len(item.reminders):
                     body = _reminder_body(item, _notification_at(item, item.reminders[index]))
-                    self.gateway.put(calendar_id, reminder_id, {**body, **audience})
+                    self.gateway.put(calendar_id, reminder_id, {**body, **audience}, notify=False)
                 else:
-                    self.gateway.delete(calendar_id, reminder_id)
+                    self.gateway.delete(calendar_id, reminder_id, notify=False)
         except (OSError, httpx.HTTPError) as exc:
-            raise SyncError("calendar not synced; retry later") from exc
+            raise SyncError(google_reason(exc)) from exc
         return SyncResult(synced=True, missing_roles=missing)
 
 
@@ -191,30 +236,40 @@ class GoogleCalendarGateway:
         self.access_token = access_token
         self.transport = transport
 
-    def _request(self, method: str, calendar_id: str, event_id: str, body: dict[str, object] | None) -> None:
+    def _request(
+        self, method: str, calendar_id: str, event_id: str, body: dict[str, object] | None, notify: bool
+    ) -> None:
         from urllib.parse import quote
 
+        send = {"sendUpdates": "all" if notify else "none"}  # reminder events never e-mail (F-527)
         url = f"https://www.googleapis.com/calendar/v3/calendars/{quote(calendar_id, safe='')}/events"
         headers = {"Authorization": f"Bearer {self.access_token}"}
         with httpx.Client(transport=self.transport, timeout=15) as client:
+
+            def send_request(verb: str, target: str, payload: dict[str, object] | None = None) -> httpx.Response:
+                response = client.request(verb, target, headers=headers, json=payload, params=send)
+                for delay in (1, 2, 4):
+                    status = response.status_code
+                    if status != 429 and not (status == 403 and _google_code(response) in _RATE_LIMIT_REASONS):
+                        break
+                    sleep(delay + random())  # noqa: S311 - retry jitter is not security-sensitive
+                    response = client.request(verb, target, headers=headers, json=payload, params=send)
+                return response
+
             if method == "DELETE":
-                response = client.delete(f"{url}/{event_id}", headers=headers, params={"sendUpdates": "all"})
+                response = send_request("DELETE", f"{url}/{event_id}")
                 if response.status_code not in (204, 404, 410):
                     response.raise_for_status()
                 return
-            response = client.put(f"{url}/{event_id}", headers=headers, json=body, params={"sendUpdates": "all"})
+            response = send_request("PUT", f"{url}/{event_id}", body)
             if response.status_code == 404:
-                response = client.post(
-                    url, headers=headers, json={"id": event_id, **(body or {})}, params={"sendUpdates": "all"}
-                )
+                response = send_request("POST", url, {"id": event_id, **(body or {})})
                 if response.status_code == 409:
-                    response = client.put(
-                        f"{url}/{event_id}", headers=headers, json=body, params={"sendUpdates": "all"}
-                    )
+                    response = send_request("PUT", f"{url}/{event_id}", body)
             response.raise_for_status()
 
-    def put(self, calendar_id: str, event_id: str, body: dict[str, object]) -> None:
-        self._request("PUT", calendar_id, event_id, body)
+    def put(self, calendar_id: str, event_id: str, body: dict[str, object], *, notify: bool = True) -> None:
+        self._request("PUT", calendar_id, event_id, body, notify)
 
-    def delete(self, calendar_id: str, event_id: str) -> None:
-        self._request("DELETE", calendar_id, event_id, None)
+    def delete(self, calendar_id: str, event_id: str, *, notify: bool = True) -> None:
+        self._request("DELETE", calendar_id, event_id, None, notify)

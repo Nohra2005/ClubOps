@@ -1,5 +1,7 @@
+import { readRoles, type RoleInput } from '../roles/model';
 import type { TurnoverAction, TurnoverState } from '../turnover/model';
 import {
+  readCalendarSync,
   readGoogleConnection,
   readGoogleAuthorization,
   readInboxFetch,
@@ -17,6 +19,7 @@ import type {
   HandoverGuide,
   KnowledgeItem,
   KnowledgeTab,
+  LateTask,
   Me,
   Member,
   ReviewCard,
@@ -35,11 +38,14 @@ import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from '
 import { readAgentRun, readAnswer, readDraft, readSetupStep } from './contract-responses';
 export { ApiError } from './errors';
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
-  publicErrorDetail?: 'restore' | 'inbox-fetch';
+  // 'plain': the server wrote the error for people (drafts, proposal answers, F-608), so show its words.
+  publicErrorDetail?: 'restore' | 'inbox-fetch' | 'plain';
 }
+const PLAIN_ERROR_STATUSES = [404, 409, 422, 502, 503, 504];
+const GENERIC_ERROR = "ClubOps couldn't finish this. Your edits are still on this page.";
 export type Transport = (path: string, options?: RequestOptions) => Promise<unknown>;
 
 export class ApiClient {
@@ -90,6 +96,9 @@ export class ApiClient {
   }
   events() {
     return this.request<EventSummary[]>('/events');
+  }
+  lateTasks() {
+    return this.request<LateTask[]>('/tasks/late');
   }
   async googleConnection(service: GoogleService) {
     return readGoogleConnection(
@@ -210,17 +219,29 @@ export class ApiClient {
     if (value !== undefined)
       throw new ApiError('Delete was not confirmed. Reload the list before trying again.', 502);
   }
-  task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>>) {
+  /** `needed: false` dismisses a rule's task as not needed for this event; `true` restores it (D-304). */
+  task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>> & { needed?: boolean }) {
     return this.request<Task>(`/tasks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: fields,
     });
   }
   async draft(id: string, type: DraftType, instruction?: string) {
-    const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/drafts/${type}`, {
-      instruction,
-    });
-    return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
+    try {
+      const value = await this.request<unknown>(
+        `/events/${encodeURIComponent(id)}/drafts/${type}`,
+        { method: 'POST', body: { instruction }, publicErrorDetail: 'plain' },
+      );
+      return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
+    } catch (error) {
+      // The server's own plain-words reason is kept (F-608); only an unexplained failure gets the status.
+      if (error instanceof ApiError && error.status >= 500 && error.message === GENERIC_ERROR)
+        throw new ApiError(
+          `The draft service could not complete this request (HTTP ${error.status}). Nothing was sent. Please try again.`,
+          error.status,
+        );
+      throw error;
+    }
   }
   afterEvent(id: string, answers: Record<string, string>) {
     return this.post<{ draft: Draft; review_count: number }>(
@@ -245,6 +266,12 @@ export class ApiClient {
   calendar(month: string) {
     return this.request<CalendarData>(`/calendar?month=${month}`);
   }
+  async calendarSync() {
+    return readCalendarSync(await this.request<unknown>('/calendar/sync'));
+  }
+  async retryCalendarSync() {
+    return readCalendarSync(await this.post<unknown>('/calendar/sync'));
+  }
   knowledge(tab: KnowledgeTab | '', q = '') {
     return this.request<KnowledgeItem[]>(`/knowledge?tab=${tab}&q=${encodeURIComponent(q)}`);
   }
@@ -254,10 +281,41 @@ export class ApiClient {
   handover(role: Role) {
     return this.request<HandoverGuide>(`/handover/${role}`);
   }
+  async clubRoles() {
+    return readRoles(await this.request<unknown>('/roles'));
+  }
+  createClubRole(input: RoleInput) {
+    return this.post<unknown>('/roles', input);
+  }
+  updateClubRole(key: string, input: RoleInput) {
+    return this.request<unknown>(`/roles/${encodeURIComponent(key)}`, {
+      method: 'PATCH',
+      body: input,
+    });
+  }
+  deleteClubRole(key: string) {
+    return this.request<void>(`/roles/${encodeURIComponent(key)}`, { method: 'DELETE' });
+  }
+  async requestClub(input: { name: string; club_name: string; credential: string }) {
+    const result = await this.post<unknown>('/clubs/requests', input);
+    if (
+      !result ||
+      typeof result !== 'object' ||
+      typeof (result as { id?: unknown }).id !== 'string' ||
+      !(result as { id: string }).id.trim() ||
+      (result as { status?: unknown }).status !== 'pending'
+    ) {
+      throw new ApiError(
+        'The club request was not confirmed. Check with an operator before trying again.',
+        502,
+      );
+    }
+    return result;
+  }
   cabinet() {
     return this.request<Member[]>('/cabinet');
   }
-  addMember(member: Omit<Member, 'member_id'>) {
+  addMember(member: Omit<Member, 'member_id'> | { name: string; email: string; role_key: string }) {
     return this.post<Member>('/cabinet', member);
   }
   removeMember(id: string) {
@@ -282,13 +340,21 @@ export class ApiClient {
       await this.post<unknown>('/setup/next', answer === undefined ? {} : { answer }),
     );
   }
-  approval(event_id: string, approval_id: string, status: string) {
-    return this.extension('approval', { event_id, approval_id, status });
-  }
   saveProposal(event_id: string, field_id: string, value: string) {
+    if (this.mode === 'http')
+      return this.request(
+        `/events/${encodeURIComponent(event_id)}/proposal/${encodeURIComponent(field_id)}`,
+        { method: 'PUT', body: { value }, publicErrorDetail: 'plain' },
+      );
     return this.extension('proposal', { event_id, field_id, value });
   }
   saveDraft(event_id: string, type: DraftType, text: string) {
+    if (this.mode === 'http')
+      return this.request(`/events/${encodeURIComponent(event_id)}/drafts/${type}`, {
+        method: 'PUT',
+        body: { text },
+        publicErrorDetail: 'plain',
+      });
     return this.extension('draft', { event_id, type, text });
   }
   saveLeaders(event_id: string, leaders: EventDetail['leaders'], route: string) {
@@ -365,7 +431,9 @@ export function httpTransport(base = '/api'): Transport {
             [403, 404, 409, 422].includes(response.status)) ||
             (options.publicErrorDetail === 'inbox-fetch' &&
               path === '/inbox/fetch' &&
-              response.status === 409)) &&
+              response.status === 409) ||
+            (options.publicErrorDetail === 'plain' &&
+              PLAIN_ERROR_STATUSES.includes(response.status))) &&
           response.headers.get('content-type')?.includes('application/json')
         ) {
           try {
@@ -390,7 +458,7 @@ export function httpTransport(base = '/api'): Transport {
                   ? 'This item changed. Reload it before approving.'
                   : response.status === 501
                     ? 'This feature is not connected to the server yet. Your edits are still here.'
-                    : "ClubOps couldn't finish this. Your edits are still on this page."),
+                    : GENERIC_ERROR),
           response.status,
         );
       }

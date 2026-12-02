@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-for (const theme of ['frost', 'afterdark']) {
+for (const theme of ['light']) {
   test(`${theme} preserves readable actions and content across all screens`, async ({ page }) => {
     test.setTimeout(180_000);
-    await page.addInitScript((value) => localStorage.setItem('clubops.theme', value), theme);
     const failures: unknown[] = [];
     for (const route of [
       '/events',
@@ -47,7 +46,6 @@ for (const theme of ['frost', 'afterdark']) {
   });
 
   test(`${theme} keeps role sources visible in print`, async ({ page }) => {
-    await page.addInitScript((value) => localStorage.setItem('clubops.theme', value), theme);
     await page.goto('/handover');
     await expect(page.locator('.loading-block')).toHaveCount(0);
     const sources = page.locator('.source-chip');
@@ -61,7 +59,6 @@ for (const theme of ['frost', 'afterdark']) {
   });
 
   test(`${theme} keeps review dialogs readable and keyboard focus contained`, async ({ page }) => {
-    await page.addInitScript((value) => localStorage.setItem('clubops.theme', value), theme);
     await page.goto('/review');
     const edit = page.getByRole('button', { name: 'Edit then approve' }).first();
     await edit.click();

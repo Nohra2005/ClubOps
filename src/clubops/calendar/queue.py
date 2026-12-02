@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from collections.abc import Callable, Mapping
 from contextlib import closing
@@ -18,6 +19,8 @@ from clubops.contracts.calendar import (
     ItemStatus,
 )
 from clubops.contracts.common import Role
+
+_log = logging.getLogger(__name__)
 
 
 class SyncQueue:
@@ -56,11 +59,21 @@ class SyncQueue:
             values,
         )
 
-    def enqueue(self, item: CalendarItem, *, approved: bool) -> None:
+    def enqueue(self, item: CalendarItem, *, approved: bool) -> bool:
+        """Queue an approved item. An item Google already has, unchanged, is not sent again: every write e-mails
+        its guests (F-527). Returns whether it was queued."""
         if not approved:
             raise ValueError("only approved calendar items may be queued")
         with closing(sqlite3.connect(self.path)) as db, db:
+            saved = db.execute(
+                "SELECT s.item_json, p.item_id FROM calendar_state s LEFT JOIN pending_calendar p "
+                "USING (club_id, item_id) WHERE s.club_id=? AND s.item_id=?",
+                (item.club_id, item.item_id),
+            ).fetchone()
+            if saved is not None and saved[0] == item.model_dump_json() and saved[1] is None:
+                return False
             self._save(db, item)
+        return True
 
     def enqueue_deadlines(self, request: DeadlineTasksRequest, *, source_key: str) -> DeadlineItems:
         """Backend supplies verified trust and a stable mail key; save tasks and holds atomically.
@@ -155,7 +168,8 @@ class SyncQueue:
                     trusted_mail=item.origin is ItemOrigin.MAIL,
                     role_emails=roles_for_club(item.club_id),
                 )
-            except SyncError as exc:
+            except (SyncError, ValueError) as exc:  # one bad item never stops the rest of the club's queue (F-526)
+                _log.warning("calendar item %s/%s not synced: %s", item.club_id, item.item_id, exc)
                 with closing(sqlite3.connect(self.path)) as db, db:
                     db.execute(
                         "UPDATE pending_calendar SET last_error=? WHERE club_id=? AND item_id=?",

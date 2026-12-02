@@ -17,7 +17,6 @@ class DraftType(StrEnum):
     INSTAGRAM_CAPTION = "instagram_caption"
     POSTER_TEXT = "poster_text"  # words only; logos are never drawn (D-07)
     EXPENSE_FORM = "expense_form"
-    VOLUNTEER_SHIFTS = "volunteer_shifts"
     IMPACT_REPORT = "impact_report"
 
 

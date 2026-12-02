@@ -6,6 +6,7 @@ exists, a person puts the key in the host's private settings; the browser never 
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
 from collections.abc import Mapping
@@ -34,6 +35,7 @@ RENEW_HINT = (
 )
 RECONNECT_HINT = "Google Calendar access ended. The president needs to connect Google Calendar again."
 WRONG_ACCOUNT = "That Google account does not own this club's calendar. Sign in with the account that owns it."
+_log = logging.getLogger(__name__)
 CALENDAR_URL = "https://www.googleapis.com/calendar/v3/calendars/"  # + id + /acl: allowed by calendar.acls, owner only
 
 
@@ -95,24 +97,32 @@ def access_token(settings: CalendarSettings, *, transport: httpx.BaseTransport |
     return token
 
 
-def cabinet_addresses(data_dir: Path, club_id: str) -> dict[Role, str]:
-    """The club's private role directory: one address per cabinet role. Never taken from mail or the browser."""
+def _cabinet_members(data_dir: Path, club_id: str) -> list[tuple[Role, str]]:
+    """Read the authenticated club's private cabinet directory."""
     database = data_dir / "general.db"
     if not database.is_file():
-        return {}
+        return []
     with closing(sqlite3.connect(database)) as db:
         try:
             rows = db.execute("SELECT email, role FROM members WHERE club_id = ? ORDER BY rowid", (club_id,)).fetchall()
         except sqlite3.OperationalError:
-            return {}
-    addresses: dict[Role, str] = {}
+            return []
+    members = []
     for email, role in rows:
         try:
             parsed = Role(str(role))
         except ValueError:
             continue
         if parsed in CABINET_ROLES:
-            addresses.setdefault(parsed, str(email))
+            members.append((parsed, str(email)))
+    return members
+
+
+def cabinet_addresses(data_dir: Path, club_id: str) -> dict[Role, str]:
+    """Choose one address per role for individually assigned tasks."""
+    addresses: dict[Role, str] = {}
+    for role, email in _cabinet_members(data_dir, club_id):
+        addresses.setdefault(role, email)
     return addresses
 
 
@@ -144,8 +154,7 @@ class CalendarService:
         """Queue items of an approved plan for a club that has a calendar. Returns how many were queued."""
         queued = 0
         for item in items:
-            if self.has_calendar(item.club_id):
-                self.queue.enqueue(item, approved=True)
+            if self.has_calendar(item.club_id) and self.queue.enqueue(item, approved=True):
                 queued += 1
         return queued
 
@@ -318,7 +327,18 @@ class CalendarService:
             if not (self.vault.has(club_id) or self.settings.has_key):
                 return "The Calendar key is not set on the host."
             token = self._access_token(club_id)
-            sync = CalendarSync(GoogleCalendarGateway(token, transport=self.transport), self.settings.calendar_ids)
+            calendar_id = self.settings.calendar_ids[club_id]
+            try:
+                readers = GoogleCalendarSharing(token, transport=self.transport).readers(calendar_id)
+            except SharingError as exc:  # unknown readers: invite every holder, as before (F-527)
+                _log.warning("calendar readers for %s unknown, inviting every holder: %s", club_id, exc)
+                readers = set()
+            sync = CalendarSync(
+                GoogleCalendarGateway(token, transport=self.transport),
+                self.settings.calendar_ids,
+                readers=frozenset(readers),
+                cabinet_emails=frozenset(email for _, email in _cabinet_members(self.data_dir, club_id)),
+            )
             self.queue.drain(sync, lambda c: cabinet_addresses(self.data_dir, c), club_id)
         except CalendarKeyError as exc:
             return str(exc)
@@ -332,10 +352,10 @@ class CalendarService:
         """Own-club status only: is it connected, how many items wait, and the last problem."""
         with closing(sqlite3.connect(self.queue.path)) as db:
             rows = db.execute("SELECT last_error FROM pending_calendar WHERE club_id = ?", (club_id,)).fetchall()
-        errors = [str(r[0]) for r in rows if r[0]]
+        errors = list(dict.fromkeys(str(r[0]) for r in rows if r[0]))  # each item's own reason, once (F-526)
         connection = self.connection(club_id)
         return {
             "connected": connection["state"] == "connected",
             "waiting": len(rows),
-            "problem": self.problems.get(club_id) or (errors[0] if errors else None),
+            "problem": self.problems.get(club_id) or (" · ".join(errors[:3]) if errors else None),
         }

@@ -24,11 +24,45 @@ import {
 import { useAction, useResource } from '../hooks';
 import { formatDate, todayInBeirut } from '../lib';
 
+/** Items an approved plan queued that have not reached Google yet, with Google's reason (F-526). */
+function SyncWaiting() {
+  const { api, hasFeature } = useApp();
+  const sync = useResource(() => api.calendarSync(), [api]);
+  const action = useAction();
+  const status = sync.value;
+  if (!status || status.waiting === 0) return null; // no access or nothing waiting: nothing to say
+  return (
+    <section className="panel" role="status" aria-label="Calendar items waiting">
+      <p>
+        <strong>
+          {status.waiting} item{status.waiting === 1 ? '' : 's'} waiting to reach Google Calendar.
+        </strong>
+        {status.problem && <> Reason: {status.problem}</>}
+      </p>
+      {hasFeature('approve_plans') && (
+        <div className="form-actions">
+          <button
+            className="button"
+            disabled={action.pending}
+            onClick={async () => {
+              if ((await action.run(() => api.retryCalendarSync())).ok) sync.reload();
+            }}
+          >
+            {action.pending ? 'Retrying\u2026' : 'Retry now'}
+          </button>
+        </div>
+      )}
+      <ErrorNotice message={action.error} />
+    </section>
+  );
+}
+
 export default function Calendar() {
-  const { api, me, canEdit, isPresident, refresh } = useApp();
+  const { api, me, hasFeature, isPresident, refresh } = useApp();
+  const canEdit = hasFeature('tasks');
   const today = api.mode === 'demo' ? DEMO_TODAY : todayInBeirut();
   const [month, setMonth] = useState(today.slice(0, 7));
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState('mine');
   const [selected, setSelected] = useState<CalendarItem>();
   const data = useResource(() => api.calendar(month), [api, month]);
   const action = useAction();
@@ -41,7 +75,9 @@ export default function Calendar() {
     (item) =>
       item.status !== 'cancelled' &&
       (filter === 'all' ||
-        (item.kind === 'task' && [me.role, 'all_cabinet'].includes(item.owner_role))),
+        item.kind === 'event' ||
+        item.owner_role === me.role ||
+        (item.owner_role === 'all_cabinet' && !['member', 'adviser'].includes(me.role))),
   );
   const move = (amount: number) => {
     const next = new Date(year, monthNumber - 1 + amount, 1);
@@ -68,6 +104,7 @@ export default function Calendar() {
         }
       />
       <GoogleConnectionPanel service="calendar" />
+      {api.mode === 'http' && <SyncWaiting />}
       <div className="calendar-toolbar">
         <div className="month-switch">
           <button className="icon-button" aria-label="Previous month" onClick={() => move(-1)}>
@@ -111,6 +148,9 @@ export default function Calendar() {
                   {!outside && (
                     <>
                       <span className="day-number">{day}</span>
+                      {items.some((item) => item.date === date) && (
+                        <span className="calendar-day-marker" aria-hidden="true" />
+                      )}
                       <div className="day-items">
                         {items
                           .filter((item) => item.date === date)
@@ -139,6 +179,25 @@ export default function Calendar() {
             })}
           </div>
         </section>
+        {items.length > 0 && (
+          <section className="calendar-agenda" aria-label="Calendar agenda">
+            <h3>This month</h3>
+            {[...items]
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .map((item) => (
+                <button
+                  key={item.item_id}
+                  className={`calendar-agenda-item calendar-${item.kind}${item.status === 'done' ? ' calendar-done' : ''}`}
+                  onClick={() => setSelected(item)}
+                  aria-label={`${item.title}, ${formatDate(item.date)}`}
+                >
+                  <span>{formatDate(item.date)}</span>
+                  <strong>{item.title}</strong>
+                  <span>{item.kind === 'task' ? 'Task' : 'Event'}</span>
+                </button>
+              ))}
+          </section>
+        )}
         <div className="calendar-footer">
           <div>
             <span>

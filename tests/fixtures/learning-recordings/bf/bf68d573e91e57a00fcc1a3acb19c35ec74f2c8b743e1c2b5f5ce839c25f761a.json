@@ -1,7 +1,7 @@
 {
- "key": "b138df8dacb2af6397cdd2eb5c16b154d1c6934711386f3252f376dde970793e",
+ "key": "bf68d573e91e57a00fcc1a3acb19c35ec74f2c8b743e1c2b5f5ce839c25f761a",
  "model": "fake-model",
- "prompt_version": "ask-v1",
+ "prompt_version": "ask-v2",
  "text": "{\"known\": true, \"text\": \"Reserve the synthetic studio with form A.\", \"basis\": \"verified\", \"citations\": [\"kh-learn-case-0001-1\"]}",
  "tokens_in": 500,
  "tokens_out": 100

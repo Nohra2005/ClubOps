@@ -1,7 +1,7 @@
 """Backend objects -> the screen shapes in the UI spec (web/src/api/types.ts). Plain dicts, JSON-ready.
 
 The capability contracts stay as they are; these are HTTP view models only. Where the backend has no
-data yet (proposal answers before T-16, drafts before Joey's templates are wired), the field is empty,
+data yet (proposal answers before T-16), the field is empty,
 never made up.
 """
 
@@ -11,9 +11,12 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from clubops.api.store import PlannedEvent
+from clubops.agent.readiness import ASSUMED_END, fact_label, missing_facts, only_for_osa
+from clubops.agent.rules_judge import every_event
+from clubops.api.store import PlannedEvent, UploadRecord
 from clubops.contracts.calendar import CalendarItem
-from clubops.contracts.common import SourceKind, SourceRef
+from clubops.contracts.common import Role, SourceKind, SourceRef
+from clubops.contracts.drafts import Draft, DraftType
 from clubops.contracts.event import Audience, EventRecord, EventSpec
 from clubops.contracts.knowhow import (
     ItemStatus,
@@ -26,7 +29,7 @@ from clubops.contracts.knowhow import (
     Scope,
 )
 from clubops.contracts.planning import TaskState
-from clubops.contracts.rules import Applicability, DerivedRequirement
+from clubops.contracts.rules import Applicability, DerivedRequirement, RuleVerdict
 from clubops.knowhow.store import AUTO_MEMBER
 
 BEIRUT = ZoneInfo("Asia/Beirut")
@@ -45,11 +48,31 @@ _AUTHORITY = {
 }
 
 
+_NAMED = {
+    SourceKind.EMAIL: "E-mail",
+    SourceKind.USER_INPUT: "Told to ClubOps",
+    SourceKind.CHAT_MESSAGE: "Chat message",
+    SourceKind.RETROSPECTIVE: "After-event notes",
+    SourceKind.INTERVIEW: "Interview",
+    SourceKind.EVENT_LOG: "Event log",
+    SourceKind.FORM: "Form",
+    SourceKind.DOCUMENT: "Document",
+}
+
+
+def label(ref: SourceRef) -> str:
+    """What the source chip says. Never an internal id such as "gmail/1a1c..." (F-534): with no locator, the kind of
+    source and its day."""
+    if ref.locator:
+        return ref.locator
+    return f"{_NAMED.get(ref.kind, 'Note')}, {ref.observed_at.astimezone(BEIRUT):%d %b %Y}"
+
+
 def source(item: KnowHowItem, ref: SourceRef | None = None) -> dict[str, Any]:
     ref = ref or item.sources[0]
     out: dict[str, Any] = {
         "item_id": item.item_id,
-        "label": ref.locator or ref.source_id,
+        "label": label(ref),
         "kind": _KIND.get(ref.kind, "note"),
     }
     if ref.quote:
@@ -88,13 +111,30 @@ def fields(spec: EventSpec) -> dict[str, str]:
     }
 
 
+FIELD_NAMES = {"end": "end_time", "has_catering": "catering"}
+
+
 def _origins(spec: EventSpec) -> dict[str, dict[str, str]]:
-    return {k: {"origin": "stated" if v else "missing"} for k, v in fields(spec).items()}
+    # A value the planner set itself (an assumed end, a "not needed" no) is a default, never "You said" (F-621).
+    assumed = {FIELD_NAMES.get(k, k) for k in spec.assumed}
+    return {
+        k: {"origin": "missing" if not v else "default" if k in assumed else "stated"} for k, v in fields(spec).items()
+    }
 
 
 def tasks(
-    event: PlannedEvent, changes: dict[str, tuple[str | None, str | None]], rules: dict[str, KnowHowItem], today: date
+    event: PlannedEvent,
+    changes: dict[str, tuple[str | None, str | None]],
+    rules: dict[str, KnowHowItem],
+    today: date,
+    *,
+    owners: dict[str, Role] | None = None,
+    statuses: dict[str, str] | None = None,
+    dismissed: bool = False,
 ) -> list[dict[str, Any]]:
+    """The event's tasks. A rule's approval is its task: it carries the rule's source, is ticked done like any task
+    and can be dismissed as not needed (D-180). ``dismissed=True`` returns only the dismissed ones, so the event page
+    can list them for restoring; they never count as open work (D-304, F-607)."""
     if event.plan is None:
         return []
     by_req = {}
@@ -103,8 +143,13 @@ def tasks(
             by_req[d.requirement.requirement_id] = d.from_items[0]
     out = []
     for t in event.plan.tasks:
+        status = (statuses or {}).get(t.requirement_id or "")
+        if (status == "not_needed") != dismissed:  # the president dismissed it (D-180)
+            continue
         task_id = f"{event.spec.event_id}/{t.task_id}"
         state, owner = changes.get(task_id, (None, None))
+        if state is None and status == "done":  # ticked on the old approvals list, before D-304
+            state = "done"
         current = state or (
             TaskState.OVERDUE if t.due < today else TaskState.DUE_TODAY if t.due == today else TaskState.TODO
         )
@@ -113,14 +158,23 @@ def tasks(
             "event_id": event.spec.event_id,
             "title": t.title,
             "due": t.due.isoformat(),
-            "owner_role": owner or (t.owner_role.value if t.owner_role else "president"),
+            "owner_role": owner or (owners or {}).get(t.task_id, t.owner_role or Role.PRESIDENT).value,
             "state": str(current),
         }
+        if t.draft_type is not None:
+            row["draft_type"] = WEB_DRAFT[t.draft_type]
+        if t.from_item:
+            row["from_item"] = t.from_item
         if t.requirement_id:
             row["requirement_id"] = t.requirement_id
+            if str(current) == TaskState.OVERDUE and (statuses or {}).get(t.requirement_id, "needed") == "needed":
+                row["too_late"] = True  # an OSA approval past its date: ask OSA for an exception (F-599)
+                row["missed_deadline"], row["due"] = row["due"], today.isoformat()  # due now, not on a past day (F-617)
             item = rules.get(by_req.get(t.requirement_id, ""))
             if item is not None:
                 row["source"] = source(item)
+        if dismissed:
+            row["not_needed"] = True
         out.append(row)
     return out
 
@@ -129,53 +183,148 @@ def _restriction(d: DerivedRequirement) -> bool:
     return d.requirement.kind is RequirementKind.RESTRICTION
 
 
-def approvals(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+def _with_question(row: dict[str, Any], d: DerivedRequirement, verdicts: dict[str, RuleVerdict]) -> dict[str, Any]:
+    """An open rule asks its question, and says who can answer, instead of a bare "Check this" (D-184)."""
+    if d.uncertain:
+        open_rule = next((verdicts[i] for i in d.from_items if i in verdicts and verdicts[i].question), None)
+        if open_rule is not None:
+            row["question"] = open_rule.question
+            if open_rule.ask:
+                row["ask"] = open_rule.ask
+    return row
+
+
+def approvals(
+    event: PlannedEvent,
+    rules: dict[str, KnowHowItem],
+    statuses: dict[str, str] | None = None,
+    today: date | None = None,
+) -> list[dict[str, Any]]:
+    """The rule-based approvals behind the plan. Not sent to the web page (D-304): a settled one is shown as its
+    task, an open one as a plan note. Kept for the plan notes and the tests."""
     if event.rules is None:
         return []
     due = {t.task_id: t.due.isoformat() for t in (event.plan.tasks if event.plan else [])}
     reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
+    verdicts = {v.item_id: v for v in event.rules.verdicts}
     out = []
     for d in event.rules.requirements:
         if _restriction(d):  # a limit to read, not an approval to get: see warnings() (F-349)
             continue
         req, rule_id = d.requirement, d.from_items[0]
+        status = (statuses or {}).get(req.requirement_id, "needed")
+        osa = only_for_osa(d, event.rules)  # only OSA can settle it: shown as "ask OSA", never asked (F-538)
+        if osa and status == "needed":
+            status = "ask_osa"
         item = rules.get(rule_id)
-        out.append(
-            {
-                "approval_id": req.requirement_id,
-                "name": req.name,
-                "why": reasons.get(rule_id, ""),
-                "deadline": due.get(req.requirement_id, ""),
-                "status": "needed",
-                "uncertain": d.uncertain,
-                "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
-            }
-        )
+        row: dict[str, Any] = {
+            "approval_id": req.requirement_id,
+            "name": req.name,
+            "why": reasons.get(rule_id, ""),
+            "deadline": "" if d.uncertain else due.get(req.requirement_id, ""),
+            "status": status,
+            "uncertain": d.uncertain,
+            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
+        }
+        if today and row["deadline"] and row["deadline"] < today.isoformat() and status == "needed":
+            row["passed"] = True  # too late: shown as passed, never as a plain due date (F-596)
+        out.append(_with_question(row, d, verdicts))
     return out
 
 
-def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
-    """Limits the event may break (a last date, a blocked week). They are read and acknowledged, never a task, and
-    they never stop the plan from being approved: the president decides, usually with the adviser (F-349)."""
+def plan_notes(spec: EventSpec, approval_rows: list[dict[str, Any]]) -> list[str]:
+    """What the plan could not confirm, in plain words. Never assumed "no", never blocks approval (F-589, F-595)."""
+    notes = [f"Not confirmed: {row['question']}" for row in missing_facts(spec)]
+    notes += [
+        f"Not confirmed: end time ({why})" if why == ASSUMED_END else f"{fact_label(k)}: not needed ({why})"
+        for k, why in spec.assumed.items()
+    ]
+    for row in approval_rows:
+        if row.get("passed"):
+            notes.append(f"Too late: {row['name']} was due {row['deadline']}. Ask OSA for an exception.")
+        elif row["uncertain"] and row["status"] == "ask_osa":
+            notes.append(f"Ask OSA: {row['name']}. {row.get('why') or ''}".strip())
+        elif row["uncertain"] and row["status"] == "needed":
+            notes.append(f"Not confirmed: {row.get('question') or 'does this apply?'} ({row['name']})")
+    return notes
+
+
+def not_needed(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+    """Event rules the plan dropped, with why, so a wrong drop is easy to spot (F-546). Club-only rules and "both"
+    rules (shown in Tips) are left out. `lifted`: an every-event rule a quoted cabinet answer removed (F-540)."""
     if event.rules is None:
         return []
-    reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
+    out = []
+    for v in event.rules.verdicts:
+        item = rules.get(v.item_id)
+        if v.verdict is not Applicability.NOT_APPLICABLE or item is None or not isinstance(item.details, RuleDetails):
+            continue
+        if item.details.applies_to in ("club", "both"):
+            continue
+        out.append(
+            {
+                "item_id": v.item_id,
+                "title": item.title,
+                "why": v.reason,
+                "quote": v.quote or "",
+                "lifted": every_event(item),
+                "source": source(item),
+            }
+        )
+    return sorted(out, key=lambda r: not r["lifted"])
+
+
+def _warned(d: DerivedRequirement, verdicts: dict[str, RuleVerdict]) -> RuleVerdict | None:
+    """The verdict that makes a limit a warning: the judge said it applies (its quote was checked against the event)
+    and gave a reason. "Unknown whether the club makes posters" is not a warning on this event (F-602), and a
+    warning with no reason is dropped (F-603): such a limit is shown once, in Tips."""
+    return next(
+        (
+            v
+            for i in d.from_items
+            if (v := verdicts.get(i)) is not None and v.verdict is Applicability.APPLIES and v.reason.strip()
+        ),
+        None,
+    )
+
+
+def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+    """Limits the event's facts trigger (a last date, a blocked week, a sponsor brand). They are read and
+    acknowledged, never a task, and they never stop the plan from being approved: the president decides, usually
+    with the adviser (F-349). Only limits the judge says apply, with a reason, are shown (F-602, F-603)."""
+    if event.rules is None:
+        return []
+    verdicts = {v.item_id: v for v in event.rules.verdicts}
     out = []
     for d in event.rules.requirements:
-        if not _restriction(d):
+        if not _restriction(d) or (v := _warned(d, verdicts)) is None:
             continue
-        rule_id = d.from_items[0]
-        item = rules.get(rule_id)
+        item = rules.get(v.item_id)
         out.append(
             {
                 "warning_id": d.requirement.requirement_id,
                 "name": d.requirement.name,
-                "why": reasons.get(rule_id, ""),
-                "uncertain": d.uncertain,
-                "source": source(item) if item else {"item_id": rule_id, "label": rule_id},
+                "why": v.reason.strip(),
+                "uncertain": False,
+                "source": source(item) if item else {"item_id": v.item_id, "label": "Rule no longer current"},
             }
         )
     return out
+
+
+def tips(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+    """General rules ("both") plus limits that may matter but that this event's facts do not trigger, each once
+    (F-347, F-602). Club-only rules stay in Knowledge."""
+    general = [r for r in rules.values() if isinstance(r.details, RuleDetails) and r.details.applies_to == "both"]
+    if event.rules is not None:
+        verdicts = {v.item_id: v for v in event.rules.verdicts}
+        for d in event.rules.requirements:
+            if _restriction(d) and _warned(d, verdicts) is None:
+                general += [rules[i] for i in d.from_items if i in rules]
+    return [
+        {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
+        for r in {r.item_id: r for r in general}.values()
+    ]
 
 
 def summary(record: EventRecord | None, event: PlannedEvent, task_rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -196,29 +345,62 @@ def summary(record: EventRecord | None, event: PlannedEvent, task_rows: list[dic
     }
 
 
+# the web page's short draft names (web/src/api/contract-responses.ts draftTypes)
+WEB_DRAFT: dict[DraftType, str] = {
+    DraftType.WHATSAPP_ANNOUNCEMENT: "announcement",
+    DraftType.REMINDER_MESSAGE: "reminder",
+    DraftType.SPONSOR_EMAIL: "sponsor_email",
+    DraftType.INSTAGRAM_CAPTION: "instagram",
+    DraftType.POSTER_TEXT: "poster",
+    DraftType.EXPENSE_FORM: "expense",
+    DraftType.IMPACT_REPORT: "impact_report",
+}
+
+
+def draft(d: Draft) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "type": WEB_DRAFT[d.draft_type],
+        "text": d.body,
+        "template_version": d.template_version,
+        "based_on": d.based_on,
+        "state": d.state,
+    }
+    if d.subject is not None:
+        out["subject"] = d.subject
+    return out
+
+
 def detail(
     record: EventRecord | None,
     event: PlannedEvent,
     task_rows: list[dict[str, Any]],
     rules: dict[str, KnowHowItem],
+    *,
     proposal: list[dict[str, Any]] | None = None,
+    statuses: dict[str, str] | None = None,
+    drafts: list[Draft] | None = None,
+    today: date | None = None,
+    dismissed: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     out = summary(record, event, task_rows)
+    approval_rows = approvals(event, rules, statuses, today)
+    notes = plan_notes(event.spec, approval_rows)
     out.update(
         {
             "revision": event.spec.revision,
             "fields": fields(event.spec),
             "origins": _origins(event.spec),
-            "approvals": approvals(event, rules),
+            "plan_notes": notes,
+            # answers kept with the event across edits and rebuilds (F-548)
+            "answers": [{"question": x.question, "answer": x.answer} for x in event.spec.answers],
             "warnings": warnings(event, rules),
+            "not_needed": not_needed(event, rules),
             "tasks": task_rows,
+            # tasks the cabinet marked not needed, restorable from the task list (D-304, F-607)
+            "dismissed_tasks": dismissed or [],
             "proposal": proposal or [],
-            "drafts": {},
-            "tips": [  # "both" rules the plan could not tie to this event; club-only rules stay in Knowledge (F-347)
-                {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
-                for r in rules.values()
-                if isinstance(r.details, RuleDetails) and r.details.applies_to == "both"
-            ],
+            "drafts": {WEB_DRAFT[d.draft_type]: draft(d) for d in drafts or []},
+            "tips": tips(event, rules),
             "leaders": [],
             "route": "",
         }
@@ -231,12 +413,35 @@ def detail(
 # --------------------------------------------------------------- knowledge
 
 
+# One Contacts tab, in sections (F-605). Old "?tab=sponsors" links open Contacts.
+CONTACT_SECTIONS = {
+    "aub_office": "aub",
+    "sponsor": "sponsors",
+    "other_club": "organisations",
+    "vendor": "vendors",
+    "venue": "vendors",
+    "other": "other",
+}
+TAB_ALIASES = {"sponsors": "contacts"}
+# A contact the model filed as another kind (a lesson about a sponsor, say) is still found under Contacts by its
+# tags, so the club's sponsors and contacts never hide among the tips (F-605).
+_SPONSOR_TAGS = {"sponsor", "sponsors", "sponsorship"}
+_CONTACT_TAGS = _SPONSOR_TAGS | {"contact", "contacts", "partner", "partners", "partnership"}
+
+
 def tab(item: KnowHowItem) -> str:
     if item.kind is Kind.RULE:
         return "rules"
-    if isinstance(item.details, RelationshipDetails):
-        return "sponsors" if item.details.party_type == "sponsor" else "contacts"
+    if isinstance(item.details, RelationshipDetails) or _CONTACT_TAGS & set(item.tags):
+        return "contacts"
     return "tips"
+
+
+def contact_section(item: KnowHowItem) -> str:
+    """Which part of the Contacts tab a contact belongs in: aub, sponsors, organisations, vendors or other."""
+    if isinstance(item.details, RelationshipDetails):
+        return CONTACT_SECTIONS[item.details.party_type]
+    return "sponsors" if _SPONSOR_TAGS & set(item.tags) else "other"
 
 
 def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dict[str, Any]:
@@ -265,6 +470,8 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
         "auto": bool(history)
         and history[0].verified_by == AUTO_MEMBER,  # first added by code from trusted OSA mail (D-138)
     }
+    if out["tab"] == "contacts":
+        out["section"] = contact_section(item)
     if isinstance(item.details, RuleDetails):
         out["triggers"] = ", ".join(item.details.triggers)
         out["applies_to"] = item.details.applies_to
@@ -272,21 +479,54 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
         leads = [r.lead_time_days for r in item.details.requirements if r.lead_time_days is not None]
         if leads:
             out["lead_time_days"] = max(leads)
-    if isinstance(item.details, RelationshipDetails) and item.details.offers:
-        out["offers"] = ", ".join(item.details.offers)
+    if isinstance(item.details, RelationshipDetails):
+        d = item.details
+        if d.offers:
+            out["offers"] = ", ".join(d.offers)
+        if d.person or d.email or d.phone:  # the club's contact list (D-271)
+            out["contact"] = {"name": d.person or d.party_name, "role": d.role or "", "office": d.party_name}
+            out["contact"].update({k: v for k, v in (("email", d.email), ("phone", d.phone)) if v})
     return out
+
+
+def upload_source_id(source_id: str, name: str) -> bool:
+    """True when ``source_id`` is a piece of the upload called ``name`` (``upload/<name>`` or ``upload/<name>#n``)."""
+    return source_id == f"upload/{name}" or source_id.startswith(f"upload/{name}#")
+
+
+def document(record: UploadRecord, learned: list[KnowHowItem]) -> dict[str, Any]:
+    """An uploaded document on the Documents tab, with the approved facts learned from it (F-606)."""
+    count = record.facts
+    return {
+        "item_id": record.doc_id,
+        "title": record.name,
+        "statement": (
+            f"{count} fact{'s' if count != 1 else ''} sent for review" if count else "No facts found in this file."
+        )
+        + record.note,
+        "tab": "documents",
+        "kind": "document",
+        "scope": "club",
+        "sources": [],
+        "last_checked": record.uploaded_at[:10],
+        "valid_to": None,
+        "status": "current",
+        "history": [],
+        "used_in": [],
+        "uploaded_at": record.uploaded_at,
+        "uploaded_by": record.uploaded_by,
+        "facts_sent": count,
+        "learned": [{"item_id": i.item_id, "title": i.title} for i in learned],
+    }
 
 
 def review_card(p: KnowHowProposal, target: KnowHowItem | None = None) -> dict[str, Any]:
     """A proposed fact for the Review screen. ``target`` is the existing fact it merges with, updates or disputes."""
     c = p.candidate
-    kind = (
-        "disagreement"
-        if p.conflicts_with
-        else "merge"
-        if p.op.value in ("merge", "update")
-        else ("rule" if c.kind is Kind.RULE else "fact")
-    )
+    # F-589: one Review list. A fact that really contradicts a known one is shown as an update (the newer fact wins
+    # once approved), never as a separate disagreement; older pending contradictions are shown the same way.
+    replaces = p.op.value in ("update", "contradiction") or bool(p.conflicts_with)
+    kind = "merge" if replaces or p.op.value == "merge" else ("rule" if c.kind is Kind.RULE else "fact")
     card: dict[str, Any] = {
         "id": p.proposal_id,
         "type": kind,
@@ -296,7 +536,8 @@ def review_card(p: KnowHowProposal, target: KnowHowItem | None = None) -> dict[s
         "group": tab(c),
         "kind": c.kind.value,
         "status": "pending",
-        "op": p.op.value,
+        "op": "update" if replaces else p.op.value,
+        "updated": replaces,  # true: approving replaces a known fact; the screen marks it "needs review: updated"
         "shared": c.scope is Scope.AUB,  # true: every AUB club will see it once approved (D-91)
         "valid_to": c.valid_to.isoformat() if c.valid_to else None,  # null: no end date, it never expires (F-305)
         "why": p.rationale[:300],  # why ClubOps proposed this action, plain text (F-311)
@@ -307,7 +548,7 @@ def review_card(p: KnowHowProposal, target: KnowHowItem | None = None) -> dict[s
         if leads:
             card["lead_time_days"] = max(leads)  # the notice period a person may correct before approving (F-309)
     if target is not None:
-        if p.op.value in ("merge", "update"):
+        if p.op.value in ("merge", "update"):  # an old contradiction keeps its own layer, as before
             # A new version stays in the known fact's layer (F-163), so the box cannot change it (F-310).
             card["shared"] = target.scope is Scope.AUB
             card["shared_locked"] = True

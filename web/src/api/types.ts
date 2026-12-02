@@ -33,7 +33,9 @@ export const roleLabels: Record<Role, string> = {
 export type Origin = 'stated' | 'retrieved' | 'computed' | 'inferred' | 'default' | 'missing';
 export type EventStatus = 'draft' | 'planned' | 'approved' | 'done' | 'closed' | 'cancelled';
 export type TaskState = 'todo' | 'due_today' | 'overdue' | 'done';
-export type KnowledgeTab = 'rules' | 'tips' | 'documents' | 'contacts' | 'sponsors';
+export type KnowledgeTab = 'rules' | 'tips' | 'documents' | 'contacts';
+/** Where a contact sits on the Contacts tab (F-605). */
+export type ContactSection = 'aub' | 'sponsors' | 'organisations' | 'vendors' | 'other';
 export type DraftType =
   | 'announcement'
   | 'reminder'
@@ -41,7 +43,6 @@ export type DraftType =
   | 'instagram'
   | 'poster'
   | 'expense'
-  | 'volunteers'
   | 'impact_report';
 export const draftLabels: Record<DraftType, string> = {
   announcement: 'WhatsApp announcement',
@@ -50,7 +51,6 @@ export const draftLabels: Record<DraftType, string> = {
   instagram: 'Instagram caption',
   poster: 'Poster text',
   expense: 'Expense form',
-  volunteers: 'Volunteer shifts',
   impact_report: 'Impact report',
 };
 export interface Club {
@@ -60,12 +60,31 @@ export interface Club {
   setup_complete: boolean;
 }
 export interface Member {
+  role_key?: string;
+  role_name?: string;
   member_id: string;
   name: string;
   email: string;
   role: Role;
 }
+export const clubFeatures = [
+  'plan_events',
+  'approve_plans',
+  'tasks',
+  'drafts',
+  'chat',
+  'upload',
+  'review_approve',
+  'knowledge_edit',
+  'inbox',
+  'calendar_access',
+] as const;
+export type ClubFeature = (typeof clubFeatures)[number];
+
 export interface Me {
+  role_key?: string;
+  role_name?: string;
+  features?: ClubFeature[];
   user: Member;
   role: Role;
   club: Club;
@@ -118,20 +137,13 @@ export interface EventSummary {
   event_type: string;
   plan_outdated: boolean;
 }
-export interface Approval {
-  approval_id: string;
-  name: string;
-  why: string;
-  deadline: string;
-  status: 'needed' | 'requested' | 'granted';
-  uncertain: boolean;
-  source: Source;
-}
 export interface Warning {
   warning_id: string;
   name: string;
   why: string;
   uncertain: boolean;
+  question?: string;
+  ask?: string;
   source: Source;
 }
 export interface Task {
@@ -143,6 +155,28 @@ export interface Task {
   state: TaskState;
   requirement_id?: string;
   source?: Source;
+  /** The draft on the Drafts tab that does this task (written only on a click). */
+  draft_type?: DraftType;
+  /** The approved club habit this task comes from. */
+  from_item?: string;
+  /** A rule's task the cabinet marked not needed; listed for restoring (D-304). */
+  not_needed?: boolean;
+  /** An OSA approval past its date: ask OSA for an exception (F-599). */
+  too_late?: boolean;
+  /** A too-late task is due today; this is the OSA deadline it missed (F-617). */
+  missed_deadline?: string;
+}
+/** A task past its due date and not done, for the home page (D-282). */
+export interface LateTask {
+  task_id: string;
+  event_id: string;
+  event: string;
+  title: string;
+  owner_role: Role;
+  due: string;
+  days_late: number;
+  /** An OSA approval past its date: ask OSA for an exception (F-599). */
+  too_late?: boolean;
 }
 export interface ProposalAnswer {
   field_id: string;
@@ -167,6 +201,15 @@ export interface Tip {
   statement: string;
   source: Source;
 }
+/** A rule the plan dropped, with why (F-546). `lifted`: a cabinet answer removed an every-event rule. */
+export interface NotNeeded {
+  item_id: string;
+  title: string;
+  why: string;
+  quote: string;
+  lifted: boolean;
+  source: Source;
+}
 export interface Leader {
   id: string;
   name: string;
@@ -176,9 +219,17 @@ export interface EventDetail extends EventSummary {
   revision: number;
   fields: EventFields;
   origins: Record<string, Provenance>;
-  approvals: Approval[];
+  /** Open details left after planning, shown as notes; they do not block approval (F-592). Absent in the demo data. */
+  plan_notes?: string[];
+  /** The cabinet's answers, kept across edits and rebuilds. Absent in the demo data. */
+  answers?: { question: string; answer: string }[];
   warnings?: Warning[];
+  /** Absent in the demo data. */
+  not_needed?: NotNeeded[];
+  /** Each approval is its task (D-304). Open rule questions are plan notes, never tasks. */
   tasks: Task[];
+  /** Rule tasks marked not needed for this event, restorable from the task list. Absent in older data. */
+  dismissed_tasks?: Task[];
   proposal: ProposalAnswer[];
   drafts: Partial<Record<DraftType, Draft>>;
   tips: Tip[];
@@ -238,8 +289,9 @@ export interface ChatMessage {
   reply?: ChatReply;
   feedback?: 'up' | 'down';
 }
-export type ReviewType = 'fact' | 'merge' | 'disagreement' | 'document' | 'plan' | 'rule';
-export type ReviewFilter = 'all' | 'facts' | 'disagreements' | 'documents' | 'plans';
+export type ReviewType = 'fact' | 'merge' | 'document' | 'plan' | 'rule';
+/** The Review screen shows one list ('all'); the other filters stay for API callers. */
+export type ReviewFilter = 'all' | 'facts' | 'documents' | 'plans';
 export interface ReviewCard {
   id: string;
   type: ReviewType;
@@ -249,6 +301,8 @@ export interface ReviewCard {
   group: string;
   kind: string;
   op?: 'create' | 'merge' | 'update' | 'contradiction' | 'retire';
+  /** True when approving replaces a known fact (an update; a real conflict is one too, F-589). */
+  updated?: boolean;
   alternative?: { statement: string; source: Source; valid_to?: string | null };
   event_id?: string;
   status: 'pending' | 'waiting_second_president' | 'approved' | 'rejected';
@@ -266,6 +320,8 @@ export interface ReviewCard {
   why?: string;
   /** A rule's notice period in days (the longest one). */
   lead_time_days?: number;
+  /** A rule's scope; null when ClubOps wasn't sure and the president must pick (F-522). Absent on facts. */
+  applies_to?: 'event' | 'club' | 'both' | null;
 }
 export interface ReviewDecision {
   decision: string;
@@ -275,6 +331,8 @@ export interface ReviewDecision {
   valid_to?: string;
   /** A rule's notice period in days; absent keeps ClubOps' guess. */
   lead_time_days?: number;
+  /** A rule's scope, picked by the president when ClubOps wasn't sure. */
+  applies_to?: 'event' | 'club' | 'both';
   reason?: string;
   opened_at: string;
   decided_at: string;
@@ -324,6 +382,13 @@ export interface KnowledgeItem {
   contact?: { name: string; role: string; office: string; email?: string; phone?: string };
   offers?: string;
   last_event?: string;
+  /** Contacts tab only: which section it belongs in. */
+  section?: ContactSection;
+  /** Documents tab only: the upload record and the approved facts learned from it (F-606). */
+  uploaded_at?: string;
+  uploaded_by?: string;
+  facts_sent?: number;
+  learned?: { item_id: string; title: string }[];
   history: { date: string; description: string; actor: string }[];
   used_in: { event_id: string; title: string }[];
   auto?: boolean;

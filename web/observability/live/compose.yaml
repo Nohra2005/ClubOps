@@ -1,0 +1,73 @@
+services:
+  metrics:
+    image: ${CLUBOPS_MONITORING_IMAGE:?set the verified application image tag}
+    entrypoint: /app/.venv/bin/python
+    command:
+      [
+        -m,
+        clubops.reports.live_metrics,
+        --listen,
+        0.0.0.0,
+        --log,
+        /logs/requests.jsonl,
+        --data-dir,
+        /var/data/clubops,
+      ]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    volumes:
+      - ${CLUBOPS_MONITORING_LOG_DIR:?set private log directory}:/logs:ro
+      - ${CLUBOPS_MONITORING_DATA_DIR:?set existing data mount}:/var/data:ro
+    networks: [internal]
+  prometheus:
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    command:
+      [
+        --config.file=/etc/prometheus/prometheus.yml,
+        --storage.tsdb.retention.time=7d,
+        --storage.tsdb.retention.size=512MB,
+      ]
+    restart: unless-stopped
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    networks: [internal]
+  grafana:
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    restart: unless-stopped
+    mem_limit: 384m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      GF_SECURITY_ADMIN_USER: clubops-admin
+      GF_SECURITY_ADMIN_PASSWORD: ${CLUBOPS_MONITORING_PASSWORD:?set a private strong password}
+      GF_SECURITY_COOKIE_SECURE: 'true'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_SERVER_ROOT_URL: ${CLUBOPS_MONITORING_URL:?set public HTTPS subpath}
+      GF_SERVER_SERVE_FROM_SUB_PATH: 'true'
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks:
+      - internal
+      - frontend
+networks:
+  internal:
+    internal: true
+  frontend:
+    external: true
+    name: clubops-prod_default
+volumes:
+  prometheus-data:
+  grafana-data:

@@ -54,3 +54,12 @@ def test_a_president_can_set_the_label_on_a_rule_and_the_old_version_stays(tmp_p
     changed = store.revise("kh-r-4", boss, datetime(2026, 11, 29, tzinfo=UTC), applies_to="club")
     assert isinstance(changed.details, RuleDetails) and changed.details.applies_to == "club"
     assert len(store.history("kh-r-4")) == 2
+
+
+def test_an_unsure_label_is_left_for_the_president_never_saved_as_both_or_event() -> None:
+    """F-522: since D-187 "both" goes to Tips only, so "unsure" saved as "both" dropped the rule from every plan, and
+    saved as "event" it could bring general rules back onto events. It stays unlabelled; Review asks."""
+    model = FakeModel(
+        Labels(labels=[Label(item_id="kh-r-a", applies_to="unsure"), Label(item_id="kh-r-b", applies_to="both")])
+    )
+    assert ScopeLabeller(model).label([rule("kh-r-a"), rule("kh-r-b")]) == {"kh-r-b": "both"}  # type: ignore[arg-type]

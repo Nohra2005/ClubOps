@@ -144,7 +144,8 @@ function ChatScope({
   spaces: ReactNode;
   panel: ComponentType<ChatPanelProps>;
 }) {
-  const { api, canEdit } = useApp();
+  const { api, hasFeature } = useApp();
+  const canEdit = hasFeature('chat');
   const [search] = useSearchParams();
   const [selected, setSelected] = useState(
     () =>

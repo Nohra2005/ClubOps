@@ -30,3 +30,6 @@ tasks:            ## show open tasks; WHO=tatiana|christophe|joey for one person
 
 tasks-check:
 	uv run python scripts/tasks.py --check
+
+local:            ## run the whole app in Docker (same image as the VM, dev sign-in) at http://127.0.0.1:8080
+	docker compose up --build

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useApp } from '../AppContext';
 import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
+import { AiActivity } from '../components/AiActivity';
 import { PreviewNotice } from '../inbox/ForwardingPanel';
 import { skipReasons } from '../inbox/preview';
 import { useInboxPreview } from '../inbox/useInboxPreview';
@@ -179,6 +180,7 @@ function HttpInbox() {
           paid attempt. Refreshing does not read the email.
         </p>
         <ErrorNotice message={read.error} />
+        {read.pending && <AiActivity label="Reading the email…" />}
         <div className="form-actions">
           <button
             className="button primary"
@@ -330,18 +332,20 @@ function DemoInbox() {
   );
 }
 export default function Inbox() {
-  const { api, canEdit, me } = useApp();
+  const { api, hasFeature, me } = useApp();
   return (
     <>
       <PageHeading title="Inbox" />
       {api.mode === 'demo' ? (
         <DemoInbox />
-      ) : canEdit ? (
+      ) : hasFeature('inbox') ? (
         <HttpInbox key={`${me.club.id}:${me.user.member_id}`} />
       ) : (
         <section className="panel">
-          <h2>Inbox is for cabinet members.</h2>
-          <p>This adviser session does not request private inbox metadata or read email.</p>
+          <h2>
+            {me.role === 'adviser' ? 'Inbox is for cabinet members.' : 'Inbox access is restricted'}
+          </h2>
+          <p>Ask your president if your role needs inbox access.</p>
         </section>
       )}
     </>

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Protocol
 
 from clubops.contracts.common import ItemId
-from clubops.contracts.knowhow import KnowHowItem, KnowHowProposal, Scope
+from clubops.contracts.knowhow import KnowHowItem, KnowHowProposal, RelationshipDetails, Scope
 
 _WORD = re.compile(r"\w+", re.UNICODE)
 
@@ -27,7 +27,8 @@ def _terms(text: str) -> list[str]:
 
 
 def _searchable(item: KnowHowItem) -> str:
-    return " ".join([item.title, item.statement, *item.tags])
+    contact = item.details.contact() if isinstance(item.details, RelationshipDetails) else ""
+    return " ".join([item.title, item.statement, contact, *item.tags])
 
 
 class Backend(Protocol):

@@ -69,7 +69,7 @@ Updated 6 November 2026. Deadline: 30 November 2026. Live task list: [`TASKS.md`
 | Privacy | Phone numbers, AUB IDs, e-mails and links hidden before any text reaches the model | `src/clubops/redaction.py` |
 | Club memory | Shared AUB layer + one file per club (SQLite, full-text search): facts true for every AUB club are shared once a president approves them, so a new club starts with what other clubs taught (D-91); every fact versioned, nothing saved without a cabinet member's approval | `src/clubops/knowhow/` |
 | AUB rulebook | 25 rules from the OSA and AUB documents, each quoting its source, reviewed by the Running Club president | `data/rulebook/aub-rules.json` |
-| Planning agent | The model picks its next step from 6 tools; code refuses unsafe steps; asks when facts are missing, with a self-check before finishing (D-93); stops at 8 steps or $0.05 | `src/clubops/agent/` |
+| Planning agent | The model picks its next step from 6 tools; code refuses unsafe steps; asks when facts are missing, with a self-check before finishing (D-93); stops at the $0.05 cost limit (a run that stops can be continued; 60 steps is only a safety ceiling) | `src/clubops/agent/` |
 | Rule check and deadlines | Plain code for the facts, one model call for what only the description says; deadlines in working days, moved off AUB holidays | `src/clubops/agent/`, `src/clubops/holidays.py` |
 | Learning | Chat teaching, the after-event form and uploaded documents become proposed facts in Review; invented quotes dropped; hidden instructions flagged; old documents flagged; expense forms become a price list | `src/clubops/learning/` |
 | Backend API | Google sign-in, events, agent runs, plan approval, tasks, calendar items, knowledge, review, cabinet, handover, usage | `src/clubops/api/`, [`docs/api.md`](docs/api.md) |
@@ -91,7 +91,7 @@ Updated 6 November 2026. Deadline: 30 November 2026. Live task list: [`TASKS.md`
 | OSA e-mail inbox, daily checks, security tests | Joey | J-10, J-11, J-13 |
 | ASME test events (waiting for the real approvals) | Tatiana | T-35 |
 
-**Still to do:** review the Running Club's 161 learned facts (T-09); the new-club test (J-20, T-44); run the baselines once the course key and labels are in (T-06); the final evaluation on past Running Club and ASME events, with the course key (T-26); real pilot event (T-32); report (T-27), poster (J-18), demo (C-28); test runners for the chatbot and learning tests (J-17, C-27).
+**Still to do:** review the Running Club's 161 learned facts (T-09); the new-club test (J-20, T-44); run the baselines once the course key and labels are in (T-06); the final evaluation on past Running Club and ASME events, with the course key (T-26); real pilot event (T-32); report (T-27), demo (C-28); test runners for the chatbot and learning tests (J-17, C-27).
 
 ## Documentation
 
@@ -107,8 +107,10 @@ The checked-in replay example uses only synthetic data and no API key; real priv
 | [Evaluation](eval/README.md) | Datasets, baselines, metrics, held-out protocol |
 | [Data provenance](docs/data-provenance.md) | Where data comes from, consent, redaction |
 | [Rubric map](docs/rubric-map.md) · [Evidence ledger](docs/evidence.md) | Where each course requirement and each claim is backed |
+| [Known limitations](docs/limitations.md) | What ClubOps cannot do or does not do well yet |
+| [Challenges](docs/challenges.md) | What was hard, what we did about it, and which docs to keep current |
 | [Decisions](docs/adr/) · [Contributing](CONTRIBUTING.md) | Why things are the way they are; how we work |
 
 ## Limitations
 
-Most real data comes from one club, the AUB Running Club; ASME (an engineering society) is the second, with less data. Model answers are tested with scripted and recorded answers; quality with a real model is measured in the final evaluation (T-26).
+The full, honest list is in [docs/limitations.md](docs/limitations.md). The main ones: ClubOps uses Google (sign-in, Calendar, Gmail), not AUB's official Microsoft 365; the Google app stays in Testing mode, so only listed test users can sign in and the Google connections expire every 7 days; ClubOps prepares the OSA proposal answers but cannot fill or submit the Microsoft Form; OSA, not ClubOps, decides approvals and payments; the evaluation samples are small and mostly from one club.

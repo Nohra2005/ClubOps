@@ -98,6 +98,8 @@ MUTATING: dict[tuple[str, str], str] = {
     ("DELETE", "/api/events/{event_id}"): perms.APPROVE_PLANS,
     ("PATCH", "/api/tasks/{task_id:path}"): perms.TASKS,
     ("POST", "/api/events/{event_id}/drafts/{draft_type}"): perms.DRAFTS,
+    ("PUT", "/api/events/{event_id}/drafts/{draft_type}"): perms.DRAFTS,
+    ("PUT", "/api/events/{event_id}/proposal/{field_id}"): perms.PLAN_EVENTS,
     ("POST", "/api/chat/ask"): perms.CHAT,
     ("POST", "/api/chat/teach"): perms.CHAT,
     ("POST", "/api/documents"): perms.UPLOAD,

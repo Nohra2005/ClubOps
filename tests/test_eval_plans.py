@@ -305,4 +305,4 @@ def test_in_short_start_the_agent_gets_its_answer_from_the_row(tmp_path: Path) -
     )
     pred = system(c)
     assert pred.error is None and pred.codes == {"GUEST"}
-    assert "- Outside guests: yes, friends." in scripts[0].prompts[-1]  # the row's answer, nothing more
+    assert "A: Outside guests: yes, friends." in scripts[0].prompts[-1]  # the row's answer, nothing more

@@ -6,11 +6,13 @@ import type { AgentRun, EventFields } from '../api/types';
 import { storage } from '../api';
 import { AgentSteps } from '../components/AgentSteps';
 import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
-import { PageHeading, ErrorNotice, Loading } from '../components/ui';
+import { PageHeading, ErrorNotice } from '../components/ui';
+import { AiActivity } from '../components/AiActivity';
 import { useAction } from '../hooks';
 
 export default function NewEvent() {
-  const { api, me, canEdit, refresh } = useApp();
+  const { api, me, hasFeature, refresh } = useApp();
+  const canEdit = hasFeature('plan_events');
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const descriptionKey = `clubops.unsent-event.${me.club.id}.${me.user.member_id}`;
@@ -123,7 +125,7 @@ export default function NewEvent() {
               <span>
                 One click starts one run.
                 <br />
-                <strong>Up to 8 steps · $0.05 per run</strong>
+                <strong>Up to $0.05 per run</strong>
               </span>
               <button
                 className="button primary"
@@ -134,11 +136,16 @@ export default function NewEvent() {
               </button>
             </div>
             <ErrorNotice message={action.error} retry={start} />
+            {action.pending && <AiActivity label="Starting your plan…" />}
           </form>
         </section>
       ) : (
         <>
-          {!run && !pollError && <Loading />}
+          {!run && !pollError && (
+            <section className="agent-panel agent-initial">
+              <AiActivity label="Starting your plan…" />
+            </section>
+          )}
           {run?.question?.kind === 'details' && fields && (
             <form
               className="panel"
@@ -179,6 +186,11 @@ export default function NewEvent() {
             <AgentSteps
               run={run}
               pending={action.pending}
+              connectionPaused={Boolean(pollError)}
+              onCheckStatus={() => {
+                action.clearError();
+                setPollRevision((n) => n + 1);
+              }}
               error={action.error}
               onAnswer={answer}
               resumeSameRun={api.mode === 'http'}

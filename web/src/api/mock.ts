@@ -57,13 +57,13 @@ const requiredText = (value: unknown, max = 20_000): string => {
 const setupQuestions = [
   "What is your club or society's official name?",
   'Are you a club or a faculty society? If a society, which faculty?',
-  'Which department or office advises your club? Keep personal contact details in Cabinet, not here.',
-  "Which cabinet roles handle which responsibilities? Use roles, not people's names or contact details.",
+  'Who is your club adviser (name and AUB e-mail), and which department or office supports your club?',
+  'The standard OSA cabinet roles are already known. Do you have a sub-cabinet or committees beyond them? Which roles, and who holds each (name, e-mail, phone)?',
   'What are your signature events and activities?',
   'Which venues do you usually use, and for what?',
-  'Which organizations sponsor or partner with your club? Omit personal contact details.',
+  'Which organizations sponsor or partner with your club, and who is your contact there (name and e-mail)?',
   'What recurring dates or seasonal activities should the next cabinet know about?',
-  'Which communication channels do you use? Do not paste private links, credentials or contact details.',
+  'Which communication channels do you use? Do not paste passwords or private links.',
   'What practical lesson should the next cabinet carry forward?',
 ];
 
@@ -177,7 +177,7 @@ export function createMockTransport(
     if (method !== 'GET') mutateAllowed();
     const paid =
       method === 'POST' &&
-      (/^\/events\/(plan|[^/]+\/(rebuild|drafts\/[^/]+|after-event))$/.test(path) ||
+      (/^\/events\/(plan|[^/]+\/(rebuild|answers|drafts\/[^/]+|after-event))$/.test(path) ||
         path.startsWith('/chat/') ||
         /^\/runs\/.+\/answer$/.test(path) ||
         (path === '/setup/next' &&
@@ -243,6 +243,27 @@ export function createMockTransport(
           : {}),
         demo: true,
       } satisfies Me;
+    } else if (path === '/tasks/late' && method === 'GET') {
+      const today = new Date().toISOString().slice(0, 10);
+      result = data.events
+        .filter((e) => e.status !== 'cancelled')
+        .flatMap((e) =>
+          e.tasks
+            .filter((t) => t.state === 'overdue')
+            .map((t) => ({
+              task_id: t.task_id,
+              event_id: e.event_id,
+              event: e.title,
+              title: t.title,
+              owner_role: t.owner_role,
+              due: t.due,
+              days_late: Math.max(
+                1,
+                Math.round((Date.parse(today) - Date.parse(t.due)) / 86400000),
+              ),
+            })),
+        )
+        .sort((a, b) => b.days_late - a.days_late);
     } else if (path === '/events' && method === 'GET') {
       result =
         options.scenario === 'empty'
@@ -387,7 +408,7 @@ export function createMockTransport(
       delete run.question;
       charge(data, 'Event planning');
       result = run;
-    } else if (/^\/events\/[^/]+\/rebuild$/.test(path) && method === 'POST') {
+    } else if (/^\/events\/[^/]+\/(rebuild|answers)$/.test(path) && method === 'POST') {
       const event = findEvent(data, path.split('/')[2]);
       charge(data, 'Event planning');
       result = { run_id: newRun(data, event, 'planning').run_id };
@@ -477,8 +498,12 @@ export function createMockTransport(
       result = event;
     } else if (path.startsWith('/tasks/') && method === 'PATCH') {
       const taskId = path.slice('/tasks/'.length);
-      const event = data.events.find((e) => e.tasks.some((t) => t.task_id === taskId));
-      const task = event?.tasks.find((t) => t.task_id === taskId);
+      const event = data.events.find((e) =>
+        [...e.tasks, ...(e.dismissed_tasks ?? [])].some((t) => t.task_id === taskId),
+      );
+      const task =
+        event &&
+        [...event.tasks, ...(event.dismissed_tasks ?? [])].find((t) => t.task_id === taskId);
       if (!task || !event) {
         if (taskId.startsWith('club/') && ['todo', 'done'].includes(String(body.state))) {
           (data.club_tasks ??= {})[taskId] = body.state as 'todo' | 'done';
@@ -502,6 +527,18 @@ export function createMockTransport(
         if (!(String(body.owner_role) in roleLabels)) throw new ApiError('Unknown role.', 422);
         task.owner_role = body.owner_role as Role;
       }
+      if (body.needed !== undefined) {
+        // A rule's approval is its task: dismiss it or restore it from the task list (D-304).
+        if (typeof body.needed !== 'boolean') throw new ApiError('Unknown value.', 422);
+        if (!task.requirement_id)
+          throw new ApiError('Only a task that comes from a rule can be marked not needed.', 422);
+        const all = [...event.tasks, ...(event.dismissed_tasks ?? [])];
+        if (body.needed) delete task.not_needed;
+        else task.not_needed = true;
+        event.tasks = all.filter((t) => !t.not_needed);
+        event.dismissed_tasks = all.filter((t) => t.not_needed);
+        event.task_count = event.tasks.length;
+      }
       event.tasks_done = event.tasks.filter((t) => t.state === 'done').length;
       event.overdue_tasks = event.tasks.filter((t) => t.state === 'overdue').length;
       result = task;
@@ -509,7 +546,7 @@ export function createMockTransport(
       const text = requiredText(body.text);
       charge(data, 'Chat');
       const disputed = /disagree|conflict/i.test(text)
-        ? data.review.find((card) => card.type === 'disagreement' && card.status === 'pending')
+        ? data.review.find((card) => card.updated && card.status === 'pending')
         : undefined;
       const itemId = /last|learn|welcome/i.test(text)
         ? 'kh-demo-welcome'
@@ -569,13 +606,11 @@ export function createMockTransport(
                   ['pending', 'waiting_second_president'].includes(r.status) &&
                   (filter === 'facts'
                     ? ['fact', 'merge', 'rule'].includes(r.type)
-                    : filter === 'disagreements'
-                      ? r.type === 'disagreement'
-                      : filter === 'documents'
-                        ? r.type === 'document'
-                        : filter === 'plans'
-                          ? r.type === 'plan'
-                          : true),
+                    : filter === 'documents'
+                      ? r.type === 'document'
+                      : filter === 'plans'
+                        ? r.type === 'plan'
+                        : true),
               )
               .sort((a, b) => Number(b.type === 'rule') - Number(a.type === 'rule'));
     } else if (/^\/review\/[^/]+$/.test(path) && method === 'POST') {
@@ -684,7 +719,8 @@ export function createMockTransport(
         ...(data.connected ? { synced_at: now() } : {}),
       };
     } else if (path === '/knowledge') {
-      const tab = url.searchParams.get('tab');
+      const asked = url.searchParams.get('tab');
+      const tab = asked === 'sponsors' ? 'contacts' : asked; // old Sponsors links open Contacts (F-605)
       const q = (url.searchParams.get('q') ?? '').toLowerCase();
       result =
         options.scenario === 'empty'
@@ -733,7 +769,9 @@ export function createMockTransport(
             title: 'Club know-how',
             entries: data.knowledge
               .filter(
-                (k) => ['tips', 'rules', 'sponsors'].includes(k.tab) && k.status === 'current',
+                (k) =>
+                  (['tips', 'rules'].includes(k.tab) || k.section === 'sponsors') &&
+                  k.status === 'current',
               )
               .map((k) => ({ text: k.statement, source: k.sources[0] })),
           },
@@ -792,6 +830,10 @@ export function createMockTransport(
         last_checked: DEMO_TODAY,
         status: 'may_be_outdated',
         year: '2026–27',
+        uploaded_at: now(),
+        uploaded_by: data.members.find((m) => m.role === session.role)?.name ?? 'Demo member',
+        facts_sent: 1,
+        learned: [],
         history: [],
         used_in: [],
       };
@@ -819,14 +861,7 @@ export function createMockTransport(
       };
     } else if (path.startsWith('/__ui/')) {
       const action = path.slice(6);
-      if (action === 'approval') {
-        const row = eventFromBody(data, body).approvals.find(
-          (a) => a.approval_id === body.approval_id,
-        );
-        if (!row || !['needed', 'requested', 'granted'].includes(String(body.status)))
-          throw new ApiError('Approval not found.', 404);
-        row.status = body.status as typeof row.status;
-      } else if (action === 'proposal') {
+      if (action === 'proposal') {
         const row = eventFromBody(data, body).proposal.find((a) => a.field_id === body.field_id);
         if (!row) throw new ApiError('Question not found.', 404);
         row.value = String(body.value);

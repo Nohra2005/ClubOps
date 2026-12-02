@@ -1,6 +1,6 @@
-"""Contacts (D-10), assets (D-12) and event history (D-21), stored next to the know-how.
+"""Assets (D-12) and event history (D-21), stored next to the know-how. Contacts are know-how facts (D-271).
 
-Same layout as the know-how store (D-23): AUB-wide entries (``club_id is None``, e.g. OSA offices,
+Same layout as the know-how store (D-23): AUB-wide entries (``club_id is None``, e.g.
 official forms) live in the shared ``general.db``; a club's own entries live in its own file.
 A directory opened for one club refuses to write another club's entries.
 """
@@ -15,13 +15,12 @@ from pydantic import BaseModel
 
 from clubops.capabilities.runner import CapabilityError
 from clubops.contracts.common import ClubId, ErrorCode, EventId
-from clubops.contracts.directory import Asset, Contact
+from clubops.contracts.directory import Asset
 from clubops.contracts.event import EventRecord
 
 M = TypeVar("M", bound=BaseModel)
 
 _SCHEMA = """
-CREATE TABLE IF NOT EXISTS contacts (id TEXT PRIMARY KEY, club_id TEXT, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS assets   (id TEXT PRIMARY KEY, club_id TEXT, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events   (id TEXT PRIMARY KEY, club_id TEXT NOT NULL, on_date TEXT NOT NULL,
                                      body TEXT NOT NULL);
@@ -33,6 +32,14 @@ def _open(path: Path) -> sqlite3.Connection:
     db = sqlite3.connect(str(path))
     db.executescript(_SCHEMA)
     return db
+
+
+def write_event(db: sqlite3.Connection, record: EventRecord) -> None:
+    """Write inside the caller's transaction."""
+    db.execute(
+        "INSERT OR REPLACE INTO events (id, club_id, on_date, body) VALUES (?, ?, ?, ?)",
+        (record.event_id, record.club_id, record.on.isoformat(), record.model_dump_json()),
+    )
 
 
 class Directory:
@@ -67,15 +74,6 @@ class Directory:
         rows = db.execute(f"SELECT body FROM {table} ORDER BY id").fetchall()  # noqa: S608 (fixed table names)
         return [model.model_validate_json(r[0]) for r in rows]
 
-    # ------------------------------------------------------------ contacts
-
-    def put_contact(self, contact: Contact) -> None:
-        self._put("contacts", contact.contact_id, contact.club_id, contact)
-
-    def contacts(self) -> list[Contact]:
-        """AUB-wide contacts first, then the club's own."""
-        return [*self._rows(self._general, "contacts", Contact), *self._rows(self._club, "contacts", Contact)]
-
     # -------------------------------------------------------------- assets
 
     def put_asset(self, asset: Asset) -> None:
@@ -89,10 +87,7 @@ class Directory:
     def put_event(self, record: EventRecord) -> None:
         db = self._file_for(record.club_id)
         with db:
-            db.execute(
-                "INSERT OR REPLACE INTO events (id, club_id, on_date, body) VALUES (?, ?, ?, ?)",
-                (record.event_id, record.club_id, record.on.isoformat(), record.model_dump_json()),
-            )
+            write_event(db, record)
 
     def delete_event(self, event_id: EventId) -> None:
         with self._club:

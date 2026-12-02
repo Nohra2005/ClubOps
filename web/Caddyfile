@@ -1,9 +1,10 @@
-{
+﻿{
 	admin off
 	auto_https off
 }
 
 :{$PORT:10000} {
+	import "{$CLUBOPS_OBSERVABILITY_CONFIG:/app/web/monitoring-disabled.caddy}"
 	root * "{$CLUBOPS_WEB_ROOT:/app/web/dist}"
 	encode gzip
 
@@ -25,3 +26,4 @@
 		file_server
 	}
 }
+

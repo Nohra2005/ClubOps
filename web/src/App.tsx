@@ -39,10 +39,10 @@ import Settings from './pages/Settings';
 import Setup from './pages/Setup';
 import Inbox from './pages/Inbox';
 import Login from './pages/Login';
+import Privacy from './pages/Privacy';
 import { storage } from './api';
-import { PageHeading } from './components/ui';
+import { animateChange, PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
-import { ThemeToggle } from './theme/ThemeToggle';
 
 const navigation = [
   { to: '/chat', label: 'Chat', icon: MessageCircle },
@@ -65,6 +65,7 @@ function BottomDock({
   reviewCount: number;
   overdueCount: number;
 }) {
+  const navigate = useNavigate();
   const activeIndex = items.findIndex(({ to }) => pathname === to || pathname.startsWith(to + '/'));
   return (
     <nav
@@ -78,7 +79,24 @@ function BottomDock({
       {items.map(({ to, label, icon: Icon }) => {
         const count = to === '/review' ? reviewCount : to === '/events' ? overdueCount : 0;
         return (
-          <NavLink key={to} to={to} className="dock-link">
+          <NavLink
+            key={to}
+            to={to}
+            className="dock-link"
+            onClick={(event) => {
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                pathname === to
+              )
+                return;
+              event.preventDefault();
+              animateChange(() => navigate(to));
+            }}
+          >
             <span className="dock-icon" aria-hidden="true">
               <Icon size={19} strokeWidth={1.8} />
               {count > 0 && <span className="dock-badge">{count}</span>}
@@ -192,7 +210,6 @@ function Shell() {
             <kbd>↵</kbd>
           </form>
           <div className="topbar-actions">
-            <ThemeToggle />
             <details className="popover">
               <summary aria-label={`${me.counts.reminders} reminders due`} className="icon-button">
                 <Bell size={20} />
@@ -219,14 +236,14 @@ function Shell() {
                 </span>
                 <span className="user-name">
                   {me.user.name}
-                  <small>{roleLabels[me.role]}</small>
+                  <small>{me.role_name ?? roleLabels[me.role]}</small>
                 </span>
                 <ChevronDown size={14} />
               </summary>
               <div className="popover-panel">
                 <strong>{me.user.name}</strong>
                 <p>
-                  {roleLabels[me.role]} · {me.club.name}
+                  {me.role_name ?? roleLabels[me.role]} · {me.club.name}
                 </p>
                 <Link to="/settings">{isPresident ? 'Settings' : 'View club settings'}</Link>
                 {api.mode === 'demo' && (
@@ -276,7 +293,9 @@ function Shell() {
           className="page"
           key={`${api.mode}:${me.club.id}:${me.user.member_id}:${me.role}`}
         >
-          <Outlet />
+          <div className="route-enter" key={location.pathname}>
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
@@ -299,10 +318,11 @@ function NotFound() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <AppProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route element={<Shell />}>
             <Route index element={<Navigate to="/events" replace />} />
             <Route path="events" element={<Events />} />

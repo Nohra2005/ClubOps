@@ -3,6 +3,47 @@ import { ApiClient, httpTransport } from './client';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('real API boundary', () => {
+  it('reports a draft service status without exposing upstream diagnostics', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('private provider details', { status: 503 })),
+    );
+    await expect(
+      new ApiClient(httpTransport(), 'http').draft('ev-example', 'announcement'),
+    ).rejects.toMatchObject({
+      status: 503,
+      message: expect.stringContaining('HTTP 503'),
+    });
+    await expect(
+      new ApiClient(httpTransport(), 'http').draft('ev-example', 'announcement'),
+    ).rejects.not.toThrow('private provider details');
+  });
+  it('shows the server’s plain-words reason when a draft cannot be written (F-608)', async () => {
+    const reason = "The AI's answer was not a usable draft. Nothing was saved. Try again.";
+    for (const status of [409, 422, 502, 503]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify({ detail: reason }), {
+            status,
+            headers: { 'content-type': 'application/json' },
+          }),
+        ),
+      );
+      await expect(
+        new ApiClient(httpTransport(), 'http').draft('ev-example', 'instagram'),
+      ).rejects.toMatchObject({ status, message: reason });
+    }
+  });
+  it('saves a typed proposal answer on the server (F-608)', async () => {
+    const transport = vi.fn().mockResolvedValue({ field_id: 'q18', value: 'Synthetic' });
+    await new ApiClient(transport, 'http').saveProposal('ev-example', 'q18', 'Synthetic');
+    expect(transport).toHaveBeenCalledWith('/events/ev-example/proposal/q18', {
+      method: 'PUT',
+      body: { value: 'Synthetic' },
+      publicErrorDetail: 'plain',
+    });
+  });
   it('rejects unsupported and oversized documents before transport, while accepting XLSX', async () => {
     const transport = vi.fn().mockResolvedValue({ item_id: 'kh-synthetic-document' });
     const api = new ApiClient(transport, 'http');

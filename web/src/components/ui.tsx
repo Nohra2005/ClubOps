@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { flushSync } from 'react-dom';
+import { Link, useLocation } from 'react-router';
 import {
   AlertCircle,
   ArrowRight,
@@ -25,15 +26,25 @@ const statusLabels: Record<string, string> = {
   due_today: 'Due today',
   overdue: 'Overdue',
   needed: 'Needed',
-  requested: 'Requested',
-  granted: 'Granted',
-  uncertain: 'Check this',
+  not_needed: 'Not needed',
+  ask_osa: 'Ask OSA',
+  uncertain: 'Question',
   current: 'Current',
   may_be_outdated: 'May be outdated',
   retired: 'Retired',
   pending: 'Needs review',
   waiting_second_president: 'Waiting for 2nd president',
 };
+export function animateChange(change: () => void) {
+  if (
+    !document.startViewTransition ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    change();
+  } else {
+    document.startViewTransition(() => flushSync(change));
+  }
+}
 export function StatusBadge({ status }: { status: string }) {
   return (
     <span className={`status status-${status}`}>
@@ -53,6 +64,7 @@ export function OriginTag({ origin }: { origin: Origin }) {
   return <span className={`origin origin-${origin}`}>{originLabels[origin]}</span>;
 }
 export function SourceChip({ source }: { source: Source }) {
+  const location = useLocation();
   const Icon =
     source.kind === 'email'
       ? Mail
@@ -65,7 +77,7 @@ export function SourceChip({ source }: { source: Source }) {
     <Link
       className="source-chip"
       to={`/knowledge/${encodeURIComponent(source.item_id)}`}
-      state={{ source }}
+      state={{ source, returnTo: location.pathname + location.search }}
       title={source.quote}
     >
       <Icon size={11} />
@@ -102,7 +114,15 @@ export function NotSure({
     </div>
   );
 }
-export function ErrorNotice({ message, retry }: { message?: string; retry?: () => void }) {
+export function ErrorNotice({
+  message,
+  retry,
+  retryLabel = 'Try again',
+}: {
+  message?: string;
+  retry?: () => void;
+  retryLabel?: string;
+}) {
   return message ? (
     <div className="notice error" role="alert">
       <AlertCircle size={17} />
@@ -110,7 +130,7 @@ export function ErrorNotice({ message, retry }: { message?: string; retry?: () =
         {message}
         {retry && (
           <button className="text-button" onClick={retry}>
-            <RefreshCw size={13} /> Try again
+            <RefreshCw size={13} /> {retryLabel}
           </button>
         )}
       </div>
@@ -195,7 +215,10 @@ export function FilterTabs<T extends string>({
           key={option.value}
           aria-pressed={value === option.value}
           className={value === option.value ? 'selected' : ''}
-          onClick={() => onChange(option.value)}
+          onClick={() => {
+            if (option.value === value) return;
+            animateChange(() => onChange(option.value));
+          }}
         >
           {option.label}
           {option.count !== undefined && <span>{option.count}</span>}
@@ -262,6 +285,7 @@ export function ApproveBar({
   description,
   approvedBy,
   pending,
+  blocked,
   onApprove,
   onChanges,
 }: {
@@ -269,6 +293,8 @@ export function ApproveBar({
   description: string;
   approvedBy?: string;
   pending?: boolean;
+  /** Approve stays off while the proposal is incomplete (D-276). */
+  blocked?: boolean;
   onApprove?: () => void;
   onChanges?: () => void;
 }) {
@@ -289,7 +315,7 @@ export function ApproveBar({
             </button>
           )}
           {onApprove && (
-            <button className="button primary" onClick={onApprove} disabled={pending}>
+            <button className="button primary" onClick={onApprove} disabled={pending || blocked}>
               <Check size={15} />
               {pending ? 'Approving…' : 'Approve plan'}
             </button>

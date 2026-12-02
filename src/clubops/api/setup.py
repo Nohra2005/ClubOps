@@ -24,13 +24,14 @@ from clubops.contracts.knowhow import CaptureRequest, CaptureResult, ItemStatus,
 QUESTIONS = (
     "What is your club or society's official name?",
     "Are you a club or a faculty society? If a society, which faculty?",
-    "Which department or office advises your club? Keep personal contact details in Cabinet, not here.",
-    "Which cabinet roles handle which responsibilities? Use roles, not people's names or contact details.",
+    "Who is your club adviser (name and AUB e-mail), and which department or office supports your club?",
+    "The standard OSA cabinet roles are already known. Do you have a sub-cabinet or committees beyond them? "
+    "Which roles, and who holds each (name, e-mail, phone)?",
     "What are your signature events and activities?",
     "Which venues do you usually use, and for what?",
-    "Which organizations sponsor or partner with your club? Omit personal contact details.",
+    "Which organizations sponsor or partner with your club, and who is your contact there (name and e-mail)?",
     "What recurring dates or seasonal activities should the next cabinet know about?",
-    "Which communication channels do you use? Do not paste private links, credentials or contact details.",
+    "Which communication channels do you use? Do not paste passwords or private links.",
     "What practical lesson should the next cabinet carry forward?",
 )
 Capture = Callable[[CaptureRequest], CaptureResult]

@@ -23,7 +23,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Ids in paths | `task_id` contains a slash (`ev-x/osa-proposal`); both `%2F` and a raw slash work. |
 | Starting a plan | `POST /api/events/plan` answers 202 `{run_id}` at once and the agent runs in the background. Poll `GET /api/runs/{run_id}`; before the first step it shows `status: running` with no steps. |
 | Questions | The agent asks plain text questions (`steps[-1].state == "question"`, text in `steps[-1].text`). Answer with `POST /api/runs/{id}/answer {text}`; the response is the updated run. The structured "details" confirmation in the demo is not in the backend: send the edited details as plain text, or edit them on the event page (PATCH) afterwards. |
-| Limits | At 8 steps or $0.05 the run stops with `status: at_limit`. `POST /api/runs/{id}/continue` gives one more allowance only when the user clicks it. There is no "stop": an `at_limit` run simply stays stopped. |
+| Limits | At 8 steps or $0.05 the run stops with `status: at_limit`. `POST /api/runs/{id}/continue` gives one more allowance only when the user clicks it. There is no "stop": an `at_limit` run simply stays stopped. A `failed` run whose last step is `reach-model` (the AI service could not be reached) resumes through the same call with no new allowance (F-614). |
 | Approving | `POST /api/events/{id}/approve-plan {revision}`. 409 if the details changed after the plan (`plan_outdated: true`) or the revision is old. On success the event is `approved`, its calendar items exist (`GET /api/calendar`) and, when the club has a Google calendar, they are queued and sent to it after the reply (T-46). |
 
 ## Endpoints
@@ -36,16 +36,17 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Events | `GET /api/runs/{run_id}` | live |
 | Events | `POST /api/runs/{run_id}/answer {text}` | live |
 | Events | `POST /api/runs/{run_id}/continue` | live (new path, not in the UI spec) |
-| Events | `GET /api/events/{id}` | live; `warnings` lists restriction rules (read, not approved); `proposal` is the OSA form filled from the event and cabinet (ID and phone blank); `drafts`, `leaders`, `route` are empty until J-07; no nested `agent_run` (use the run endpoint) |
+| Events | `GET /api/events/{id}` | live; `warnings` lists restriction rules (read, not approved); `not_needed` lists event rules the plan dropped, with why (`lifted`: removed by a cabinet answer, F-546); `proposal` is the OSA form filled from the event and cabinet (ID and phone blank); `drafts`, `leaders`, `route` are empty until J-07; no nested `agent_run` (use the run endpoint) |
 | Events | `PATCH /api/events/{id} {fields}` | live for title, date, time, end_time, venue, audience (`AUB students only` / `AUB and outside guests`), has_prizes, catering (`yes`/`no`), description |
 | Events | `POST /api/events/{id}/rebuild` | live (202, background) |
 | Events | `POST /api/events/{id}/approve-plan {revision}` | live |
 | Events | `PATCH /api/tasks/{task_id} {state, owner_role}` | live |
+| Events | `GET /api/tasks/late` | live: own club's late tasks `[{task_id, event_id, event, title, owner_role, due, days_late}]`, most late first (D-282) |
 | Events | `POST /api/events/{id}/drafts/{type}` | 501 until J-07 is wired |
 | Events | `POST /api/events/{id}/after-event {answers}` | live: closes the event, sends the facts to Review, returns `{draft, review_count}` (a plain impact-report draft until J-07) |
 | Chat | `POST /api/chat/ask {text}` | cabinet only (the read-only adviser gets 403: a question will cost a model call); placeholder: always "not known, ask the club president" until J-15 |
 | Chat | `POST /api/chat/teach {text}` | live: returns `{kind: "learned", text, review_id}`; `review_id` is empty when no fact was found |
-| Review | `GET /api/review?filter=` | live; card types `fact`, `rule`, `merge` (same or newer version of a known fact) and `disagreement`, with `alternative` = the known fact; optional `warning` (the source had hidden instructions) and `outdated` |
+| Review | `GET /api/review?filter=` | live; card types `fact`, `rule` and `merge` (same or newer version of a known fact), with `alternative` = the known fact; `updated: true` when approving replaces the known fact (a real conflict is an update; no `disagreement` type since F-589; the screen shows one list, `filter` stays for API callers); optional `warning` (the source had hidden instructions) and `outdated` |
 | Review | `POST /api/review/{id} {decision: approve|reject|edit|keep_a|keep_b|merge|both|keep_both, edited_text?, reason?, shared?, valid_to?, lead_time_days?}` | live. `keep_a` and `merge` = approve (the new version wins or is merged); `keep_b` = reject; `both` (reason required) and `keep_both` = add this fact next to the known one, which stays unchanged (`both` appends the reason as "Context: ..."). `edited_text` sent with `approve` counts as `edit`. `valid_to` sets the end date (`"YYYY-MM-DD"`), `""` clears it, absent keeps ClubOps' guess; a bad date is 422. `lead_time_days` (rules only; the card carries the current number) sets the longest notice period (F-309) |
 | Calendar | `GET /api/calendar?month=2026-11` | live; `connected` is false until Joey's Google sync is wired |
 | Calendar | `GET /api/calendar/sync` | live, cabinet only, own club: `{connected, waiting, problem}`. `waiting` = approved items not yet in Google; `problem` is a short plain sentence or null. Never returns the calendar id, key or an address. |
@@ -60,9 +61,9 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Handover | `GET /api/handover/{role}` | live (C-19): current approved knowledge, all citations and explicit gaps; deterministic, no model call |
 | Settings | `GET /api/cabinet`, `POST /api/cabinet`, `DELETE /api/cabinet {member_id}` | live |
 | Settings | `POST /api/documents` (multipart `file`) | live: .txt, .md, .csv, .eml, .xlsx up to 2 MB, .pdf up to 10 MB (text only: pictures are not read and the answer says how many were skipped; a PDF with no text is refused; long text is cut in code into pieces of about 5,500 characters, 12 pieces at most); past expense forms become a price list without AI; returns a `documents` knowledge item saying how many facts went to Review |
-| Settings | `GET /api/usage` | live (monthly planning cost; `calls_label` identifies planner steps; optional `run_metrics`, `trace_metrics`, `trace_metrics_available`, `metrics_note` explain C-20 outcomes and recorded coverage) |
+| Settings | `GET /api/usage` | live (monthly model cost of every feature, with `by_feature`; optional `run_metrics`, `trace_metrics`, `trace_metrics_available`, `metrics_note` explain C-20 outcomes and recorded coverage) |
 | Setup | `POST /api/setup/next` | 501 until C-21 |
-| Inbox | `GET /api/inbox/gmail` | live, cabinet only: `{state, source, can_connect, can_manage}`. `state` is `not_set_up`, `not_connected`, `connected` or `reconnect`; `can_manage` is true for an operator. Never returns a key, address or mail. |
+| Inbox | `GET /api/inbox/gmail` | live, cabinet only: `{state, source, can_connect, can_manage, daily}`. `state` is `not_set_up`, `not_connected`, `connected` or `reconnect`; `can_manage` is true for an operator; `daily` is the last daily read `{day, at, fetched, read, failed, left, problems}` (D-272), or `null` when the daily read is off or has not run. Never returns a key, address or mail. |
 | Inbox | `POST /api/inbox/gmail/connect` | operator only: `{url}`, the Google address to open (501 when not set up). |
 | Inbox | `GET /api/inbox/gmail/callback?code=&state=` | operator only, the page Google sends the operator back to; redirects to `/inbox?gmail=connected`, `denied` or `failed`. |
 | Inbox | `DELETE /api/inbox/gmail/connect` | operator only (204): forgets the key and asks Google to cancel it. |
@@ -113,8 +114,9 @@ Every club has five base roles, created automatically and not editable: `preside
 Planning save/finish callbacks record cumulative run metadata under
 `<data-dir>/reports/<club>/runs.jsonl`, including continued runs. No prompts, questions,
 answers or step text are stored there. Old monthly API totals are retained; detailed
-run outcomes cover activity recorded since C-20 was added. `calls` in that legacy view
-counts planner steps, so the UI uses `calls_label: "Planner steps"`.
+run outcomes cover activity recorded since C-20 was added. `calls` and `cost_usd` count
+every model call: planning, drafts, Teach the club, e-mail reading, club setup and chat
+answers, each also listed in `by_feature` (F-601, D-301).
 
 `run_metrics` includes recorded run, successful-plan and failure counts, planner steps,
 cost, and cost per successful plan (including failed spend). Without a successful plan,
