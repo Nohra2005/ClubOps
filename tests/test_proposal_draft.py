@@ -6,7 +6,7 @@ from datetime import datetime
 
 from clubops.capabilities.validate import validate_answers
 from clubops.contracts.club import CabinetSeat, ClubProfile, Person, RequesterDetails
-from clubops.contracts.common import Role
+from clubops.contracts.common import Origin, Role
 from clubops.contracts.event import (
     Admission,
     AttendanceRange,
@@ -184,3 +184,25 @@ def test_an_end_the_planner_assumed_is_a_default_not_stated(template: FormTempla
     guessed = base.spec.model_copy(update={"assumed": {"end": "assumed two hours after the start"}})
     answer = draft_proposal(base.model_copy(update={"spec": guessed})).answers["q16"]
     assert answer.value == "16:00" and answer.origin.value == "default"
+
+
+def test_description_follows_the_current_facts_not_the_typed_words(template: FormTemplate) -> None:
+    """F-622: Q18 was the first typed prompt; after a date edit it still named the old date."""
+    base = request(template)
+    moved = base.spec.model_copy(
+        update={
+            "description": "Workshop on 1 January 2027 at 9am.",  # stale words, never copied
+            "start": datetime.fromisoformat("2026-12-11T07:00:00+02:00"),
+            "end": datetime.fromisoformat("2026-12-11T09:00:00+02:00"),
+            "has_catering": True,
+            "catering_items": ["water"],
+        }
+    )
+    answer = draft_proposal(base.model_copy(update={"spec": moved})).answers["q18"]
+    assert answer.value == (
+        "Spreadsheet workshop: a workshop on Friday 11 December 2026, 07:00 to 09:00, at Synthetic classroom. "
+        "For AUB students only, about 25-30 people. Free entry. Food and drinks: water."
+    )
+    assert answer.origin is Origin.COMPUTED
+    assumed = moved.model_copy(update={"assumed": {"end": "no end given"}})
+    assert "09:00" not in str(draft_proposal(base.model_copy(update={"spec": assumed})).answers["q18"].value)
