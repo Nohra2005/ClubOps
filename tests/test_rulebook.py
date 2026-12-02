@@ -19,7 +19,7 @@ from clubops.agent.readiness import answered_tag, open_questions, planning_quest
 from clubops.agent.rules_check import MODEL_TRIGGERS, TRIGGERS, check_rules
 from clubops.agent.rules_judge import RuleJudge
 from clubops.api.store import PlannedEvent
-from clubops.api.views import approvals, not_needed, tips, warnings
+from clubops.api.views import approvals, not_needed, plan_notes, tips, warnings
 from clubops.capabilities.plan import plan_backward
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Money
@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v10" in j.version
+    assert "rules-judge-v11" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -497,10 +497,12 @@ def test_a_rule_the_cabinet_answered_is_not_confirmed_never_asked_again_and_not_
 def test_only_a_quoted_cabinet_answer_lifts_an_every_event_rule(tmp_path: Path) -> None:
     """F-540: "OSA said a run we don't promote needs no proposal" could never remove the proposal, because rules
     about every event were never read. With cabinet answers they are read; "not applicable" holds only when it
-    quotes the cabinet's answer, otherwise the rule stays as it is. Without answers they are not sent (no cost)."""
-    j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
-    j(EVENT, verified_rules())
-    assert "kh-aub-proposal" not in json.loads(seen[0].content)["messages"][1]["content"]
+    quotes the cabinet's answer, otherwise the rule stays as it is."""
+    lift = {"verdict": "not_applicable", "quote": "filmed by a drone"}  # event words, but no cabinet answer
+    j, _ = judge(tmp_path, answer(**{"kh-aub-proposal": lift}))
+    assert {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}["kh-aub-proposal"].verdict is (
+        Applicability.APPLIES
+    )
     said = with_answers(EVENT, [("Do you need the proposal?", "OSA told us no proposal is needed for this run")])
     lift = {"verdict": "not_applicable", "quote": "no proposal is needed for this run"}
     wrong = {"verdict": "not_applicable", "quote": "filmed by a drone"}  # in the event, but not a cabinet answer
@@ -512,6 +514,37 @@ def test_only_a_quoted_cabinet_answer_lifts_an_every_event_rule(tmp_path: Path) 
     assert v["kh-aub-proposal"].verdict is Applicability.NOT_APPLICABLE
     assert v["kh-aub-adviser"].verdict is Applicability.APPLIES
     assert v["kh-aub-impact-report"].verdict is Applicability.APPLIES  # never turned into a question
+
+
+def test_an_internal_meeting_leaves_every_event_rules_to_osa_never_applied_or_dropped(tmp_path: Path) -> None:
+    """F-627: a cabinet training and an adviser meeting got the OSA proposal, adviser approval and their deadlines,
+    because code applied every-event rules without reading the event. No source says whether an internal meeting is
+    an "event" for OSA, so the model may leave such a rule to OSA, quoting the words that show it; code checks only
+    the quote. The approval is then an "Ask OSA" note, not a task. Without a found quote the rule still applies."""
+    meeting = spec(
+        description="Cabinet handover meeting with our adviser, 3 officers, in the club office.",
+        audience=Audience.AUB_ONLY,
+        funding=[Funding.NO_EXPENSES],
+        start=datetime(2026, 12, 15, 12, tzinfo=UTC),
+    )
+    osa = {"verdict": "osa", "reason": "Ask OSA if a cabinet meeting needs a proposal", "quote": "Cabinet handover"}
+    made_up = {"verdict": "osa", "reason": "internal", "quote": "closed board session"}  # not the event's words
+    j, seen = judge(tmp_path, answer(**{"kh-aub-proposal": osa, "kh-aub-adviser": made_up}))
+    result = j(meeting, verified_rules())
+    assert "kh-aub-proposal [every event]:" in json.loads(seen[0].content)["messages"][1]["content"]
+    v = {x.item_id: x for x in result.verdicts}
+    proposal = v["kh-aub-proposal"]
+    assert proposal.verdict is Applicability.UNCERTAIN and proposal.ask == "OSA" and not proposal.question
+    assert proposal.quote == "Cabinet handover"
+    assert v["kh-aub-adviser"].verdict is Applicability.APPLIES
+    assert v["kh-aub-impact-report"].verdict is Applicability.APPLIES  # not read as OSA's: stays as it is
+    rules = {r.item_id: r for r in verified_rules()}
+    rows = approvals(PlannedEvent(spec=meeting, plan=None, rules=result, run_id=None), rules)
+    row = next(r for r in rows if r["approval_id"] == "osa-proposal")
+    assert row["uncertain"] and row["status"] == "ask_osa" and not row["deadline"]
+    assert any(n.startswith("Ask OSA: OSA event proposal") for n in plan_notes(meeting, rows))
+    plan = plan_backward(PlanRequest(spec=meeting, rules=result, today=date(2026, 12, 2))).data
+    assert plan is not None and "osa-proposal" not in {t.task_id for t in plan.tasks}
 
 
 def test_a_dropped_rule_is_listed_with_why_and_a_lifted_one_shows_the_cabinet_quote(tmp_path: Path) -> None:
@@ -570,7 +603,9 @@ def test_a_failed_reading_says_so_on_every_rule_it_meant_to_read(tmp_path: Path)
     j = RuleJudge(ModelClient(settings(tmp_path), transport=httpx.MockTransport(cut)))
     v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
     assert v["kh-aub-filming"].reason.startswith("the model's reading failed (its answer was too long)")
-    assert v["kh-aub-proposal"].reason == "applies because of: every event"  # settled by code: nothing to say
+    # read by the model since F-627 (an internal meeting may be OSA's call): still applies, and says it wasn't read
+    proposal = v["kh-aub-proposal"]
+    assert proposal.verdict is Applicability.APPLIES and proposal.reason.startswith("the model's reading failed")
 
 
 # ------------------------------------------------- wrong entries (F-366..F-369)

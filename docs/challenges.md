@@ -83,7 +83,9 @@ set by a person, never by a default.
 - The OSA event proposal is a Microsoft Form behind AUB sign-in; ClubOps prepares the answers but cannot fill
   it (limitation 3).
 - Whether internal meetings (cabinet training, adviser meeting) need an OSA proposal is not written anywhere we
-  can read; we ask OSA instead of guessing.
+  can read; we ask OSA instead of guessing. Since F-627 the model reads every-event rules too, and for a meeting
+  that only gathers the club's own officers the plan says "Ask OSA" (with the quoted words) instead of making
+  proposal tasks with deadlines that had passed.
 
 ## 8. Three people, three AI assistants
 
