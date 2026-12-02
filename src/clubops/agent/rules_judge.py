@@ -39,7 +39,7 @@ from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 
-PROMPT_VERSION = "rules-judge-v9"  # v9: club-plan facts are asked of the cabinet, never sent to OSA (F-595)
+PROMPT_VERSION = "rules-judge-v10"  # v10: what the event already says settles a rule, never asked (F-612)
 ANSWER_TOKENS = 8000  # about 25 rules with short reasons and questions, plus the model's thinking (F-363)
 LOG = logging.getLogger(__name__)
 
@@ -56,6 +56,9 @@ the rule is about. Decide from the event facts and the description only:
   plain question the cabinet can answer that would settle it, and in "ask_who" who can answer if the cabinet
   can't (for example OSA or the club's adviser). Anything the club plans or decides (posters, the room, guests,
   partners, food, safety, money) is "ask": only the cabinet knows it. Never assume "no" when the details are silent.
+  But first read what they do say: a recorded venue, kind of event or answer that shows the rule's case does not
+  happen (an outdoor activity on a sports field reserves no West Hall auditorium; an online event needs no room) or
+  does happen settles it, quoting those words. Never ask what the description, the facts or the answers already say.
 - "osa": only OSA can settle it, so the cabinet is not asked: the answer is OSA's own policy or decision, not
   something the club plans, or a date the rule sets has already passed. Say in "reason" what to ask OSA.
 The description starts with two different dates: today (the day the plan is made) and the event's own date. Never
