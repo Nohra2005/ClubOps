@@ -38,6 +38,8 @@ export function AgentSteps({
   // The typed text belongs to the question it answers: a new question starts with an empty box, and a failed
   // send keeps the text (F-364).
   const asked = run.question?.text ?? '';
+  // A passing outage keeps the run; only the live API resumes the same run (F-614).
+  const dropped = Boolean(onContinue && resumeSameRun && run.steps.at(-1)?.tool === 'reach-model');
   const [draft, setDraft] = useState({ question: asked, text: '' });
   const answer = draft.question === asked ? draft.text : '';
   const setAnswer = (text: string) => setDraft({ question: asked, text });
@@ -165,7 +167,21 @@ export function AgentSteps({
           {run.status === 'stopped' && (
             <p className="inline-note">Stopped here. Your partial plan is saved as a draft.</p>
           )}
-          {run.status === 'failed' && (
+          {run.status === 'failed' && dropped && (
+            <div className="limit-note">
+              <AlertCircle size={18} />
+              <div>
+                <strong>The AI service could not be reached.</strong>
+                <p>Your progress is kept. Try again resumes this run within its limit.</p>
+                <div className="form-actions">
+                  <button className="button primary" onClick={onContinue} disabled={pending}>
+                    Try again
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {run.status === 'failed' && !dropped && (
             <ErrorNotice message="This run failed. Your partial plan has not been approved. Go back to Events to try again." />
           )}
           {run.fallback && <FallbackNotice />}
