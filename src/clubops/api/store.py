@@ -174,7 +174,7 @@ class ApiStore:
     # -------------------------------------------------------------- proposal
 
     def put_proposal_answer(self, event_id: str, field_id: str, value: str) -> None:
-        """A person's own answer on the Proposal tab (F-600); it wins over the filled-in one."""
+        """A person's own answer on the Proposal tab (F-602); it wins over the filled-in one."""
         with self._db:
             self._db.execute("INSERT OR REPLACE INTO api_proposal VALUES (?, ?, ?)", (event_id, field_id, value))
 
@@ -191,6 +191,12 @@ class ApiStore:
                 (run_id, when.strftime("%Y-%m"), steps, str(cost)),
             )
 
-    def usage(self, month: str) -> tuple[int, Decimal]:
-        rows = self._db.execute("SELECT steps, cost FROM api_usage WHERE month = ?", (month,)).fetchall()
-        return sum(r[0] for r in rows), sum((Decimal(r[1]) for r in rows), Decimal("0"))
+    def usage(self, month: str) -> dict[str, tuple[int, Decimal]]:
+        """Calls and cost per feature; the feature is the record id's prefix (run-, draft-, teach-...)."""
+        rows = self._db.execute("SELECT run_id, steps, cost FROM api_usage WHERE month = ?", (month,)).fetchall()
+        out: dict[str, tuple[int, Decimal]] = {}
+        for run_id, steps, cost in rows:
+            feature = run_id.split("-", 1)[0]
+            calls, spent = out.get(feature, (0, Decimal("0")))
+            out[feature] = (calls + steps, spent + Decimal(cost))
+        return out

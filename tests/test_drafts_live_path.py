@@ -1,4 +1,4 @@
-"""F-600: drafts through the real model client, with a fake provider that answers like a real model.
+"""F-602: drafts through the real model client, with a fake provider that answers like a real model.
 
 The unit tests used a fake model that always returned a perfect ``Draft``, so they passed while every draft
 on the live site failed. These tests go through ``ModelClient`` (provider schema, fences, retries, cost) with
@@ -179,7 +179,7 @@ def test_a_failed_draft_says_what_went_wrong_in_plain_words(  # noqa: PLR0917 (o
 
 
 def test_a_typed_proposal_answer_is_kept_and_shown(data_dir: Path, scripts: Scripts) -> None:
-    """F-600: the live Proposal tab had no save route, so every typed answer said "not available yet"."""
+    """F-602: the live Proposal tab had no save route, so every typed answer said "not available yet"."""
     with make_client(data_dir, scripts) as c:
         event_id = event(c, scripts)
         rows = {r["field_id"]: r for r in c.get(f"/api/events/{event_id}").json()["proposal"]}

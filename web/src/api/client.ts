@@ -41,7 +41,7 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
-  // 'plain': the server wrote the error for people (drafts, proposal answers, F-600), so show its words.
+  // 'plain': the server wrote the error for people (drafts, proposal answers, F-602), so show its words.
   publicErrorDetail?: 'restore' | 'inbox-fetch' | 'plain';
 }
 const PLAIN_ERROR_STATUSES = [404, 409, 422, 502, 503, 504];
@@ -233,7 +233,7 @@ export class ApiClient {
       );
       return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
     } catch (error) {
-      // The server's own plain-words reason is kept (F-600); only an unexplained failure gets the status.
+      // The server's own plain-words reason is kept (F-602); only an unexplained failure gets the status.
       if (error instanceof ApiError && error.status >= 500 && error.message === GENERIC_ERROR)
         throw new ApiError(
           `The draft service could not complete this request (HTTP ${error.status}). Nothing was sent. Please try again.`,
