@@ -171,7 +171,7 @@ export interface Task {
   draft_type?: DraftType;
   /** The approved club habit this task comes from. */
   from_item?: string;
-  /** An OSA approval past its date: ask OSA for an exception (F-598). */
+  /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
 }
 /** A task past its due date and not done, for the home page (D-282). */
@@ -183,7 +183,7 @@ export interface LateTask {
   owner_role: Role;
   due: string;
   days_late: number;
-  /** An OSA approval past its date: ask OSA for an exception (F-598). */
+  /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
 }
 export interface ProposalAnswer {

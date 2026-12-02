@@ -33,11 +33,21 @@ jobs:
       - name: Lint, format, unit tests, strict types and production build
         run: npm run check
 
+  # The three browser suites run in parallel, alongside Web quality (D-297).
   browser:
-    name: Web browser and API contracts
-    needs: quality
+    name: Web browser suite (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: demo
+            script: test:e2e
+          - suite: http
+            script: test:e2e:http
+          - suite: live
+            script: test:e2e:live
     env:
       PLAYWRIGHT_CHANNEL: bundled
       CLUBOPS_MODEL_MODE: replay
@@ -57,19 +67,33 @@ jobs:
           uv sync --locked --project ..
           npm ci
       - name: Build context excludes secrets, runtime data and host dependencies
+        if: matrix.suite == 'demo'
         run: node scripts/check-build-context.mjs
       - name: Install the matching Chromium build and OS dependencies
         run: npx playwright install --with-deps chromium
-      - name: Demo workflows and accessibility (desktop and phone)
-        run: npm run test:e2e -- --reporter=line --output test-results/demo
-      - name: HTTP contract and failure cases (no external calls)
-        run: npm run test:e2e:http -- --reporter=line --output test-results/http
-      - name: Real API, SQLite and approval flow (scripted model)
-        run: npm run test:e2e:live -- --reporter=line --output test-results/live
+      - name: Run the ${{ matrix.suite }} browser suite
+        run: npm run ${{ matrix.script }} -- --reporter=line --output test-results/${{ matrix.suite }}
       - name: Preserve synthetic browser failure traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: web-failure-traces
+          name: web-failure-traces-${{ matrix.suite }}
           path: web/test-results/
           retention-days: 7
+
+  # Keeps the required check name stable: green only if Web quality and all three suites passed.
+  contracts:
+    name: Web browser and API contracts
+    needs: [quality, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All browser suites and Web quality passed
+        working-directory: .
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "Web quality: $QUALITY, browser suites: $BROWSER"
+          test "$QUALITY" = success && test "$BROWSER" = success

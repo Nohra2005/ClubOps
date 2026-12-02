@@ -119,7 +119,7 @@ def test_late_notes_go_to_owner_and_president_once_per_due_date() -> None:
 
 
 def test_a_late_approval_task_says_too_late_and_ask_osa() -> None:
-    """F-598: a late task that is an OSA approval cannot just be done late; the note says to ask OSA."""
+    """F-599: a late task that is an OSA approval cannot just be done late; the note says to ask OSA."""
     row = {
         "task_id": "ev-run-1/osa-proposal",
         "event_id": "ev-run-1",

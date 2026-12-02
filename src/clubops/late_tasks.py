@@ -67,7 +67,7 @@ def late_notes(
         owner_id, president_id = note_ids(row)
         days = row["days_late"]
         title = (
-            f"Too late: {row['title']} ({row['event']}). Ask OSA for an exception."  # F-598
+            f"Too late: {row['title']} ({row['event']}). Ask OSA for an exception."  # F-599
             if row.get("too_late")
             else f"Late {days} day{'s' if days != 1 else ''}: {row['title']} ({row['event']})"
         )[:200]

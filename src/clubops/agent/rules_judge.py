@@ -278,6 +278,32 @@ def read_answer(
     )
 
 
+def keep_earlier(
+    earlier: tuple[EventSpec, RuleApplication], view: EventSpec, result: RuleApplication, items: list[KnowHowItem]
+) -> RuleApplication:
+    """A re-plan keeps each earlier definite verdict unless the edit gives new evidence (F-598): the words it
+    rested on are gone, or the new verdict quotes words the earlier event did not have (a new date, an answer).
+    A model that only reads the same words differently (open where it was settled) changes nothing, so moving
+    the date no longer adds an unrelated approval. Code compares only quotes; the model still does the reading."""
+    before_view, before = earlier
+    old = {(v.item_id, v.item_version): v for v in before.verdicts if v.verdict is not Applicability.UNCERTAIN}
+    facts = club_facts(items)
+
+    def pick(new: RuleVerdict) -> RuleVerdict:
+        was = old.get((new.item_id, new.item_version))
+        if was is None or was.verdict is new.verdict:
+            return new
+        if was.quote and not quote_found(was.quote, view, facts):
+            return new
+        if new.quote and not quote_found(new.quote, before_view):
+            return new
+        return was
+
+    verdicts = [pick(v) for v in result.verdicts]
+    by_id = {i.item_id: i for i in items if isinstance(i.details, RuleDetails)}
+    return result.model_copy(update={"verdicts": verdicts, "requirements": derive_requirements(verdicts, by_id)})
+
+
 class RuleJudge:
     """Callable like `check_rules`, plus the plan's budget."""
 
