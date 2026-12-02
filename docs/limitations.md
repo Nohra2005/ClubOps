@@ -52,6 +52,9 @@ claimed fixed until it is merged and deployed.
     current fields (date, place, people, speakers, food...), so it follows edits and answers, but details that
     only live in the typed words (what happens at the event, who hands out what) are not in it. The cabinet adds
     those by hand before submitting.
+12. **Speaker CVs are attached by hand** (F-623). The Proposal tab shows each speaker's name, nationality and
+    subject when the cabinet gives them, and says which part is missing; the CV file itself is uploaded on the OSA
+    form.
 
 ## Evaluation
 

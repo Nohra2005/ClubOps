@@ -52,6 +52,7 @@ from clubops.contracts.event import (
     EventStatus,
     EventType,
     Funding,
+    Speaker,
     Venue,
 )
 from clubops.contracts.knowhow import Kind, KnowHowItem, ProcedureDetails, RelationshipDetails, RuleDetails, Scope
@@ -115,6 +116,11 @@ class EventFacts(Contract):
     estimated_budget: Money | None = None
     ticket_price: Money | None = None
     catering_items: list[str] | None = None
+    speakers: list[Speaker] | None = Field(
+        default=None,
+        description="each public speaker or performer the user names or describes (OSA form question 21); "
+        "leave a name, nationality or topic empty when the user did not give it (F-623)",
+    )
     quotes: dict[str, str] = Field(
         default_factory=dict,
         description="for each fact above: the exact words of the description or the cabinet's answers that give it",

@@ -51,7 +51,7 @@ def _description(spec: EventSpec) -> str | None:
         f"{spec.title or 'The event'}:{''.join(head)}." if "".join(head) else None,
         f"{', '.join(crowd)}.".capitalize().replace("aub", "AUB") if crowd else None,
         entry,
-        "Speakers: " + "; ".join(f"{s.first_name} {s.last_name} ({s.topic})" for s in spec.speakers) + "."
+        "Speakers: " + "; ".join(f"{s.first_name} {s.last_name}".strip() + f" ({s.topic})" for s in spec.speakers) + "."
         if spec.speakers
         else None,
         f"Food and drinks: {', '.join(spec.catering_items)}." if spec.catering_items else None,
@@ -156,6 +156,20 @@ _ATTACHMENTS = {
 }
 
 
+def _speakers(spec: EventSpec) -> str | None:
+    """Q21 asks for each speaker's name, nationality and subject as well as a CV: the words go on the tab, every
+    part kept, a missing part named so a person fills it (F-623)."""
+    rows = []
+    for s in spec.speakers:
+        name = f"{s.first_name} {s.last_name}".strip() or "name not given"
+        rows.append(f"{name}, {s.nationality or 'nationality not given'}, {s.topic or 'subject not given'}")
+    return "; ".join(rows) or None
+
+
+# A file question that also asks for words: the words the app knows, beside the file a person attaches.
+FILE_WITH_TEXT = {"attachment.speaker_cv": _speakers}
+
+
 def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
     """Return a reviewable draft; unknown values and required files remain pending."""
     spec = request.spec
@@ -166,6 +180,11 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             kind = _ATTACHMENTS.get(field.source)
             if kind is not None:
                 attachments.append(AttachmentNeed(field_id=field.field_id, kind=kind, ready=False))
+            words = FILE_WITH_TEXT.get(field.source)
+            text = words(spec) if words else None
+            if text is not None:
+                said = _source(SourceKind.USER_INPUT, spec.event_id, "event.speakers")
+                answers[field.field_id] = FieldAnswer(value=text, origin=Origin.STATED, sources=[said])
             continue
         if field.source.startswith("event."):
             value = _event_value(spec, field)
