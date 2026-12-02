@@ -8,7 +8,8 @@ Safety lines the code enforces, whatever the model says:
 - the description is outside text: redacted and wrapped as data, never instructions;
 - 'finish' is refused until there is a plan for the current version of the event;
 - the same step twice in a row is refused (no paying for loops);
-- the same refusal three times stops the retrying: the agent asks the cabinet, or the run fails (F-597);
+- the same refusal three times stops the retrying: the agent asks the cabinet, or the run fails (F-597); an ask
+  refused after asking has stopped counts too, and with no event day the stop asks for the day (F-610);
 - nothing is sent or approved here: a finished run leaves the event as 'planned' for a
   cabinet member to approve (D-41).
 """
@@ -65,6 +66,7 @@ from clubops.redaction import redact
 PROMPT_VERSION = "planner-v16"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
+NO_DAY_QUESTION = "ClubOps can't make a plan without the event's day. What day (and time, if known) is it?"
 MAX_NOTES = 12
 
 
@@ -589,7 +591,10 @@ class Planner:
 
             if step.tool is Tool.ASK_USER and (refusal := _not_asking(state)):
                 state = self._step(state, step.tool, refusal[0], StepState.FAILED, model_ms)
-                state = state.model_copy(update={"notes": [*state.notes, refusal[1]]})
+                # Counted like any refusal: uncounted, a live run asked 56 times until the step limit (F-610).
+                state, stuck = self._refused(state, step.tool, refusal[1], refusal[1])
+                if stuck is not None:
+                    return stuck
                 if not _plan_is_current(state):
                     continue
                 # Nothing can be asked and the plan is current: finish (F-609). A live run wandered here until the
@@ -807,6 +812,12 @@ class Planner:
         state = state.model_copy(update={"notes": [*state.notes, note], "refusals": {**state.refusals, key: seen}})
         if seen < MAX_SAME_REFUSALS:
             return state, None
+        if tool == Tool.ASK_USER and state.spec.start is None:
+            # No plan can exist without the event's day, so that one point is asked again rather than failing (F-610).
+            state = self._step(state, Tool.ASK_USER, NO_DAY_QUESTION, StepState.QUESTION)
+            return state, self._with_run(
+                state.model_copy(update={"question_keys": ["start"]}), status=RunStatus.WAITING_FOR_USER, last_call=None
+            )
         if tool == Tool.UPDATE_EVENT and _not_asking(state) is None:
             question = (
                 f"ClubOps tried {seen} times and couldn't go on: {why[:200]}. "
