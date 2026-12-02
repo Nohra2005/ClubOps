@@ -678,6 +678,13 @@ def test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date(
         for a in late
     )
     assert not any(a.get("passed") for a in detail["approvals"] if a not in late)
+    # F-599: the tasks of those approvals, and the home-page late list, say "too late", not just "overdue".
+    names = {a["approval_id"] for a in late}
+    late_tasks = [t for t in detail["tasks"] if t.get("requirement_id") in names]
+    assert late_tasks and all(t["state"] == "overdue" and t.get("too_late") for t in late_tasks)
+    assert not any(t.get("too_late") for t in detail["tasks"] if not t.get("requirement_id"))
+    home = {r["task_id"]: r for r in client.get("/api/tasks/late").json()}
+    assert all(home[t["task_id"]]["too_late"] for t in late_tasks)
 
 
 # ----------------------------------------------------------------- drafts (J-07, D-279)
