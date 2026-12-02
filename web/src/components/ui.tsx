@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation } from 'react-router';
 import {
   AlertCircle,
@@ -34,6 +35,16 @@ const statusLabels: Record<string, string> = {
   pending: 'Needs review',
   waiting_second_president: 'Waiting for 2nd president',
 };
+export function animateChange(change: () => void) {
+  if (
+    !document.startViewTransition ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    change();
+  } else {
+    document.startViewTransition(() => flushSync(change));
+  }
+}
 export function StatusBadge({ status }: { status: string }) {
   return (
     <span className={`status status-${status}`}>
@@ -196,7 +207,10 @@ export function FilterTabs<T extends string>({
           key={option.value}
           aria-pressed={value === option.value}
           className={value === option.value ? 'selected' : ''}
-          onClick={() => onChange(option.value)}
+          onClick={() => {
+            if (option.value === value) return;
+            animateChange(() => onChange(option.value));
+          }}
         >
           {option.label}
           {option.count !== undefined && <span>{option.count}</span>}

@@ -1262,6 +1262,10 @@ test('C-35 Knowledge shows expiry years in list and detail without guessing miss
   const row = page.locator('.knowledge-row').filter({ hasText: 'Synthetic dated statement' });
   const rowHeight = (await row.boundingBox())!.height;
   const rowWarning = row.getByRole('button', { name: 'End date warning' });
+  await expect(row.locator('.knowledge-status-line')).toContainText('Current');
+  await expect(
+    row.locator('.knowledge-status-line').getByRole('button', { name: 'End date warning' }),
+  ).toBeVisible();
   await rowWarning.focus();
   await expect(page.getByRole('tooltip')).toContainText('Check the source');
   expect(Math.abs((await row.boundingBox())!.height - rowHeight)).toBeLessThan(1);

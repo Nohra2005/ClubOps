@@ -41,7 +41,7 @@ import Inbox from './pages/Inbox';
 import Login from './pages/Login';
 import Privacy from './pages/Privacy';
 import { storage } from './api';
-import { PageHeading } from './components/ui';
+import { animateChange, PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
 
 const navigation = [
@@ -65,6 +65,7 @@ function BottomDock({
   reviewCount: number;
   overdueCount: number;
 }) {
+  const navigate = useNavigate();
   const activeIndex = items.findIndex(({ to }) => pathname === to || pathname.startsWith(to + '/'));
   return (
     <nav
@@ -78,7 +79,24 @@ function BottomDock({
       {items.map(({ to, label, icon: Icon }) => {
         const count = to === '/review' ? reviewCount : to === '/events' ? overdueCount : 0;
         return (
-          <NavLink key={to} to={to} className="dock-link">
+          <NavLink
+            key={to}
+            to={to}
+            className="dock-link"
+            onClick={(event) => {
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                pathname === to
+              )
+                return;
+              event.preventDefault();
+              animateChange(() => navigate(to));
+            }}
+          >
             <span className="dock-icon" aria-hidden="true">
               <Icon size={19} strokeWidth={1.8} />
               {count > 0 && <span className="dock-badge">{count}</span>}
@@ -300,7 +318,7 @@ function NotFound() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter useTransitions={false}>
       <AppProvider>
         <Routes>
           <Route path="/login" element={<Login />} />

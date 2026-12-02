@@ -287,3 +287,7 @@ Use a compact, keyboard and touch accessible date-warning disclosure instead of 
 ### C-51 phone calendar decision (2 Dec)
 
 Show a compact month grid with date markers and a chronological agenda on phones, preserving the same item detail actions and filters. Seven narrow columns truncate meaningful titles; a list alongside the month provides the full names without horizontal scrolling. The decision number awaits Christophe?s next allocation.
+
+### C-52 motion and warning placement (2 Dec)
+
+Put the Knowledge date warning beside its status while keeping the date label separate. Use short view transitions for shared filters and main navigation, native dialog and popover transitions, and an animated warning disclosure, with immediate behavior when reduced motion is requested or a browser lacks the feature. This preserves accessible controls and avoids delaying API actions. Decision ID awaits Christophe?s next allocation.
