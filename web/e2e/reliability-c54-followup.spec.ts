@@ -31,7 +31,9 @@ for (const id of ids)
           await route.fulfill({ status: 403, json: { detail: 'Synthetic denied action.' } });
         });
         await start(page);
-        await expect(page.getByRole('alert')).toContainText('Synthetic denied action');
+        await expect(page.getByRole('alert')).toContainText(
+          "You don't have permission for this action.",
+        );
         await expect(page.getByLabel('Describe your event')).toHaveValue(description);
         await expect(page.getByRole('button', { name: 'Plan it', exact: true })).toBeEnabled();
         denied = false;

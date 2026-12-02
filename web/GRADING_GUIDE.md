@@ -25,6 +25,12 @@ has been superseded. No score is guaranteed by this guide.
 
 ## C-53: stale approval and explicit recovery
 
+C-54 extends this with a [measured synthetic reliability campaign](reliability/c54/campaign-report.md),
+[attempt denominators and original failures](reliability/c54/results.md), and
+[exact key-free reproduction commands](reliability/c54/README.md). It supports
+criteria 6, 7, 9, 10, 11, 12 and 13 with interface/state evidence; it does not
+replace T-64's semantic planner comparison or officer acceptance evidence.
+
 The [dated recovery receipt](report/c53-recovery/verification.json) pins the tested
 implementation SHA and records a clean local clone, four passing cases, and a
 broken/restored UI check. This was run by the author?s assistant; independent

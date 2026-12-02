@@ -1,0 +1,2635 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-02T22:31:02.562Z",
+  "finished_at_utc": "2026-12-02T22:32:46.240Z",
+  "source_sha": "469f2f48667f2010902fdd18c82bf977f644c9ea",
+  "source_dirty": false,
+  "source_file_sha256": {
+    "api/client.ts": "10cef8c0ef0ed76b432a844f030bb77e7743714d0abdf742368b51d21a3675c9",
+    "api/contract-responses.ts": "8a96c9f1a2f9b5aac7c31cd6c48232195be21ed603cd443b4c6b59c8fda0948a",
+    "pages/NewEvent.tsx": "ce410a4bef64e1f78da5f083c7b7d74d87ee89a7c389d4e4ac534b893d317744",
+    "pages/EventDetail.tsx": "814954bab21cc1f502195be13eedc340a347dfea319a372476a070897803d61d",
+    "components/AgentSteps.tsx": "7636df203ac6fd273f68e9577ac67bd1acd6e68b43fc6158b6227ad61af413a2",
+    "AppContext.tsx": "5a1937d0e9728eb71a89bafe95e5bdbf8139caecf32af5944215cb54db2d8fe8"
+  },
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "passed",
+  "rows": [
+    {
+      "case_id": "P21",
+      "title": "P21 local planner state boundary",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1816,
+      "errors": [],
+      "receipt": {
+        "case_id": "P21",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "date": "2026-12-10",
+        "rejection_status": 409,
+        "calendar_items": 0,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 75
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 50
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 27
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 409,
+            "duration_ms": 14
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 22
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-12",
+            "status": 200,
+            "duration_ms": 10
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P22",
+      "title": "P22 local planner state boundary",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1803,
+      "errors": [],
+      "receipt": {
+        "case_id": "P22",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "rebuilds": 2,
+        "final_revision": 2,
+        "calendar_items": 0,
+        "final_status": "planned",
+        "fields_preserved": true,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 24
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 18
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 65
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 10
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 10
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 69
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 9
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P23",
+      "title": "P23 local planner state boundary",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1973,
+      "errors": [],
+      "receipt": {
+        "case_id": "P23",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "task_count": 8,
+        "calendar_items": 9,
+        "stale_status": 409,
+        "final_status": "approved",
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 24
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 19
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 27
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 122
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 7
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 7
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 39
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 14
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P24",
+      "title": "P24 local planner state boundary",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1762,
+      "errors": [],
+      "receipt": {
+        "case_id": "P24",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "foreign_read_status": 404,
+        "foreign_approve_status": 404,
+        "final_status": "approved",
+        "calendar_items": 9,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 20
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 16
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 70
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 404,
+            "duration_ms": 11
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 404,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 200,
+            "duration_ms": 49
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 22
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 16
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1443,
+      "errors": [],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 1,
+        "start_posts": 1,
+        "write_response_statuses": [202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2180,
+      "errors": [],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 1,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1085,
+      "errors": [],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": false,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2665,
+      "errors": [],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 1,
+        "response_statuses": [202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "P21",
+      "title": "P21 local planner state boundary",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1711,
+      "errors": [],
+      "receipt": {
+        "case_id": "P21",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "date": "2026-12-10",
+        "rejection_status": 409,
+        "calendar_items": 0,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 30
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 17
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 27
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 409,
+            "duration_ms": 15
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 18
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-12",
+            "status": 200,
+            "duration_ms": 19
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P22",
+      "title": "P22 local planner state boundary",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1752,
+      "errors": [],
+      "receipt": {
+        "case_id": "P22",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "rebuilds": 2,
+        "final_revision": 2,
+        "calendar_items": 0,
+        "final_status": "planned",
+        "fields_preserved": true,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 27
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 22
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 14
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 91
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 18
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 85
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 10
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 8
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P23",
+      "title": "P23 local planner state boundary",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1984,
+      "errors": [],
+      "receipt": {
+        "case_id": "P23",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "task_count": 8,
+        "calendar_items": 9,
+        "stale_status": 409,
+        "final_status": "approved",
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 28
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 20
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 34
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 30
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 15
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 77
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 7
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 9
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 5
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 22
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 14
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P24",
+      "title": "P24 local planner state boundary",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3976,
+      "errors": [],
+      "receipt": {
+        "case_id": "P24",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "foreign_read_status": 404,
+        "foreign_approve_status": 404,
+        "final_status": "approved",
+        "calendar_items": 9,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 33
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 21
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 23
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 404,
+            "duration_ms": 11
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 404,
+            "duration_ms": 11
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 16
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 200,
+            "duration_ms": 52
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 21
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 21
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1522,
+      "errors": [],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 1,
+        "start_posts": 1,
+        "write_response_statuses": [202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 4277,
+      "errors": [],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 1,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1031,
+      "errors": [],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": false,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2716,
+      "errors": [],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 1,
+        "response_statuses": [202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "P21",
+      "title": "P21 local planner state boundary",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2056,
+      "errors": [],
+      "receipt": {
+        "case_id": "P21",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "date": "2026-12-10",
+        "rejection_status": 409,
+        "calendar_items": 0,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 46
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 20
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 31
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 18
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 409,
+            "duration_ms": 21
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 20
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 17
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-12",
+            "status": 200,
+            "duration_ms": 20
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P22",
+      "title": "P22 local planner state boundary",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2225,
+      "errors": [],
+      "receipt": {
+        "case_id": "P22",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "rebuilds": 2,
+        "final_revision": 2,
+        "calendar_items": 0,
+        "final_status": "planned",
+        "fields_preserved": true,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 55
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 26
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 18
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 120
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 19
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 16
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 110
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 14
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 12
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P23",
+      "title": "P23 local planner state boundary",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2392,
+      "errors": [],
+      "receipt": {
+        "case_id": "P23",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "task_count": 8,
+        "calendar_items": 9,
+        "stale_status": 409,
+        "final_status": "approved",
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 56
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 22
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 42
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 32
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 15
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 109
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 16
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 8
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 23
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 14
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 9
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 31
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 50
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P24",
+      "title": "P24 local planner state boundary",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1909,
+      "errors": [],
+      "receipt": {
+        "case_id": "P24",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "foreign_read_status": 404,
+        "foreign_approve_status": 404,
+        "final_status": "approved",
+        "calendar_items": 9,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 35
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 17
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 18
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 404,
+            "duration_ms": 12
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 404,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 14
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 200,
+            "duration_ms": 68
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 17
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 13
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1481,
+      "errors": [],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 1,
+        "start_posts": 1,
+        "write_response_statuses": [202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2191,
+      "errors": [],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 1,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1045,
+      "errors": [],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": false,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2455,
+      "errors": [],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 1,
+        "response_statuses": [202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "P21",
+      "title": "P21 local planner state boundary",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1790,
+      "errors": [],
+      "receipt": {
+        "case_id": "P21",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "date": "2026-12-10",
+        "rejection_status": 409,
+        "calendar_items": 0,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 54
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 17
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 24
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 16
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 409,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-12",
+            "status": 200,
+            "duration_ms": 13
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P22",
+      "title": "P22 local planner state boundary",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1725,
+      "errors": [],
+      "receipt": {
+        "case_id": "P22",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "rebuilds": 2,
+        "final_revision": 2,
+        "calendar_items": 0,
+        "final_status": "planned",
+        "fields_preserved": true,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 36
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 17
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 98
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 10
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 82
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 13
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P23",
+      "title": "P23 local planner state boundary",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1934,
+      "errors": [],
+      "receipt": {
+        "case_id": "P23",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "task_count": 8,
+        "calendar_items": 9,
+        "stale_status": 409,
+        "final_status": "approved",
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 32
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 27
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 24
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 90
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 14
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 7
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 8
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 28
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 21
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P24",
+      "title": "P24 local planner state boundary",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1817,
+      "errors": [],
+      "receipt": {
+        "case_id": "P24",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "foreign_read_status": 404,
+        "foreign_approve_status": 404,
+        "final_status": "approved",
+        "calendar_items": 9,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 34
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 16
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 404,
+            "duration_ms": 10
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 404,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 200,
+            "duration_ms": 72
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 11
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1414,
+      "errors": [],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 1,
+        "start_posts": 1,
+        "write_response_statuses": [202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2172,
+      "errors": [],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 1,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1058,
+      "errors": [],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": false,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2539,
+      "errors": [],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 1,
+        "response_statuses": [202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "P21",
+      "title": "P21 local planner state boundary",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1853,
+      "errors": [],
+      "receipt": {
+        "case_id": "P21",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "date": "2026-12-10",
+        "rejection_status": 409,
+        "calendar_items": 0,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 64
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 16
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 23
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 409,
+            "duration_ms": 15
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 16
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-12",
+            "status": 200,
+            "duration_ms": 11
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P22",
+      "title": "P22 local planner state boundary",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1860,
+      "errors": [],
+      "receipt": {
+        "case_id": "P22",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "rebuilds": 2,
+        "final_revision": 2,
+        "calendar_items": 0,
+        "final_status": "planned",
+        "fields_preserved": true,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 39
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 89
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 10
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 83
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 9
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P23",
+      "title": "P23 local planner state boundary",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2134,
+      "errors": [],
+      "receipt": {
+        "case_id": "P23",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "task_count": 8,
+        "calendar_items": 9,
+        "stale_status": 409,
+        "final_status": "approved",
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 34
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 31
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 23
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 64
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 7
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 9
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 7
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 48
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 18
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P24",
+      "title": "P24 local planner state boundary",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1955,
+      "errors": [],
+      "receipt": {
+        "case_id": "P24",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "foreign_read_status": 404,
+        "foreign_approve_status": 404,
+        "final_status": "approved",
+        "calendar_items": 9,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 47
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 14
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 21
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 404,
+            "duration_ms": 11
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 404,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 200,
+            "duration_ms": 54
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 11
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1573,
+      "errors": [],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 1,
+        "start_posts": 1,
+        "write_response_statuses": [202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2258,
+      "errors": [],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 1,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1093,
+      "errors": [],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": false,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2563,
+      "errors": [],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 1,
+        "response_statuses": [202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "P21",
+      "title": "P21 local planner state boundary",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1806,
+      "errors": [],
+      "receipt": {
+        "case_id": "P21",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "date": "2026-12-10",
+        "rejection_status": 409,
+        "calendar_items": 0,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 50
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 20
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 26
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 409,
+            "duration_ms": 11
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-12",
+            "status": 200,
+            "duration_ms": 12
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P22",
+      "title": "P22 local planner state boundary",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3967,
+      "errors": [],
+      "receipt": {
+        "case_id": "P22",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "rebuilds": 2,
+        "final_revision": 2,
+        "calendar_items": 0,
+        "final_status": "planned",
+        "fields_preserved": true,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 44
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 18
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 90
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 9
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 53
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 10
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P23",
+      "title": "P23 local planner state boundary",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2048,
+      "errors": [],
+      "receipt": {
+        "case_id": "P23",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "final_revision": 3,
+        "task_count": 8,
+        "calendar_items": 9,
+        "stale_status": 409,
+        "final_status": "approved",
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 41
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 15
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 41
+          },
+          {
+            "method": "PATCH",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 25
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/rebuild",
+            "status": 202,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/runs/<run>",
+            "status": 200,
+            "duration_ms": 80
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 13
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 7
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 12
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 11
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar/sync",
+            "status": 200,
+            "duration_ms": 6
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 62
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 20
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "P24",
+      "title": "P24 local planner state boundary",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1727,
+      "errors": [],
+      "receipt": {
+        "case_id": "P24",
+        "layer": "real_local_api",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "officer_accepted": null,
+        "semantic_scoring": "unavailable: scripted output",
+        "initial_revision": 2,
+        "foreign_read_status": 404,
+        "foreign_approve_status": 404,
+        "final_status": "approved",
+        "calendar_items": 9,
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 39
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 17
+          },
+          {
+            "method": "POST",
+            "path": "/api/auth/dev",
+            "status": 200,
+            "duration_ms": 18
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 404,
+            "duration_ms": 10
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 404,
+            "duration_ms": 11
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 17
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 14
+          },
+          {
+            "method": "POST",
+            "path": "/api/events/<event>/approve-plan",
+            "status": 200,
+            "duration_ms": 58
+          },
+          {
+            "method": "GET",
+            "path": "/api/events/<event>",
+            "status": 200,
+            "duration_ms": 14
+          },
+          {
+            "method": "GET",
+            "path": "/api/calendar?month=2026-11",
+            "status": 200,
+            "duration_ms": 12
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "V01",
+      "title": "V01 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1550,
+      "errors": [],
+      "receipt": {
+        "case_id": "V01",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "new_events": 1,
+        "start_posts": 1,
+        "write_response_statuses": [202]
+      }
+    },
+    {
+      "case_id": "V02",
+      "title": "V02 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2168,
+      "errors": [],
+      "receipt": {
+        "case_id": "V02",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "approve_posts": 1,
+        "final_status": "approved",
+        "final_revision": 2,
+        "calendar_items": 9,
+        "write_response_statuses": [200]
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1089,
+      "errors": [],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": false,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2416,
+      "errors": [],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 1,
+        "response_statuses": [202],
+        "saved_revision": 3
+      }
+    }
+  ]
+}

@@ -19,3 +19,24 @@ All 24 real-local-API attempts passed, covering date edits, repeated rebuilds,
 stale approvals and foreign-club denial followed by legitimate approval. No
 Google provider was configured; this proves local state and boundary behavior,
 not external delivery or semantic rule accuracy.
+
+## Verified fixes and remaining priorities (interim)
+
+All six frontend failure modes now pass their matched retests. Primary valid
+attempts: 126/144 before, 144/144 after. Response-loss attempts: 0/24 before,
+24/24 after. Fresh follow-up: 72/72 after the documented R02 harness correction.
+The original batches remain available in evidence; results.md includes every
+completed JSON attempt and explicitly selects valid controlled replacements.
+
+| Priority | Owner                    | State / action                                                                                                                                                                                                                  | Evidence                                         |
+| -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| High     | Christophe               | Fixed: uncertain start, continuation, approval and rebuild recovery now read before ordinary repeat; malformed start is visible.                                                                                                | P05/P06/P18/V01/V02/V04, results.md; F-565?F-570 |
+| Medium   | Christophe               | Fixed: reachable API clears stale connectivity banner; known domain rejection still permits an intentional corrected retry.                                                                                                     | V03, R02, R08                                    |
+| High     | Tatiana                  | Pending #298: specify durable mutation idempotency and discoverable recovery for an unknown start/rebuild. A state read alone cannot prove an in-flight write will not later finish. No backend implementation changed.         | https://github.com/Nohra2005/ClubOps/issues/298  |
+| High     | Tatiana ? T-64           | Pending frozen authorization, paired semantic baseline results, correction/uncertainty counts, officer inspection and review time. No key/model configured locally; no held-out input accessed.                                 | campaign-report.md limits; TASKS.md T-64         |
+| High     | Joey ? J-28              | Pending independent external-provider acknowledgement-loss evidence. Local calendar IDs do not prove Google exactly-once delivery.                                                                                              | TASKS.md J-28; V02 explicitly excludes Google    |
+| Medium   | Joey / Christophe ? C-53 | Pending independent clean-clone reproduction and timed team rehearsal. The author assistant's run cannot satisfy independence.                                                                                                  | web/GRADING_GUIDE.md                             |
+| Medium   | Christophe               | Publication, complete GitHub gates and deployment verification pending at this interim snapshot. Local frontend gates pass; native-Windows Python gate has seven Bash-launch failures, 1367 passed, 1 skipped, 94.09% coverage. | output/c54 local logs; CI publication to follow  |
+
+No packet was labelled officer-accepted. No synthetic script result is counted
+as approval recall, required semantic correction rate or model latency.

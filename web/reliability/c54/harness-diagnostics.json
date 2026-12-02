@@ -57,6 +57,18 @@
       "correction": "Increase isolated fixture capacity to 256; rerun whole real-API batch with unchanged assertions.",
       "original_result": "evidence/fixed-live.json",
       "provider_cost_usd": 0
+    },
+    {
+      "phase": "followup-initial",
+      "source_sha": "963fbab",
+      "case_id": "R02",
+      "attempted": 6,
+      "passed": 0,
+      "failed": 6,
+      "classification": "harness message expectation mismatch",
+      "reason": "403 is deliberately mapped to a safe permission-denied UI message; test incorrectly expected raw synthetic server detail.",
+      "correction": "Assert the published safe permission message; retain all retry/input/no-extra-write assertions.",
+      "provider_cost_usd": 0
     }
   ]
 }

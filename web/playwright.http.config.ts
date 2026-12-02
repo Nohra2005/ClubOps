@@ -6,6 +6,8 @@ export default defineConfig({
   testIgnore: [],
   testMatch: [
     'contracts.spec.ts',
+    'reliability-c54-http.spec.ts',
+    'reliability-c54-followup.spec.ts',
     'google-connections.spec.ts',
     'role-learning.spec.ts',
     'club-features.spec.ts',

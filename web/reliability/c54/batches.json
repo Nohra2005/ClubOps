@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "batches": [
+    {
+      "id": "harness-smoke",
+      "file": "harness-smoke.json",
+      "expected_attempts": 1,
+      "classification": "harness smoke"
+    },
+    {
+      "id": "baseline-http",
+      "file": "baseline-http.json",
+      "expected_attempts": 120,
+      "classification": "initial primary, original P07 timing fault retained"
+    },
+    {
+      "id": "baseline-http-p07-repaired",
+      "file": "baseline-http-p07-repaired.json",
+      "expected_attempts": 6,
+      "classification": "pre-fix P07 valid precondition"
+    },
+    {
+      "id": "baseline-live",
+      "file": "baseline-live.json",
+      "expected_attempts": 24,
+      "classification": "initial primary real API"
+    },
+    {
+      "id": "baseline-supplemental-v2",
+      "file": "baseline-supplemental-v2.json",
+      "expected_attempts": 18,
+      "classification": "initial response-loss V01-V03"
+    },
+    {
+      "id": "baseline-supplemental-v04",
+      "file": "baseline-supplemental-v04.json",
+      "expected_attempts": 6,
+      "classification": "initial response-loss V04"
+    },
+    {
+      "id": "fix-smoke-http",
+      "file": "fix-smoke-http.json",
+      "expected_attempts": 6,
+      "classification": "dirty-source targeted smoke"
+    },
+    {
+      "id": "fix-smoke-live",
+      "file": "fix-smoke-live.json",
+      "expected_attempts": 8,
+      "classification": "dirty-source smoke including V03 setup fault"
+    },
+    {
+      "id": "fix-smoke-v03-repaired",
+      "file": "fix-smoke-v03-repaired.json",
+      "expected_attempts": 2,
+      "classification": "dirty-source V03 corrected setup"
+    },
+    {
+      "id": "fixed-http",
+      "file": "fixed-http.json",
+      "expected_attempts": 120,
+      "classification": "full primary fixture retest"
+    },
+    {
+      "id": "fixed-live",
+      "file": "fixed-live.json",
+      "expected_attempts": 48,
+      "classification": "full retest, final V04 script exhaustion retained"
+    },
+    {
+      "id": "fixed-live-capacity-repaired",
+      "file": "fixed-live-capacity-repaired.json",
+      "expected_attempts": 48,
+      "classification": "full real-API retest with adequate scripted capacity"
+    },
+    {
+      "id": "followup-initial",
+      "file": "followup-initial.json",
+      "expected_attempts": 72,
+      "classification": "fresh practice, R02 message expectation fault retained"
+    },
+    {
+      "id": "followup-r02-repaired",
+      "file": "followup-r02-repaired.json",
+      "expected_attempts": 6,
+      "classification": "R02 safe-message assertion corrected"
+    }
+  ],
+  "controlled_phases": {
+    "primary_before": [
+      {
+        "batch": "baseline-http",
+        "exclude": ["P07"]
+      },
+      {
+        "batch": "baseline-http-p07-repaired"
+      },
+      {
+        "batch": "baseline-live"
+      }
+    ],
+    "primary_after": [
+      {
+        "batch": "fixed-http"
+      },
+      {
+        "batch": "fixed-live-capacity-repaired",
+        "include": ["P21", "P22", "P23", "P24"]
+      }
+    ],
+    "response_loss_before": [
+      {
+        "batch": "baseline-supplemental-v2"
+      },
+      {
+        "batch": "baseline-supplemental-v04"
+      }
+    ],
+    "response_loss_after": [
+      {
+        "batch": "fixed-live-capacity-repaired",
+        "include": ["V01", "V02", "V03", "V04"]
+      }
+    ],
+    "fresh_followup": [
+      {
+        "batch": "followup-initial",
+        "exclude": ["R02"]
+      },
+      {
+        "batch": "followup-r02-repaired"
+      }
+    ]
+  }
+}

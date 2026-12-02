@@ -1,0 +1,1302 @@
+{
+  "version": 1,
+  "unit": "one synthetic case x browser size x repeat; repetitions are not independent events",
+  "raw_reported_attempts": 485,
+  "provider_spend_ledger": {
+    "budget_usd": 5,
+    "spent_usd": 0,
+    "calls": [],
+    "note": "No live provider call has been made; scripted fixture charges are not provider spend."
+  },
+  "batches": {
+    "harness-smoke": {
+      "attempted": 1,
+      "statuses": {
+        "passed": 1
+      },
+      "passed": 1,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1078,
+        "p95_nearest_rank": 1078,
+        "max": 1078
+      },
+      "by_case": {
+        "P01": {
+          "attempted": 1,
+          "statuses": {
+            "passed": 1
+          }
+        }
+      },
+      "file": "harness-smoke.json",
+      "classification": "harness smoke",
+      "source_sha": "8a57b6d96bc51835d7abdb170ee6bf8b47c10d90",
+      "source_dirty": null
+    },
+    "baseline-http": {
+      "attempted": 120,
+      "statuses": {
+        "passed": 97,
+        "failed": 23
+      },
+      "passed": 97,
+      "not_passed": 23,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1356,
+        "p95_nearest_rank": 5970,
+        "max": 6398
+      },
+      "by_case": {
+        "P01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P05": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "P06": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "P07": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 5,
+            "passed": 1
+          }
+        },
+        "P08": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P09": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P10": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P11": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P12": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P13": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P14": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P15": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P16": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P17": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P18": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "P19": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P20": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      },
+      "file": "baseline-http.json",
+      "classification": "initial primary, original P07 timing fault retained",
+      "source_sha": "8a57b6d96bc51835d7abdb170ee6bf8b47c10d90",
+      "source_dirty": null
+    },
+    "baseline-http-p07-repaired": {
+      "attempted": 6,
+      "statuses": {
+        "passed": 6
+      },
+      "passed": 6,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 3707,
+        "p95_nearest_rank": 3864,
+        "max": 3864
+      },
+      "by_case": {
+        "P07": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      },
+      "file": "baseline-http-p07-repaired.json",
+      "classification": "pre-fix P07 valid precondition",
+      "source_sha": "69e9ec6920d2bb9eaac3cf352c36264da82e4962",
+      "source_dirty": null
+    },
+    "baseline-live": {
+      "attempted": 24,
+      "statuses": {
+        "passed": 24
+      },
+      "passed": 24,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 3154,
+        "p95_nearest_rank": 5202,
+        "max": 5596
+      },
+      "by_case": {
+        "P21": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P22": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P23": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P24": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      },
+      "file": "baseline-live.json",
+      "classification": "initial primary real API",
+      "source_sha": "8a57b6d96bc51835d7abdb170ee6bf8b47c10d90",
+      "source_dirty": null
+    },
+    "baseline-supplemental-v2": {
+      "attempted": 18,
+      "statuses": {
+        "failed": 18
+      },
+      "passed": 0,
+      "not_passed": 18,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 2264,
+        "p95_nearest_rank": 6607,
+        "max": 6607
+      },
+      "by_case": {
+        "V01": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "V02": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "V03": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        }
+      },
+      "file": "baseline-supplemental-v2.json",
+      "classification": "initial response-loss V01-V03",
+      "source_sha": "71dcd461cebb0ab4a030e2d1251694671a015ec6",
+      "source_dirty": null
+    },
+    "baseline-supplemental-v04": {
+      "attempted": 6,
+      "statuses": {
+        "failed": 6
+      },
+      "passed": 0,
+      "not_passed": 6,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 2606,
+        "p95_nearest_rank": 4608,
+        "max": 4608
+      },
+      "by_case": {
+        "V04": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        }
+      },
+      "file": "baseline-supplemental-v04.json",
+      "classification": "initial response-loss V04",
+      "source_sha": "d31e5f2a4146d6d3c6db81e745d879d93a5fe944",
+      "source_dirty": null
+    },
+    "fix-smoke-http": {
+      "attempted": 6,
+      "statuses": {
+        "passed": 6
+      },
+      "passed": 6,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1068,
+        "p95_nearest_rank": 1474,
+        "max": 1474
+      },
+      "by_case": {
+        "P05": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        },
+        "P06": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        },
+        "P18": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        }
+      },
+      "file": "fix-smoke-http.json",
+      "classification": "dirty-source targeted smoke",
+      "source_sha": "3c9807925c80f128ee9f316384fdc46e4809398d",
+      "source_dirty": true
+    },
+    "fix-smoke-live": {
+      "attempted": 8,
+      "statuses": {
+        "passed": 6,
+        "failed": 2
+      },
+      "passed": 6,
+      "not_passed": 2,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 2048,
+        "p95_nearest_rank": 5638,
+        "max": 5638
+      },
+      "by_case": {
+        "V01": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        },
+        "V02": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        },
+        "V03": {
+          "attempted": 2,
+          "statuses": {
+            "failed": 2
+          }
+        },
+        "V04": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        }
+      },
+      "file": "fix-smoke-live.json",
+      "classification": "dirty-source smoke including V03 setup fault",
+      "source_sha": "3c9807925c80f128ee9f316384fdc46e4809398d",
+      "source_dirty": true
+    },
+    "fix-smoke-v03-repaired": {
+      "attempted": 2,
+      "statuses": {
+        "passed": 2
+      },
+      "passed": 2,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1049,
+        "p95_nearest_rank": 1145,
+        "max": 1145
+      },
+      "by_case": {
+        "V03": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        }
+      },
+      "file": "fix-smoke-v03-repaired.json",
+      "classification": "dirty-source V03 corrected setup",
+      "source_sha": "3c9807925c80f128ee9f316384fdc46e4809398d",
+      "source_dirty": true
+    },
+    "fixed-http": {
+      "attempted": 120,
+      "statuses": {
+        "passed": 120
+      },
+      "passed": 120,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1139,
+        "p95_nearest_rank": 1982,
+        "max": 3421
+      },
+      "by_case": {
+        "P01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P05": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P06": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P07": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P08": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P09": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P10": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P11": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P12": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P13": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P14": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P15": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P16": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P17": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P18": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P19": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P20": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      },
+      "file": "fixed-http.json",
+      "classification": "full primary fixture retest",
+      "source_sha": "8e649600a7836642bd83a97420151e403f3251db",
+      "source_dirty": false
+    },
+    "fixed-live": {
+      "attempted": 48,
+      "statuses": {
+        "passed": 47,
+        "failed": 1
+      },
+      "passed": 47,
+      "not_passed": 1,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 2197,
+        "p95_nearest_rank": 3909,
+        "max": 6025
+      },
+      "by_case": {
+        "P21": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P22": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P23": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P24": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 5,
+            "failed": 1
+          }
+        }
+      },
+      "file": "fixed-live.json",
+      "classification": "full retest, final V04 script exhaustion retained",
+      "source_sha": "8e649600a7836642bd83a97420151e403f3251db",
+      "source_dirty": false
+    },
+    "fixed-live-capacity-repaired": {
+      "attempted": 48,
+      "statuses": {
+        "passed": 48
+      },
+      "passed": 48,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1860,
+        "p95_nearest_rank": 3967,
+        "max": 4277
+      },
+      "by_case": {
+        "P21": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P22": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P23": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P24": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      },
+      "file": "fixed-live-capacity-repaired.json",
+      "classification": "full real-API retest with adequate scripted capacity",
+      "source_sha": "469f2f48667f2010902fdd18c82bf977f644c9ea",
+      "source_dirty": false
+    },
+    "followup-initial": {
+      "attempted": 72,
+      "statuses": {
+        "passed": 66,
+        "failed": 6
+      },
+      "passed": 66,
+      "not_passed": 6,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1474,
+        "p95_nearest_rank": 6244,
+        "max": 6352
+      },
+      "by_case": {
+        "R01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R02": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "R03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R05": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R06": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R07": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R08": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R09": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R10": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R11": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R12": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      },
+      "file": "followup-initial.json",
+      "classification": "fresh practice, R02 message expectation fault retained",
+      "source_sha": "963fbab7c0a28e5109978bfa5cf250af7ccd724b",
+      "source_dirty": false
+    },
+    "followup-r02-repaired": {
+      "attempted": 6,
+      "statuses": {
+        "passed": 6
+      },
+      "passed": 6,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1275,
+        "p95_nearest_rank": 1727,
+        "max": 1727
+      },
+      "by_case": {
+        "R02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      },
+      "file": "followup-r02-repaired.json",
+      "classification": "R02 safe-message assertion corrected",
+      "source_sha": "963fbab7c0a28e5109978bfa5cf250af7ccd724b",
+      "source_dirty": true
+    }
+  },
+  "controlled_phases": {
+    "primary_before": {
+      "attempted": 144,
+      "statuses": {
+        "passed": 126,
+        "failed": 18
+      },
+      "passed": 126,
+      "not_passed": 18,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1442,
+        "p95_nearest_rank": 5202,
+        "max": 6398
+      },
+      "by_case": {
+        "P01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P05": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "P06": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "P07": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P08": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P09": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P10": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P11": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P12": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P13": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P14": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P15": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P16": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P17": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P18": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "P19": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P20": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P21": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P22": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P23": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P24": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      }
+    },
+    "primary_after": {
+      "attempted": 144,
+      "statuses": {
+        "passed": 144
+      },
+      "passed": 144,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1186,
+        "p95_nearest_rank": 3212,
+        "max": 3976
+      },
+      "by_case": {
+        "P01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P05": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P06": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P07": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P08": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P09": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P10": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P11": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P12": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P13": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P14": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P15": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P16": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P17": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P18": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P19": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P20": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P21": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P22": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P23": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "P24": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      }
+    },
+    "response_loss_before": {
+      "attempted": 24,
+      "statuses": {
+        "failed": 24
+      },
+      "passed": 0,
+      "not_passed": 24,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 2461,
+        "p95_nearest_rank": 6488,
+        "max": 6607
+      },
+      "by_case": {
+        "V01": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "V02": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "V03": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        },
+        "V04": {
+          "attempted": 6,
+          "statuses": {
+            "failed": 6
+          }
+        }
+      }
+    },
+    "response_loss_after": {
+      "attempted": 24,
+      "statuses": {
+        "passed": 24
+      },
+      "passed": 24,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1573,
+        "p95_nearest_rank": 2716,
+        "max": 4277
+      },
+      "by_case": {
+        "V01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "V04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      }
+    },
+    "fresh_followup": {
+      "attempted": 72,
+      "statuses": {
+        "passed": 72
+      },
+      "passed": 72,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1366,
+        "p95_nearest_rank": 3403,
+        "max": 3452
+      },
+      "by_case": {
+        "R01": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R02": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R03": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R04": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R05": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R06": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R07": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R08": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R09": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R10": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R11": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        },
+        "R12": {
+          "attempted": 6,
+          "statuses": {
+            "passed": 6
+          }
+        }
+      }
+    }
+  },
+  "unavailable": [
+    "semantic approval recall/precision",
+    "silent rule misses and uncertainty accuracy",
+    "officer-accepted packets",
+    "human review time",
+    "live model latency/tokens",
+    "external Google delivery",
+    "held-out final evaluation"
+  ]
+}

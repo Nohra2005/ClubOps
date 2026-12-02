@@ -1398,3 +1398,22 @@ connection recovery. Targeted smoke checks pass after documenting one V03 setup
 correction; full fixed batches and CI are pending. Server contract follow-up and
 new decision-ID range requested in #298. Provider key/model are absent locally;
 paid spend remains $0 of $5.
+
+
+## 2026-12-03 - Christophe (C-54 measured retests and publication)
+
+**Did:** Published the predeclared synthetic primary comparison (126/144 before,
+144/144 after), response-loss comparison (0/24 before, 24/24 after), and 72 fresh
+recovery/waiting cases. Original failures and all harness corrections are retained.
+Added a summary generator with denominator/matching checks, grader commands and
+linked report under web/reliability/c54. Campaign cases now join the regular
+HTTP/live browser suites and strict types. Actual provider spend remains $0.
+
+**Verification:** Full frontend check passed before the suite integration;
+1367 Python tests passed, 1 skipped, seven known native-Windows Bash deployment
+launch failures, coverage 94.09%. Fresh combined browser/CI gates are pending.
+
+**Next:** Publish PR, pass required checks, merge and deploy. Continue the five-hour
+campaign until 02:59:13 UTC. Independent C-53 reproduction, T-64 officer/semantic
+results and J-28 Google delivery proof remain explicit owner dependencies. #298
+requests server recovery semantics and a new Christophe decision-ID allocation.
