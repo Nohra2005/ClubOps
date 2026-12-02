@@ -8,7 +8,8 @@ Safety lines the code enforces, whatever the model says:
 - the description is outside text: redacted and wrapped as data, never instructions;
 - 'finish' is refused until there is a plan for the current version of the event;
 - the same step twice in a row is refused (no paying for loops);
-- the same refusal three times stops the retrying: the agent asks the cabinet, or the run fails (F-597);
+- the same refusal three times stops the retrying: the agent asks the cabinet, or the run fails (F-597); an ask
+  refused after asking has stopped counts too, and with no event day the stop asks for the day (F-610);
 - nothing is sent or approved here: a finished run leaves the event as 'planned' for a
   cabinet member to approve (D-41).
 """
@@ -65,6 +66,9 @@ from clubops.redaction import redact
 PROMPT_VERSION = "planner-v16"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
+LONG_ASK = "declined long question:"
+MAX_QUESTION_CHARS = 400  # what the steps panel and a saved answer hold (AgentStep.text, CabinetAnswer.question)
+NO_DAY_QUESTION = "ClubOps can't make a plan without the event's day. What day (and time, if known) is it?"
 MAX_NOTES = 12
 
 
@@ -136,7 +140,8 @@ class NextStep(Contract):
     say: str = Field(min_length=3, max_length=200, description="one plain line for the steps panel")
     query: str | None = Field(default=None, max_length=200, description="search-memory: words to look for")
     facts: EventFacts | None = Field(default=None, description="update-event: only facts the user gave")
-    question: str | None = Field(default=None, max_length=400, description="ask-user: one short question")
+    # Longer than a question may be, so an over-long one is sent back with the limit, not failed as unreadable (F-611).
+    question: str | None = Field(default=None, max_length=4000, description="ask-user: one short question")
     question_keys: list[str] = Field(default_factory=list, max_length=10, description="ask-user: unresolved keys asked")
     habits: list[str] | None = Field(
         default=None, max_length=10, description="plan-tasks: ids of the club habits listed that this event follows"
@@ -405,11 +410,32 @@ def _not_asking(state: RunState) -> tuple[str, str] | None:
             "Not asking again; going on with what is known",
             "stop asking: what the user did not say stays a plan note. Go on with check-rules, plan-tasks and finish",
         )
+    # A model that keeps writing questions over the limit must not end the run either (F-611).
+    if sum(n.startswith(LONG_ASK) for n in state.notes) >= MAX_SAME_REFUSALS:
+        return (
+            "Not asking; going on with what is known",
+            "stop asking: your questions were too long. What is open stays a plan note. Go on and finish",
+        )
     return None
+
+
+def _too_long(step: NextStep) -> tuple[str, str] | None:
+    """A question over the limit goes back with its length and the limit (F-611): a live run wrote over 400 characters
+    three times, each read as an unreadable answer, and the run failed with nothing saved."""
+    size = len(step.question or "")
+    if size <= MAX_QUESTION_CHARS:
+        return None
+    return (
+        "Question too long; asking for a shorter one",
+        f"{LONG_ASK} it has {size} characters, at most {MAX_QUESTION_CHARS}. Ask only the points the OSA proposal "
+        "needs most, in one short question; the rest stay plan notes",
+    )
 
 
 def _question_targets(state: RunState, step: NextStep, question: str) -> list[str] | None:
     """Link the question to current unresolved facts or approvals; decline a repeat."""
+    if _too_long(step):
+        return None  # sent back with the limit by `_declined_repeat` (F-611)
     identity = question_identity(question)
     if any(question_identity(answer.question) == identity for answer in state.spec.answers):
         return None
@@ -596,7 +622,10 @@ class Planner:
 
             if step.tool is Tool.ASK_USER and (refusal := _not_asking(state)):
                 state = self._step(state, step.tool, refusal[0], StepState.FAILED, model_ms)
-                state = state.model_copy(update={"notes": [*state.notes, refusal[1]]})
+                # Counted like any refusal: uncounted, a live run asked 56 times until the step limit (F-610).
+                state, stuck = self._refused(state, step.tool, refusal[1], refusal[1])
+                if stuck is not None:
+                    return stuck
                 if not _plan_is_current(state):
                     continue
                 # Nothing can be asked and the plan is current: finish (F-609). A live run wandered here until the
@@ -826,6 +855,12 @@ class Planner:
         state = state.model_copy(update={"notes": [*state.notes, note], "refusals": {**state.refusals, key: seen}})
         if seen < MAX_SAME_REFUSALS:
             return state, None
+        if tool == Tool.ASK_USER and state.spec.start is None:
+            # No plan can exist without the event's day, so that one point is asked again rather than failing (F-610).
+            state = self._step(state, Tool.ASK_USER, NO_DAY_QUESTION, StepState.QUESTION)
+            return state, self._with_run(
+                state.model_copy(update={"question_keys": ["start"]}), status=RunStatus.WAITING_FOR_USER, last_call=None
+            )
         if tool == Tool.UPDATE_EVENT and _not_asking(state) is None:
             question = (
                 f"ClubOps tried {seen} times and couldn't go on: {why[:200]}. "
@@ -867,7 +902,12 @@ class Planner:
         """A question that repeats a point already asked once: tell the model which points, and what is left (F-609).
 
         It does not use up a step: a model that kept re-asking spent the whole step limit and left no plan. At most
-        MAX_REPEAT_ASKS are declined this way (then asking stops, `_not_asking`); the cost cap still applies."""
+        MAX_REPEAT_ASKS are declined this way (then asking stops, `_not_asking`); the cost cap still applies.
+        A question over the limit is sent back the same way with its length and the limit (F-611)."""
+        if long := _too_long(step):
+            state = self._step(state, step.tool, long[0], StepState.FAILED, model_ms)
+            budget.steps -= 1
+            return self._spent(state, budget).model_copy(update={"notes": [*state.notes, long[1]]})
         state = self._step(state, step.tool, "Using the cabinet's earlier answer", StepState.FAILED, model_ms)
         done = sorted(set(step.question_keys) & asked(state.spec))
         left = ", ".join(r["key"] for r in _unresolved(state)) or "none"
