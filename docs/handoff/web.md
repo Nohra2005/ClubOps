@@ -1162,6 +1162,17 @@ must be supplied privately; the no-redeploy constraint remains in force. No app
 source changed, so existing green main checks are reused; task-log validation is
 the only new local repository check. This record does not claim chat is repaired.
 
+## 2026-11-28 - Christophe (C-41 event chat preview)
+
+**Did:** Added separate General and per-event conversations in the sample
+workspace, with an entry from Event Detail and history in the Chat sidebar.
+Sample answers to supported event questions read the current event and link to
+its details. Existing sample history becomes a General conversation.
+
+**Next:** Agree on server-owned history and event context with the API owners.
+The live Ask and Teach calls are unchanged. See web/CHAT_CONVERSATIONS.md for
+the operations and access checks needed to turn the preview into the live flow.
+
 ## 2026-11-30 - Christophe (C-42 bottom dock)
 
 **Did:** Adopted the bottom option chosen after the two local previews. One dock
@@ -1358,3 +1369,9 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** PR #287 passed all eight GitHub checks and merged into its parent #275. Synced the parent with main de25b8d, preserving both shared decision entries. No new final planner evaluation is present in results/ (only the existing model-trial and chatbot reports), so verification of Tatiana?s T-64 results remains pending rather than claimed.
 
 **Next:** Verify fresh combined-head CI; merge and deploy. Joey must independently reproduce web/GRADING_GUIDE.md before C-53 can be complete; the author?s clean clone is not independent verification.
+
+## 2026-12-02 - Christophe (C-41 preview integration)
+
+**Did:** At Chris?s request to finish and merge remaining own PRs, synced #183 with main 3ad0973. Retained current feature-grant checks and pending-response scrolling while integrating sample event/General conversation history. The completed sample preview is the merge scope; the HTTP conversation contract is still absent under #184, so C-41 remains blocked for live persistence/context.
+
+**Verified:** Frontend checks pass (175 units, 43 tooling tests), plus six desktop/phone chat and conversation regressions. Fresh combined CI is required before merge. No live conversation endpoint was invented and no production event data was used.
