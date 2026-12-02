@@ -24,6 +24,9 @@ claimed fixed until it is merged and deployed.
 4. **OSA decides approvals and how clubs pay.** ClubOps lists which approvals and bookings apply, with the
    rule it read, but who approves, whether a request is accepted, and how money is paid or reimbursed are
    OSA's decisions. When ClubOps does not know a rule, it says who to ask; it does not invent one.
+   No source we can read says whether an internal meeting (cabinet training, handover, adviser meeting) needs
+   the OSA proposal and the adviser's approval; for such a meeting the plan shows "Ask OSA" instead of a task
+   (F-627).
 
 ## Planning and knowledge
 
