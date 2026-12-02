@@ -1200,7 +1200,9 @@ test('C-35 expiry drafts are excluded from batch approval and preserved on failu
   const clear = page.locator('#expiry-clear');
   await expect(change).toContainText('Valid until 31 December 2099');
   await expect(page.locator('#expiry-comparison')).toContainText('Valid until 31 December 2098');
-  await expect(page.locator('#expiry-hint')).toContainText('Check the source and confirm');
+  await page.locator('#expiry-hint').getByRole('button', { name: 'End date warning' }).focus();
+  await expect(page.getByRole('tooltip')).toContainText('Check the source and confirm');
+  await page.keyboard.press('Escape');
   await change.getByLabel('End date', { exact: true }).fill('2099-06-30');
   await clear.getByRole('button', { name: 'No end date', exact: true }).click();
   await expect(page.getByRole('button', { name: /Approve .* facts/ })).toHaveCount(0);
