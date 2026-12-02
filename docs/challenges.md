@@ -28,6 +28,9 @@ since moved, and building it only from fields lost what happens at the event. Th
 writes what happens, and code refuses any date, time, place or number in it, because those live in fields an edit
 can change.
 
+Lesson from quotes (F-625): "every fact needs its words" was checked as one unbroken run of text, but people give a
+day in one sentence and the time in the next. The rule stayed; the check now takes several exact pieces.
+
 ## 2. The planner gets stuck in question loops
 
 The planner chooses its own steps, so it can also choose the same step again and again.
