@@ -783,6 +783,13 @@ Reference documents:
 - What: Align frontend response validation with the published 400-character planner step and optional draft subject; preserve failure handling and offer a status check after an unconfirmed answer.
 - Done when: schema-boundary and synthetic browser checks pass, CI is green, and the merged fix is deployed. The exact reported production response remains unverified.
 
+### C-50 Polish warnings, navigation motion and appearance
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Make date warnings compact and accessible, use light appearance, and audit and smooth common interface transitions.
+- Done when: warning and navigation behavior are verified on desktop and mobile, checks pass, and the change is deployed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

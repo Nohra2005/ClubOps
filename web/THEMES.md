@@ -2,19 +2,12 @@
 
 Task: C-40. Decision: D-256. Safeguards: F-511/F-512.
 
-Chris selected both glass appearances after eight standalone previews. Frost uses
-ice-blue surfaces and a warm backdrop; Afterdark uses deep blue glass and mint
-actions. The sun/moon button is available in the workspace header and on sign-in.
-
-The choice is saved in the browser as `clubops.theme`, applied before React
-renders and shared between tabs. Invalid or cleared values use Frost. Blocked
-storage keeps an in-tab choice. Appearance does not change club, role, term,
-session, permissions or Google connections and sends no API mutation.
+The workspace uses the light Frost appearance. The previous dark preference is ignored.
 
 ## Surfaces and reading
 
 - Semantic tokens in `src/theme/tokens.css` define text, controls and status colors
-  for both appearances. Existing status labels remain alongside color.
+  for the light appearance. Existing status labels remain alongside color.
 - `glass.css` styles the shell and navigation. Its decorative backdrop is a
   pseudo-element so it cannot change fixed dialogs' containing block.
 - `controls.css` keeps form controls, menus, source chips and dialogs on readable
@@ -38,9 +31,8 @@ npm run test:e2e:http
 npm run test:e2e:live
 ```
 
-`e2e/theme.spec.ts` covers persistence, malformed/blocked storage, tab updates and
-absence of API mutations. `e2e/theme-accessibility.spec.ts` scans 13 routes with
-Axe in both themes on desktop and phone, checks overflow, source printing and
+`e2e/theme.spec.ts` checks that a previous dark preference no longer changes the appearance. `e2e/theme-accessibility.spec.ts` scans 13 routes with
+Axe on desktop and phone, checks overflow, source printing and
 review-dialog reading, keyboard controls, Escape and focus restoration. Native
 Chromium focus visits browser chrome between cycles; the test rejects focused
 background controls while allowing that browser-owned transition.

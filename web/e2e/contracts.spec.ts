@@ -1254,10 +1254,24 @@ test('C-35 Knowledge shows expiry years in list and detail without guessing miss
   await expect(
     page.getByText('End date unavailable on this server', { exact: true }),
   ).toBeVisible();
+  const row = page.locator('.knowledge-row').filter({ hasText: 'Synthetic dated statement' });
+  const rowHeight = (await row.boundingBox())!.height;
+  const rowWarning = row.getByRole('button', { name: 'End date warning' });
+  await rowWarning.focus();
+  await expect(page.getByRole('tooltip')).toContainText('Check the source');
+  expect(Math.abs((await row.boundingBox())!.height - rowHeight)).toBeLessThan(1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
   await page.getByRole('link', { name: 'Synthetic expiry', exact: true }).click();
   await expect(page.locator('.fact-statement')).toContainText('Valid until 31 December 2099');
   await page.goto('/knowledge/undated');
-  await expect(page.locator('.fact-statement')).toContainText('Check the source and confirm');
+  const warning = page.locator('.fact-statement').getByRole('button', { name: 'End date warning' });
+  await warning.focus();
+  await expect(page.getByRole('tooltip')).toContainText('Check the source and confirm');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await warning.click();
+  await expect(page.getByRole('tooltip')).toBeVisible();
 });
 
 test('C-35 adviser can read expiry but cannot clear or approve it', async ({ page }) => {
