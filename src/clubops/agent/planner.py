@@ -22,7 +22,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Protocol, Self
+from typing import Any, Literal, Protocol, Self, get_args
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, ValidationError, model_validator
@@ -47,11 +47,13 @@ from clubops.contracts.event import (
     Admission,
     AttendanceRange,
     Audience,
+    Catering,
     EventRecord,
     EventSpec,
     EventStatus,
     EventType,
     Funding,
+    Materials,
     Speaker,
     Venue,
     pinned_detail,
@@ -66,7 +68,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v20"
+PROMPT_VERSION = "planner-v21"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -88,6 +90,30 @@ class Tool(StrEnum):
 
 
 DEFAULT_LENGTH = timedelta(hours=2)
+
+
+# The OSA proposal's SDG choices (Q12), word for word: the model may pick only these, so a choice that is not on the
+# form can't be written (F-629). tests check this list against the form template.
+SdgChoice = Literal[
+    "SDG 1: No Poverty",
+    "SDG 2: Zero Hunger",
+    "SDG 3: Good Health and Well-Being",
+    "SDG 4: Quality Education",
+    "SDG 5: Gender Equality",
+    "SDG 6: Clean Water and Sanitation",
+    "SDG 7: Affordable and Clean Energy",
+    "SDG 8: Decent Work and Economic Growth",
+    "SDG 9: Industry, Innovation, and Infrastructure",
+    "SDG 10: Reduced Inequalities",
+    "SDG 11: Sustainable Cities and Communities",
+    "SDG 12: Responsible Consumption and Production",
+    "SDG 13: Climate Action",
+    "SDG 14: Life Below Water",
+    "SDG 15: Life on Land",
+    "SDG 16: Peace, Justice, and Strong Institutions",
+    "SDG 17: Partnership for the Goals",
+]
+SDG_CHOICES: tuple[str, ...] = get_args(SdgChoice)
 
 
 class EventFacts(Contract):
@@ -120,6 +146,20 @@ class EventFacts(Contract):
     estimated_budget: Money | None = None
     ticket_price: Money | None = None
     catering_items: list[str] | None = None
+    catering: Catering | None = Field(
+        default=None,
+        description="who provides the food (suppliers), how many people it is for, setup time, price per person: "
+        "only what the user gave",
+    )
+    materials: Materials | None = Field(
+        default=None, description="counts of tables, chairs, boards, tents, table covers, outlets the user gave"
+    )
+    sdgs: list[SdgChoice] | None = Field(
+        default=None,
+        max_length=5,
+        description="the OSA form's SDGs the event plainly works toward, from the event's own words (a health "
+        'run: "SDG 3: Good Health and Well-Being"); quote those words in quotes["sdgs"]; none when unclear',
+    )
     speakers: list[Speaker] | None = Field(
         default=None,
         description="each public speaker or performer the user names or describes (OSA form question 21); "
@@ -217,6 +257,9 @@ Tools:
   Also give "activities": what happens at the event, in plain words from the latest words and answers, with
   its quote like any fact. "Event so far" is authoritative: where the words differ (an edited place or day),
   follow the facts. No date, time, place or number in it (they have their own fields).
+  The OSA proposal also asks for: catering (who provides it, for how many people, setup time, price per
+  person), materials (how many tables, chairs, boards...) and "sdgs" (the form's SDGs the event works toward):
+  record what the words give, each with its quote; leave the rest unknown.
   If only the day is known, record start as that day at 00:00+03:00 and ask for the start time (the OSA
   proposal needs it). Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
@@ -780,6 +823,14 @@ class Planner:
             if k in _NOT_NEEDED and k not in changes and k not in state.protected_fields and why.strip()
         }
         changes |= {k: _NOT_NEEDED[k] for k in skipped}
+        if "sdgs" in changes:  # stored as numbers; the proposal writes the form's exact choice back (F-629)
+            changes["sdgs"] = sorted({int(c.split(":")[0].removeprefix("SDG ")) for c in changes["sdgs"]})
+        for key in ("materials", "catering"):
+            # A later answer adds to what was given ("and 10 chairs" keeps the 2 tables); a part never given stays
+            # empty for a person to fill (F-629).
+            if key in changes and (old := getattr(spec, key)) is not None:
+                added = {k: v for k, v in changes[key].items() if v not in (None, [])}
+                changes[key] = {**old.model_dump(), **added}
         if not changes:
             if pinned:
                 raise Refused(

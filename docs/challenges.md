@@ -29,6 +29,10 @@ writes what happens, quoted like any fact; an edit clears it and the re-plan rew
 Word lists that guessed at places and counts were tried first and dropped (D-323): code checks only digits, months
 and weekdays, which it can check exactly.
 
+Lesson from the empty catering and SDG answers (F-629): the form named fields (`event.catering.people`) that the
+event model never had, so they read nothing and no test noticed. Every form source should map to a real field. For a
+judgement like SDGs, the model's choices are typed as the form's exact list, so code can check them without guessing.
+
 Lesson from quotes (F-625): "every fact needs its words" was checked as one unbroken run of text, but people give a
 day in one sentence and the time in the next. The rule stayed; the check now takes several exact pieces.
 

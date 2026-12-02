@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.12.0 \u00b7 capability plan-backward 0.2.1 \u00b7 generated",
+  "$comment": "clubops 0.13.0 \u00b7 capability plan-backward 0.2.1 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -95,6 +95,61 @@
       "title": "CabinetAnswer",
       "type": "object"
     },
+    "Catering": {
+      "additionalProperties": false,
+      "description": "Catering details the cabinet gave (OSA form Q44-Q47 and the suppliers of Q28). Unknown stays empty (F-629).",
+      "properties": {
+        "people": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "how many people the food is for",
+          "title": "People"
+        },
+        "price_per_person": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "setup_time": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Setup Time"
+        },
+        "suppliers": {
+          "description": "who provides the food or drinks",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Suppliers",
+          "type": "array"
+        }
+      },
+      "title": "Catering",
+      "type": "object"
+    },
     "DerivedRequirement": {
       "additionalProperties": false,
       "properties": {
@@ -174,6 +229,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Audience"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "catering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Catering"
             },
             {
               "type": "null"
@@ -335,6 +401,17 @@
           "default": null,
           "title": "Has Sales"
         },
+        "materials": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Materials"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "needs_materials": {
           "anyOf": [
             {
@@ -354,6 +431,7 @@
           "type": "integer"
         },
         "sdgs": {
+          "description": "UN SDG numbers; chosen by the planner, so a guess",
           "items": {
             "type": "integer"
           },
@@ -456,6 +534,141 @@
       ],
       "title": "Funding",
       "type": "string"
+    },
+    "Materials": {
+      "additionalProperties": false,
+      "description": "Materials the cabinet said the event needs (OSA form Q34-Q43). Unknown stays empty (F-629).",
+      "properties": {
+        "amperage": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amperage"
+        },
+        "boards": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Boards"
+        },
+        "chairs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chairs"
+        },
+        "needs_outlets": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Needs Outlets"
+        },
+        "needs_table_covers": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Needs Table Covers"
+        },
+        "needs_tents": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Needs Tents"
+        },
+        "outlets": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outlets"
+        },
+        "table_covers": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table Covers"
+        },
+        "tables": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tables"
+        },
+        "tents": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tents"
+        }
+      },
+      "title": "Materials",
+      "type": "object"
     },
     "Money": {
       "additionalProperties": false,

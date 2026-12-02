@@ -20,6 +20,7 @@ from typing import Annotated, Generic, Literal, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+# 0.13.0: EventSpec.materials and EventSpec.catering, the counts and caterer the cabinet gave (F-629, D-326).
 # 0.12.0: EventSpec.activities, what happens at the event, never a date, time, place or number (F-624, D-319).
 # 0.11.0: CabinetAnswer.keys and EventSpec.assumed: each point asked once, "not needed" with a reason (F-594, D-294).
 # 0.10.0: procedure steps and plan tasks can request calendar delivery to the whole cabinet.
@@ -27,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 # 0.8.0: volunteer_shifts draft removed; PlanTask.draft_type and from_item (D-279, D-280).
 # 0.7.0: AgentStep.text up to 400, so a question is kept whole (F-537).
 # 0.6.0: contacts on relationships, Contact removed (D-271). 0.5.0: VenueKind.route (D-189).
-SCHEMA_VERSION = "0.12.0"
+SCHEMA_VERSION = "0.13.0"
 
 # --------------------------------------------------------------------------- ids
 

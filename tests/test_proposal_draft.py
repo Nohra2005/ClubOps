@@ -11,9 +11,11 @@ from clubops.contracts.event import (
     Admission,
     AttendanceRange,
     Audience,
+    Catering,
     EventSpec,
     EventType,
     Funding,
+    Materials,
     Speaker,
     Venue,
     VenueKind,
@@ -243,3 +245,36 @@ def test_the_description_says_what_happens_and_follows_a_date_edit(template: For
         "Spreadsheet workshop: a workshop on Friday 11 December 2026, 07:00, at Synthetic classroom. "
         "Members practise formulas in pairs and share tips. "
     )
+
+
+def test_catering_materials_and_sdgs_the_cabinet_gave_fill_their_fields(template: FormTemplate) -> None:
+    """F-629 (live S01, S03, verification 2 Dec): the people count, the caterer and "one table" were known but Q34,
+    Q44, Q45 and Q28's suppliers stayed empty, and Q12 (SDGs) was never filled. Each given part fills its field;
+    a part not given stays for a person; SDGs are the form's exact choices, marked as ClubOps's guess."""
+    base = request(template, materials=True, catering=True)
+    spec = base.spec.model_copy(
+        update={
+            "catering_items": ["pizza", "water"],
+            "catering": Catering(suppliers=["Synthetic Pizzeria"], people=40),
+            "materials": Materials(tables=1),
+            "sdgs": [3, 4],
+        }
+    )
+    draft = draft_proposal(base.model_copy(update={"spec": spec}))
+    values = {k: a.value for k, a in draft.answers.items()}
+    assert values["q34"] == "1" and values["q35"] is None  # chairs were not given
+    assert values["q45"] == "40" and values["q46"] is None and values["q47"] is None
+    assert values["q44"] == "Synthetic Pizzeria - pizza, water"
+    assert values["q28"] == "pizza, water (from Synthetic Pizzeria)"
+    assert values["q12"] == ["SDG 3: Good Health and Well-Being", "SDG 4: Quality Education"]
+    assert draft.answers["q12"].origin is Origin.INFERRED and draft.answers["q12"].note
+    issues = [i for i in validate_answers(template, draft) if i.path in {f"answers.q{n}" for n in (12, 34, 44, 45)}]
+    assert [i.code for i in issues] == ["form.inferred_needs_check"]  # Q12 only: a person checks the guess
+
+
+def test_the_planner_may_pick_only_the_forms_own_sdg_choices(template: FormTemplate) -> None:
+    """F-629: the SDG list the model chooses from is the form's Q12 choices, word for word."""
+    from clubops.agent.planner import SDG_CHOICES
+
+    q12 = next(f for f in template.fields if f.field_id == "q12")
+    assert list(SDG_CHOICES) == q12.choices
