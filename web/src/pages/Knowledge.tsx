@@ -35,7 +35,7 @@ const tabs: { value: KnowledgeTab; label: string }[] = [
   { value: 'documents', label: 'Documents' },
   { value: 'contacts', label: 'Contacts' },
 ];
-/** One Contacts tab, in these sections (F-601). */
+/** One Contacts tab, in these sections (F-603). */
 const contactSections: { value: ContactSection; label: string }[] = [
   { value: 'aub', label: 'AUB contacts' },
   { value: 'sponsors', label: 'Sponsors' },
@@ -44,7 +44,7 @@ const contactSections: { value: ContactSection; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 function knowledgeTab(raw: string | null, query: string): KnowledgeTab | '' {
-  if (raw === 'sponsors') return 'contacts'; // old links to the Sponsors tab (F-601)
+  if (raw === 'sponsors') return 'contacts'; // old links to the Sponsors tab (F-603)
   return (raw ?? (query ? '' : 'rules')) as KnowledgeTab | '';
 }
 function KnowledgeRow({ item }: { item: KnowledgeItem }) {

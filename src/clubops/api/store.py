@@ -5,7 +5,7 @@
 - calendar items sent after approval (Joey's sync reads these);
 - the latest draft of each type per event (written only on a click);
 - what each agent run cost, for the Usage screen;
-- a record of each uploaded document (name, when, who, how many facts went to Review), never its contents (F-602).
+- a record of each uploaded document (name, when, who, how many facts went to Review), never its contents (F-604).
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS api_documents (doc_id TEXT PRIMARY KEY, name TEXT NOT
 
 @dataclass(frozen=True)
 class UploadRecord:
-    """One uploaded document: what the Documents tab lists. The file itself is not kept (F-602)."""
+    """One uploaded document: what the Documents tab lists. The file itself is not kept (F-604)."""
 
     doc_id: str
     name: str
@@ -192,9 +192,15 @@ class ApiStore:
                 (run_id, when.strftime("%Y-%m"), steps, str(cost)),
             )
 
-    def usage(self, month: str) -> tuple[int, Decimal]:
-        rows = self._db.execute("SELECT steps, cost FROM api_usage WHERE month = ?", (month,)).fetchall()
-        return sum(r[0] for r in rows), sum((Decimal(r[1]) for r in rows), Decimal("0"))
+    def usage(self, month: str) -> dict[str, tuple[int, Decimal]]:
+        """Calls and cost per feature; the feature is the record id's prefix (run-, draft-, teach-...)."""
+        rows = self._db.execute("SELECT run_id, steps, cost FROM api_usage WHERE month = ?", (month,)).fetchall()
+        out: dict[str, tuple[int, Decimal]] = {}
+        for run_id, steps, cost in rows:
+            feature = run_id.split("-", 1)[0]
+            calls, spent = out.get(feature, (0, Decimal("0")))
+            out[feature] = (calls + steps, spent + Decimal(cost))
+        return out
 
     # ------------------------------------------------------------- documents
 

@@ -364,7 +364,7 @@ def detail(
 # --------------------------------------------------------------- knowledge
 
 
-# One Contacts tab, in sections (F-601). Old "?tab=sponsors" links open Contacts.
+# One Contacts tab, in sections (F-603). Old "?tab=sponsors" links open Contacts.
 CONTACT_SECTIONS = {
     "aub_office": "aub",
     "sponsor": "sponsors",
@@ -375,7 +375,7 @@ CONTACT_SECTIONS = {
 }
 TAB_ALIASES = {"sponsors": "contacts"}
 # A contact the model filed as another kind (a lesson about a sponsor, say) is still found under Contacts by its
-# tags, so the club's sponsors and contacts never hide among the tips (F-601).
+# tags, so the club's sponsors and contacts never hide among the tips (F-603).
 _SPONSOR_TAGS = {"sponsor", "sponsors", "sponsorship"}
 _CONTACT_TAGS = _SPONSOR_TAGS | {"contact", "contacts", "partner", "partners", "partnership"}
 
@@ -446,7 +446,7 @@ def upload_source_id(source_id: str, name: str) -> bool:
 
 
 def document(record: UploadRecord, learned: list[KnowHowItem]) -> dict[str, Any]:
-    """An uploaded document on the Documents tab, with the approved facts learned from it (F-602)."""
+    """An uploaded document on the Documents tab, with the approved facts learned from it (F-604)."""
     count = record.facts
     return {
         "item_id": record.doc_id,

@@ -323,7 +323,7 @@ def _approve(client: TestClient, data_dir: Path, *facts: Any) -> None:
 
 
 def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, data_dir: Path) -> None:
-    """F-601: the club's sponsors and contacts are all under Contacts, each in its section; old Sponsors links work."""
+    """F-603: the club's sponsors and contacts are all under Contacts, each in its section; old Sponsors links work."""
     sign_in(client)
     office = item(
         "kh-osa-desk",
@@ -354,7 +354,7 @@ def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, dat
 
 
 def test_uploaded_documents_are_listed_with_what_they_taught(client: TestClient, data_dir: Path) -> None:
-    """F-602: an upload is kept as a record (never the file) and listed under Documents with its approved facts."""
+    """F-604: an upload is kept as a record (never the file) and listed under Documents with its approved facts."""
     sign_in(client)
     r = client.post("/api/documents", files={"file": ("notes.txt", b"   ", "text/plain")}, headers=HEADERS)
     assert r.status_code == 200 and r.json()["statement"] == "No facts found in this file."
