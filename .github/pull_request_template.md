@@ -19,4 +19,5 @@ Task: <!-- e.g. T-14, C-05, J-02 (from TASKS.md) -->
 - [ ] New behaviour has tests, including at least one failure case
 - [ ] New failure modes have a row in `docs/failure-matrix.md` with a regression test
 - [ ] No real club data, personal data or secrets in this PR
+- [ ] `docs/limitations.md` and `docs/challenges.md` updated if a limit or difficulty was found or fixed
 - [ ] `docs/rubric-map.md` / `docs/evidence.md` updated if this changes what they point to
