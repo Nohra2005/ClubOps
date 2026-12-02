@@ -776,6 +776,13 @@ Reference documents:
 - What: Show responsive, accessible waiting feedback under planning steps and for other user-started AI actions without inventing progress or completed work.
 - Done when: frontend and CI checks pass and the merged version is deployed.
 
+### C-49 Accept published planning and draft responses
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Align frontend response validation with the published 400-character planner step and optional draft subject; preserve failure handling and offer a status check after an unconfirmed answer.
+- Done when: schema-boundary and synthetic browser checks pass, CI is green, and the merged fix is deployed. The exact reported production response remains unverified.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

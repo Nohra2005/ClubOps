@@ -187,6 +187,10 @@ export default function NewEvent() {
               run={run}
               pending={action.pending}
               connectionPaused={Boolean(pollError)}
+              onCheckStatus={() => {
+                action.clearError();
+                setPollRevision((n) => n + 1);
+              }}
               error={action.error}
               onAnswer={answer}
               resumeSameRun={api.mode === 'http'}
