@@ -1289,7 +1289,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     ) -> list[str]:
         """Proposed facts go to Review; nothing is saved as known until a person approves (D-41)."""
         with club(member.club_id) as (store, _, _, _):
-            learner = Learner(model_client(), store)
+            # Every path that learns labels new rules, so a taught rule is not stuck unlabelled in Review (F-600).
+            learner = Learner(model_client(), store, ScopeLabeller(model_client()))
             result = learner.learn(
                 CaptureRequest(club_id=member.club_id, sources=sources, context_event=event_id),
                 today(),
