@@ -229,11 +229,12 @@ for (const id of ids)
           break;
         case 'P07':
           state.status = 'running';
-          state.pollFailure = true;
+          state.pollFailure = false;
           await page.goto(`/events/new?run=${runId}`);
           await expect(
             page.getByRole('status').filter({ hasText: 'Working on your plan' }),
           ).toBeVisible();
+          state.pollFailure = true;
           await expect(page.getByRole('alert')).toBeVisible({ timeout: 10000 });
           await expect(page.getByText('Plan status unavailable', { exact: false })).toBeVisible();
           state.pollFailure = false;

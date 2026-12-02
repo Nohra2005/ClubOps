@@ -21,6 +21,18 @@
       "provider_cost_usd": 0,
       "timings_available": false,
       "reporter_note": "initial CLI line reporter override prevented JSON reporter; subsequent primary runs use configured reporter without override"
+    },
+    {
+      "source_sha": "8a57b6d",
+      "case_id": "P07",
+      "attempted": 6,
+      "observed_pass": 1,
+      "observed_fail": 5,
+      "classification": "harness timing fault; preserve all six but supersede for application scoring",
+      "reason": "fixture failed on second GET; React StrictMode could abort the first GET before the working state rendered",
+      "correction": "enable poll outage only after working-state precondition is observed",
+      "expected_outcome_unchanged": true,
+      "provider_cost_usd": 0
     }
   ]
 }
