@@ -1122,3 +1122,11 @@ Reference documents:
 - Needs: none
 - What: User authorized taking over the Gmail script fix across Tatiana's shared service and script ownership. Reuse the app fetch path and give an actionable reconnect message.
 - Done when: Stored-key precedence, host-key fallback, revoked-key recovery and transient failure regressions pass; safe CLI output, docs and handoff updated; root and web checks recorded in a PR.
+
+### J-30 Reconcile the live-round batch-1 bug report with merged fixes
+
+- Owner: joey
+- Status: done
+- Needs: none
+- What: Audit all eleven numbered patterns in the supplied 1 Dec report and its 2 Dec update against merged PRs, current implementation and regression tests. Implement only reproduced remaining faults.
+- Done when: Each pattern has a merged PR and current regression evidence or a reproduced open issue; record the implementation/live-verification distinction in Joey's handoff.
