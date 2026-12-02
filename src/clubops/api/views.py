@@ -214,7 +214,7 @@ def approvals(
 
 
 def plan_notes(spec: EventSpec, approval_rows: list[dict[str, Any]]) -> list[str]:
-    """What the plan could not confirm, in plain words. Never assumed "no", never blocks approval (F-594, F-595)."""
+    """What the plan could not confirm, in plain words. Never assumed "no", never blocks approval (F-589, F-595)."""
     notes = [f"Not confirmed: {row['question']}" for row in missing_facts(spec)]
     notes += [f"{fact_label(k)}: not needed ({why})" for k, why in spec.assumed.items()]
     for row in approval_rows:
@@ -418,13 +418,10 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
 def review_card(p: KnowHowProposal, target: KnowHowItem | None = None) -> dict[str, Any]:
     """A proposed fact for the Review screen. ``target`` is the existing fact it merges with, updates or disputes."""
     c = p.candidate
-    kind = (
-        "disagreement"
-        if p.conflicts_with
-        else "merge"
-        if p.op.value in ("merge", "update")
-        else ("rule" if c.kind is Kind.RULE else "fact")
-    )
+    # F-589: one Review list. A fact that really contradicts a known one is shown as an update (the newer fact wins
+    # once approved), never as a separate disagreement; older pending contradictions are shown the same way.
+    replaces = p.op.value in ("update", "contradiction") or bool(p.conflicts_with)
+    kind = "merge" if replaces or p.op.value == "merge" else ("rule" if c.kind is Kind.RULE else "fact")
     card: dict[str, Any] = {
         "id": p.proposal_id,
         "type": kind,
@@ -434,7 +431,8 @@ def review_card(p: KnowHowProposal, target: KnowHowItem | None = None) -> dict[s
         "group": tab(c),
         "kind": c.kind.value,
         "status": "pending",
-        "op": p.op.value,
+        "op": "update" if replaces else p.op.value,
+        "updated": replaces,  # true: approving replaces a known fact; the screen marks it "needs review: updated"
         "shared": c.scope is Scope.AUB,  # true: every AUB club will see it once approved (D-91)
         "valid_to": c.valid_to.isoformat() if c.valid_to else None,  # null: no end date, it never expires (F-305)
         "why": p.rationale[:300],  # why ClubOps proposed this action, plain text (F-311)
@@ -445,7 +443,7 @@ def review_card(p: KnowHowProposal, target: KnowHowItem | None = None) -> dict[s
         if leads:
             card["lead_time_days"] = max(leads)  # the notice period a person may correct before approving (F-309)
     if target is not None:
-        if p.op.value in ("merge", "update"):
+        if p.op.value in ("merge", "update"):  # an old contradiction keeps its own layer, as before
             # A new version stays in the known fact's layer (F-163), so the box cannot change it (F-310).
             card["shared"] = target.scope is Scope.AUB
             card["shared_locked"] = True

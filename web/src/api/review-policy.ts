@@ -28,16 +28,12 @@ export function canBatchApprove(card: ReviewCard) {
   );
 }
 
-export function reviewGroups(cards: ReviewCard[]) {
-  const disagreements = cards.filter((card) => card.type === 'disagreement');
-  const groups = new Map<string, ReviewCard[]>();
-  for (const card of cards)
-    if (card.type !== 'disagreement')
-      groups.set(card.group, [...(groups.get(card.group) ?? []), card]);
-  return [
-    ...(disagreements.length
-      ? [{ key: 'disagreements', title: 'Disagreements to resolve', cards: disagreements }]
-      : []),
-    ...[...groups].map(([title, cards]) => ({ key: `source:${title}`, title, cards })),
-  ];
+/** A card whose approval replaces a fact the club already has (F-589). */
+export function isUpdate(card: ReviewCard) {
+  return card.updated ?? (card.op === 'update' || card.op === 'contradiction');
+}
+
+/** One Review list (F-589): updates of known facts first, everything else in the server's order. */
+export function reviewList(cards: ReviewCard[]) {
+  return [...cards.filter(isUpdate), ...cards.filter((card) => !isUpdate(card))];
 }
