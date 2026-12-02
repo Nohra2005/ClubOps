@@ -38,8 +38,8 @@ def late_rows(
             "event": titles.get(t["event_id"], ""),
             "title": t["title"],
             "owner_role": t["owner_role"],
-            "due": t["due"],
-            "days_late": (today - date.fromisoformat(t["due"])).days,
+            "due": (due := t.get("missed_deadline") or t["due"]),  # a too-late task's missed deadline (F-617)
+            "days_late": (today - date.fromisoformat(due)).days,
             "too_late": bool(t.get("too_late")),
         }
         for t in tasks

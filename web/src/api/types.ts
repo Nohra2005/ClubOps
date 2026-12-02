@@ -163,6 +163,8 @@ export interface Task {
   not_needed?: boolean;
   /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
+  /** A too-late task is due today; this is the OSA deadline it missed (F-617). */
+  missed_deadline?: string;
 }
 /** A task past its due date and not done, for the home page (D-282). */
 export interface LateTask {
