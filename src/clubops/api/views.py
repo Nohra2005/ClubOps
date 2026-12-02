@@ -11,7 +11,7 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from clubops.agent.readiness import missing_facts, only_for_osa
+from clubops.agent.readiness import fact_label, missing_facts, only_for_osa
 from clubops.agent.rules_judge import every_event
 from clubops.api.store import PlannedEvent
 from clubops.contracts.calendar import CalendarItem
@@ -176,7 +176,10 @@ def _with_question(row: dict[str, Any], d: DerivedRequirement, verdicts: dict[st
 
 
 def approvals(
-    event: PlannedEvent, rules: dict[str, KnowHowItem], statuses: dict[str, str] | None = None
+    event: PlannedEvent,
+    rules: dict[str, KnowHowItem],
+    statuses: dict[str, str] | None = None,
+    today: date | None = None,
 ) -> list[dict[str, Any]]:
     if event.rules is None:
         return []
@@ -202,8 +205,24 @@ def approvals(
             "uncertain": d.uncertain,
             "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
+        if today and row["deadline"] and row["deadline"] < today.isoformat() and status == "needed":
+            row["passed"] = True  # too late: shown as passed, never as a plain due date (F-596)
         out.append(_with_question(row, d, verdicts))
     return out
+
+
+def plan_notes(spec: EventSpec, approval_rows: list[dict[str, Any]]) -> list[str]:
+    """What the plan could not confirm, in plain words. Never assumed "no", never blocks approval (F-594, F-595)."""
+    notes = [f"Not confirmed: {row['question']}" for row in missing_facts(spec)]
+    notes += [f"{fact_label(k)}: not needed ({why})" for k, why in spec.assumed.items()]
+    for row in approval_rows:
+        if row.get("passed"):
+            notes.append(f"Too late: {row['name']} was due {row['deadline']}. Ask OSA for an exception.")
+        elif row["uncertain"] and row["status"] == "ask_osa":
+            notes.append(f"Ask OSA: {row['name']}. {row.get('why') or ''}".strip())
+        elif row["uncertain"] and row["status"] == "needed":
+            notes.append(f"Not confirmed: {row.get('question') or 'does this apply?'} ({row['name']})")
+    return notes
 
 
 def not_needed(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
@@ -307,15 +326,11 @@ def detail(
     proposal: list[dict[str, Any]] | None = None,
     statuses: dict[str, str] | None = None,
     drafts: list[Draft] | None = None,
+    today: date | None = None,
 ) -> dict[str, Any]:
     out = summary(record, event, task_rows)
-    approval_rows = approvals(event, rules, statuses)
-    notes = [f"{row['label']}: {row['question']}" for row in missing_facts(event.spec)]
-    notes.extend(
-        f"{row['name']}: {row.get('question') or row.get('why') or 'Confirm whether this applies.'}"
-        for row in approval_rows
-        if row["uncertain"] and row["status"] in {"needed", "ask_osa"}
-    )
+    approval_rows = approvals(event, rules, statuses, today)
+    notes = plan_notes(event.spec, approval_rows)
     out.update(
         {
             "revision": event.spec.revision,

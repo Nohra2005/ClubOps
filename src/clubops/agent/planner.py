@@ -34,7 +34,7 @@ from clubops.agent.readiness import (
     with_answers,
 )
 from clubops.agent.rules_check import check_rules
-from clubops.agent.rules_judge import settled_by_code
+from clubops.agent.rules_judge import quote_found, settled_by_code
 from clubops.capabilities.plan import event_steps, plan_backward, with_event_steps
 from clubops.capabilities.runner import CapabilityError
 from clubops.contracts.agent import AgentRun, AgentStep, PlanEventRequest, RunStatus, StepState
@@ -60,7 +60,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v14"
+PROMPT_VERSION = "planner-v15"
 MAX_NOTES = 12
 
 
@@ -104,6 +104,25 @@ class EventFacts(Contract):
     estimated_budget: Money | None = None
     ticket_price: Money | None = None
     catering_items: list[str] | None = None
+    quotes: dict[str, str] = Field(
+        default_factory=dict,
+        description="for each fact above: the exact words of the description or the cabinet's answers that give it",
+    )
+    not_needed: dict[str, str] = Field(
+        default_factory=dict,
+        description="needs_materials, has_catering, has_prizes, has_sales or admission the event plainly does not "
+        "need, with a short reason (a classroom meeting needs no tables or tents)",
+    )
+
+
+# A proposal field the planner may mark "not needed" with a reason, and the value that records it (F-594).
+_NOT_NEEDED: dict[str, object] = {
+    "needs_materials": False,
+    "has_catering": False,
+    "has_prizes": False,
+    "has_sales": False,
+    "admission": Admission.NOT_APPLICABLE,
+}
 
 
 class NextStep(Contract):
@@ -155,8 +174,11 @@ class Decide(Protocol):
 SYSTEM = """You plan events for an AUB student club inside ClubOps. At each turn choose ONE next step.
 Tools:
 - update-event: record event facts the user gave (date/time with +03:00, venue, audience, prizes, food...).
-  Never guess a fact; leave unknown ones out. If only the day is known, record start as that day at
-  00:00+03:00 and ask for the start time (the OSA proposal needs it). Money: funding says how the club
+  For each fact, put in "quotes" the exact words of the description or the answers that give it: a fact
+  without its words is not recorded. When the event plainly does not need materials, food, prizes, sales or
+  admission, put it in "not_needed" with a short reason instead. Otherwise never guess: leave it unknown.
+  If only the day is known, record start as that day at 00:00+03:00 and ask for the start time (the OSA
+  proposal needs it). Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
   An event that goes from one place to another is a venue of kind route named "start to end"; its start is
   a meeting point, not a booked facility.
@@ -167,11 +189,11 @@ Tools:
 - plan-tasks: compute tasks and due dates backward from the event date (after check-rules). The standard steps
   (announcement, reminder, impact report) are always added. In "habits", give the ids of the "Club habits" below
   that this event follows (a habit "for each <kind of event>" fits every event of that kind): their steps become tasks.
-- ask-user: ask when a fact the OSA proposal, the rules or the dates need is missing ("Not known yet").
-  Use the approval key from the unresolved list for a rule question and ask that question on its own.
-  Never ask what the cabinet's answers already say. At most 4 questions per plan, so put related proposal facts
-  in ONE short message (for example: "What time does it start, about how many people will come, and is entry
-  free?").
+- ask-user: ask ONE grouped question covering every point in the unresolved list (missing
+  facts and open rules) and give all their keys in "question_keys" (for example: "What time does it start,
+  about how many people will come, and will there be posters?"). Each point is asked once: what the cabinet
+  leaves open is shown on the plan as not confirmed, so never ask it again in other words. Never ask what the
+  cabinet's answers already say. At most 4 questions per plan.
   Prefer asking to guessing. Answers come back as "Q: ... A: ..." lines: record the facts they give.
   Read previous answers before asking. Ask only for what is still missing, including a new detail implied by
   an earlier reply. Give "question_keys" from the unresolved list for the points you address. If a reply is
@@ -189,7 +211,7 @@ SELF_CHECK = "Before finishing:"
 BEIRUT = ZoneInfo("Asia/Beirut")
 
 MAX_HABITS = 10  # club habits shown to the planner; more are left to search-memory
-MAX_QUESTIONS = 4  # grouped questions per plan (D-276); what is still open blocks approval, never guessed (F-530)
+MAX_QUESTIONS = 4  # grouped questions per plan (D-276); what is still open is a plan note, never guessed (F-594)
 
 
 def _facts_from_answer(question: str, answer: str) -> dict[str, bool]:
@@ -270,7 +292,7 @@ def build_prompt(state: RunState, habits: list[KnowHowItem] | None = None) -> st
         exclude_none=True,
         exclude={"event_id", "club_id", "revision", "confirmed_by", "description", "answers"},
     )
-    known = {k: v for k, v in known.items() if v not in ([], "")}
+    known = {k: v for k, v in known.items() if v not in ([], "", {})}
     # Only what the OSA proposal needs: "prizes?" was asked of every event, even a meeting (F-549).
     missing = [m["key"] for m in missing_facts(state.spec)]
     words = redact(state.description.content).text
@@ -351,6 +373,16 @@ def _unresolved(state: RunState) -> list[dict[str, Any]]:
     return planning_questions(state.spec, rules)
 
 
+def _not_asking(state: RunState) -> tuple[str, str] | None:
+    """Why the planner may not ask now: (shown line, note for the model), or None."""
+    if _questions_asked(state) >= MAX_QUESTIONS:
+        return (
+            "Not asking more; going on with what is known",
+            "no more questions are allowed: decide with what you know, say what you assumed, and finish",
+        )
+    return None
+
+
 def _question_targets(state: RunState, step: NextStep, question: str) -> list[str] | None:
     """Link the question to current unresolved facts or approvals; decline a repeat."""
     identity = question_identity(question)
@@ -364,9 +396,7 @@ def _question_targets(state: RunState, step: NextStep, question: str) -> list[st
     keys = [row["key"] for row in rows]
     if "has_prizes" in step.question_keys and state.spec.has_prizes is None:
         keys.append("has_prizes")
-    # A grouped question can include a new detail alongside a question already settled.
-    if len(keys) > 1 and any("approval_id" in row for row in rows):
-        return None
+    # Facts and rules are asked together, each once (F-594): a grouped answer is kept against every key it covers.
     return keys if set(step.question_keys).issubset(keys) else None
 
 
@@ -452,7 +482,7 @@ class Planner:
             defer_record=defer_record,
             protected_fields={
                 key
-                for key in EventFacts.model_fields
+                for key in EventFacts.model_fields.keys() - {"quotes", "not_needed"}
                 if getattr(spec, key) not in (None, [], "") and key not in {b["key"] for b in missing_facts(spec)}
             }
             if spec
@@ -469,7 +499,7 @@ class Planner:
         run = run.model_copy(update={"steps": [*run.steps[:-1], answered]})
         keys = state.question_keys
         approval = next((row.get("approval_id") for row in _unresolved(state) if keys == [row["key"]]), None)
-        spec = with_answers(state.spec, [(answered.text, text)], [approval])
+        spec = with_answers(state.spec, [(answered.text, text)], [approval], [keys])
         if len(keys) == 1:
             spec = answer_fact(spec, keys[0], answered.text, text)
         facts = _facts_from_answer(answered.text, text) if not keys or keys == ["has_prizes"] else {}
@@ -526,12 +556,9 @@ class Planner:
             model_ms = _ms(started)
             state = self._spent(state, budget)
 
-            if step.tool is Tool.ASK_USER and _questions_asked(state) >= MAX_QUESTIONS:
-                state = self._step(
-                    state, step.tool, "Not asking more; going on with what is known", StepState.FAILED, model_ms
-                )
-                note = "no more questions are allowed: decide with what you know, say what you assumed, and finish"
-                state = state.model_copy(update={"notes": [*state.notes, note]})
+            if step.tool is Tool.ASK_USER and (refusal := _not_asking(state)):
+                state = self._step(state, step.tool, refusal[0], StepState.FAILED, model_ms)
+                state = state.model_copy(update={"notes": [*state.notes, refusal[1]]})
                 continue
             if step.tool is Tool.ASK_USER:
                 question = step.question or step.say
@@ -570,29 +597,7 @@ class Planner:
         spec, club = state.spec, state.run.club_id
         match step.tool:
             case Tool.UPDATE_EVENT:
-                changes = step.facts.model_dump(exclude_none=True) if step.facts else {}
-                changes = {k: v for k, v in changes.items() if k not in state.protected_fields}
-                if not changes:
-                    if state.protected_fields:
-                        return state, "The confirmed event details are already recorded"
-                    raise Refused("No new facts to record")
-                for key in ("start", "end"):
-                    when = changes.get(key)
-                    # The prompt example says +03:00 (summer); in winter Beirut is +02:00, so 8:00 became 7:00 (F-338).
-                    # Keep the clock time the user gave, in Beirut time. Other offsets are real instants: left alone.
-                    if isinstance(when, datetime) and when.utcoffset() == timedelta(hours=3):
-                        changes[key] = when.replace(tzinfo=BEIRUT)
-                # An event always has an end (approval needs one). With only a start, assume two hours; when the start
-                # moves, the length stays. The president can change it any time (F-355).
-                moved = changes.get("start")
-                if isinstance(moved, datetime) and "end" not in changes:
-                    length = spec.end - spec.start if spec.start and spec.end else DEFAULT_LENGTH
-                    changes["end"] = moved + length
-                try:
-                    new = EventSpec.model_validate({**spec.model_dump(), **changes, "revision": spec.revision + 1})
-                except ValueError as err:
-                    raise Refused(f"Those facts don't fit together: {str(err).splitlines()[0][:120]}") from None
-                return state.model_copy(update={"spec": new}), f"event updated: {', '.join(sorted(changes))}"
+                return self._update_event(state, step)
 
             case Tool.SEARCH_MEMORY:
                 return state, self._search(spec, step.query or "")
@@ -631,6 +636,53 @@ class Planner:
 
             case _:  # pragma: no cover - ask-user is handled by the loop
                 raise Refused("Unknown step")
+
+    def _update_event(self, state: RunState, step: NextStep) -> tuple[RunState, str]:
+        spec = state.spec
+        facts = step.facts or EventFacts()
+        given = facts.model_dump(exclude_none=True, exclude={"quotes", "not_needed"})
+        given = {k: v for k, v in given.items() if k not in state.protected_fields}
+        # The model reads; code checks only that each fact's quote is really in the user's words (F-594).
+        heard = "\n".join([state.description.content, *state.answers])
+        changes = {k: v for k, v in given.items() if quote_found(facts.quotes.get(k), spec, heard)}
+        unquoted = sorted(set(given) - set(changes))
+        skipped = {
+            k: redact(why).text.strip()[:200]
+            for k, why in facts.not_needed.items()
+            if k in _NOT_NEEDED and k not in changes and k not in state.protected_fields and why.strip()
+        }
+        changes |= {k: _NOT_NEEDED[k] for k in skipped}
+        if not changes:
+            if unquoted:
+                raise Refused(
+                    f"Not recorded: no exact words from the event in quotes for {', '.join(unquoted)}. "
+                    "Quote each fact, or leave it unknown",
+                    shown="Recording only facts the event's words give",
+                )
+            if state.protected_fields:
+                return state, "The confirmed event details are already recorded"
+            raise Refused("No new facts to record")
+        changes["assumed"] = {**{k: v for k, v in spec.assumed.items() if k not in changes}, **skipped}
+        for key in ("start", "end"):
+            when = changes.get(key)
+            # The prompt example says +03:00 (summer); in winter Beirut is +02:00, so 8:00 became 7:00 (F-338).
+            # Keep the clock time the user gave, in Beirut time. Other offsets are real instants: left alone.
+            if isinstance(when, datetime) and when.utcoffset() == timedelta(hours=3):
+                changes[key] = when.replace(tzinfo=BEIRUT)
+        # An event always has an end (approval needs one). With only a start, assume two hours; when the start
+        # moves, the length stays. The president can change it any time (F-355).
+        moved = changes.get("start")
+        if isinstance(moved, datetime) and "end" not in changes:
+            length = spec.end - spec.start if spec.start and spec.end else DEFAULT_LENGTH
+            changes["end"] = moved + length
+        try:
+            new = EventSpec.model_validate({**spec.model_dump(), **changes, "revision": spec.revision + 1})
+        except ValueError as err:
+            raise Refused(f"Those facts don't fit together: {str(err).splitlines()[0][:120]}") from None
+        note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
+        if unquoted:
+            note += f"; not recorded without a quote: {', '.join(unquoted)}"
+        return state.model_copy(update={"spec": new}), note
 
     def _plan_tasks(self, state: RunState, step: NextStep) -> tuple[RunState, str]:
         spec = state.spec
@@ -694,7 +746,7 @@ class Planner:
         if todo and _questions_asked(state) < MAX_QUESTIONS and refused < 2:
             points = "; ".join(f"{t['key']}: {t['question']}" for t in todo[:6])
             raise Refused(
-                f"{SELF_CHECK} {len(todo)} open. Ask with their keys: facts grouped, each rule alone; "
+                f"{SELF_CHECK} {len(todo)} open. Ask ONE question covering them all, with their keys; "
                 f"or finish if the user can't know ({points})"[:400],
                 shown="Checking for open questions before finishing",
             )

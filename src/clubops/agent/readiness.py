@@ -33,6 +33,10 @@ _FACTS: tuple[tuple[str, str, str], ...] = (
 )
 
 
+def fact_label(key: str) -> str:
+    return next((label for k, label, _ in _FACTS if k == key), key.replace("has_", "").replace("_", " ").capitalize())
+
+
 def time_unknown(start: datetime | None) -> bool:
     """A day with no time is recorded at 00:00 Beirut (planner prompt); the form needs the real start time."""
     if start is None:
@@ -102,10 +106,17 @@ def open_questions(
     return out
 
 
+def asked(spec: EventSpec) -> set[str]:
+    """Every point a cabinet answer covered: proposal fields and approval ids. None is asked again (F-594)."""
+    return {k for x in spec.answers for k in (x.about, *x.keys) if k}
+
+
 def planning_questions(
     spec: EventSpec, rules: RuleApplication | None, statuses: dict[str, str] | None = None
 ) -> list[dict[str, Any]]:
-    return missing_facts(spec) + open_questions(rules, statuses or {}, {x.about for x in spec.answers if x.about})
+    """What the planner may still ask: each point once. One asked and left open shows as "Not confirmed" (F-594)."""
+    done = asked(spec)
+    return [r for r in missing_facts(spec) if r["key"] not in done] + open_questions(rules, statuses or {}, done)
 
 
 def answered_tag(name: str) -> str:
@@ -113,16 +124,23 @@ def answered_tag(name: str) -> str:
     return "Q (about: " + " ".join(name.replace("(", " ").replace(")", " ").split())[:120] + "):"
 
 
-def with_answers(spec: EventSpec, answers: list[tuple[str, str]], about: list[str | None] | None = None) -> EventSpec:
+def with_answers(
+    spec: EventSpec,
+    answers: list[tuple[str, str]],
+    about: list[str | None] | None = None,
+    keys: list[list[str]] | None = None,
+) -> EventSpec:
     """Keep each answer whole with its question in the event's own list, never inside the description (F-531, F-548).
 
     The description was capped at 2000 characters, so each round cut off earlier answers and the judge's date line
     cut off the newest; an edit of the description could drop them all. `about` is the requirement_id of the
-    approval an answer settles (F-538): a newer answer about the same thing replaces the older."""
+    approval an answer settles (F-538): a newer answer about the same thing replaces the older. `keys` are all the
+    points a grouped question covered, so none of them is asked again (F-594)."""
     names = about or [None] * len(answers)
+    covered = keys or [[] for _ in answers]
     new = [
-        CabinetAnswer(question=redact(q).text.strip()[:400], answer=redact(a).text.strip()[:1000], about=n)
-        for (q, a), n in zip(answers, names, strict=True)
+        CabinetAnswer(question=redact(q).text.strip()[:400], answer=redact(a).text.strip()[:1000], about=n, keys=k[:20])
+        for (q, a), n, k in zip(answers, names, covered, strict=True)
         if a.strip() and q.strip()
     ]
     if not new:

@@ -647,7 +647,7 @@ export default function EventDetail() {
                         <div className="approval-deadline">
                           {row.deadline && (
                             <>
-                              <span>Due</span>
+                              <span>{row.passed ? 'Passed' : 'Due'}</span>
                               <strong>{formatDate(row.deadline)}</strong>
                             </>
                           )}

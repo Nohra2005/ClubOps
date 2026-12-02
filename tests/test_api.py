@@ -25,7 +25,7 @@ from clubops.contracts.event import Admission, AttendanceRange, Audience, EventT
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
-from tests.factories import item, proposal
+from tests.factories import item, proposal, quoted
 
 NOW = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
 START = datetime(2026, 11, 20, 14, 0, tzinfo=UTC)  # 16:00 in Beirut
@@ -67,7 +67,7 @@ class Script:
     def __call__(self, prompt: str, budget: Budget) -> NextStep:
         budget.check()
         budget.charge(Usage(cost_usd=Decimal("0.001")))
-        return self.steps.pop(0)
+        return quoted(self.steps.pop(0), prompt)
 
 
 class Scripts:
@@ -605,7 +605,8 @@ def test_an_open_rule_shows_its_question_and_is_a_plan_note(client: TestClient, 
     assert open_rows, "the synthetic event leaves at least one rule open"
     assert all(a["question"].endswith("?") and a["deadline"] == "" for a in open_rows)
     assert not {a["approval_id"] for a in open_rows} & {t["task_id"] for t in detail["tasks"]}
-    assert all(any(n.startswith(f"{a['name']}: ") for n in detail["plan_notes"]) for a in open_rows)
+    # F-595: a question for the cabinet is "Not confirmed", never assumed "no" and never sent to OSA
+    assert all(f"Not confirmed: {a['question']} ({a['name']})" in detail["plan_notes"] for a in open_rows)
 
 
 def test_the_before_you_approve_answers_endpoint_is_gone(client: TestClient, scripts: Scripts) -> None:
@@ -655,7 +656,28 @@ def test_a_start_time_left_at_midnight_is_a_plan_note(client: TestClient, script
     ).json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
     assert detail["fields"]["time"] == "00:00"
-    assert "Start time: What time does it start?" in detail["plan_notes"]
+    assert "Not confirmed: What time does it start?" in detail["plan_notes"]
+
+
+def test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date(
+    client: TestClient, scripts: Scripts
+) -> None:
+    """F-596: an event 6 days away listed the adviser, proposal and room deadlines as plain past dates (L05)."""
+    sign_in(client)
+    soon = datetime(2026, 10, 7, 14, 0, tzinfo=UTC)  # six days after NOW
+    facts = FACTS.model_copy(update={"start": soon, "end": soon.replace(hour=16)})
+    event_id = client.get(
+        f"/api/runs/{plan(client, scripts, [step(Tool.UPDATE_EVENT, facts=facts), *PLAN[1:]])}"
+    ).json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    late = [a for a in detail["approvals"] if a["deadline"] and a["deadline"] < NOW.date().isoformat()]
+    assert late, "the synthetic event has a deadline before today"
+    assert all(a.get("passed") for a in late)
+    assert all(
+        f"Too late: {a['name']} was due {a['deadline']}. Ask OSA for an exception." in detail["plan_notes"]
+        for a in late
+    )
+    assert not any(a.get("passed") for a in detail["approvals"] if a not in late)
 
 
 # ----------------------------------------------------------------- drafts (J-07, D-279)

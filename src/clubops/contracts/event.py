@@ -111,6 +111,11 @@ class CabinetAnswer(Contract):
     about: str | None = Field(
         default=None, max_length=120, description="the requirement_id of the approval it settles; None for a fact"
     )
+    keys: list[str] = Field(
+        default_factory=list,
+        max_length=20,
+        description="every point the question covered (proposal fields and approval ids): none is asked again",
+    )
 
 
 class EventSpec(Contract):
@@ -141,6 +146,11 @@ class EventSpec(Contract):
     confirmed_by: MemberId | None = Field(default=None, description="set when a cabinet member confirms the spec")
     answers: list[CabinetAnswer] = Field(
         default_factory=list, max_length=40, description="the cabinet's answers; kept across edits and rebuilds"
+    )
+    assumed: dict[str, str] = Field(
+        default_factory=dict,
+        max_length=10,
+        description="proposal fields the planner judged not needed for this event, with its reason (shown on the plan)",
     )
 
     @model_validator(mode="after")
