@@ -1831,6 +1831,9 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
     old = views.fields(spec)
     names = {k: views.FIELD_NAMES.get(k, k) for k in spec.assumed}
     data["assumed"] = {k: v for k, v in spec.assumed.items() if values.get(names[k]) == old.get(names[k])}
+    # "What happens" may name the old place or plan: an edit clears it and the re-plan Approve requires rewrites it
+    # from the current facts (F-624, D-323).
+    data["activities"] = None
     data["revision"] = spec.revision + 1
     return EventSpec.model_validate(data)
 
