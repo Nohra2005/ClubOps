@@ -66,7 +66,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v18"
+PROMPT_VERSION = "planner-v19"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -207,8 +207,10 @@ SYSTEM = """You plan events for an AUB student club inside ClubOps. At each turn
 Tools:
 - update-event: record event facts the user gave (date/time with +03:00, venue, audience, prizes, food...).
   For each fact, put in "quotes" the exact words of the description or the answers that give it: a fact
-  without its words is not recorded. When the event plainly does not need materials, food, prizes, sales or
-  admission, put it in "not_needed" with a short reason instead. Otherwise never guess: leave it unknown.
+  without its words is not recorded. A fact given in two places (the day in one sentence, the time in another)
+  is quoted as its exact pieces joined with " ... ". When the event plainly does not need materials, food,
+  prizes, sales or admission, put it in "not_needed" with a short reason instead. Otherwise never guess: leave
+  it unknown.
   Also give "activities": what happens at the event, in plain words from the latest words and answers (it needs
   no quote): plain lower-case words, no name, date, time, place or number (they have their own fields).
   If only the day is known, record start as that day at 00:00+03:00 and ask for the start time (the OSA

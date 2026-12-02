@@ -16,6 +16,7 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from clubops.agent.planner import (
+    SYSTEM,
     EventFacts,
     ModelDecider,
     NextStep,
@@ -27,6 +28,7 @@ from clubops.agent.planner import (
 )
 from clubops.agent.readiness import planning_questions
 from clubops.agent.rules_check import check_rules
+from clubops.agent.rules_judge import quote_found
 from clubops.agent.runs import RunStore
 from clubops.capabilities.plan import derive_requirements
 from clubops.capabilities.runner import CapabilityError, Usage, explain
@@ -899,7 +901,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v18"
+    assert PROMPT_VERSION == "planner-v19"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1262,3 +1264,23 @@ def test_what_happens_never_names_a_name_date_time_place_or_number(text: str, wo
 
 def test_plain_words_about_what_happens_pass() -> None:
     assert pinned_detail("Members warm up and run together. Then they share breakfast; no one is timed.") is None
+
+
+def test_a_start_given_in_two_sentences_is_recorded_from_its_quoted_pieces(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-625 (live T06, T07, T15): the day and the time came in different sentences, so no single run of the user's
+    words held both and "start" was refused 3 times; the run failed with nothing saved. A quote may join exact
+    pieces with "..."; each piece must still be in the user's words, so an invented time is still refused."""
+    words = "Something fun for members. It is on 30 December 2026. Title: Fun night. It starts at 6pm."
+    when = datetime(2026, 12, 30, 18, tzinfo=BEIRUT)
+    made_up = EventFacts(start=when, quotes={"start": "It is on 30 December 2026 ... It starts at 9pm"})
+    joined = EventFacts(start=when, quotes={"start": "It is on 30 December 2026 ... It starts at 6pm"})
+    script = Script(step(Tool.UPDATE_EVENT, facts=made_up), step(Tool.UPDATE_EVENT, facts=joined))
+    state = planner(memory, directory, script, step_limit=2).start(request(words), "run-split-start")
+    assert "no exact words from the event in quotes for start" in script.prompts[1]
+    assert state.spec.start == when
+    # Whole sentences one after the other are pieces too; a piece too short to check is not accepted.
+    assert quote_found("It is on 30 December 2026. It starts at 6pm.", state.spec, words)
+    assert not quote_found("It is on 30 December 2026 ... 9", state.spec, words)
+    assert 'joined with " ... "' in SYSTEM

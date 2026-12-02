@@ -191,6 +191,9 @@ def build_prompt(spec: EventSpec, rules: list[KnowHowItem], facts: list[KnowHowI
     )
 
 
+_PIECES = re.compile(r"\.{2,}|…|[.!?;](?:\s+|$)|\n")
+
+
 def _plain(text: str) -> str:
     """Letters and digits only, so a quote matches whatever its spacing, case or punctuation."""
     return re.sub(r"[^a-z0-9]", "", text.lower())
@@ -201,8 +204,11 @@ def quote_found(quote: str | None, spec: EventSpec, facts: str = "") -> bool:
     or in the club facts it was given?"""
     if not quote or len(_plain(quote)) < 3:
         return False
-    where = [spec.description or "", json.dumps(_facts(spec)), answers_text(spec), facts]
-    return _plain(quote) in "|".join(map(_plain, where))
+    where = "|".join(map(_plain, [spec.description or "", json.dumps(_facts(spec)), answers_text(spec), facts]))
+    # A fact the user gave in two places (the day in one sentence, the time in the next) is quoted as exact pieces
+    # joined with "..." (or as whole sentences one after the other): every piece must be the user's words (F-625).
+    pieces = [_plain(p) for p in _PIECES.split(quote)]
+    return _plain(quote) in where or all(len(p) >= 3 and p in where for p in pieces if p)
 
 
 def _open(base: RuleVerdict, rule: KnowHowItem, reason: str, question: str | None, ask: str | None) -> RuleVerdict:
