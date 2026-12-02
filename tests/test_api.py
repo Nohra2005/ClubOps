@@ -323,7 +323,7 @@ def _approve(client: TestClient, data_dir: Path, *facts: Any) -> None:
 
 
 def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, data_dir: Path) -> None:
-    """F-595: the club's sponsors and contacts are all under Contacts, each in its section; old Sponsors links work."""
+    """F-601: the club's sponsors and contacts are all under Contacts, each in its section; old Sponsors links work."""
     sign_in(client)
     office = item(
         "kh-osa-desk",
@@ -354,7 +354,7 @@ def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, dat
 
 
 def test_uploaded_documents_are_listed_with_what_they_taught(client: TestClient, data_dir: Path) -> None:
-    """F-596: an upload is kept as a record (never the file) and listed under Documents with its approved facts."""
+    """F-602: an upload is kept as a record (never the file) and listed under Documents with its approved facts."""
     sign_in(client)
     r = client.post("/api/documents", files={"file": ("notes.txt", b"   ", "text/plain")}, headers=HEADERS)
     assert r.status_code == 200 and r.json()["statement"] == "No facts found in this file."
@@ -739,6 +739,13 @@ def test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date(
         for a in late
     )
     assert not any(a.get("passed") for a in detail["approvals"] if a not in late)
+    # F-599: the tasks of those approvals, and the home-page late list, say "too late", not just "overdue".
+    names = {a["approval_id"] for a in late}
+    late_tasks = [t for t in detail["tasks"] if t.get("requirement_id") in names]
+    assert late_tasks and all(t["state"] == "overdue" and t.get("too_late") for t in late_tasks)
+    assert not any(t.get("too_late") for t in detail["tasks"] if not t.get("requirement_id"))
+    home = {r["task_id"]: r for r in client.get("/api/tasks/late").json()}
+    assert all(home[t["task_id"]]["too_late"] for t in late_tasks)
 
 
 # ----------------------------------------------------------------- drafts (J-07, D-279)

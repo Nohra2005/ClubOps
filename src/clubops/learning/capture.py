@@ -37,6 +37,7 @@ from clubops.contracts.knowhow import (
     KnowHowProposal,
     ProposalOp,
     RelationshipDetails,
+    RuleDetails,
 )
 from clubops.knowhow.store import KnowHowStore
 from clubops.learning.scope_labeller import ScopeLabeller, with_label
@@ -650,6 +651,8 @@ class Learner:
         labeller = self.labeller
         if labeller is None:
             return proposals
+        # A new version of a labelled rule keeps that label (F-600): no model call, no new question for the person.
+        proposals = [self._inherited_label(p) for p in proposals]
         rules = [p.candidate for p in proposals if p.candidate.kind is Kind.RULE]
         labels = labeller.label(rules, budget)
         return [
@@ -658,6 +661,15 @@ class Learner:
             else p
             for p in proposals
         ]
+
+    def _inherited_label(self, p: KnowHowProposal) -> KnowHowProposal:
+        details = p.candidate.details
+        if p.target_item is None or not isinstance(details, RuleDetails) or details.applies_to is not None:
+            return p
+        known = self.store.latest(p.target_item)
+        if known is None or not isinstance(known.details, RuleDetails) or known.details.applies_to is None:
+            return p
+        return p.model_copy(update={"candidate": with_label(p.candidate, known.details.applies_to)})
 
     @staticmethod
     def _deadlines(

@@ -5,7 +5,7 @@
 - calendar items sent after approval (Joey's sync reads these);
 - the latest draft of each type per event (written only on a click);
 - what each agent run cost, for the Usage screen;
-- a record of each uploaded document (name, when, who, how many facts went to Review), never its contents (F-596).
+- a record of each uploaded document (name, when, who, how many facts went to Review), never its contents (F-602).
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS api_documents (doc_id TEXT PRIMARY KEY, name TEXT NOT
 
 @dataclass(frozen=True)
 class UploadRecord:
-    """One uploaded document: what the Documents tab lists. The file itself is not kept (F-596)."""
+    """One uploaded document: what the Documents tab lists. The file itself is not kept (F-602)."""
 
     doc_id: str
     name: str

@@ -981,7 +981,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         ]
 
     def uploads(store: KnowHowStore, api: ApiStore, club_id: str) -> list[dict[str, Any]]:
-        """The club's uploaded documents, each with the approved facts learned from it (F-596)."""
+        """The club's uploaded documents, each with the approved facts learned from it (F-602)."""
         known = visible(store, club_id)
         return [
             views.document(
@@ -993,7 +993,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.get("/api/knowledge")
     def knowledge(tab: str = "", q: str = "", member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
-        tab = views.TAB_ALIASES.get(tab, tab)  # old Sponsors links open Contacts (F-595)
+        tab = views.TAB_ALIASES.get(tab, tab)  # old Sponsors links open Contacts (F-601)
         with club(member.club_id) as (store, _, _, api):
             if tab == "documents":
                 docs = uploads(store, api, member.club_id)
@@ -1311,7 +1311,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     ) -> list[str]:
         """Proposed facts go to Review; nothing is saved as known until a person approves (D-41)."""
         with club(member.club_id) as (store, _, _, _):
-            learner = Learner(model_client(), store)
+            # Every path that learns labels new rules, so a taught rule is not stuck unlabelled in Review (F-600).
+            learner = Learner(model_client(), store, ScopeLabeller(model_client()))
             result = learner.learn(
                 CaptureRequest(club_id=member.club_id, sources=sources, context_event=event_id),
                 today(),
@@ -1485,7 +1486,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return document_view(member, name, len(found), note)
 
     def document_view(member: Member, name: str, count: int, note: str = "") -> dict[str, Any]:
-        """Keep a record of the upload (never the file) so the Documents tab lists it (F-596)."""
+        """Keep a record of the upload (never the file) so the Documents tab lists it (F-602)."""
         record = UploadRecord(
             doc_id=f"doc-{uuid.uuid4().hex[:8]}",
             name=name,

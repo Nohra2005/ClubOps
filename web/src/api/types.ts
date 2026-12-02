@@ -34,7 +34,7 @@ export type Origin = 'stated' | 'retrieved' | 'computed' | 'inferred' | 'default
 export type EventStatus = 'draft' | 'planned' | 'approved' | 'done' | 'closed' | 'cancelled';
 export type TaskState = 'todo' | 'due_today' | 'overdue' | 'done';
 export type KnowledgeTab = 'rules' | 'tips' | 'documents' | 'contacts';
-/** Where a contact sits on the Contacts tab (F-595). */
+/** Where a contact sits on the Contacts tab (F-601). */
 export type ContactSection = 'aub' | 'sponsors' | 'organisations' | 'vendors' | 'other';
 export type DraftType =
   | 'announcement'
@@ -173,6 +173,8 @@ export interface Task {
   draft_type?: DraftType;
   /** The approved club habit this task comes from. */
   from_item?: string;
+  /** An OSA approval past its date: ask OSA for an exception (F-599). */
+  too_late?: boolean;
 }
 /** A task past its due date and not done, for the home page (D-282). */
 export interface LateTask {
@@ -183,6 +185,8 @@ export interface LateTask {
   owner_role: Role;
   due: string;
   days_late: number;
+  /** An OSA approval past its date: ask OSA for an exception (F-599). */
+  too_late?: boolean;
 }
 export interface ProposalAnswer {
   field_id: string;
@@ -384,7 +388,7 @@ export interface KnowledgeItem {
   last_event?: string;
   /** Contacts tab only: which section it belongs in. */
   section?: ContactSection;
-  /** Documents tab only: the upload record and the approved facts learned from it (F-596). */
+  /** Documents tab only: the upload record and the approved facts learned from it (F-602). */
   uploaded_at?: string;
   uploaded_by?: string;
   facts_sent?: number;

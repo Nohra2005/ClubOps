@@ -790,6 +790,11 @@ export default function EventDetail() {
                             <h3>{task.title}</h3>
                             {task.source && <SourceChip source={task.source} />}
                             {task.from_item && <span className="inline-note">Club habit</span>}
+                            {task.too_late && task.state !== 'done' && (
+                              <span className="overdue-note">
+                                Too late: ask OSA for an exception
+                              </span>
+                            )}
                             {task.draft_type && (
                               <button
                                 type="button"
