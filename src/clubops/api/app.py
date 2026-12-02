@@ -57,7 +57,7 @@ from clubops.api.security import (
 )
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
-from clubops.api.store import ApiStore, PlannedEvent
+from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError, explain
@@ -980,10 +980,29 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if i.status in (ItemStatus.VERIFIED, ItemStatus.DISPUTED, ItemStatus.RETIRED)
         ]
 
+    def uploads(store: KnowHowStore, api: ApiStore, club_id: str) -> list[dict[str, Any]]:
+        """The club's uploaded documents, each with the approved facts learned from it (F-596)."""
+        known = visible(store, club_id)
+        return [
+            views.document(
+                record,
+                [i for i in known if any(views.upload_source_id(s.source_id, record.name) for s in i.sources)],
+            )
+            for record in api.documents()
+        ]
+
     @app.get("/api/knowledge")
     def knowledge(tab: str = "", q: str = "", member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
-        with club(member.club_id) as (store, _, _, _):
-            items = store.search(member.club_id, q, limit=50) if q.strip() else visible(store, member.club_id)
+        tab = views.TAB_ALIASES.get(tab, tab)  # old Sponsors links open Contacts (F-595)
+        with club(member.club_id) as (store, _, _, api):
+            if tab == "documents":
+                docs = uploads(store, api, member.club_id)
+                return [d for d in docs if q.strip().casefold() in d["title"].casefold()]
+            items = (
+                store.search(member.club_id, q, limit=50, today=today())  # the app's clock, not the machine's
+                if q.strip()
+                else visible(store, member.club_id)
+            )
             rows = [views.knowledge(i, store.history(i.item_id), today()) for i in items]
         return [r for r in rows if not tab or r["tab"] == tab]
 
@@ -996,9 +1015,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.get("/api/knowledge/{item_id}")
     def fact(item_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
-        with club(member.club_id) as (store, _, _, _):
+        with club(member.club_id) as (store, _, _, api):
             item = next((i for i in visible(store, member.club_id) if i.item_id == item_id), None)
             if item is None:
+                doc = next((d for d in uploads(store, api, member.club_id) if d["item_id"] == item_id), None)
+                if doc is not None:
+                    return doc
                 raise HTTPException(404, "No such item.")
             return views.knowledge(item, store.history(item_id), today())
 
@@ -1445,7 +1467,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             for n, piece in enumerate(pieces, 1)
         ]
         if not sources and not extra:
-            return document_view(name, 0)
+            return document_view(member, name, 0)
         if not sources:
             with club(member.club_id) as (store, _, _, _):
                 result = Learner(None, store).learn(
@@ -1456,29 +1478,25 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     None,
                     extra,
                 )
-            return document_view(name, len(result.proposals))
+            return document_view(member, name, len(result.proposals))
         found: list[str] = []
         for start in range(0, len(sources), 3):  # three pieces per read: one read answers at most 20 facts
             found += learn(member, sources[start : start + 3], extra=extra if start == 0 else None)
-        return document_view(name, len(found), note)
+        return document_view(member, name, len(found), note)
 
-    def document_view(name: str, count: int, note: str = "") -> dict[str, Any]:
-        return {
-            "item_id": f"doc-{uuid.uuid4().hex[:8]}",
-            "title": name,
-            "statement": (
-                f"{count} fact{'s' if count != 1 else ''} sent for review" if count else "No facts found in this file."
-            )
-            + note,
-            "tab": "documents",
-            "kind": "document",
-            "scope": "club",
-            "sources": [],
-            "last_checked": today().isoformat(),
-            "status": "current",
-            "history": [],
-            "used_in": [],
-        }
+    def document_view(member: Member, name: str, count: int, note: str = "") -> dict[str, Any]:
+        """Keep a record of the upload (never the file) so the Documents tab lists it (F-596)."""
+        record = UploadRecord(
+            doc_id=f"doc-{uuid.uuid4().hex[:8]}",
+            name=name,
+            uploaded_at=clock().isoformat(),
+            uploaded_by=member.name,
+            facts=count,
+            note=note,
+        )
+        with club(member.club_id) as (_, _, _, api):
+            api.add_document(record)
+        return views.document(record, [])
 
     # ------------------------------------------------------------- chatbot (J-15)
 

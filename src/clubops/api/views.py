@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from clubops.agent.readiness import fact_label, missing_facts, only_for_osa
 from clubops.agent.rules_judge import every_event
-from clubops.api.store import PlannedEvent
+from clubops.api.store import PlannedEvent, UploadRecord
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
 from clubops.contracts.drafts import Draft, DraftType
@@ -362,12 +362,35 @@ def detail(
 # --------------------------------------------------------------- knowledge
 
 
+# One Contacts tab, in sections (F-595). Old "?tab=sponsors" links open Contacts.
+CONTACT_SECTIONS = {
+    "aub_office": "aub",
+    "sponsor": "sponsors",
+    "other_club": "organisations",
+    "vendor": "vendors",
+    "venue": "vendors",
+    "other": "other",
+}
+TAB_ALIASES = {"sponsors": "contacts"}
+# A contact the model filed as another kind (a lesson about a sponsor, say) is still found under Contacts by its
+# tags, so the club's sponsors and contacts never hide among the tips (F-595).
+_SPONSOR_TAGS = {"sponsor", "sponsors", "sponsorship"}
+_CONTACT_TAGS = _SPONSOR_TAGS | {"contact", "contacts", "partner", "partners", "partnership"}
+
+
 def tab(item: KnowHowItem) -> str:
     if item.kind is Kind.RULE:
         return "rules"
-    if isinstance(item.details, RelationshipDetails):
-        return "sponsors" if item.details.party_type == "sponsor" else "contacts"
+    if isinstance(item.details, RelationshipDetails) or _CONTACT_TAGS & set(item.tags):
+        return "contacts"
     return "tips"
+
+
+def contact_section(item: KnowHowItem) -> str:
+    """Which part of the Contacts tab a contact belongs in: aub, sponsors, organisations, vendors or other."""
+    if isinstance(item.details, RelationshipDetails):
+        return CONTACT_SECTIONS[item.details.party_type]
+    return "sponsors" if _SPONSOR_TAGS & set(item.tags) else "other"
 
 
 def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dict[str, Any]:
@@ -396,6 +419,8 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
         "auto": bool(history)
         and history[0].verified_by == AUTO_MEMBER,  # first added by code from trusted OSA mail (D-138)
     }
+    if out["tab"] == "contacts":
+        out["section"] = contact_section(item)
     if isinstance(item.details, RuleDetails):
         out["triggers"] = ", ".join(item.details.triggers)
         out["applies_to"] = item.details.applies_to
@@ -411,6 +436,37 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
             out["contact"] = {"name": d.person or d.party_name, "role": d.role or "", "office": d.party_name}
             out["contact"].update({k: v for k, v in (("email", d.email), ("phone", d.phone)) if v})
     return out
+
+
+def upload_source_id(source_id: str, name: str) -> bool:
+    """True when ``source_id`` is a piece of the upload called ``name`` (``upload/<name>`` or ``upload/<name>#n``)."""
+    return source_id == f"upload/{name}" or source_id.startswith(f"upload/{name}#")
+
+
+def document(record: UploadRecord, learned: list[KnowHowItem]) -> dict[str, Any]:
+    """An uploaded document on the Documents tab, with the approved facts learned from it (F-596)."""
+    count = record.facts
+    return {
+        "item_id": record.doc_id,
+        "title": record.name,
+        "statement": (
+            f"{count} fact{'s' if count != 1 else ''} sent for review" if count else "No facts found in this file."
+        )
+        + record.note,
+        "tab": "documents",
+        "kind": "document",
+        "scope": "club",
+        "sources": [],
+        "last_checked": record.uploaded_at[:10],
+        "valid_to": None,
+        "status": "current",
+        "history": [],
+        "used_in": [],
+        "uploaded_at": record.uploaded_at,
+        "uploaded_by": record.uploaded_by,
+        "facts_sent": count,
+        "learned": [{"item_id": i.item_id, "title": i.title} for i in learned],
+    }
 
 
 def review_card(p: KnowHowProposal, target: KnowHowItem | None = None) -> dict[str, Any]:

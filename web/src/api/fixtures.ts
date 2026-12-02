@@ -398,6 +398,7 @@ export function createWorkspace(clubId: string): Workspace {
           statement:
             'Synthetic venue contact for the demo. Confirm the actual office before making a request.',
           tab: 'contacts',
+          section: 'vendors',
           kind: 'contact',
           scope: 'club',
           sources: [venueSource],
@@ -417,7 +418,8 @@ export function createWorkspace(clubId: string): Workspace {
           item_id: 'kh-demo-sponsor',
           title: 'Cedar Coffee · example',
           statement: 'Synthetic sponsor: coffee for club runs. Not a real partnership.',
-          tab: 'sponsors',
+          tab: 'contacts',
+          section: 'sponsors',
           kind: 'relationship',
           scope: 'club',
           sources: [coffeeSource],
