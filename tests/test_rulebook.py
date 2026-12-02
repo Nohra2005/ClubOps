@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v9" in j.version
+    assert "rules-judge-v10" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -439,6 +439,18 @@ def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp
     assert "a date the rule sets has already passed" in system and '"osa": only OSA can settle it' in system
     assert "Anything the club plans or decides" in system and 'Never assume "no"' in system  # F-595
     assert "today (the day the plan is made) and the event's own date" in system  # F-539
+
+
+def test_the_judge_settles_what_the_event_already_says_and_never_asks_it(tmp_path: Path) -> None:
+    """F-611 (live T05, T10): "never assume no" was read as "ask whenever unsure", so a 5K around campus was asked
+    about West Hall auditoriums and a Green Field run was asked whether it is outdoors on the Green Field. The
+    judge must first read what the facts and answers do say, settle the rule from them with a quote, and ask only
+    what they leave open."""
+    j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
+    j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert "Never ask what the description, the facts or the answers already say" in system
+    assert "settles it, quoting those words" in system and 'Never assume "no"' in system
 
 
 def test_a_rule_only_osa_can_settle_is_never_asked_to_the_cabinet(tmp_path: Path) -> None:

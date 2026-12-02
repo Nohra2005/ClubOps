@@ -791,7 +791,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v16"
+    assert PROMPT_VERSION == "planner-v17"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1085,3 +1085,23 @@ def test_an_earlier_verdict_whose_words_are_gone_is_read_again(memory: KnowHowSt
     assert state.rules is not None
     [guest] = [v for v in state.rules.verdicts if v.item_id == "kh-rule-guests"]
     assert guest.verdict is Applicability.UNCERTAIN
+
+
+def test_a_type_of_its_own_is_recorded_with_the_one_quote_for_the_type(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-610 (live T12, "Online Q&A with a coach"): a type outside the form's list is event_type "other" plus its
+    name in event_type_other, one fact with one quote. The name needed a quote of its own, so it was dropped, the
+    pair no longer fit together and the whole update was refused: the type stayed "Not confirmed"."""
+    facts = EventFacts(
+        event_type=EventType.OTHER,
+        event_type_other="Q&A with a coach",
+        title="Coach Q&A",
+        quotes={"event_type": "Online Q&A with a coach", "title": "Q&A with a coach"},
+    )
+    script = Script(step(Tool.UPDATE_EVENT, facts=facts))
+    state = planner(memory, directory, script, step_limit=1).start(
+        request("Online Q&A with a coach on 19 December at 8pm on Zoom"), "run-other-type"
+    )
+    assert (state.spec.event_type, state.spec.event_type_other) == (EventType.OTHER, "Q&A with a coach")
+    assert "event_type" not in {q["key"] for q in planning_questions(state.spec, None)}

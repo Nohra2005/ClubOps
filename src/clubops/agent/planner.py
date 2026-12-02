@@ -62,7 +62,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v16"
+PROMPT_VERSION = "planner-v17"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 MAX_NOTES = 12
@@ -85,7 +85,9 @@ class EventFacts(Contract):
 
     title: str | None = Field(default=None, max_length=150)
     event_type: EventType | None = None
-    event_type_other: str | None = Field(default=None, max_length=100)
+    event_type_other: str | None = Field(
+        default=None, max_length=100, description="with event_type 'other': the user's own name for a type not listed"
+    )
     start: datetime | None = None
     end: datetime | None = None
     venue: Venue | None = None
@@ -680,7 +682,9 @@ class Planner:
         given = {k: v for k, v in given.items() if k not in state.protected_fields}
         # The model reads; code checks only that each fact's quote is really in the user's words (F-594).
         heard = "\n".join([state.description.content, *state.answers])
-        changes = {k: v for k, v in given.items() if quote_found(facts.quotes.get(k), spec, heard)}
+        # A type of its own is one fact in two fields ("other" + its name): the type's quote covers both (F-610).
+        quotes = {"event_type_other": facts.quotes.get("event_type"), **facts.quotes}
+        changes = {k: v for k, v in given.items() if quote_found(quotes.get(k), spec, heard)}
         unquoted = sorted(set(given) - set(changes))
         skipped = {
             k: redact(why).text.strip()[:200]
