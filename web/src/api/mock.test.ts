@@ -30,6 +30,18 @@ describe('synthetic API safety boundaries', () => {
     expect(result.status).toBe('may_be_outdated');
     expect((await api.review()).some((card) => card.status === 'pending')).toBe(true);
   });
+  it('keeps an upload under Documents with who sent it (F-606)', async () => {
+    const api = client('asme');
+    await api.upload(new File(['Synthetic minutes'], 'minutes.md'));
+    const [doc] = (await api.knowledge('documents')).filter((d) => d.title === 'minutes.md');
+    expect(doc.uploaded_by).toBeTruthy();
+    expect(doc.learned).toEqual([]);
+  });
+  it('lists sponsors under Contacts in their own section (F-605)', async () => {
+    const contacts = await client().knowledge('contacts');
+    expect(contacts.find((k) => k.section === 'sponsors')?.title).toContain('Cedar Coffee');
+    expect(contacts.some((k) => k.section === 'vendors')).toBe(true);
+  });
   it('resumes setup without spending and skips without proposing or charging', async () => {
     const api = client('asme');
     const before = await api.usage();

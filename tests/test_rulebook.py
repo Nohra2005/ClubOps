@@ -19,7 +19,7 @@ from clubops.agent.readiness import answered_tag, open_questions, planning_quest
 from clubops.agent.rules_check import MODEL_TRIGGERS, TRIGGERS, check_rules
 from clubops.agent.rules_judge import RuleJudge
 from clubops.api.store import PlannedEvent
-from clubops.api.views import approvals, not_needed
+from clubops.api.views import approvals, not_needed, tips, warnings
 from clubops.capabilities.plan import plan_backward
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Money
@@ -727,3 +727,49 @@ def test_a_club_fact_reaches_the_rule_judge_and_can_settle_a_heads_up(tmp_path: 
     assert "Club facts" in prompt and "Student elections week is in October." in prompt
     assert {v.item_id: v for v in result.verdicts}["kh-aub-safety"].verdict is Applicability.NOT_APPLICABLE
     assert "kh-election-week" not in {v.item_id for v in result.verdicts}  # a fact is never judged as a rule
+
+
+def test_a_limit_is_a_warning_only_when_the_event_triggers_it_and_says_why(tmp_path: Path) -> None:
+    """F-602: the three publicity limits showed on 13 of 13 live events as "unknown whether the club makes posters".
+    F-603: on two events they had an empty reason. A warning now needs an "applies" verdict (quote checked) with a
+    reason; any other limit the judge kept open is shown once, in Tips, with the rule's own words."""
+    sponsored = EVENT.model_copy(update={"description": EVENT.description + " Sponsored by FizzUp energy drink."})
+    j, _ = judge(
+        tmp_path,
+        answer(
+            **{
+                "kh-aub-logo-use": {"verdict": "ask", "reason": "Unknown whether the club uses a logo."},
+                "kh-aub-no-mass-email": {"verdict": "ask", "reason": ""},
+                "kh-aub-communications-officer-materials": {
+                    "verdict": "applies",
+                    "quote": "posters around campus",
+                    "reason": "",
+                },
+                "kh-aub-sponsor-ban": {
+                    "verdict": "applies",
+                    "quote": "FizzUp energy drink",
+                    "reason": "The sponsor is an energy drink brand.",
+                },
+            }
+        ),
+    )
+    event = PlannedEvent(spec=sponsored, plan=None, rules=j(sponsored, verified_rules()), run_id=None)
+    rules = {r.item_id: r for r in verified_rules()}
+    shown = {w["warning_id"]: w["why"] for w in warnings(event, rules)}
+    assert shown == {"sponsor-check": "The sponsor is an energy drink brand."}
+    tips_ids = [t["item_id"] for t in tips(event, rules)]
+    assert {"kh-aub-logo-use", "kh-aub-no-mass-email", "kh-aub-communications-officer-materials"} <= set(tips_ids)
+    assert "kh-aub-sponsor-ban" not in tips_ids and len(tips_ids) == len(set(tips_ids))  # each tip once
+
+
+def test_an_ask_never_reopens_a_rule_the_recorded_facts_settle(tmp_path: Path) -> None:
+    """F-604: on an AUB-only workshop with no speaker the judge asked about non-AUB guests and speaker CVs, so both
+    approvals showed. A recorded fact (audience, speakers) settles the rule; the model's "ask" can't reopen it, but
+    an "applies" with a quote still can."""
+    said = {"verdict": "ask", "question": "Will guests from outside AUB come?"}
+    quoted = {"verdict": "applies", "quote": "filmed by a drone"}
+    j, _ = judge(tmp_path, answer(**{"kh-aub-non-aub-guests": said, "kh-aub-speakers": quoted}))
+    v = {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}
+    assert v["kh-aub-non-aub-guests"].verdict is Applicability.NOT_APPLICABLE
+    assert v["kh-aub-non-aub-guests"].question is None
+    assert v["kh-aub-speakers"].verdict is Applicability.APPLIES

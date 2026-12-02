@@ -1,4 +1,4 @@
-"""Every button on a disagreement or merge card works through the real API (F-245).
+"""Every button on a merge or update card works through the real API (F-245, F-589).
 
 The Review screen sends keep_a, keep_b, merge, both and keep_both, and sends the Edit dialog's text with a plain
 approve. The server used to accept only approve, reject and edit, so all of those answered 422 or lost the text.
@@ -34,26 +34,43 @@ def _statements(c: TestClient) -> list[str]:
     return sorted(k["statement"] for k in c.get("/api/knowledge?tab=tips").json())
 
 
-@pytest.mark.parametrize(("op", "kind"), [("contradiction", "disagreement"), ("update", "merge")])
-def test_keep_a_and_merge_make_the_new_version_win(app_client, op: str, kind: str) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+@pytest.mark.parametrize("op", ["contradiction", "update"])
+def test_an_update_card_is_marked_and_merge_makes_the_new_version_win(app_client, op: str) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """F-589: a real contradiction is an update in the one Review list, marked updated with the old fact beside it."""
     c, provider = app_client
     card = _card(c, provider, _known(c, provider), op)
-    assert card["type"] == kind
-    decision = "keep_a" if op == "contradiction" else "merge"
-    assert c.post(f"/api/review/{card['id']}", json={"decision": decision}, headers=HEADERS).status_code == 200
+    assert (card["type"], card["op"], card["updated"]) == ("merge", "update", True)
+    assert card["alternative"]["statement"] == LESSON["statement"]  # type: ignore[index]
+    assert c.post(f"/api/review/{card['id']}", json={"decision": "merge"}, headers=HEADERS).status_code == 200
     assert _statements(c) == [NEWER["statement"]]
+
+
+def test_review_has_no_disagreement_list(app_client) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """F-589: one list; a "disagreements" filter from an older client no longer hides the update cards."""
+    c, provider = app_client
+    card = _card(c, provider, _known(c, provider), "contradiction")
+    assert [x["id"] for x in c.get("/api/review?filter=disagreements").json()] == [card["id"]]
+    assert all(x["type"] != "disagreement" for x in c.get("/api/review").json())
+
+
+def test_a_plain_new_fact_is_not_marked_updated(app_client) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    c, provider = app_client
+    provider.answers.append({"facts": [LESSON]})
+    c.post("/api/chat/teach", json={"text": BLK}, headers=HEADERS)
+    [card] = c.get("/api/review").json()
+    assert card["updated"] is False and card["type"] == "fact"
 
 
 def test_keep_b_leaves_the_known_fact_and_drops_the_proposal(app_client) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
     c, provider = app_client
-    card = _card(c, provider, _known(c, provider), "contradiction")
+    card = _card(c, provider, _known(c, provider), "update")
     assert c.post(f"/api/review/{card['id']}", json={"decision": "keep_b"}, headers=HEADERS).status_code == 200
     assert _statements(c) == [LESSON["statement"]] and c.get("/api/review").json() == []
 
 
 def test_both_are_true_needs_the_context_and_keeps_both(app_client) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
     c, provider = app_client
-    card = _card(c, provider, _known(c, provider), "contradiction")
+    card = _card(c, provider, _known(c, provider), "update")
     assert c.post(f"/api/review/{card['id']}", json={"decision": "both"}, headers=HEADERS).status_code == 422
     done = c.post(f"/api/review/{card['id']}", json={"decision": "both", "reason": "Cafe B in summer"}, headers=HEADERS)
     assert done.status_code == 200 and done.json()["status"] == "approved"

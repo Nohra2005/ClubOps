@@ -37,7 +37,7 @@ NEVER_STORED = frozenset({"requester.aub_id", "requester.phone"})
 
 
 def editable_field(field_id: str) -> str | None:
-    """Why a typed answer for this question cannot be kept, or None when it can (F-602)."""
+    """Why a typed answer for this question cannot be kept, or None when it can (F-608)."""
     template = FormTemplate.model_validate(json.loads(TEMPLATE.read_text()))
     field = next((f for f in template.fields if f.field_id == field_id), None)
     if field is None or field.source.startswith("attachment."):

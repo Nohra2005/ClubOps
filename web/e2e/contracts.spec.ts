@@ -271,7 +271,9 @@ test('flagged learning proposals display warnings and stay out of batch approval
     {
       ...example,
       id: 'disputed-fact',
-      type: 'disagreement' as const,
+      type: 'merge' as const,
+      op: 'update' as const,
+      updated: true,
       title: 'Synthetic disputed fact',
     },
   ];
@@ -405,6 +407,50 @@ test('HTTP planner polls running, shows the published question and handles at_li
   await page.getByRole('button', { name: 'Continue planning', exact: true }).click();
   await expect(page.getByPlaceholder('Your answer')).toBeVisible();
   await expect(page.locator('.agent-question')).toContainText('Which venue should we use?');
+});
+
+test('planning accepts a long next question after an answer without resending', async ({
+  page,
+}) => {
+  let answers = 0;
+  const longQuestion = 'Please confirm the following synthetic event detail. '.repeat(6);
+  const run = {
+    run_id: 'run-long-question',
+    club_id: 'running-club',
+    event_id: null,
+    status: 'waiting_for_user',
+    steps_used: 1,
+    step_limit: 60,
+    cost_usd: '0.001',
+    cost_limit_usd: '0.05',
+  };
+  await page.route('**/api/runs/run-long-question', (route) =>
+    route.fulfill({
+      json: {
+        ...run,
+        steps: [
+          {
+            n: 1,
+            tool: 'ask-user',
+            state: 'question',
+            text: answers ? longQuestion : 'What time?',
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/api/runs/run-long-question/answer', (route) => {
+    answers++;
+    return route.fulfill({
+      json: { ...run, steps: [{ n: 1, tool: 'ask-user', state: 'question', text: longQuestion }] },
+    });
+  });
+  await page.goto('/events/new?run=run-long-question');
+  await page.getByPlaceholder('Your answer').fill('At noon');
+  await page.getByRole('button', { name: 'Answer and continue' }).click();
+  await expect(page.locator('.agent-question')).toContainText(longQuestion);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(answers).toBe(1);
 });
 
 test('HTTP stop leaves a limited run paused without sending an unsupported action', async ({
@@ -559,46 +605,49 @@ test('HTTP calendar omits cancelled items and handles nullable times and member 
   await expect(page.getByRole('dialog')).toContainText('A club-wide reminder.');
 });
 
-test('event source returns to the event and removed approvals remain visible and restorable', async ({
+test('event source returns to the event and a rule task marked not needed stays restorable', async ({
   page,
 }) => {
   const workspace = createWorkspace('running-club');
   const event = workspace.events.find((item) => item.event_id === 'ev-sunset-run')!;
   event.agent_run = undefined;
+  const row = event.tasks.find((task) => task.requirement_id)!;
   event.warnings = [
     {
       warning_id: 'w-synthetic',
       name: 'Synthetic restriction',
       why: 'Check the date.',
       uncertain: false,
-      source: event.approvals[0].source,
+      source: row.source!,
     },
   ];
-  const row = event.approvals[0];
   await page.route('**/api/cabinet', (route) => route.fulfill({ json: workspace.members }));
   await page.route('**/api/knowledge/**', (route) =>
     route.fulfill({ status: 404, json: { detail: 'missing' } }),
   );
-  await page.route('**/api/events/**', async (route) => {
-    if (route.request().method() === 'POST') {
-      row.status = route.request().postDataJSON().status;
-      return route.fulfill({ json: event });
-    }
-    return route.fulfill({ json: event });
+  await page.route('**/api/tasks/**', async (route) => {
+    // One list (D-304, F-607): dismissing a rule's task moves it to the restorable list.
+    const { needed } = route.request().postDataJSON() as { needed?: boolean };
+    const all = [...event.tasks, ...(event.dismissed_tasks ?? [])];
+    if (needed === false) row.not_needed = true;
+    if (needed === true) delete row.not_needed;
+    event.tasks = all.filter((task) => !task.not_needed);
+    event.dismissed_tasks = all.filter((task) => task.not_needed);
+    return route.fulfill({ json: row });
   });
+  await page.route('**/api/events/**', (route) => route.fulfill({ json: event }));
   await page.goto('/events/ev-sunset-run?tab=approvals');
+  await expect(page.getByRole('button', { name: /^Approvals/ })).toHaveCount(0);
   await page.getByRole('region', { name: 'Event reminders' }).locator('.source-chip').click();
   await page.getByRole('link', { name: 'Back to event' }).click();
-  await expect(page).toHaveURL(/\/events\/ev-sunset-run\?tab=approvals/);
-  await page
-    .getByRole('button', { name: `Remove, not needed for this event: ${row.name}` })
-    .click();
-  const removed = page.getByRole('region', { name: 'Removed approvals' });
-  await expect(removed).toContainText(row.name);
+  await expect(page).toHaveURL(/\/events\/ev-sunset-run/);
+  await page.getByRole('button', { name: `Not needed for this event: ${row.title}` }).click();
+  const removed = page.getByRole('region', { name: 'Marked not needed' });
+  await expect(removed).toContainText(row.title);
   await expect(page.getByRole('heading', { name: event.title })).toBeVisible();
-  await removed.getByRole('button', { name: 'Restore' }).click();
+  await removed.getByRole('button', { name: `Restore ${row.title}` }).click();
   await expect(
-    page.getByRole('button', { name: `Remove, not needed for this event: ${row.name}` }),
+    page.getByRole('button', { name: `Not needed for this event: ${row.title}` }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Proposal', exact: true }).click();
   await expect(
@@ -788,12 +837,14 @@ test('starter cabinet confirmation waits for a valid server list', async ({ page
   await expect(checklist).toContainText('1 of 4');
 });
 
-test('shared review shows comparison quotes, prioritizes disagreements and sends the president choice', async ({
+test('shared review shows comparison quotes, puts updates first in one list and sends the president choice', async ({
   page,
 }) => {
-  const [fact, merge, conflict] = ['fact', 'merge', 'disagreement'].map((type) =>
-    createWorkspace('running-club').review.find((card) => card.type === type)!,
+  const workspace = createWorkspace('running-club');
+  const [fact, merge] = ['fact', 'merge'].map((type) =>
+    workspace.review.find((card) => card.type === type && !card.updated)!,
   );
+  const conflict = workspace.review.find((card) => card.updated)!;
   let cards = [
     { ...fact, id: 'private-example', shared: false, source: { ...fact.source, quote: undefined } },
     {
@@ -820,6 +871,15 @@ test('shared review shows comparison quotes, prioritizes disagreements and sends
   });
   await page.goto('/review');
   await expect(page.locator('.review-card').first()).toHaveAttribute('id', 'first-conflict');
+  // F-589: one list, no Disagreements filter; the update is marked in red with the old fact beside the new one.
+  await expect(page.getByRole('tab', { name: 'Disagreements' })).toHaveCount(0);
+  await expect(page.locator('#first-conflict')).toHaveClass(/updated/);
+  await expect(page.locator('#first-conflict')).toContainText('Needs review — updated');
+  await expect(page.locator('#first-conflict')).toContainText('Old (in Knowledge now)');
+  await expect(
+    page.locator('#first-conflict').getByRole('button', { name: 'Approve update' }),
+  ).toBeVisible();
+  await expect(page.locator('#shared-merge')).not.toHaveClass(/updated/);
   const card = page.locator('#shared-merge');
   await expect(card.getByText('Shared with all AUB clubs', { exact: true })).toBeVisible();
   await expect(card.getByRole('blockquote')).toHaveCount(2);

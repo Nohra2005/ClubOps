@@ -18,7 +18,7 @@ describe('real API boundary', () => {
       new ApiClient(httpTransport(), 'http').draft('ev-example', 'announcement'),
     ).rejects.not.toThrow('private provider details');
   });
-  it('shows the server’s plain-words reason when a draft cannot be written (F-602)', async () => {
+  it('shows the server’s plain-words reason when a draft cannot be written (F-608)', async () => {
     const reason = "The AI's answer was not a usable draft. Nothing was saved. Try again.";
     for (const status of [409, 422, 502, 503]) {
       vi.stubGlobal(
@@ -35,7 +35,7 @@ describe('real API boundary', () => {
       ).rejects.toMatchObject({ status, message: reason });
     }
   });
-  it('saves a typed proposal answer on the server (F-602)', async () => {
+  it('saves a typed proposal answer on the server (F-608)', async () => {
     const transport = vi.fn().mockResolvedValue({ field_id: 'q18', value: 'Synthetic' });
     await new ApiClient(transport, 'http').saveProposal('ev-example', 'q18', 'Synthetic');
     expect(transport).toHaveBeenCalledWith('/events/ev-example/proposal/q18', {

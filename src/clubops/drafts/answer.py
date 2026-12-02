@@ -1,4 +1,4 @@
-"""The model writes only the words of a draft; the app fills in everything else (D-299, F-602).
+"""The model writes only the words of a draft; the app fills in everything else (D-305, F-608).
 
 Asking the model for a whole ``Draft`` failed on the live site for every draft type: providers are sent the
 answer shape without "or null" (F-162), so a real model filled ``subject`` for a WhatsApp message or a poster,
@@ -18,7 +18,7 @@ from clubops.contracts.common import ErrorCode
 from clubops.contracts.drafts import EMAIL_TYPES, Draft, DraftRequest
 from clubops.model import Budget, ModelRequest
 
-# A draft answer is short, but a thinking model spends part of the answer limit before it writes (F-602):
+# A draft answer is short, but a thinking model spends part of the answer limit before it writes (F-608):
 # 800 tokens cut real drafts off. 2000 output tokens stay far below the $0.05 cap at the deployed prices.
 DRAFT_TOKENS = 2000
 

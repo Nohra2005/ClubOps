@@ -57,7 +57,7 @@ from clubops.api.security import (
 )
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
-from clubops.api.store import ApiStore, PlannedEvent
+from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError, explain
@@ -200,13 +200,10 @@ class ApproveBody(BaseModel):
     revision: int = Field(ge=1)
 
 
-class ApprovalBody(BaseModel):
-    status: Literal["needed", "done", "not_needed", "ask_osa"]  # ask_osa: an open question the cabinet sends to OSA
-
-
 class TaskBody(BaseModel):
     state: Literal["todo", "due_today", "overdue", "done"] | None = None
     owner_role: Role | None = None
+    needed: bool | None = None  # false: a rule's task is not needed for this event; true restores it (D-304)
 
 
 class FieldsBody(BaseModel):
@@ -214,8 +211,8 @@ class FieldsBody(BaseModel):
 
 
 class DecisionBody(BaseModel):
-    # approve/reject/edit are the plain decisions; the Review screen also sends keep_a, keep_b, merge, both and
-    # keep_both for disagreement and merge cards (F-245)
+    # approve/reject/edit are the plain decisions; the Review screen also sends merge and keep_both for merge and
+    # update cards (F-245); keep_a, keep_b and both stay accepted from older clients (F-589)
     decision: Literal["approve", "reject", "edit", "keep_a", "keep_b", "merge", "both", "keep_both"]
     edited_text: str | None = Field(default=None, max_length=1500)
     reason: str | None = Field(default=None, max_length=300)
@@ -309,7 +306,7 @@ _HTTP = {
 }
 
 
-# What a person reads when a draft cannot be written (F-602). Nothing is sent or saved in any of these cases.
+# What a person reads when a draft cannot be written (F-608). Nothing is sent or saved in any of these cases.
 _DRAFT_ERRORS: dict[ErrorCode, tuple[int, str]] = {
     ErrorCode.MALFORMED_MODEL_OUTPUT: (
         502,
@@ -655,9 +652,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(404, "No such event.")
             rules = {r.item_id: r for r in store.current(club_id, today(), kinds=[Kind.RULE])}
             statuses = api.approval_statuses(event_id)
-            rows = views.tasks(
-                event, api.task_changes(), rules, today(), owners=owners_of(club_id, event), statuses=statuses
-            )
+            changes, owners = api.task_changes(), owners_of(club_id, event)
+            rows = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses)
+            dismissed = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses, dismissed=True)
             saved = api.proposal_answers(event_id)
             proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today(), saved)
             return views.detail(
@@ -669,6 +666,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 statuses=statuses,
                 drafts=api.drafts(event_id),
                 today=today(),
+                dismissed=dismissed,
             )
 
     @app.get("/api/events/{event_id}")
@@ -921,33 +919,22 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             api.delete_event(event_id)
             directory.delete_event(event_id)
 
-    @app.post("/api/events/{event_id}/approvals/{approval_id}")
-    def set_approval(
-        event_id: str,
-        approval_id: str,
-        body: ApprovalBody,
-        member: Member = Depends(tasks_feature),  # noqa: B008
-    ) -> dict[str, Any]:
-        """Mark one approval needed (the default), done (a check) or not needed (a cross) (D-180)."""
-        detail = event_detail(member.club_id, event_id, member.member_id)
-        rows = detail["approvals"]
-        if not any(a.get("approval_id") == approval_id for a in rows):
-            raise HTTPException(404, "No such approval.")
-        with club(member.club_id) as (_, _, _, api):
-            api.set_approval(event_id, approval_id, body.status)
-        return event_detail(member.club_id, event_id, member.member_id)
-
     @app.patch("/api/tasks/{task_id:path}")
     def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
         event_id = task_id.split("/", 1)[0]
         detail = event_detail(member.club_id, event_id, member.member_id)
-        if not any(t["task_id"] == task_id for t in detail["tasks"]):
+        task = next((t for t in detail["tasks"] + detail["dismissed_tasks"] if t["task_id"] == task_id), None)
+        if task is None:
             raise HTTPException(404, "No such task.")
+        if body.needed is not None and "requirement_id" not in task:
+            raise HTTPException(422, "Only a task that comes from a rule can be marked not needed.")
         with club(member.club_id) as (_, _, _, api):
-            api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
-        return next(
-            t for t in event_detail(member.club_id, event_id, member.member_id)["tasks"] if t["task_id"] == task_id
-        )
+            if body.needed is not None:  # a rule's approval is its task: dismissing it dismisses the approval (D-304)
+                api.set_approval(event_id, task["requirement_id"], "needed" if body.needed else "not_needed")
+            if body.state is not None or body.owner_role is not None:
+                api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
+        after = event_detail(member.club_id, event_id, member.member_id)
+        return next(t for t in after["tasks"] + after["dismissed_tasks"] if t["task_id"] == task_id)
 
     # ----------------------------------------------------------- calendar
 
@@ -1025,10 +1012,29 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if i.status in (ItemStatus.VERIFIED, ItemStatus.DISPUTED, ItemStatus.RETIRED)
         ]
 
+    def uploads(store: KnowHowStore, api: ApiStore, club_id: str) -> list[dict[str, Any]]:
+        """The club's uploaded documents, each with the approved facts learned from it (F-606)."""
+        known = visible(store, club_id)
+        return [
+            views.document(
+                record,
+                [i for i in known if any(views.upload_source_id(s.source_id, record.name) for s in i.sources)],
+            )
+            for record in api.documents()
+        ]
+
     @app.get("/api/knowledge")
     def knowledge(tab: str = "", q: str = "", member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
-        with club(member.club_id) as (store, _, _, _):
-            items = store.search(member.club_id, q, limit=50) if q.strip() else visible(store, member.club_id)
+        tab = views.TAB_ALIASES.get(tab, tab)  # old Sponsors links open Contacts (F-605)
+        with club(member.club_id) as (store, _, _, api):
+            if tab == "documents":
+                docs = uploads(store, api, member.club_id)
+                return [d for d in docs if q.strip().casefold() in d["title"].casefold()]
+            items = (
+                store.search(member.club_id, q, limit=50, today=today())  # the app's clock, not the machine's
+                if q.strip()
+                else visible(store, member.club_id)
+            )
             rows = [views.knowledge(i, store.history(i.item_id), today()) for i in items]
         return [r for r in rows if not tab or r["tab"] == tab]
 
@@ -1041,9 +1047,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.get("/api/knowledge/{item_id}")
     def fact(item_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
-        with club(member.club_id) as (store, _, _, _):
+        with club(member.club_id) as (store, _, _, api):
             item = next((i for i in visible(store, member.club_id) if i.item_id == item_id), None)
             if item is None:
+                doc = next((d for d in uploads(store, api, member.club_id) if d["item_id"] == item_id), None)
+                if doc is not None:
+                    return doc
                 raise HTTPException(404, "No such item.")
             return views.knowledge(item, store.history(item_id), today())
 
@@ -1070,9 +1079,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     # ------------------------------------------------------------- review
 
-    _FILTER = {
+    _FILTER = {  # the Review screen shows one list ("all"); the filters stay for older clients (F-589)
         "facts": {"fact", "rule", "merge"},
-        "disagreements": {"disagreement"},
         "documents": {"document"},
         "plans": {"plan"},
     }
@@ -1428,10 +1436,10 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         )
         writer = draft_whatsapp if kind in WHATSAPP_DRAFTS else draft_template
         try:
-            # One call, plus one retry of an unusable answer, inside the per-plan cap (D-299).
+            # One call, plus one retry of an unusable answer, inside the per-plan cap (D-305).
             with metered(member.club_id, "draft", Budget(max_usd=Decimal("0.05"), max_steps=2)) as budget:
                 draft = writer(request, event_facts=facts, examples=[], model=model_client(), budget=budget)
-        except CapabilityError as err:  # say what went wrong in plain words, never the provider's text (F-602)
+        except CapabilityError as err:  # say what went wrong in plain words, never the provider's text (F-608)
             logging.getLogger(__name__).warning("draft %s failed: %s", kind.value, err.code)
             status, message = _DRAFT_ERRORS.get(err.code, _DRAFT_ERRORS[ErrorCode.UPSTREAM_ERROR])
             if err.code is ErrorCode.INTERNAL and ("not configured" in err.message or "prices not set" in err.message):
@@ -1464,7 +1472,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         body: ProposalAnswerBody,
         member: Member = Depends(plan_events),  # noqa: B008
     ) -> dict[str, Any]:
-        """A person's own answer on the Proposal tab (F-602). The live site had no route for it, so every save
+        """A person's own answer on the Proposal tab (F-608). The live site had no route for it, so every save
         said "not available yet". Nothing is submitted to OSA."""
         problem = editable_field(field_id)
         if problem is not None:
@@ -1518,7 +1526,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             for n, piece in enumerate(pieces, 1)
         ]
         if not sources and not extra:
-            return document_view(name, 0)
+            return document_view(member, name, 0)
         if not sources:
             with club(member.club_id) as (store, _, _, _):
                 result = Learner(None, store).learn(
@@ -1529,29 +1537,25 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     None,
                     extra,
                 )
-            return document_view(name, len(result.proposals))
+            return document_view(member, name, len(result.proposals))
         found: list[str] = []
         for start in range(0, len(sources), 3):  # three pieces per read: one read answers at most 20 facts
             found += learn(member, sources[start : start + 3], extra=extra if start == 0 else None)
-        return document_view(name, len(found), note)
+        return document_view(member, name, len(found), note)
 
-    def document_view(name: str, count: int, note: str = "") -> dict[str, Any]:
-        return {
-            "item_id": f"doc-{uuid.uuid4().hex[:8]}",
-            "title": name,
-            "statement": (
-                f"{count} fact{'s' if count != 1 else ''} sent for review" if count else "No facts found in this file."
-            )
-            + note,
-            "tab": "documents",
-            "kind": "document",
-            "scope": "club",
-            "sources": [],
-            "last_checked": today().isoformat(),
-            "status": "current",
-            "history": [],
-            "used_in": [],
-        }
+    def document_view(member: Member, name: str, count: int, note: str = "") -> dict[str, Any]:
+        """Keep a record of the upload (never the file) so the Documents tab lists it (F-606)."""
+        record = UploadRecord(
+            doc_id=f"doc-{uuid.uuid4().hex[:8]}",
+            name=name,
+            uploaded_at=clock().isoformat(),
+            uploaded_by=member.name,
+            facts=count,
+            note=note,
+        )
+        with club(member.club_id) as (_, _, _, api):
+            api.add_document(record)
+        return views.document(record, [])
 
     # ------------------------------------------------------------- chatbot (J-15)
 

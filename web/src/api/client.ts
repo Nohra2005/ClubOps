@@ -41,7 +41,7 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
-  // 'plain': the server wrote the error for people (drafts, proposal answers, F-602), so show its words.
+  // 'plain': the server wrote the error for people (drafts, proposal answers, F-608), so show its words.
   publicErrorDetail?: 'restore' | 'inbox-fetch' | 'plain';
 }
 const PLAIN_ERROR_STATUSES = [404, 409, 422, 502, 503, 504];
@@ -219,7 +219,8 @@ export class ApiClient {
     if (value !== undefined)
       throw new ApiError('Delete was not confirmed. Reload the list before trying again.', 502);
   }
-  task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>>) {
+  /** `needed: false` dismisses a rule's task as not needed for this event; `true` restores it (D-304). */
+  task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>> & { needed?: boolean }) {
     return this.request<Task>(`/tasks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: fields,
@@ -233,7 +234,7 @@ export class ApiClient {
       );
       return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
     } catch (error) {
-      // The server's own plain-words reason is kept (F-602); only an unexplained failure gets the status.
+      // The server's own plain-words reason is kept (F-608); only an unexplained failure gets the status.
       if (error instanceof ApiError && error.status >= 500 && error.message === GENERIC_ERROR)
         throw new ApiError(
           `The draft service could not complete this request (HTTP ${error.status}). Nothing was sent. Please try again.`,
@@ -338,14 +339,6 @@ export class ApiClient {
     return readSetupStep(
       await this.post<unknown>('/setup/next', answer === undefined ? {} : { answer }),
     );
-  }
-  approval(event_id: string, approval_id: string, status: string) {
-    if (this.mode === 'http')
-      return this.post<EventDetail>(
-        `/events/${encodeURIComponent(event_id)}/approvals/${encodeURIComponent(approval_id)}`,
-        { status },
-      );
-    return this.extension('approval', { event_id, approval_id, status });
   }
   saveProposal(event_id: string, field_id: string, value: string) {
     if (this.mode === 'http')

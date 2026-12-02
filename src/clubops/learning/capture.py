@@ -7,8 +7,9 @@ For text, one model call extracts facts. Plain code then checks every fact:
 - its quote must really be in the source (otherwise it is dropped: no invented facts);
 - it must fit the know-how contract (otherwise dropped);
 - it is compared with what the club already knows: if similar facts exist, a second model call decides
-  "new", "same as" (merge), "newer version of" (update) or "disagrees with" (contradiction), and code accepts
-  only answers that point at the facts it was shown.
+  first whether both can be true at once (then "new"), else "same as" (merge) or "newer version of" (update; a
+  real disagreement is an update the newer fact wins once a person approves, F-589), and code accepts only
+  answers that point at the facts it was shown.
 Every source is redacted before the model sees it, and instructions hidden in a source are flagged on the
 proposal (and never followed: the model is told the sources are data).
 """
@@ -47,7 +48,7 @@ from clubops.redaction import redact
 
 EXTRACT_VERSION = "learn-extract-v9"  # v9: teaching (F-553); v8: trigger list (F-544); v7: contacts
 TEACH_EXTRACT_VERSION = "learn-teach-v2"
-MATCH_VERSION = "learn-match-v1"
+MATCH_VERSION = "learn-match-v2"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
 
@@ -350,6 +351,9 @@ class Match(Contract):
     op: Literal["create", "merge", "update", "contradiction"]
     target: ItemId | None = None
     why: str = Field(max_length=300)
+    # F-589: asked before any update; two facts that can both hold at once (two vendors, two options, a parallel
+    # track) never replace one another.
+    both_true: bool = False
 
 
 class Matching(Contract):
@@ -466,14 +470,17 @@ def _taught_reminder(text: str, source: int) -> ExtractedFact | None:
     )
 
 
-MATCH_SYSTEM = """You compare new facts with facts a club already approved. For each new fact answer one of:
-"create" (nothing similar), "merge" (says the same thing as an existing fact), "update" (a newer or more
-precise version of an existing fact),
-"contradiction" (disagrees with an existing fact; a person decides).
-"target" is the id of the existing fact for merge, update and contradiction. Use only the ids shown.
+MATCH_SYSTEM = """You compare new facts with facts a club already approved. For each new fact, first decide whether
+the new fact and the existing fact can both be true at the same time (two vendors, two options, two parallel
+tracks, different events or rooms): set "both_true" to true or false. Then answer one of:
+"create" (nothing similar, or both can be true at once), "merge" (says the same thing as an existing fact),
+"update" (a newer or more precise version of an existing fact, or it really disagrees with it and cannot hold
+together with it: the newer fact replaces the old one once a person approves).
+"target" is the id of the existing fact for merge and update. Use only the ids shown.
 A deadline or fact that holds for one term or date only is a different fact from a standing rule: answer
 "create" for it, never "update".
-Answer JSON only: {"matches": [{"fact": 0, "op": "...", "target": "kh-...", "why": "<one line>"}]}"""
+Answer JSON only:
+{"matches": [{"fact": 0, "both_true": false, "op": "...", "target": "kh-...", "why": "<one line>"}]}"""
 
 
 _FILLER = frozenset(
@@ -916,6 +923,11 @@ class Learner:
 
     @staticmethod
     def _proposal(c: Candidate, match: Match | None) -> KnowHowProposal:
+        if match is not None and match.op in ("update", "contradiction"):
+            # F-589: facts that can both hold at once stay side by side (a new fact); a real conflict is an update
+            # where the newer fact wins once a person approves, never a separate "disagreement" decision.
+            op_name = "create" if match.both_true else "update"
+            match = match.model_copy(update={"op": op_name, "target": None if match.both_true else match.target})
         op = ProposalOp(match.op) if match else ProposalOp.CREATE
         target = match.target if match and op is not ProposalOp.CREATE else None
         rationale = c.rationale + (f"; {match.op}: {match.why}" if match and target else "")
@@ -924,7 +936,6 @@ class Learner:
             op=op,
             candidate=c.item,
             target_item=target,
-            conflicts_with=[target] if op is ProposalOp.CONTRADICTION and target else [],
             rationale=rationale[:600],
             redactions=c.redactions,
             injection_flags=c.injection,
