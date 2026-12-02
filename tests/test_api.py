@@ -797,6 +797,11 @@ def test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date(
     assert not any(t.get("too_late") for t in detail["tasks"] if not t.get("requirement_id"))
     home = {r["task_id"]: r for r in client.get("/api/tasks/late").json()}
     assert all(home[t["task_id"]]["too_late"] for t in late_tasks)
+    # F-617: a too-late task is due now, not on its past date; the missed OSA deadline is still shown.
+    deadlines = {a["approval_id"]: a["deadline"] for a in late}
+    assert all(t["due"] == NOW.date().isoformat() for t in late_tasks)
+    assert all(t["missed_deadline"] == deadlines[t["requirement_id"]] for t in late_tasks)
+    assert all(home[t["task_id"]]["days_late"] > 0 for t in late_tasks)  # counted from the missed deadline
 
 
 # ----------------------------------------------------------------- drafts (J-07, D-279)
