@@ -291,3 +291,5 @@ Show a compact month grid with date markers and a chronological agenda on phones
 ### C-52 motion and warning placement (2 Dec)
 
 Put the Knowledge date warning beside its status while keeping the date label separate. Use short view transitions for shared filters and main navigation, native dialog and popover transitions, and an animated warning disclosure, with immediate behavior when reduced motion is requested or a browser lacks the feature. This preserves accessible controls and avoids delaying API actions. Decision ID awaits Christophe?s next allocation.
+
+| D-205 | 2026-12-02 | J-28 exercises committed calendar writes with lost acknowledgements through both the persistent queue and HTTP/API paths. Existing deterministic Google IDs and PUT-before-POST recovery pass without a production change. | Change retry behavior before testing | Provider state and API status checks establish safe recovery while retaining the current bounded retry policy. A simulated provider cannot establish Google notification delivery semantics. | decided |

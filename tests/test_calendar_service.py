@@ -96,6 +96,67 @@ def test_an_approved_plan_reaches_the_club_calendar(client: TestClient, scripts:
     assert client.get("/api/calendar/sync").json() == {"connected": True, "waiting": 0, "problem": None}
 
 
+def test_lost_insert_ack_survives_restart_and_status_confirms_recovery(data_dir: Path, scripts: Scripts) -> None:
+    class LostAckGoogle(FakeGoogle):
+        def __init__(self) -> None:
+            super().__init__()
+            self.events: dict[str, dict[str, object]] = {}
+            self.inserts: list[str] = []
+            self.lost_ack = False
+
+        def transport(self) -> httpx.MockTransport:
+            def handle(request: httpx.Request) -> httpx.Response:
+                path = request.url.path
+                if request.url.host == "oauth2.googleapis.com":
+                    return httpx.Response(200, json={"access_token": "synthetic-token"})
+                if path.endswith("/acl"):
+                    return httpx.Response(200, json={"items": []})
+                if request.method == "POST":
+                    body = json.loads(request.content)
+                    key = f"{path}/{body['id']}"
+                    if key in self.events:
+                        return httpx.Response(409)
+                    self.events[key] = body
+                    self.inserts.append(key)
+                    if not self.lost_ack:
+                        self.lost_ack = True
+                        raise httpx.ReadTimeout("synthetic lost insert acknowledgement", request=request)
+                    return httpx.Response(201, json=body)
+                if request.method == "PUT":
+                    if path not in self.events:
+                        return httpx.Response(404)
+                    self.events[path] = {"id": self.events[path]["id"], **json.loads(request.content)}
+                    return httpx.Response(200, json=self.events[path])
+                if request.method == "DELETE":
+                    self.events.pop(path, None)
+                    return httpx.Response(204)
+                raise AssertionError(f"Unexpected provider request {request.method} {path}")
+
+            return httpx.MockTransport(handle)
+
+    google = LostAckGoogle()
+    settings = CalendarSettings(CALENDARS, **KEY)
+    with make(data_dir, scripts, google, settings) as client:
+        event_id = approve(client, scripts)
+        status = client.get("/api/calendar/sync").json()
+        assert status["waiting"] >= 1 and status["problem"]
+        assert google.lost_ack and google.events
+        committed = dict(google.events)
+
+    with make(data_dir, scripts, google, settings) as restarted:
+        sign_in(restarted)
+        assert restarted.get("/api/calendar/sync").json()["waiting"] >= 1
+        recovered = restarted.post("/api/calendar/sync", headers=HEADERS)
+        assert recovered.status_code == 200
+        assert recovered.json() == {"connected": True, "waiting": 0, "problem": None}
+        assert restarted.get(f"/api/events/{event_id}").status_code == 200
+        assert all(google.events[key] == body for key, body in committed.items())
+        assert len(google.inserts) == len(set(google.inserts)) == len(google.events)
+        final = dict(google.events)
+        assert restarted.post("/api/calendar/sync", headers=HEADERS).json() == recovered.json()
+        assert google.events == final
+
+
 def test_an_unapproved_or_stale_plan_never_reaches_google(
     client: TestClient, scripts: Scripts, google: FakeGoogle
 ) -> None:

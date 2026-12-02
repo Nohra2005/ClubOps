@@ -107,6 +107,44 @@ def test_failed_sync_stays_queued_across_restart_then_clears(tmp_path: Path) -> 
     assert queue.pending() == []
 
 
+@pytest.mark.parametrize("lost_write", [1, 2, 3])
+def test_committed_write_with_lost_ack_recovers_once_after_restart(tmp_path: Path, lost_write: int) -> None:
+    class LostAckGateway(FakeGateway):
+        writes = 0
+
+        def put(self, calendar_id: str, event_id: str, body: dict[str, object], *, notify: bool = True) -> None:
+            super().put(calendar_id, event_id, body, notify=notify)
+            self.writes += 1
+            if self.writes == lost_write:
+                raise httpx.ReadTimeout("synthetic lost acknowledgement")
+
+    gateway = LostAckGateway()
+    calendars = {"math-club": "shared"}
+    reminders = {"math-club": {Role.EVENTS: "events-private", Role.PRESIDENT: "president-private"}}
+    roles = {Role.EVENTS: "events@example.test"}
+    item = task()
+    queue = SyncQueue(tmp_path / "calendar.sqlite")
+    queue.enqueue(item, approved=True)
+    assert queue.drain(CalendarSync(gateway, calendars, reminders), lambda _: roles) == []
+    committed = dict(gateway.events)
+    assert len(committed) == lost_write
+
+    restarted = SyncQueue(tmp_path / "calendar.sqlite")
+    assert restarted.pending() == [item]
+    recovered = restarted.drain(CalendarSync(gateway, calendars, reminders), lambda _: roles)
+    assert len(recovered) == 1 and recovered[0][1].synced
+    assert restarted.pending() == []
+    expected = FakeGateway()
+    CalendarSync(expected, calendars, reminders).sync(item, approved=True, role_emails=roles)
+    assert gateway.events == expected.events
+    assert all(gateway.events[key] == body for key, body in committed.items())
+
+    restarted.enqueue(item, approved=True)
+    restarted.drain(CalendarSync(gateway, calendars, reminders), lambda _: roles)
+    assert gateway.events == expected.events
+    assert restarted.pending() == []
+
+
 def test_all_cabinet_reminders_use_private_role_calendars() -> None:
     gateway = FakeGateway()
     sync = CalendarSync(
