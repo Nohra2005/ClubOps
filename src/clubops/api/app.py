@@ -861,7 +861,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             report = owners.get("impact-report", Role.PRESIDENT)
             calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
             items = [
-                *event_items(spec, calendar_plan, approved=True),
+                *event_items(spec, calendar_plan, approved=True, today=today()),
                 impact_form_item(spec.club_id, event_id, spec.end, report),
             ]
             kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)

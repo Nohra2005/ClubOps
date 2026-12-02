@@ -287,6 +287,38 @@ def test_when_the_model_cannot_be_reached_the_run_fails_cleanly(memory: KnowHowS
     assert directory.event("ev-l3") is None  # nothing saved
 
 
+def test_a_dropped_connection_names_the_cause_and_the_run_can_be_tried_again(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    # F-614: OpenRouter was unreachable mid-run in the live round; the run ended with no cause and no way back.
+    down = CapabilityError(ErrorCode.UPSTREAM_ERROR, "could not reach the model provider: ConnectError")
+    plan = full_plan()
+    script = Script(plan[0], down, *plan[1:])
+    agent = planner(memory, directory, script)
+    failed = agent.start(request(), "run-l4")
+    last = failed.run.steps[-1]
+    assert failed.run.status is RunStatus.FAILED and last.tool == "reach-model"
+    assert "AI service could not be reached" in last.text and "ConnectError" in last.text and "Try again" in last.text
+    assert failed.spec.title == "Campus fun run"  # the facts already read are kept
+
+    done = agent.keep_going(failed)
+    assert done.run.status is RunStatus.DONE
+    assert done.run.step_limit == failed.run.step_limit  # trying again grants no new allowance: the cap holds
+    assert done.run.cost_limit_usd == failed.run.cost_limit_usd
+    assert [s.tool for s in done.run.steps].count("update-event") == 1  # work before the drop is not redone
+
+
+def test_a_lasting_model_failure_names_the_cause_and_is_not_retried(memory: KnowHowStore, directory: Directory) -> None:
+    script = Script(CapabilityError(ErrorCode.INTERNAL, "model provider refused the API key"))
+    agent = planner(memory, directory, script)
+    failed = agent.start(request(), "run-l5")
+    assert failed.run.status is RunStatus.FAILED
+    assert "refused the API key" in failed.run.steps[-1].text
+    with pytest.raises(CapabilityError) as err:
+        agent.keep_going(failed)
+    assert err.value.code is ErrorCode.CONFLICT
+
+
 def test_the_description_is_redacted_and_marked_as_data(memory: KnowHowStore, directory: Directory) -> None:
     script = Script(*full_plan())
     planner(memory, directory, script).start(
@@ -633,13 +665,73 @@ def test_when_nothing_can_be_asked_and_the_plan_is_current_the_planner_finishes(
     assert state.run.steps[-1].tool == "finish" and state.run.steps[-1].state is StepState.DONE
 
 
+def test_a_vague_event_without_a_day_does_not_ask_until_the_step_limit(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-610 (live round, batch 3): "something fun, maybe outside, maybe food" gave no day, and the answer did not
+    give one either. Asking had stopped (F-609), but each further ask-user was refused without being counted, so
+    the model asked 56 times until the 60-step limit and nothing was saved. Three identical refusals now stop it:
+    with no day, the run asks the cabinet for the day once more (no plan can exist without it)."""
+    ask = step(Tool.ASK_USER, question="What day and time does it start?", question_keys=["start"])
+    p = planner(memory, directory, Script(ask, repeat=ask))
+    state = p.answer(p.start(request("Something fun, maybe outside, maybe food"), "run-vague"), "Not sure yet")
+    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert state.run.steps_used < 10
+    assert "day" in state.run.steps[-1].text and state.run.steps[-1].state is StepState.QUESTION
+
+
+def test_an_ask_after_asking_stopped_without_a_plan_ends_the_run_with_the_reason(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-610: the day is known but the model keeps asking instead of planning. The third identical refusal fails the
+    run with the reason shown, instead of spending the step limit."""
+    ask = step(Tool.ASK_USER, question="Will there be posters?")
+    p = planner(memory, directory, Script(step(Tool.UPDATE_EVENT, facts=FACTS), repeat=ask), step_limit=60)
+    state = p.start(request(), "run-ask-loop")
+    for _ in range(4):  # the questions allowed, answered with nothing useful
+        if state.run.status is not RunStatus.WAITING_FOR_USER:
+            break
+        state = p.answer(state, "No idea")
+    assert state.run.status is RunStatus.FAILED
+    assert state.run.steps_used < 20
+    assert state.run.steps[-1].text.startswith("Stopped after 3 identical refusals")
+
+
 def test_the_planner_is_told_a_question_holds_400_characters() -> None:
     """F-609 (live run): told to cover every open point in one question, the model wrote more than 400 characters
     three times and the run failed. The prompt and the self-check now say the limit and to ask what matters most."""
     from clubops.agent.planner import SYSTEM
 
     assert "at most 400 characters" in SYSTEM
-    assert NextStep.model_fields["question"].metadata[0].max_length == 400
+
+
+LONG_QUESTION = "Could you tell us " + "the room, the time, the head count, the trainer's name and the kit list, " * 7
+
+
+def test_a_question_over_400_characters_is_sent_back_with_the_limit_not_ending_the_run(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-611 (live run L06): a question over 400 characters failed the model-answer check three times and the run
+    stopped with nothing saved. Code takes the long question, says its length and the limit, and lets the model
+    ask a shorter one."""
+    assert len(LONG_QUESTION) > 400
+    script = Script(step(Tool.ASK_USER, question=LONG_QUESTION), step(Tool.ASK_USER, question="Which room?"))
+    state = planner(memory, directory, script).start(request(), "run-long-q")
+    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert state.run.steps[-1].text == "Which room?"
+    assert f"{len(LONG_QUESTION.strip())} characters, at most 400" in script.prompts[1]
+
+
+def test_a_planner_that_keeps_writing_long_questions_still_ends_with_a_plan(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-611: after three questions over the limit, asking stops; with a current plan the next ask finishes the run,
+    and what was not asked stays a plan note."""
+    long_ask = step(Tool.ASK_USER, question=LONG_QUESTION)
+    script = Script(*full_plan()[:4], long_ask, long_ask, long_ask, long_ask)
+    state = planner(memory, directory, script, step_limit=16).start(request(), "run-long-q3")
+    assert state.run.status is RunStatus.DONE
+    assert state.run.steps[-1].tool == "finish" and state.run.steps[-1].state is StepState.DONE
 
 
 # ------------------------------------------------- clutter, questions and time (F-337 to F-339)

@@ -162,6 +162,7 @@ def tasks(
             row["requirement_id"] = t.requirement_id
             if str(current) == TaskState.OVERDUE and (statuses or {}).get(t.requirement_id, "needed") == "needed":
                 row["too_late"] = True  # an OSA approval past its date: ask OSA for an exception (F-599)
+                row["missed_deadline"], row["due"] = row["due"], today.isoformat()  # due now, not on a past day (F-617)
             item = rules.get(by_req.get(t.requirement_id, ""))
             if item is not None:
                 row["source"] = source(item)

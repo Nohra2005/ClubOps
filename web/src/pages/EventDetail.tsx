@@ -627,8 +627,9 @@ export default function EventDetail() {
                                   api.task(task.task_id, {
                                     state: e.target.checked
                                       ? 'done'
-                                      : task.due <
-                                          (api.mode === 'demo' ? DEMO_TODAY : todayInBeirut())
+                                      : task.too_late ||
+                                          task.due <
+                                            (api.mode === 'demo' ? DEMO_TODAY : todayInBeirut())
                                         ? 'overdue'
                                         : 'todo',
                                   }),
@@ -648,6 +649,8 @@ export default function EventDetail() {
                             {task.too_late && task.state !== 'done' && (
                               <span className="overdue-note">
                                 Too late: ask OSA for an exception
+                                {task.missed_deadline &&
+                                  ` (was due ${formatDate(task.missed_deadline)})`}
                               </span>
                             )}
                             {task.draft_type && (
