@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "diagnostics": [
+    {
+      "source_sha": "26d1dff",
+      "layer": "harness",
+      "classification": "invalid test setup, excluded from application outcome denominator",
+      "started_cases": [
+        "P01 desktop r1",
+        "P02 desktop r1",
+        "P03 desktop r1",
+        "P04 desktop r1",
+        "P05 desktop r1",
+        "P06 desktop r1"
+      ],
+      "completed_failures": 4,
+      "interrupted": 2,
+      "not_started": 114,
+      "reason": "broad API interceptor returned 501 to /src/api module imports, leaving the app blank",
+      "correction": "fall through unless the URL pathname starts with /api/",
+      "provider_cost_usd": 0,
+      "timings_available": false,
+      "reporter_note": "initial CLI line reporter override prevented JSON reporter; subsequent primary runs use configured reporter without override"
+    }
+  ]
+}

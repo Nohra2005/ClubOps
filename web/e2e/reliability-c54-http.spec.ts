@@ -78,7 +78,9 @@ async function fixture(page: Page, id: string) {
   });
   await page.route('**/api/**', async (route) => {
     const req = route.request();
-    const path = new URL(req.url()).pathname.replace('/api', '');
+    const pathname = new URL(req.url()).pathname;
+    if (!pathname.startsWith('/api/')) return route.fallback();
+    const path = pathname.slice(4);
     const key = `${req.method()} ${path}`;
     state.requests[key] = (state.requests[key] || 0) + 1;
     const send = async (json: unknown, status = 200) => {

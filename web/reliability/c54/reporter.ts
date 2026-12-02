@@ -40,7 +40,7 @@ export default class CampaignReporter implements Reporter {
           finished_at_utc: new Date().toISOString(),
           source_sha: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
           protocol_sha256: createHash('sha256')
-            .update(readFileSync('reliability/c54/protocol.json'))
+            .update(readFileSync(new URL('./protocol.json', import.meta.url)))
             .digest('hex'),
           status: result.status,
           rows: this.rows,
