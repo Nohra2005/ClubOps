@@ -1,0 +1,38 @@
+{
+  "version": 3,
+  "recorded_before_execution": true,
+  "purpose": "Confirm lost-acknowledgement consequences against real local API before frontend fixes",
+  "cases": [
+    {
+      "id": "V01",
+      "expected": "A server-accepted start with a dropped response creates exactly one event when following the displayed recovery; no second start POST."
+    },
+    {
+      "id": "V02",
+      "expected": "A server-accepted approval with a dropped response can be reconciled with a read and no repeat approval POST; approved revision and calendar state survive reload."
+    },
+    {
+      "id": "V03",
+      "expected": "After one lost response, a successful same-origin API read clears the global unreachable banner without requiring a browser network toggle."
+    },
+    {
+      "id": "V04",
+      "expected": "A server-accepted rebuild with a dropped response reconciles the saved plan before requesting a second paid rebuild."
+    }
+  ],
+  "projects": [
+    "desktop",
+    "phone"
+  ],
+  "repeats": 3,
+  "planned_attempts": 24,
+  "layer": "real_local_api_with_deliberate_response_loss",
+  "provider_spend_usd": 0,
+  "oracle": "HTTP request counts plus persisted synthetic event/calendar state; not semantic packet acceptance",
+  "exclusions": [
+    "held-out data",
+    "real provider calls",
+    "Google delivery"
+  ],
+  "extension": "V01-V03 already measured on old application; V04 predeclared before execution and before application fixes"
+}
