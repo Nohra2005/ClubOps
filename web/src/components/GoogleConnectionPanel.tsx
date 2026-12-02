@@ -102,6 +102,12 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
             {service === 'calendar' && Number(status.access_changes_waiting) > 0 && (
               <p>{status.access_changes_waiting} cabinet access change(s) waiting.</p>
             )}
+            {status.renew_by && (
+              <p className="inline-note">
+                Google ends this connection 7 days after it was made. Reconnect by {status.renew_by}{' '}
+                so mail keeps arriving.
+              </p>
+            )}
             {status.state === 'not_set_up' && (
               <p className="inline-note">Ask the host administrator to configure {name}.</p>
             )}
@@ -116,9 +122,9 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
               {manage &&
                 status.can_connect &&
                 status.state !== 'not_set_up' &&
-                status.state !== 'connected' && (
+                (status.state !== 'connected' || status.renew_by) && (
                   <button className="button" disabled={action.pending} onClick={connect}>
-                    {status.state === 'reconnect' ? 'Reconnect' : 'Connect'} {name}
+                    {status.state === 'not_connected' ? 'Connect' : 'Reconnect'} {name}
                   </button>
                 )}
               {manage && ['connected', 'reconnect'].includes(status.state) && (

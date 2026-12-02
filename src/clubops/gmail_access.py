@@ -23,6 +23,10 @@ class GmailKeyError(RuntimeError):
     """The saved Gmail key is missing, expired or revoked; a person must renew it."""
 
 
+class GmailKeyExpired(GmailKeyError):
+    """Google ended this key (``invalid_grant``): only a new key helps, the client settings are fine."""
+
+
 def access_token(
     client_id: str | None,
     client_secret: str | None,
@@ -52,7 +56,9 @@ def access_token(
         except ValueError:
             error = ""
         if error in ("invalid_grant", "unauthorized_client", "invalid_client"):
-            raise GmailKeyError(RENEW_HINT if error == "invalid_grant" else f"Gmail client rejected ({error}).")
+            if error == "invalid_grant":
+                raise GmailKeyExpired(RENEW_HINT)
+            raise GmailKeyError(f"Gmail client rejected ({error}).")
     response.raise_for_status()
     token = response.json().get("access_token")
     if not isinstance(token, str) or not token:

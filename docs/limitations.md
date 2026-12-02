@@ -14,8 +14,9 @@ claimed fixed until it is merged and deployed.
    up themselves (D-113), and calendar entries land in Google Calendar, not in Outlook.
 2. **The Google app stays in Testing mode** (D-122, office hours Q8). Only people the operator adds as test
    users (up to 100) can sign in; anyone else is refused by Google. Google cancels the Gmail inbox key and
-   any connected calendar key every 7 days, so the operator renews the inbox key before each demo or
-   evaluation, and a club reconnects its calendar when asked (F-207, F-324). Publishing the app would need
+   any connected calendar key every 7 days. Renewing the inbox is one press: an operator opens Inbox and
+   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. No
+   `.env` edit or redeploy is needed. A club reconnects its calendar when asked (F-207, F-324, F-630). Publishing the app would need
    Google's review and a paid yearly security check for Gmail read access. Dr. Mohanna accepted Testing
    mode on condition that this limit is stated.
 3. **ClubOps cannot fill or submit the OSA event proposal.** It is a Microsoft Form behind AUB sign-in, and
@@ -92,4 +93,4 @@ recordings are not in the repo, because they hold real club data; their file has
 
 ## Inbox fetch recovery
 
-The free fetch command uses the same Gmail service as the app. Run it with the same data directory, CLUBOPS_SESSION_SECRET and optional CLUBOPS_CALENDAR_TOKEN_KEY as the app so it can open the encrypted connection. A saved in-app key takes precedence over the legacy host refresh token. Once that key is revoked, an operator opens Inbox and chooses Reconnect Gmail; the script never silently switches to the host key. Temporary network failures return a retry message and retain the connection. Fetching queues mail; it does not run paid learning or prove notification delivery.
+The free fetch command uses the same Gmail service as the app. Run it with the same data directory, CLUBOPS_SESSION_SECRET and optional CLUBOPS_CALENDAR_TOKEN_KEY as the app so it can open the encrypted connection. A saved in-app key takes precedence over the legacy host refresh token. Once that key is revoked, an operator opens Inbox and chooses Reconnect Gmail inbox; the script never silently switches to the host key. If only an old pasted host key exists and it ends, the message also points to Reconnect, not to an `.env` edit (F-630). Temporary network failures return a retry message and retain the connection. Fetching queues mail; it does not run paid learning or prove notification delivery.

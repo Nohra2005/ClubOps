@@ -86,7 +86,8 @@ The free inbox fetch command also had a separate credential path. An operator co
 app while the script kept using an expired host token. J-29 reuses GmailService.fetch for both paths, including
 stored-key precedence and reconnect state (D-206, F-413). Synthetic regression checks cover the original
 mismatch, reconnect recovery, valid host keys and temporary outages. A working host key still supports the
-legacy setup. Live deployed fetch acceptance remains pending.
+legacy setup. Live deployed fetch acceptance remains pending. A follow-up (D-327, F-630) closed the last
+`.env` path: an ended pasted key now also asks for Reconnect, and the Inbox shows the date to renew by.
 
 ## 7. Outside our control
 
