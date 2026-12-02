@@ -1352,3 +1352,9 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Verification:** Frontend quality passed before a targeted dependency lock refresh; clean npm install exposed cross-spawn and react-router advisories, so their compatible fixed versions are locked and receive fresh validation. Local task/schema/failure-matrix checks pass. C-53 stays doing: Joey independent reproduction, verification of Tatiana results, timed team rehearsal and final report linkage remain pending.
 
 **Next:** Run fresh checks, publish into the PR #275 planning branch per branch dependency rule, and supply the walkthrough link to the team in the PR. External exactly-once provider evidence is J-28, not claimed by this local calendar check.
+
+## 2026-12-02 - Christophe (C-53 integration)
+
+**Did:** PR #287 passed all eight GitHub checks and merged into its parent #275. Synced the parent with main de25b8d, preserving both shared decision entries. No new final planner evaluation is present in results/ (only the existing model-trial and chatbot reports), so verification of Tatiana?s T-64 results remains pending rather than claimed.
+
+**Next:** Verify fresh combined-head CI; merge and deploy. Joey must independently reproduce web/GRADING_GUIDE.md before C-53 can be complete; the author?s clean clone is not independent verification.

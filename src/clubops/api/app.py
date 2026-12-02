@@ -861,7 +861,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             report = owners.get("impact-report", Role.PRESIDENT)
             calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
             items = [
-                *event_items(spec, calendar_plan, approved=True),
+                *event_items(spec, calendar_plan, approved=True, today=today()),
                 impact_form_item(spec.club_id, event_id, spec.end, report),
             ]
             kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
@@ -1826,6 +1826,10 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
         end_time = values["end_time"] or values["time"]
         data["start"] = start
         data["end"] = datetime.fromisoformat(f"{day}T{end_time}").replace(tzinfo=views.BEIRUT)
+    # A default the person changed is theirs now: it no longer shows as "Default · check this" (F-621).
+    old = views.fields(spec)
+    names = {k: views.FIELD_NAMES.get(k, k) for k in spec.assumed}
+    data["assumed"] = {k: v for k, v in spec.assumed.items() if values.get(names[k]) == old.get(names[k])}
     data["revision"] = spec.revision + 1
     return EventSpec.model_validate(data)
 

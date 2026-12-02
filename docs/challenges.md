@@ -1,0 +1,110 @@
+# Challenges we faced
+
+What made ClubOps hard to build, what we did about it, and what is still open. Plain and honest, for the
+report and for the next team. Last updated 2 December 2026 (main `af6938d`). Fixed failures have full rows in
+[failure-matrix.md](failure-matrix.md); things we cannot fix are in [limitations.md](limitations.md).
+
+## 1. A cheap model reads the same rule differently each time
+
+We chose Claude Haiku 5.5 to keep each plan under $0.05, and engineer around its limits instead of paying for
+a bigger model. The cost of that choice:
+
+- **Verdict drift.** Rebuilding a plan re-read every rule, and Haiku sometimes changed its mind on a rule
+  nothing had touched. Moving a workshop by four days added a "speaker CV" approval for an event with no
+  speaker. Fix: a date-only edit keeps the earlier verdicts (#259, F-598).
+- **Guessing "ask OSA" for facts only the cabinet knows** (posters? which room?). Fix: such questions go to the
+  cabinet once, not to OSA (#257, F-594, F-595, F-604).
+- **Noisy warnings.** The same three publicity warnings showed on 13 of 13 events, some with no reason.
+  Fix: a warning shows only when the event makes it relevant, and always with its reason (#267, F-602, F-603).
+
+Lesson: let the model read and judge, but keep settled answers fixed in code and make every answer carry its
+reason. Changing models would hide the problem, not solve it.
+
+Lesson from merging two lists (D-304): a merge can drop what only one list held. Approvals with no notice period had
+no date, so they vanished until F-619 made them tasks too.
+
+Lesson from the proposal description (F-622, F-624): copying the typed words brought back a date the cabinet had
+since moved, and building it only from fields lost what happens at the event. The fix keeps both apart: the model
+writes what happens, and code refuses any date, time, place or number in it, because those live in fields an edit
+can change.
+
+## 2. The planner gets stuck in question loops
+
+The planner chooses its own steps, so it can also choose the same step again and again.
+
+- Re-asking the same question in new words (#250, #257).
+- A refused update sent 53 times until the cost cap stopped it (#258, F-597).
+- Re-asking an answered question until the 60-step limit on vague events ("something fun, maybe outside"),
+  and questions over 400 characters ending the run (#273, F-609). Merged 2 Dec; not yet rechecked live.
+
+Lesson: every refusal says what was wrong, and every repeat has a hard stop that still ends in a plan
+with the open point marked "Not confirmed".
+
+## 3. The model provider drops connections
+
+All model calls go through OpenRouter. On some local networks it was unreachable for minutes; a run that
+failed early saved nothing and said only that it failed. A phone hotspot worked around it. Open: retry
+connection errors in the model client and record the error type (live-round bug 16).
+
+## 4. Live testing costs money, and the test script can lie
+
+- The live round on 1-2 Dec (three batches of synthetic events plus rechecks) cost about $1.21 of a $3
+  ceiling, about $0.016 per event. Every run
+  reports its cost before and after, and a $0.05 per-plan cap is a safety stop.
+- Some costs were invisible: teach-the-club and other calls were paid but not counted (#266, F-601).
+- Our own scripted "cabinet replies" invented facts the event text did not say (Instagram posts for every
+  event, 30 people at a 3-person meeting). Findings caused by the script are not counted as app bugs until the
+  script is fixed.
+- CI uses recorded answers, so it is free and repeatable but does not prove live quality.
+
+## 5. Learning needs a person in the loop, and the loop had gaps
+
+A rule taught in chat never got its event/club label, so approving it failed (#264, F-600). An unsure label
+silently dropped a rule from plans until a person picks one at Review. Lesson: a label the code depends on is
+set by a person, never by a default.
+
+## 6. Deploying is manual and fragile
+
+- Deploys run by hand through the Azure serial console, which garbles multi-line pastes. We use one line:
+  `scripts/deploy_vm.sh <full SHA>` (D-275).
+- Merges pile up between deploys: on 2 Dec, the fixes merged since `ccc6fda` were not yet live, so live
+  testing ran on a local copy.
+
+## 7. Outside our control
+
+- The Google app stays in Testing mode: only listed test users can sign in, and connections expire every
+  7 days (limitation 2).
+- The OSA event proposal is a Microsoft Form behind AUB sign-in; ClubOps prepares the answers but cannot fill
+  it (limitation 3).
+- Whether internal meetings (cabinet training, adviser meeting) need an OSA proposal is not written anywhere we
+  can read; we ask OSA instead of guessing.
+
+## 8. Three people, three AI assistants
+
+Picking "the next free number" for decisions and failures at the same time broke `main` three times, so each
+person now has a number range (AGENTS.md rule 7). One PR at a time, reviewed by someone else, keeps `main`
+green.
+
+---
+
+## Docs to keep up to date
+
+Updated with every PR when the change touches them (see AGENTS.md, "Every session", step 5):
+
+| Doc | Update when |
+|---|---|
+| [failure-matrix.md](failure-matrix.md) | a new failure mode is found or fixed (row + regression test) |
+| [design-log.md](design-log.md) | a design choice is made |
+| [limitations.md](limitations.md) | a limit is found, or a fix removes one |
+| this file | a new kind of difficulty appears, or an open item here is fixed |
+| [rubric-map.md](rubric-map.md), [evidence.md](evidence.md) | what they point to moves or changes |
+| `TASKS.md`, `docs/handoff/` | every session |
+
+Known stale items, to fix in small PRs:
+
+- [ ] Failure matrix: add a short outcome summary by consequence (silent miss, unnecessary approval,
+      justified abstention, failed run, duplicate side effect).
+- [ ] README: add a "Grade this revision" entry (which commit, which commands, which results).
+- [ ] `make eval` is named in `docs/plan.md`, `docs/rubric-map.md` and `eval/README.md` but is not a Makefile
+      target.
+- [ ] `docs/rubric-map.md`: check the section weights against the current grading rubric.

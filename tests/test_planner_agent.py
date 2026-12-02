@@ -42,8 +42,10 @@ from clubops.contracts.event import (
     EventStatus,
     EventType,
     Funding,
+    Speaker,
     Venue,
     VenueKind,
+    pinned_detail,
 )
 from clubops.contracts.knowhow import Requirement, RequirementKind, RuleDetails, Scope
 from clubops.contracts.rules import Applicability
@@ -285,6 +287,38 @@ def test_when_the_model_cannot_be_reached_the_run_fails_cleanly(memory: KnowHowS
     state = planner(memory, directory, script).start(request(), "run-l3")
     assert state.run.status is RunStatus.FAILED
     assert directory.event("ev-l3") is None  # nothing saved
+
+
+def test_a_dropped_connection_names_the_cause_and_the_run_can_be_tried_again(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    # F-614: OpenRouter was unreachable mid-run in the live round; the run ended with no cause and no way back.
+    down = CapabilityError(ErrorCode.UPSTREAM_ERROR, "could not reach the model provider: ConnectError")
+    plan = full_plan()
+    script = Script(plan[0], down, *plan[1:])
+    agent = planner(memory, directory, script)
+    failed = agent.start(request(), "run-l4")
+    last = failed.run.steps[-1]
+    assert failed.run.status is RunStatus.FAILED and last.tool == "reach-model"
+    assert "AI service could not be reached" in last.text and "ConnectError" in last.text and "Try again" in last.text
+    assert failed.spec.title == "Campus fun run"  # the facts already read are kept
+
+    done = agent.keep_going(failed)
+    assert done.run.status is RunStatus.DONE
+    assert done.run.step_limit == failed.run.step_limit  # trying again grants no new allowance: the cap holds
+    assert done.run.cost_limit_usd == failed.run.cost_limit_usd
+    assert [s.tool for s in done.run.steps].count("update-event") == 1  # work before the drop is not redone
+
+
+def test_a_lasting_model_failure_names_the_cause_and_is_not_retried(memory: KnowHowStore, directory: Directory) -> None:
+    script = Script(CapabilityError(ErrorCode.INTERNAL, "model provider refused the API key"))
+    agent = planner(memory, directory, script)
+    failed = agent.start(request(), "run-l5")
+    assert failed.run.status is RunStatus.FAILED
+    assert "refused the API key" in failed.run.steps[-1].text
+    with pytest.raises(CapabilityError) as err:
+        agent.keep_going(failed)
+    assert err.value.code is ErrorCode.CONFLICT
 
 
 def test_the_description_is_redacted_and_marked_as_data(memory: KnowHowStore, directory: Directory) -> None:
@@ -633,13 +667,73 @@ def test_when_nothing_can_be_asked_and_the_plan_is_current_the_planner_finishes(
     assert state.run.steps[-1].tool == "finish" and state.run.steps[-1].state is StepState.DONE
 
 
+def test_a_vague_event_without_a_day_does_not_ask_until_the_step_limit(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-610 (live round, batch 3): "something fun, maybe outside, maybe food" gave no day, and the answer did not
+    give one either. Asking had stopped (F-609), but each further ask-user was refused without being counted, so
+    the model asked 56 times until the 60-step limit and nothing was saved. Three identical refusals now stop it:
+    with no day, the run asks the cabinet for the day once more (no plan can exist without it)."""
+    ask = step(Tool.ASK_USER, question="What day and time does it start?", question_keys=["start"])
+    p = planner(memory, directory, Script(ask, repeat=ask))
+    state = p.answer(p.start(request("Something fun, maybe outside, maybe food"), "run-vague"), "Not sure yet")
+    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert state.run.steps_used < 10
+    assert "day" in state.run.steps[-1].text and state.run.steps[-1].state is StepState.QUESTION
+
+
+def test_an_ask_after_asking_stopped_without_a_plan_ends_the_run_with_the_reason(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-610: the day is known but the model keeps asking instead of planning. The third identical refusal fails the
+    run with the reason shown, instead of spending the step limit."""
+    ask = step(Tool.ASK_USER, question="Will there be posters?")
+    p = planner(memory, directory, Script(step(Tool.UPDATE_EVENT, facts=FACTS), repeat=ask), step_limit=60)
+    state = p.start(request(), "run-ask-loop")
+    for _ in range(4):  # the questions allowed, answered with nothing useful
+        if state.run.status is not RunStatus.WAITING_FOR_USER:
+            break
+        state = p.answer(state, "No idea")
+    assert state.run.status is RunStatus.FAILED
+    assert state.run.steps_used < 20
+    assert state.run.steps[-1].text.startswith("Stopped after 3 identical refusals")
+
+
 def test_the_planner_is_told_a_question_holds_400_characters() -> None:
     """F-609 (live run): told to cover every open point in one question, the model wrote more than 400 characters
     three times and the run failed. The prompt and the self-check now say the limit and to ask what matters most."""
     from clubops.agent.planner import SYSTEM
 
     assert "at most 400 characters" in SYSTEM
-    assert NextStep.model_fields["question"].metadata[0].max_length == 400
+
+
+LONG_QUESTION = "Could you tell us " + "the room, the time, the head count, the trainer's name and the kit list, " * 7
+
+
+def test_a_question_over_400_characters_is_sent_back_with_the_limit_not_ending_the_run(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-611 (live run L06): a question over 400 characters failed the model-answer check three times and the run
+    stopped with nothing saved. Code takes the long question, says its length and the limit, and lets the model
+    ask a shorter one."""
+    assert len(LONG_QUESTION) > 400
+    script = Script(step(Tool.ASK_USER, question=LONG_QUESTION), step(Tool.ASK_USER, question="Which room?"))
+    state = planner(memory, directory, script).start(request(), "run-long-q")
+    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert state.run.steps[-1].text == "Which room?"
+    assert f"{len(LONG_QUESTION.strip())} characters, at most 400" in script.prompts[1]
+
+
+def test_a_planner_that_keeps_writing_long_questions_still_ends_with_a_plan(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-611: after three questions over the limit, asking stops; with a current plan the next ask finishes the run,
+    and what was not asked stays a plan note."""
+    long_ask = step(Tool.ASK_USER, question=LONG_QUESTION)
+    script = Script(*full_plan()[:4], long_ask, long_ask, long_ask, long_ask)
+    state = planner(memory, directory, script, step_limit=16).start(request(), "run-long-q3")
+    assert state.run.status is RunStatus.DONE
+    assert state.run.steps[-1].tool == "finish" and state.run.steps[-1].state is StepState.DONE
 
 
 # ------------------------------------------------- clutter, questions and time (F-337 to F-339)
@@ -694,6 +788,20 @@ def test_an_event_given_only_a_start_gets_an_end_and_keeps_its_length_when_moved
     )
     state = planner(memory, directory, script, step_limit=2).start(request(), "run-q4")
     assert state.spec.start == later and state.spec.end == later + timedelta(hours=2)
+    # F-621: the two hours are an assumption, never "stated"; a stated end clears it.
+    from clubops.agent.readiness import ASSUMED_END
+    from clubops.api.views import _origins, plan_notes
+
+    assert state.spec.assumed == {"end": ASSUMED_END}
+    assert _origins(state.spec)["end_time"] == {"origin": "default"}
+    assert f"Not confirmed: end time ({ASSUMED_END})" in plan_notes(state.spec, [])
+    from clubops.api.app import apply_fields
+
+    assert apply_fields(state.spec, {"title": "Run"}).assumed == {"end": ASSUMED_END}
+    assert apply_fields(state.spec, {"end_time": "12:00"}).assumed == {}  # the person gave the end
+    stated = Script(step(Tool.UPDATE_EVENT, facts=EventFacts(start=first, end=first + timedelta(hours=3))))
+    state = planner(memory, directory, stated, step_limit=1).start(request(), "run-q5")
+    assert state.spec.assumed == {} and _origins(state.spec)["end_time"] == {"origin": "stated"}
 
 
 def test_a_free_text_club_rule_is_not_an_event_approval_but_a_deadline_stays() -> None:
@@ -791,7 +899,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v16"
+    assert PROMPT_VERSION == "planner-v18"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1085,3 +1193,72 @@ def test_an_earlier_verdict_whose_words_are_gone_is_read_again(memory: KnowHowSt
     assert state.rules is not None
     [guest] = [v for v in state.rules.verdicts if v.item_id == "kh-rule-guests"]
     assert guest.verdict is Applicability.UNCERTAIN
+
+
+def test_a_type_of_its_own_is_recorded_with_the_one_quote_for_the_type(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-618 (live T12, "Online Q&A with a coach"): a type outside the form's list is event_type "other" plus its
+    name in event_type_other, one fact with one quote. The name needed a quote of its own, so it was dropped, the
+    pair no longer fit together and the whole update was refused: the type stayed "Not confirmed"."""
+    facts = EventFacts(
+        event_type=EventType.OTHER,
+        event_type_other="Q&A with a coach",
+        title="Coach Q&A",
+        quotes={"event_type": "Online Q&A with a coach", "title": "Q&A with a coach"},
+    )
+    script = Script(step(Tool.UPDATE_EVENT, facts=facts))
+    state = planner(memory, directory, script, step_limit=1).start(
+        request("Online Q&A with a coach on 19 December at 8pm on Zoom"), "run-other-type"
+    )
+    assert (state.spec.event_type, state.spec.event_type_other) == (EventType.OTHER, "Q&A with a coach")
+    assert "event_type" not in {q["key"] for q in planning_questions(state.spec, None)}
+
+
+def test_a_speaker_the_user_describes_is_recorded_for_the_proposal(memory: KnowHowStore, directory: Directory) -> None:
+    """F-623 (live L02): "A dietitian from outside AUB speaks" had nowhere to go, so the plan said "Assumed: no
+    speakers" and Q21 stayed empty. The planner records the speaker it is told about, parts not given left empty."""
+    who = Speaker(first_name="", last_name="", nationality="", topic="sports nutrition")
+    facts = EventFacts(speakers=[who], quotes={"speakers": "A dietitian from outside AUB speaks"})
+    script = Script(step(Tool.UPDATE_EVENT, facts=facts))
+    state = planner(memory, directory, script, step_limit=1).start(
+        request("Guest lecture on sports nutrition on 19 December at 5pm. A dietitian from outside AUB speaks."),
+        "run-speaker",
+    )
+    assert state.spec.speakers == [who]
+
+
+def test_what_happens_is_recorded_without_dates_places_or_numbers(memory: KnowHowStore, directory: Directory) -> None:
+    """F-624: what happens at the event lived only in the typed words, so Q18 left it out. The planner writes it in the
+    same update; code refuses one naming a date, time, place or number, so an edited detail can't come back."""
+    words = "Sunrise run on 19 December at 6am at the Green Field. We warm up, run together and share breakfast."
+    venue = Venue(kind=VenueKind.GREEN_FIELD, name="Green Field")
+    stale = EventFacts(venue=venue, activities="A run at the Green Field at 6am.", quotes={"venue": "Green Field"})
+    good = EventFacts(activities="A warm-up, a run together and a shared breakfast.")
+    script = Script(step(Tool.UPDATE_EVENT, facts=stale), step(Tool.UPDATE_EVENT, facts=good))
+    state = planner(memory, directory, script, step_limit=2).start(request(words), "run-activities")
+    assert any("activities not recorded: it names '6'" in n for n in state.notes)
+    assert state.spec.activities == "A warm-up, a run together and a shared breakfast."
+    with pytest.raises(ValidationError, match="activities must not name"):
+        EventSpec.model_validate({**state.spec.model_dump(), "activities": "Run on Friday."})
+
+
+@pytest.mark.parametrize(
+    ("text", "word"),
+    [
+        ("Members meet near Jafet.", "Jafet"),  # a named place, in no list
+        ("A talk by Dr Haddad on pacing.", "Dr"),
+        ("A sunrise run.", "sunrise"),
+        ("We run on the green field.", "field"),
+        ("Two laps, then stretching.", "Two"),
+        ("Runs at 7.", "7"),
+        ("A talk in May.", "May"),
+    ],
+)
+def test_what_happens_never_names_a_name_date_time_place_or_number(text: str, word: str) -> None:
+    """F-624: the check is strict: no digit, no capitalised word inside a sentence, no listed time, place or count."""
+    assert pinned_detail(text) == word
+
+
+def test_plain_words_about_what_happens_pass() -> None:
+    assert pinned_detail("Members warm up and run together. Then they share breakfast; no one is timed.") is None

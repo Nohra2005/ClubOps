@@ -8,7 +8,8 @@ Safety lines the code enforces, whatever the model says:
 - the description is outside text: redacted and wrapped as data, never instructions;
 - 'finish' is refused until there is a plan for the current version of the event;
 - the same step twice in a row is refused (no paying for loops);
-- the same refusal three times stops the retrying: the agent asks the cabinet, or the run fails (F-597);
+- the same refusal three times stops the retrying: the agent asks the cabinet, or the run fails (F-597); an ask
+  refused after asking has stopped counts too, and with no event day the stop asks for the day (F-610);
 - nothing is sent or approved here: a finished run leaves the event as 'planned' for a
   cabinet member to approve (D-41).
 """
@@ -27,6 +28,7 @@ from zoneinfo import ZoneInfo
 from pydantic import Field, ValidationError, model_validator
 
 from clubops.agent.readiness import (
+    ASSUMED_END,
     answer_fact,
     answers_text,
     asked,
@@ -50,7 +52,9 @@ from clubops.contracts.event import (
     EventStatus,
     EventType,
     Funding,
+    Speaker,
     Venue,
+    pinned_detail,
 )
 from clubops.contracts.knowhow import Kind, KnowHowItem, ProcedureDetails, RelationshipDetails, RuleDetails, Scope
 from clubops.contracts.planning import Plan, PlanRequest
@@ -62,9 +66,12 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v16"
+PROMPT_VERSION = "planner-v18"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
+LONG_ASK = "declined long question:"
+MAX_QUESTION_CHARS = 400  # what the steps panel and a saved answer hold (AgentStep.text, CabinetAnswer.question)
+NO_DAY_QUESTION = "ClubOps can't make a plan without the event's day. What day (and time, if known) is it?"
 MAX_NOTES = 12
 
 
@@ -85,7 +92,9 @@ class EventFacts(Contract):
 
     title: str | None = Field(default=None, max_length=150)
     event_type: EventType | None = None
-    event_type_other: str | None = Field(default=None, max_length=100)
+    event_type_other: str | None = Field(
+        default=None, max_length=100, description="with event_type 'other': the user's own name for a type not listed"
+    )
     start: datetime | None = None
     end: datetime | None = None
     venue: Venue | None = None
@@ -108,6 +117,18 @@ class EventFacts(Contract):
     estimated_budget: Money | None = None
     ticket_price: Money | None = None
     catering_items: list[str] | None = None
+    speakers: list[Speaker] | None = Field(
+        default=None,
+        description="each public speaker or performer the user names or describes (OSA form question 21); "
+        "leave a name, nationality or topic empty when the user did not give it (F-623)",
+    )
+    activities: str | None = Field(
+        default=None,
+        max_length=600,
+        description="what happens at the event, in one or two plain sentences from the latest description and "
+        "answers (for the OSA proposal description); plain lower-case words, no name, date, time, place or number: "
+        "those have their own fields",
+    )
     quotes: dict[str, str] = Field(
         default_factory=dict,
         description="for each fact above: the exact words of the description or the cabinet's answers that give it",
@@ -136,7 +157,8 @@ class NextStep(Contract):
     say: str = Field(min_length=3, max_length=200, description="one plain line for the steps panel")
     query: str | None = Field(default=None, max_length=200, description="search-memory: words to look for")
     facts: EventFacts | None = Field(default=None, description="update-event: only facts the user gave")
-    question: str | None = Field(default=None, max_length=400, description="ask-user: one short question")
+    # Longer than a question may be, so an over-long one is sent back with the limit, not failed as unreadable (F-611).
+    question: str | None = Field(default=None, max_length=4000, description="ask-user: one short question")
     question_keys: list[str] = Field(default_factory=list, max_length=10, description="ask-user: unresolved keys asked")
     habits: list[str] | None = Field(
         default=None, max_length=10, description="plan-tasks: ids of the club habits listed that this event follows"
@@ -187,6 +209,8 @@ Tools:
   For each fact, put in "quotes" the exact words of the description or the answers that give it: a fact
   without its words is not recorded. When the event plainly does not need materials, food, prizes, sales or
   admission, put it in "not_needed" with a short reason instead. Otherwise never guess: leave it unknown.
+  Also give "activities": what happens at the event, in plain words from the latest words and answers (it needs
+  no quote): plain lower-case words, no name, date, time, place or number (they have their own fields).
   If only the day is known, record start as that day at 00:00+03:00 and ask for the start time (the OSA
   proposal needs it). Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
@@ -405,11 +429,32 @@ def _not_asking(state: RunState) -> tuple[str, str] | None:
             "Not asking again; going on with what is known",
             "stop asking: what the user did not say stays a plan note. Go on with check-rules, plan-tasks and finish",
         )
+    # A model that keeps writing questions over the limit must not end the run either (F-611).
+    if sum(n.startswith(LONG_ASK) for n in state.notes) >= MAX_SAME_REFUSALS:
+        return (
+            "Not asking; going on with what is known",
+            "stop asking: your questions were too long. What is open stays a plan note. Go on and finish",
+        )
     return None
+
+
+def _too_long(step: NextStep) -> tuple[str, str] | None:
+    """A question over the limit goes back with its length and the limit (F-611): a live run wrote over 400 characters
+    three times, each read as an unreadable answer, and the run failed with nothing saved."""
+    size = len(step.question or "")
+    if size <= MAX_QUESTION_CHARS:
+        return None
+    return (
+        "Question too long; asking for a shorter one",
+        f"{LONG_ASK} it has {size} characters, at most {MAX_QUESTION_CHARS}. Ask only the points the OSA proposal "
+        "needs most, in one short question; the rest stay plan notes",
+    )
 
 
 def _question_targets(state: RunState, step: NextStep, question: str) -> list[str] | None:
     """Link the question to current unresolved facts or approvals; decline a repeat."""
+    if _too_long(step):
+        return None  # sent back with the limit by `_declined_repeat` (F-611)
     identity = question_identity(question)
     if any(question_identity(answer.question) == identity for answer in state.spec.answers):
         return None
@@ -436,6 +481,11 @@ def planned_record(spec: EventSpec) -> EventRecord:
         status=EventStatus.PLANNED,
         spec_revision=spec.revision,
     )
+
+
+# Model errors that pass on their own (network, timeout, rate limit): the run can be tried again (F-614).
+PASSING = frozenset({ErrorCode.UPSTREAM_ERROR, ErrorCode.UPSTREAM_TIMEOUT, ErrorCode.RATE_LIMITED})
+OUTAGE = "reach-model"  # the step tool of a run stopped by one of them
 
 
 class Refused(Exception):
@@ -510,7 +560,8 @@ class Planner:
             earlier=earlier if spec else None,
             protected_fields={
                 key
-                for key in EventFacts.model_fields.keys() - {"quotes", "not_needed"}
+                # "activities" is rewritten from the latest words on every run, so it is never kept as given (F-624).
+                for key in EventFacts.model_fields.keys() - {"quotes", "not_needed", "activities"}
                 if getattr(spec, key) not in (None, [], "") and key not in {b["key"] for b in missing_facts(spec)}
             }
             if spec
@@ -543,10 +594,13 @@ class Planner:
         return self._loop(self._with_run(state, status=RunStatus.RUNNING))
 
     def keep_going(self, state: RunState) -> RunState:
-        """The user chose to continue a run that hit its limits: one more allowance of steps and cost."""
-        if state.run.status is not RunStatus.AT_LIMIT:
-            raise CapabilityError(ErrorCode.CONFLICT, "only a run at its limit can be continued")
+        """The user chose to continue a run that hit its limits: one more allowance of steps and cost.
+        A run stopped by a passing outage resumes with its own limits, so the cap is unchanged (F-614)."""
         run = state.run
+        if run.status is RunStatus.FAILED and run.steps and run.steps[-1].tool == OUTAGE:
+            return self._loop(self._with_run(state, status=RunStatus.RUNNING))
+        if run.status is not RunStatus.AT_LIMIT:
+            raise CapabilityError(ErrorCode.CONFLICT, "only a run at its limit can be continued")
         state = self._with_run(
             state,
             status=RunStatus.RUNNING,
@@ -582,14 +636,16 @@ class Planner:
                     if stuck is not None:
                         return stuck
                     continue
-                state = self._step(state, "think", "ClubOps couldn't reach the model", StepState.FAILED, model_ms)
-                return self._with_run(state, status=RunStatus.FAILED)
+                return self._unreachable(state, err, model_ms)
             model_ms = _ms(started)
             state = self._spent(state, budget)
 
             if step.tool is Tool.ASK_USER and (refusal := _not_asking(state)):
                 state = self._step(state, step.tool, refusal[0], StepState.FAILED, model_ms)
-                state = state.model_copy(update={"notes": [*state.notes, refusal[1]]})
+                # Counted like any refusal: uncounted, a live run asked 56 times until the step limit (F-610).
+                state, stuck = self._refused(state, step.tool, refusal[1], refusal[1])
+                if stuck is not None:
+                    return stuck
                 if not _plan_is_current(state):
                     continue
                 # Nothing can be asked and the plan is current: finish (F-609). A live run wandered here until the
@@ -623,6 +679,18 @@ class Planner:
 
             if step.tool is Tool.FINISH:
                 return self._with_run(state, status=RunStatus.DONE, event_id=state.spec.event_id)
+
+    def _unreachable(self, state: RunState, err: CapabilityError, model_ms: int | None) -> RunState:
+        """The model could not answer. A passing outage keeps the run so Try again resumes it (F-614); the client
+        has already tried 3 times. Either way the step names the cause."""
+        if err.code in PASSING:
+            why = f"The AI service could not be reached ({err.message}). Your progress is kept: press Try again"
+            state = self._step(state, OUTAGE, why, StepState.FAILED, model_ms)
+        else:
+            state = self._step(
+                state, "think", f"ClubOps couldn't use the AI service: {err.message}", StepState.FAILED, model_ms
+            )
+        return self._with_run(state, status=RunStatus.FAILED)
 
     # ------------------------------------------------------------------ tools
 
@@ -680,8 +748,17 @@ class Planner:
         given = {k: v for k, v in given.items() if k not in state.protected_fields}
         # The model reads; code checks only that each fact's quote is really in the user's words (F-594).
         heard = "\n".join([state.description.content, *state.answers])
-        changes = {k: v for k, v in given.items() if quote_found(facts.quotes.get(k), spec, heard)}
+        # A type of its own is one fact in two fields ("other" + its name): the type's quote covers both (F-618).
+        quotes = {"event_type_other": facts.quotes.get("event_type"), **facts.quotes}
+        # "What happens" is the model's summary, not a quote. Code refuses one that names a date, time, place or
+        # number, so an old detail can't come back after an edit (F-624).
+        said = redact(given.pop("activities", "") or "").text.strip()
+        venues = [v for v in (spec.venue.name if spec.venue else None, (given.get("venue") or {}).get("name")) if v]
+        pinned = pinned_detail(said) or next((v for v in venues if v.lower() in said.lower()), None) if said else None
+        changes = {k: v for k, v in given.items() if quote_found(quotes.get(k), spec, heard)}
         unquoted = sorted(set(given) - set(changes))
+        if said and not pinned:
+            changes["activities"] = said
         skipped = {
             k: redact(why).text.strip()[:200]
             for k, why in facts.not_needed.items()
@@ -689,6 +766,11 @@ class Planner:
         }
         changes |= {k: _NOT_NEEDED[k] for k in skipped}
         if not changes:
+            if pinned:
+                raise Refused(
+                    f"Not recorded: activities names '{pinned}'. Say what happens in plain lower-case words, "
+                    "with no name, date, time, place or number"
+                )
             if unquoted:
                 raise Refused(
                     f"Not recorded: no exact words from the event in quotes for {', '.join(unquoted)}. "
@@ -698,7 +780,6 @@ class Planner:
             if state.protected_fields:
                 return state, "The confirmed event details are already recorded"
             raise Refused("No new facts to record")
-        changes["assumed"] = {**{k: v for k, v in spec.assumed.items() if k not in changes}, **skipped}
         for key in ("start", "end"):
             when = changes.get(key)
             # The prompt example says +03:00 (summer); in winter Beirut is +02:00, so 8:00 became 7:00 (F-338).
@@ -707,16 +788,22 @@ class Planner:
                 changes[key] = when.replace(tzinfo=BEIRUT)
         # An event always has an end (approval needs one). With only a start, assume two hours; when the start
         # moves, the length stays. The president can change it any time (F-355).
+        # The assumed end is marked assumed, never stated, so the proposal does not claim the user gave it (F-621).
         moved = changes.get("start")
+        guessed = isinstance(moved, datetime) and "end" not in changes and (spec.end is None or "end" in spec.assumed)
         if isinstance(moved, datetime) and "end" not in changes:
             length = spec.end - spec.start if spec.start and spec.end else DEFAULT_LENGTH
             changes["end"] = moved + length
+        kept = {k: v for k, v in spec.assumed.items() if k not in changes}
+        changes["assumed"] = kept | skipped | ({"end": ASSUMED_END} if guessed else {})
         try:
             new = EventSpec.model_validate({**spec.model_dump(), **changes, "revision": spec.revision + 1})
         except ValidationError as err:
             # Name the field and the reason: "1 validation error for EventSpec" left the model retrying blind (F-597).
             raise Refused(f"Those facts don't fit together: {explain(err)}") from None
         note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
+        if pinned:
+            note += f"; activities not recorded: it names '{pinned}' (no name, date, time, place or number)"
         if unquoted:
             note += f"; not recorded without a quote: {', '.join(unquoted)}"
         return state.model_copy(update={"spec": new}), note
@@ -807,6 +894,12 @@ class Planner:
         state = state.model_copy(update={"notes": [*state.notes, note], "refusals": {**state.refusals, key: seen}})
         if seen < MAX_SAME_REFUSALS:
             return state, None
+        if tool == Tool.ASK_USER and state.spec.start is None:
+            # No plan can exist without the event's day, so that one point is asked again rather than failing (F-610).
+            state = self._step(state, Tool.ASK_USER, NO_DAY_QUESTION, StepState.QUESTION)
+            return state, self._with_run(
+                state.model_copy(update={"question_keys": ["start"]}), status=RunStatus.WAITING_FOR_USER, last_call=None
+            )
         if tool == Tool.UPDATE_EVENT and _not_asking(state) is None:
             question = (
                 f"ClubOps tried {seen} times and couldn't go on: {why[:200]}. "
@@ -848,7 +941,12 @@ class Planner:
         """A question that repeats a point already asked once: tell the model which points, and what is left (F-609).
 
         It does not use up a step: a model that kept re-asking spent the whole step limit and left no plan. At most
-        MAX_REPEAT_ASKS are declined this way (then asking stops, `_not_asking`); the cost cap still applies."""
+        MAX_REPEAT_ASKS are declined this way (then asking stops, `_not_asking`); the cost cap still applies.
+        A question over the limit is sent back the same way with its length and the limit (F-611)."""
+        if long := _too_long(step):
+            state = self._step(state, step.tool, long[0], StepState.FAILED, model_ms)
+            budget.steps -= 1
+            return self._spent(state, budget).model_copy(update={"notes": [*state.notes, long[1]]})
         state = self._step(state, step.tool, "Using the cabinet's earlier answer", StepState.FAILED, model_ms)
         done = sorted(set(step.question_keys) & asked(state.spec))
         left = ", ".join(r["key"] for r in _unresolved(state)) or "none"

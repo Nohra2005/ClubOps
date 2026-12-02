@@ -133,3 +133,22 @@ def test_a_late_approval_task_says_too_late_and_ask_osa() -> None:
     assert rows[0]["too_late"] is True
     notes = late_notes("running-club", rows, {"ev-run-1"}, set(), date(2026, 11, 4))
     assert notes[0].title == "Too late: OSA event proposal (Campus fun run). Ask OSA for an exception."
+
+
+def test_a_too_late_task_due_today_counts_and_notes_from_its_missed_deadline() -> None:
+    """F-617: a too-late task is shown due today; its note must not be re-sent each day the 'today' moves."""
+    row = {
+        "task_id": "ev-run-1/osa-proposal",
+        "event_id": "ev-run-1",
+        "title": "OSA event proposal",
+        "owner_role": "president",
+        "due": "2026-11-04",
+        "missed_deadline": "2026-11-02",
+        "state": "overdue",
+        "too_late": True,
+    }
+    rows = late_rows([row], [], date(2026, 11, 4))
+    assert rows[0]["days_late"] == 2
+    sent = {n.item_id for n in late_notes("running-club", rows, {"ev-run-1"}, set(), date(2026, 11, 4))}
+    next_day = late_rows([{**row, "due": "2026-11-05"}], [], date(2026, 11, 5))
+    assert late_notes("running-club", next_day, {"ev-run-1"}, sent, date(2026, 11, 5)) == []

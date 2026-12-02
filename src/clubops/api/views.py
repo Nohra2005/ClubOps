@@ -11,7 +11,7 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from clubops.agent.readiness import fact_label, missing_facts, only_for_osa
+from clubops.agent.readiness import ASSUMED_END, fact_label, missing_facts, only_for_osa
 from clubops.agent.rules_judge import every_event
 from clubops.api.store import PlannedEvent, UploadRecord
 from clubops.contracts.calendar import CalendarItem
@@ -111,8 +111,15 @@ def fields(spec: EventSpec) -> dict[str, str]:
     }
 
 
+FIELD_NAMES = {"end": "end_time", "has_catering": "catering"}
+
+
 def _origins(spec: EventSpec) -> dict[str, dict[str, str]]:
-    return {k: {"origin": "stated" if v else "missing"} for k, v in fields(spec).items()}
+    # A value the planner set itself (an assumed end, a "not needed" no) is a default, never "You said" (F-621).
+    assumed = {FIELD_NAMES.get(k, k) for k in spec.assumed}
+    return {
+        k: {"origin": "missing" if not v else "default" if k in assumed else "stated"} for k, v in fields(spec).items()
+    }
 
 
 def tasks(
@@ -162,6 +169,7 @@ def tasks(
             row["requirement_id"] = t.requirement_id
             if str(current) == TaskState.OVERDUE and (statuses or {}).get(t.requirement_id, "needed") == "needed":
                 row["too_late"] = True  # an OSA approval past its date: ask OSA for an exception (F-599)
+                row["missed_deadline"], row["due"] = row["due"], today.isoformat()  # due now, not on a past day (F-617)
             item = rules.get(by_req.get(t.requirement_id, ""))
             if item is not None:
                 row["source"] = source(item)
@@ -227,7 +235,10 @@ def approvals(
 def plan_notes(spec: EventSpec, approval_rows: list[dict[str, Any]]) -> list[str]:
     """What the plan could not confirm, in plain words. Never assumed "no", never blocks approval (F-589, F-595)."""
     notes = [f"Not confirmed: {row['question']}" for row in missing_facts(spec)]
-    notes += [f"{fact_label(k)}: not needed ({why})" for k, why in spec.assumed.items()]
+    notes += [
+        f"Not confirmed: end time ({why})" if why == ASSUMED_END else f"{fact_label(k)}: not needed ({why})"
+        for k, why in spec.assumed.items()
+    ]
     for row in approval_rows:
         if row.get("passed"):
             notes.append(f"Too late: {row['name']} was due {row['deadline']}. Ask OSA for an exception.")

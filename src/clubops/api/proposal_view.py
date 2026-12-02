@@ -18,7 +18,7 @@ from clubops.contracts.common import CABINET_ROLES, Role
 from clubops.contracts.event import EventSpec
 from clubops.contracts.forms import DraftProposalRequest, FormTemplate
 from clubops.contracts.rules import RuleApplication
-from clubops.drafts.proposal import draft_proposal
+from clubops.drafts.proposal import FILE_WITH_TEXT, draft_proposal
 
 # Relative to the working directory, like the rulebook: the image runs from /app and copies data/forms there.
 TEMPLATE = Path("data/forms/osa_event_proposal_2026_2027.json")
@@ -40,7 +40,7 @@ def editable_field(field_id: str) -> str | None:
     """Why a typed answer for this question cannot be kept, or None when it can (F-608)."""
     template = FormTemplate.model_validate(json.loads(TEMPLATE.read_text()))
     field = next((f for f in template.fields if f.field_id == field_id), None)
-    if field is None or field.source.startswith("attachment."):
+    if field is None or (field.source.startswith("attachment.") and field.source not in FILE_WITH_TEXT):
         return "That question is not on the OSA proposal form."
     if field.source in NEVER_STORED:
         return "ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form."
@@ -77,7 +77,7 @@ def proposal_rows(
     rows = []
     for field in template.fields:
         answer = draft.answers.get(field.field_id)
-        if answer is None:  # a file to attach, not an answer
+        if answer is None:  # a file to attach with no words the app knows
             continue
         value = answer.value
         if value in ("", []) or (adviser is None and field.source in _BLANK_WHEN_NO_ADVISER):

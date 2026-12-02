@@ -614,6 +614,30 @@ def test_the_proposal_tab_hides_rows_that_do_not_apply_and_never_fills_a_non_aub
     } & set(rows)
 
 
+def test_the_proposal_tab_shows_speaker_details_and_lets_a_person_correct_them(template: Any) -> None:
+    """F-623: the Proposal tab skipped every file question, so Q21's speaker names never showed and could not
+    be typed. The other file-only questions stay off the tab."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import editable_field, proposal_rows
+    from clubops.contracts.common import Role
+    from clubops.contracts.event import Speaker
+    from tests.test_proposal_draft import request
+
+    who = Speaker(first_name="Sam", last_name="Synthetic", nationality="Lebanese", topic="Sports nutrition")
+    spec = request(template).spec.model_copy(update={"speakers": [who]})
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@aub.edu.lb")
+    rows = {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
+    assert rows["q21"]["value"] == "Sam Synthetic, Lebanese, Sports nutrition"
+    assert rows["q21"]["origin"] == "stated"
+    assert not {"q29", "q30", "q31"} & set(rows)
+    assert editable_field("q21") is None
+    assert editable_field("q29") is not None
+    typed = proposal_rows(spec, [boss], "m-president", date(2026, 12, 1), {"q21": "Sam Synthetic, French, Recovery"})
+    assert {r["field_id"]: r["value"] for r in typed}["q21"] == "Sam Synthetic, French, Recovery"
+
+
 def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_dir: Path, scripts: Scripts) -> None:
     people = MemberStore(data_dir)
     people.add("running-club", "Test VP", "tv05@mail.aub.edu", Role.VICE_PRESIDENT)
@@ -797,6 +821,11 @@ def test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date(
     assert not any(t.get("too_late") for t in detail["tasks"] if not t.get("requirement_id"))
     home = {r["task_id"]: r for r in client.get("/api/tasks/late").json()}
     assert all(home[t["task_id"]]["too_late"] for t in late_tasks)
+    # F-617: a too-late task is due now, not on its past date; the missed OSA deadline is still shown.
+    deadlines = {a["approval_id"]: a["deadline"] for a in late}
+    assert all(t["due"] == NOW.date().isoformat() for t in late_tasks)
+    assert all(t["missed_deadline"] == deadlines[t["requirement_id"]] for t in late_tasks)
+    assert all(home[t["task_id"]]["days_late"] > 0 for t in late_tasks)  # counted from the missed deadline
 
 
 # ----------------------------------------------------------------- drafts (J-07, D-279)

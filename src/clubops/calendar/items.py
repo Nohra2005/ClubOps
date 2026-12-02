@@ -21,7 +21,9 @@ from clubops.contracts.event import EventSpec
 from clubops.contracts.planning import Plan
 
 
-def event_items(spec: EventSpec, plan: Plan, *, approved: bool) -> list[CalendarItem]:
+def event_items(spec: EventSpec, plan: Plan, *, approved: bool, today: date) -> list[CalendarItem]:
+    """The event and its tasks. A task whose day already passed goes on today, never on a past day; an OSA approval
+    among them says it is too late and to ask OSA, with the missed deadline (F-617)."""
     if not approved:
         raise ValueError("only approved plans produce calendar items")
     if spec.event_id != plan.event_id or spec.revision != plan.spec_revision:
@@ -49,8 +51,12 @@ def event_items(spec: EventSpec, plan: Plan, *, approved: bool) -> list[Calendar
                 club_id=spec.club_id,
                 event_id=spec.event_id,
                 kind=ItemKind.TASK,
-                title=task.title,
-                date=task.due,
+                title=(
+                    f"Too late: {task.title} (was due {task.due}). Ask OSA for an exception."
+                    if task.requirement_id and task.due < today
+                    else task.title
+                )[:200],
+                date=max(task.due, today),
                 owner_role="all_cabinet" if task.calendar_all_cabinet else task.owner_role or Role.PRESIDENT,
                 reminders=[Reminder(before_days=2), Reminder(on_day_at="08:00:00")],
             )

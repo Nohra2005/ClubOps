@@ -174,6 +174,38 @@ describe('published 0.2.0 contract responses', () => {
     expect(failedAnswer).toContain('Check plan status');
   });
 
+  it('offers Try again only when the AI service could not be reached (F-614)', () => {
+    const dropped = readAgentRun(
+      {
+        ...run,
+        status: 'failed',
+        steps: [
+          {
+            n: 1,
+            tool: 'reach-model',
+            text: 'The AI service could not be reached (timed out). Your progress is kept: press Try again',
+            state: 'failed',
+          },
+        ],
+      },
+      run.run_id,
+    );
+    const html = renderToStaticMarkup(
+      <AgentSteps run={dropped} onContinue={() => {}} resumeSameRun />,
+    );
+    expect(html).toContain('Try again');
+    expect(html).not.toContain('Go back to Events');
+    const broken = readAgentRun(
+      { ...run, status: 'failed', steps: [{ ...run.steps[0], state: 'failed' }] },
+      run.run_id,
+    );
+    const other = renderToStaticMarkup(
+      <AgentSteps run={broken} onContinue={() => {}} resumeSameRun />,
+    );
+    expect(other).not.toContain('Try again');
+    expect(other).toContain('Go back to Events');
+  });
+
   it.each(Object.entries(runStatuses))(
     'renders the published run state %s as %s',
     (wire, screen) => {

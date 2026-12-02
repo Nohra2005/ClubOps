@@ -6,6 +6,7 @@ onto the form without translation. Unknown facts stay ``None`` and become questi
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Self
@@ -103,6 +104,38 @@ class Speaker(Contract):
     topic: str = Field(max_length=200)
 
 
+# "What happens" must not repeat a date, time, place or count: the event's own fields hold those and an edit can
+# change them, so a copy here could bring an old one back (F-624). The check is strict on purpose:
+# - no digit at all;
+# - no capitalised word except a sentence's first: named places, months, days and people are proper nouns;
+# - no word from the lists below (lower-case places, times of day, number words), so "the green field" or
+#   "a sunrise run" are refused too. "may" and "one" are allowed ("people may join", "no one").
+# The planner also refuses the venue's own name, even at the start of a sentence.
+_PINNED_WORDS = re.compile(
+    r"\b(today|tonight|tomorrow|yesterday|noon|midnight|o'?clock|morning|afternoon|evening|night|sunrise|sunset|"
+    r"weekend|week|weekly|month|monthly|year|daily|semester|term|"
+    r"(mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|"
+    r"october|november|december|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|"
+    r"forty|fifty|hundred|thousand|dozen|half|twice|"
+    r"hall|halls|field|room|rooms|auditorium|building|campus|gate|street|road|theater|theatre|gym|oval|stadium|"
+    r"library|cafeteria|beach|park|venue|lab|court|pool|track|lebanon|beirut|hamra)\b",
+    re.IGNORECASE,
+)
+_SENTENCE_START = re.compile(r"(?:^|[.!?]\s+)$")
+
+
+def pinned_detail(text: str) -> str | None:
+    """The first word in ``text`` that names, or may name, a date, time, place or number, if any."""
+    if digit := re.search(r"\d", text):
+        return digit.group(0)
+    if found := _PINNED_WORDS.search(text):
+        return found.group(0)
+    for word in re.finditer(r"[A-Za-z][\w'-]*", text):
+        if word.group(0)[0].isupper() and not _SENTENCE_START.search(text[: word.start()]):
+            return word.group(0)
+    return None
+
+
 class CabinetAnswer(Contract):
     """A cabinet answer, kept whole with its question outside the free-text description (F-548)."""
 
@@ -126,6 +159,12 @@ class EventSpec(Contract):
     event_type: EventType | None = None
     event_type_other: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=2000)
+    activities: str | None = Field(
+        default=None,
+        max_length=600,
+        description="what happens at the event, in plain words from the cabinet's latest words and answers; never a "
+        "date, time, place or number (those live in their own fields, so an edit can't leave an old one here)",
+    )
     start: datetime | None = None
     end: datetime | None = None
     venue: Venue | None = None
@@ -168,6 +207,8 @@ class EventSpec(Contract):
             raise ValueError("sdgs are distinct integers 1..17")
         if Funding.NO_EXPENSES in self.funding and not set(self.funding) <= CLUB_PAYS_NOTHING:
             raise ValueError("'no_expenses' excludes the club's funding sources")
+        if self.activities and (word := pinned_detail(self.activities)):
+            raise ValueError(f"activities must not name a date, time, place or number ('{word}')")
         return self
 
     @property
