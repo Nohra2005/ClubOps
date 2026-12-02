@@ -823,3 +823,26 @@ def test_an_old_rebuild_cannot_overwrite_a_newer_edit_or_answer(
         assert [a.answer for a in saved.spec.answers] == ["New cabinet answer"]
     finally:
         store.close()
+
+
+def test_rebuild_after_a_date_edit_hands_the_last_rule_reading_to_the_planner(
+    client: TestClient, scripts: Scripts, data_dir: Path
+) -> None:
+    """F-598: the Rebuild button passes the last plan's rule verdicts, so a date-only edit keeps them."""
+    from clubops.agent.runs import RunStore
+
+    sign_in(client)
+    first = plan(client, scripts)
+    event_id = client.get(f"/api/runs/{first}").json()["event_id"]
+    url = f"/api/events/{event_id}"
+    assert client.patch(url, json={"fields": {"date": "2026-11-18"}}, headers=HEADERS).status_code == 200
+    scripts.queue.append(PLAN)
+    again = client.post(f"{url}/rebuild", headers=HEADERS).json()["run_id"]
+    assert client.get(f"/api/runs/{again}").json()["status"] == "done"
+    runs = RunStore(data_dir, "running-club")
+    try:
+        old, new = runs.get(first), runs.get(again)
+        assert old is not None and new is not None and new.earlier is not None
+        assert new.earlier[1] == old.rules
+    finally:
+        runs.close()

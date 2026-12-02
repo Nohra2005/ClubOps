@@ -34,7 +34,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from clubops import late_tasks as late
-from clubops.agent.planner import ModelDecider, Planner, RunState, planned_record
+from clubops.agent.planner import ModelDecider, Planner, RunState, earlier_reading, planned_record
 from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
@@ -85,6 +85,7 @@ from clubops.contracts.knowhow import (
     VerifyDecision,
     VerifyRequest,
 )
+from clubops.contracts.rules import RuleApplication
 from clubops.drafts.templates import draft_template
 from clubops.drafts.whatsapp import WHATSAPP_DRAFTS, draft_whatsapp
 from clubops.gmail_connect import GmailConnectError, GmailService, GmailSettings, gmail_settings_from_env
@@ -629,7 +630,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def get_event(event_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
         return event_detail(member.club_id, event_id, member.member_id)
 
-    def run_plan(club_id: str, run_id: str, description: str, spec: EventSpec | None) -> None:
+    def run_plan(
+        club_id: str,
+        run_id: str,
+        description: str,
+        spec: EventSpec | None,
+        earlier: tuple[EventSpec, RuleApplication] | None = None,
+    ) -> None:
         with club(club_id) as (store, directory, runs, api):
 
             def save(state: RunState) -> None:
@@ -648,6 +655,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     run_id,
                     spec,
                     defer_record=True,
+                    earlier=earlier,
                 )
                 finish(state, runs, api)
             except CapabilityError:
@@ -699,13 +707,15 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.post("/api/events/{event_id}/rebuild", status_code=202)
     def rebuild(event_id: str, background: BackgroundTasks, member: Member = Depends(plan_events)) -> dict[str, str]:  # noqa: B008
-        with club(member.club_id) as (_, _, _, api):
+        with club(member.club_id) as (_, _, runs, api):
             event = api.event(event_id)
+            last = runs.get(event.run_id) if event is not None and event.run_id else None
         if event is None:
             raise HTTPException(404, "No such event.")
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         starting[run_id] = member.club_id
-        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec)
+        earlier = earlier_reading(last)  # the last plan's rule verdicts stand unless the edit changes them (F-598)
+        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec, earlier)
         return {"run_id": run_id}
 
     def load_run(member: Member, run_id: str) -> RunState:
