@@ -682,7 +682,7 @@ class Planner:
         given = {k: v for k, v in given.items() if k not in state.protected_fields}
         # The model reads; code checks only that each fact's quote is really in the user's words (F-594).
         heard = "\n".join([state.description.content, *state.answers])
-        # A type of its own is one fact in two fields ("other" + its name): the type's quote covers both (F-610).
+        # A type of its own is one fact in two fields ("other" + its name): the type's quote covers both (F-615).
         quotes = {"event_type_other": facts.quotes.get("event_type"), **facts.quotes}
         changes = {k: v for k, v in given.items() if quote_found(quotes.get(k), spec, heard)}
         unquoted = sorted(set(given) - set(changes))
