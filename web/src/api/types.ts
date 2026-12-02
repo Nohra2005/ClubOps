@@ -34,7 +34,7 @@ export type Origin = 'stated' | 'retrieved' | 'computed' | 'inferred' | 'default
 export type EventStatus = 'draft' | 'planned' | 'approved' | 'done' | 'closed' | 'cancelled';
 export type TaskState = 'todo' | 'due_today' | 'overdue' | 'done';
 export type KnowledgeTab = 'rules' | 'tips' | 'documents' | 'contacts';
-/** Where a contact sits on the Contacts tab (F-603). */
+/** Where a contact sits on the Contacts tab (F-605). */
 export type ContactSection = 'aub' | 'sponsors' | 'organisations' | 'vendors' | 'other';
 export type DraftType =
   | 'announcement'
@@ -388,7 +388,7 @@ export interface KnowledgeItem {
   last_event?: string;
   /** Contacts tab only: which section it belongs in. */
   section?: ContactSection;
-  /** Documents tab only: the upload record and the approved facts learned from it (F-604). */
+  /** Documents tab only: the upload record and the approved facts learned from it (F-606). */
   uploaded_at?: string;
   uploaded_by?: string;
   facts_sent?: number;

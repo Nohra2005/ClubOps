@@ -252,28 +252,57 @@ def not_needed(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[
     return sorted(out, key=lambda r: not r["lifted"])
 
 
+def _warned(d: DerivedRequirement, verdicts: dict[str, RuleVerdict]) -> RuleVerdict | None:
+    """The verdict that makes a limit a warning: the judge said it applies (its quote was checked against the event)
+    and gave a reason. "Unknown whether the club makes posters" is not a warning on this event (F-602), and a
+    warning with no reason is dropped (F-603): such a limit is shown once, in Tips."""
+    return next(
+        (
+            v
+            for i in d.from_items
+            if (v := verdicts.get(i)) is not None and v.verdict is Applicability.APPLIES and v.reason.strip()
+        ),
+        None,
+    )
+
+
 def warnings(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
-    """Limits the event may break (a last date, a blocked week). They are read and acknowledged, never a task, and
-    they never stop the plan from being approved: the president decides, usually with the adviser (F-349)."""
+    """Limits the event's facts trigger (a last date, a blocked week, a sponsor brand). They are read and
+    acknowledged, never a task, and they never stop the plan from being approved: the president decides, usually
+    with the adviser (F-349). Only limits the judge says apply, with a reason, are shown (F-602, F-603)."""
     if event.rules is None:
         return []
-    reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
     verdicts = {v.item_id: v for v in event.rules.verdicts}
     out = []
     for d in event.rules.requirements:
-        if not _restriction(d):
+        if not _restriction(d) or (v := _warned(d, verdicts)) is None:
             continue
-        rule_id = d.from_items[0]
-        item = rules.get(rule_id)
-        row = {
-            "warning_id": d.requirement.requirement_id,
-            "name": d.requirement.name,
-            "why": reasons.get(rule_id, ""),
-            "uncertain": d.uncertain,
-            "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
-        }
-        out.append(_with_question(row, d, verdicts))
+        item = rules.get(v.item_id)
+        out.append(
+            {
+                "warning_id": d.requirement.requirement_id,
+                "name": d.requirement.name,
+                "why": v.reason.strip(),
+                "uncertain": False,
+                "source": source(item) if item else {"item_id": v.item_id, "label": "Rule no longer current"},
+            }
+        )
     return out
+
+
+def tips(event: PlannedEvent, rules: dict[str, KnowHowItem]) -> list[dict[str, Any]]:
+    """General rules ("both") plus limits that may matter but that this event's facts do not trigger, each once
+    (F-347, F-602). Club-only rules stay in Knowledge."""
+    general = [r for r in rules.values() if isinstance(r.details, RuleDetails) and r.details.applies_to == "both"]
+    if event.rules is not None:
+        verdicts = {v.item_id: v for v in event.rules.verdicts}
+        for d in event.rules.requirements:
+            if _restriction(d) and _warned(d, verdicts) is None:
+                general += [rules[i] for i in d.from_items if i in rules]
+    return [
+        {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
+        for r in {r.item_id: r for r in general}.values()
+    ]
 
 
 def summary(record: EventRecord | None, event: PlannedEvent, task_rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -347,11 +376,7 @@ def detail(
             "tasks": task_rows,
             "proposal": proposal or [],
             "drafts": {WEB_DRAFT[d.draft_type]: draft(d) for d in drafts or []},
-            "tips": [  # "both" rules the plan could not tie to this event; club-only rules stay in Knowledge (F-347)
-                {"item_id": r.item_id, "title": r.title, "statement": r.statement, "source": source(r)}
-                for r in rules.values()
-                if isinstance(r.details, RuleDetails) and r.details.applies_to == "both"
-            ],
+            "tips": tips(event, rules),
             "leaders": [],
             "route": "",
         }
@@ -364,7 +389,7 @@ def detail(
 # --------------------------------------------------------------- knowledge
 
 
-# One Contacts tab, in sections (F-603). Old "?tab=sponsors" links open Contacts.
+# One Contacts tab, in sections (F-605). Old "?tab=sponsors" links open Contacts.
 CONTACT_SECTIONS = {
     "aub_office": "aub",
     "sponsor": "sponsors",
@@ -375,7 +400,7 @@ CONTACT_SECTIONS = {
 }
 TAB_ALIASES = {"sponsors": "contacts"}
 # A contact the model filed as another kind (a lesson about a sponsor, say) is still found under Contacts by its
-# tags, so the club's sponsors and contacts never hide among the tips (F-603).
+# tags, so the club's sponsors and contacts never hide among the tips (F-605).
 _SPONSOR_TAGS = {"sponsor", "sponsors", "sponsorship"}
 _CONTACT_TAGS = _SPONSOR_TAGS | {"contact", "contacts", "partner", "partners", "partnership"}
 
@@ -446,7 +471,7 @@ def upload_source_id(source_id: str, name: str) -> bool:
 
 
 def document(record: UploadRecord, learned: list[KnowHowItem]) -> dict[str, Any]:
-    """An uploaded document on the Documents tab, with the approved facts learned from it (F-604)."""
+    """An uploaded document on the Documents tab, with the approved facts learned from it (F-606)."""
     count = record.facts
     return {
         "item_id": record.doc_id,

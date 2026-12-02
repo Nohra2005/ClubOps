@@ -706,7 +706,7 @@ export function createMockTransport(
       };
     } else if (path === '/knowledge') {
       const asked = url.searchParams.get('tab');
-      const tab = asked === 'sponsors' ? 'contacts' : asked; // old Sponsors links open Contacts (F-603)
+      const tab = asked === 'sponsors' ? 'contacts' : asked; // old Sponsors links open Contacts (F-605)
       const q = (url.searchParams.get('q') ?? '').toLowerCase();
       result =
         options.scenario === 'empty'

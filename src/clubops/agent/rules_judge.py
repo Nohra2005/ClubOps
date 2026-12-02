@@ -263,6 +263,8 @@ def read_answer(
     if judged.verdict == "osa":
         return _osa(base, judged.reason or "only OSA can settle this")
     if judged.verdict == "ask":
+        if base.verdict is not Applicability.UNCERTAIN:
+            return base  # a recorded fact settles it ("AUB students only"): a guess never reopens it (F-604)
         return _open(base, rule, judged.reason, judged.question, judged.ask_who)
     has_quote = bool(judged.quote and judged.quote.strip())
     if (judged.verdict == "applies" and not has_quote) or (has_quote and not quote_found(judged.quote, spec, facts)):

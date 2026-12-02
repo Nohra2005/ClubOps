@@ -1004,7 +1004,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         ]
 
     def uploads(store: KnowHowStore, api: ApiStore, club_id: str) -> list[dict[str, Any]]:
-        """The club's uploaded documents, each with the approved facts learned from it (F-604)."""
+        """The club's uploaded documents, each with the approved facts learned from it (F-606)."""
         known = visible(store, club_id)
         return [
             views.document(
@@ -1016,7 +1016,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.get("/api/knowledge")
     def knowledge(tab: str = "", q: str = "", member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
-        tab = views.TAB_ALIASES.get(tab, tab)  # old Sponsors links open Contacts (F-603)
+        tab = views.TAB_ALIASES.get(tab, tab)  # old Sponsors links open Contacts (F-605)
         with club(member.club_id) as (store, _, _, api):
             if tab == "documents":
                 docs = uploads(store, api, member.club_id)
@@ -1508,7 +1508,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return document_view(member, name, len(found), note)
 
     def document_view(member: Member, name: str, count: int, note: str = "") -> dict[str, Any]:
-        """Keep a record of the upload (never the file) so the Documents tab lists it (F-604)."""
+        """Keep a record of the upload (never the file) so the Documents tab lists it (F-606)."""
         record = UploadRecord(
             doc_id=f"doc-{uuid.uuid4().hex[:8]}",
             name=name,
