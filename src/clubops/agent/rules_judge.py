@@ -28,7 +28,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from clubops.agent.readiness import ANSWERS, answered_tag, answers_text
+from clubops.agent.readiness import ANSWERS, answered_tag, answers_text, asked
 from clubops.agent.rules_check import _norm, check_rules, question_for
 from clubops.capabilities.plan import derive_requirements
 from clubops.capabilities.runner import CapabilityError
@@ -39,7 +39,7 @@ from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 
-PROMPT_VERSION = "rules-judge-v8"  # v8: answers and club facts in their own sections (F-548, F-550)
+PROMPT_VERSION = "rules-judge-v9"  # v9: club-plan facts are asked of the cabinet, never sent to OSA (F-595)
 ANSWER_TOKENS = 8000  # about 25 rules with short reasons and questions, plus the model's thinking (F-363)
 LOG = logging.getLogger(__name__)
 
@@ -52,15 +52,17 @@ the rule is about. Decide from the event facts and the description only:
   organisations, fundraising, sponsors) is "not_applicable" with no quote. A rule about how the club works in
   general (conduct, language, membership, elections of the club) is "not_applicable" to one event, unless it
   names something this event does.
-- "ask": only when the event could well involve it and the details leave it open. Put in "question" ONE short,
+- "ask": when the event could well involve it and the details leave it open. Put in "question" ONE short,
   plain question the cabinet can answer that would settle it, and in "ask_who" who can answer if the cabinet
-  can't (for example OSA or the club's adviser).
-- "osa": only OSA can settle it, so the cabinet is not asked. Use it when a date the rule sets has already passed,
-  or when the cabinet already answered about the rule and it is still open. Say in "reason" what to ask OSA.
+  can't (for example OSA or the club's adviser). Anything the club plans or decides (posters, the room, guests,
+  partners, food, safety, money) is "ask": only the cabinet knows it. Never assume "no" when the details are silent.
+- "osa": only OSA can settle it, so the cabinet is not asked: the answer is OSA's own policy or decision, not
+  something the club plans, or a date the rule sets has already passed. Say in "reason" what to ask OSA.
 The description starts with two different dates: today (the day the plan is made) and the event's own date. Never
 take one for the other. A date is passed only if it is before today.
 "Answers from the cabinet:" lists "Q: ... A: ..." lines: an answer settles the rule it answers ("applies" or
-"not_applicable", quoting the answer's words). Never "ask" about it again: if it is still open, answer "osa".
+"not_applicable", quoting the answer's words). If it still leaves the rule open, answer "ask" with the same
+question: it is not asked again, it is shown as not confirmed. Answer "osa" only as above.
 "Club facts" are approved know-how of this club (for example the dates of a week): use them to settle a rule,
 quoting the fact's words. Never "ask" what a club fact already says.
 A rule marked [every event] applies to every event: answer "applies" (no quote needed), unless a cabinet answer
@@ -146,7 +148,7 @@ def cabinet_answers(spec: EventSpec) -> str:
 def answered(spec: EventSpec, rules: list[KnowHowItem]) -> set[str]:
     """Rules whose approval the cabinet answered in the planner chat, by the approval's id (F-538, F-548).
     The name was matched before, which missed a rule sharing the approval under another name."""
-    ids = {x.about for x in spec.answers if x.about}
+    ids = asked(spec)
     text = spec.description or ""
     return {
         r.item_id
@@ -225,10 +227,11 @@ def _osa(base: RuleVerdict, reason: str) -> RuleVerdict:
 
 
 def settle(verdicts: list[RuleVerdict], done: set[str]) -> list[RuleVerdict]:
-    """The cabinet answered these rules: one still open goes to OSA, never back to the cabinet in new words (F-538).
-    Also covers the plain-code fallback, so a failed reading can't re-ask either."""
+    """The cabinet answered these rules: one still open keeps its question but is never asked again; it is shown
+    as "Not confirmed" on the plan (F-595). It used to go to OSA, which sent club-plan facts (posters? which room?)
+    to an office that can't know them (F-538 superseded). Also covers the plain-code fallback."""
     return [
-        _osa(v, f"the cabinet's answer did not settle it; ask OSA ({v.reason})")
+        v.model_copy(update={"reason": f"the cabinet's answer did not settle it ({v.reason})"[:400]})
         if v.item_id in done and v.verdict is Applicability.UNCERTAIN and v.question
         else v
         for v in verdicts

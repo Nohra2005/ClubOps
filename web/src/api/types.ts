@@ -140,6 +140,8 @@ export interface Approval {
   name: string;
   why: string;
   deadline: string;
+  /** The deadline has already passed: ask OSA for an exception (F-596). */
+  passed?: boolean;
   status: 'needed' | 'done' | 'not_needed' | 'ask_osa';
   uncertain: boolean;
   /** An open rule: the question that settles it, and who can answer if the cabinet can't (D-184). */

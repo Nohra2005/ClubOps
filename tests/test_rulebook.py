@@ -15,7 +15,7 @@ from pydantic import SecretStr
 from scripts.build_rulebook import RULES
 from scripts.load_rulebook import load, read_rulebook
 
-from clubops.agent.readiness import answered_tag, open_questions, with_answers
+from clubops.agent.readiness import answered_tag, open_questions, planning_questions, with_answers
 from clubops.agent.rules_check import MODEL_TRIGGERS, TRIGGERS, check_rules
 from clubops.agent.rules_judge import RuleJudge
 from clubops.api.store import PlannedEvent
@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v8" in j.version
+    assert "rules-judge-v9" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -435,8 +435,9 @@ def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp
     j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
-    assert "an answer settles the rule it" in system and 'Never "ask" about it again' in system
+    assert "an answer settles the rule it" in system and "it is not asked again" in system
     assert "a date the rule sets has already passed" in system and '"osa": only OSA can settle it' in system
+    assert "Anything the club plans or decides" in system and 'Never assume "no"' in system  # F-595
     assert "today (the day the plan is made) and the event's own date" in system  # F-539
 
 
@@ -454,9 +455,11 @@ def test_a_rule_only_osa_can_settle_is_never_asked_to_the_cabinet(tmp_path: Path
     assert (row["status"], row["deadline"], row["why"]) == ("ask_osa", "", "the safety deadline passed")
 
 
-def test_a_rule_the_cabinet_answered_goes_to_osa_not_back_to_the_cabinet(tmp_path: Path) -> None:
+def test_a_rule_the_cabinet_answered_is_not_confirmed_never_asked_again_and_not_sent_to_osa(tmp_path: Path) -> None:
     """F-538: after the cabinet answered, the judge asked the same rule again in new words, costing one more paid
-    run each time. An answered rule that is still open now goes to OSA once; also when the model's reading fails."""
+    run each time. F-595: sending it to OSA instead routed club-plan facts (posters? safety?) to an office that
+    can't know them. An answered rule still open keeps its question for the plan's "Not confirmed" note and is
+    never asked again; also when the model's reading fails."""
     said = with_answers(EVENT, [("Is the run on public roads?", "Only on the sidewalks")], ["safety-recommendation"])
     assert said.answers[-1].about == "safety-recommendation" and said.description == EVENT.description
     legacy = EVENT.model_copy(  # events answered before F-548 keep the tag in their description
@@ -470,9 +473,10 @@ def test_a_rule_the_cabinet_answered_goes_to_osa_not_back_to_the_cabinet(tmp_pat
         j, _ = judge(tmp_path, content)
         result = j(spec, verified_rules())
         v = {x.item_id: x for x in result.verdicts}["kh-aub-safety"]
-        assert (v.verdict, v.question, v.ask) == (Applicability.UNCERTAIN, None, "OSA"), content
+        assert v.verdict is Applicability.UNCERTAIN and v.question and v.ask != "OSA", content
         assert "did not settle it" in v.reason
-        assert "safety-recommendation" not in {q["key"] for q in open_questions(result, {})}
+        if spec is said:  # older events are moved to the answers list on load (migrate_inline_answers)
+            assert "safety-recommendation" not in {q["key"] for q in planning_questions(spec, result)}
     # an unanswered rule is still asked to the cabinet
     j, _ = judge(tmp_path, answer(**{"kh-aub-safety": reask}))
     assert {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}["kh-aub-safety"].question
@@ -693,7 +697,7 @@ def test_an_answer_survives_edits_and_rebuilds_and_is_never_asked_again(tmp_path
     for _ in range(3):  # every rebuild, the model asks again in new words: code keeps it off the box
         j, _ = judge(tmp_path, reask)
         result = j(_for_judge(SimpleNamespace(spec=moved, answers=[], today=date(2026, 11, 1))), verified_rules())
-        assert "safety-recommendation" not in {q["key"] for q in open_questions(result, {})}
+        assert "safety-recommendation" not in {q["key"] for q in planning_questions(moved, result)}
     renamed = verified_rules()[0].model_copy(
         update={
             "item_id": "kh-learned-roads",

@@ -16,6 +16,7 @@ import pytest
 from pydantic import SecretStr
 
 from clubops.agent.planner import EventFacts, ModelDecider, NextStep, Planner, RunState, Tool, build_prompt
+from clubops.agent.readiness import planning_questions
 from clubops.agent.rules_check import check_rules
 from clubops.agent.runs import RunStore
 from clubops.capabilities.runner import CapabilityError, Usage
@@ -40,7 +41,7 @@ from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
-from tests.factories import CLUB, NOW, contact_fact, item, rule, verified
+from tests.factories import CLUB, NOW, contact_fact, item, quoted, rule, verified
 
 TODAY = date(2026, 10, 1)
 BEIRUT = ZoneInfo("Asia/Beirut")
@@ -68,7 +69,7 @@ class Script:
             raise AssertionError("the script ran out of steps")
         if isinstance(nxt, CapabilityError):
             raise nxt
-        return nxt
+        return quoted(nxt, prompt)
 
 
 def step(tool: Tool, **kw: Any) -> NextStep:
@@ -509,8 +510,9 @@ def test_a_rule_question_is_asked_in_the_chat_kept_with_its_approval_and_not_ask
     assert state.run.steps[-1].text == "Can people from outside AUB come?"
 
 
-def test_a_rule_question_is_not_grouped_with_other_questions(memory: KnowHowStore, directory: Directory) -> None:
-    """F-592: an answer to a grouped question could not say which rule it settles, so a rule is asked alone."""
+def test_facts_and_rules_are_asked_in_one_question_and_never_again(memory: KnowHowStore, directory: Directory) -> None:
+    """F-594: rules were asked one by one and re-asked in new words (L02 asked the room 3 times, L06 took 33 steps).
+    Now one question covers facts and rules; its answer is kept against every key, so none is asked again."""
     vague = FACTS.model_copy(update={"audience": None})
     script = Script(
         step(Tool.UPDATE_EVENT, facts=vague),
@@ -520,11 +522,50 @@ def test_a_rule_question_is_not_grouped_with_other_questions(memory: KnowHowStor
             question="Can outside guests come, and do they need OSA approval?",
             question_keys=["audience", "guest-approval"],
         ),
-        step(Tool.ASK_USER, question="Can people from outside AUB come?", question_keys=["audience"]),
+        step(Tool.ASK_USER, question="Will people from outside AUB be there?", question_keys=["audience"]),
+        step(Tool.ASK_USER, question="Is OSA approval needed for guests?", question_keys=["guest-approval"]),
     )
-    state = planner(memory, directory, script).start(request(), "run-rule-alone")
-    assert state.run.steps[-2].state is StepState.FAILED
-    assert state.run.steps[-1].text == "Can people from outside AUB come?"
+    agent = planner(memory, directory, script, step_limit=5)  # stops after the two repeats are declined
+    state = agent.start(request("Fun run on Green Field on 25 Oct"), "run-grouped")
+    assert state.run.status is RunStatus.WAITING_FOR_USER
+    assert state.question_keys == ["audience", "guest-approval"]
+    state = agent.answer(state, "Not sure yet")
+    assert state.spec.answers[-1].keys == ["audience", "guest-approval"]
+    assert [s.state for s in state.run.steps[-2:]] == [StepState.FAILED, StepState.FAILED]  # neither asked again
+    assert all(s.text == "Using the cabinet's earlier answer" for s in state.run.steps[-2:])
+
+
+def test_a_fact_is_recorded_only_with_its_words_or_as_not_needed_with_a_reason(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-594: questions came from a fixed list of fields, so a classroom meeting was asked about tents. The model
+    now gives each fact with the user's words (checked to be really there), or marks a field it plainly does not
+    need with a reason, shown on the plan; anything else stays unknown and is asked."""
+    facts = EventFacts(
+        venue=Venue(kind=VenueKind.CLASSROOM, name="Room 101"),
+        audience=Audience.AUB_AND_GUESTS,  # the quote below is not in the event: not recorded
+        quotes={"venue": "in Room 101", "audience": "friends from outside AUB"},
+        not_needed={"needs_materials": "a classroom meeting needs no tables or tents", "venue": "ignored"},
+    )
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=facts),
+        step(Tool.UPDATE_EVENT, facts=EventFacts(title="Made up", quotes={"title": "Made up"})),
+    )
+    state = planner(memory, directory, script, step_limit=2).start(request("Members meeting in Room 101"), "run-quotes")
+    spec = state.spec
+    assert spec.venue is not None and spec.venue.name == "Room 101"
+    assert spec.audience is None and spec.title is None  # no quote, no fact: it stays a question
+    assert spec.needs_materials is False and spec.assumed == {
+        "needs_materials": "a classroom meeting needs no tables or tents"
+    }
+    assert "not recorded without a quote: audience" in state.notes[0]
+    assert state.run.steps[1].state is StepState.FAILED and "no exact words" in state.notes[1]
+    assert "audience" in {q["key"] for q in planning_questions(spec, None)}
+    from clubops.api.views import plan_notes
+
+    notes = plan_notes(spec, [])
+    assert "Tables, chairs or other materials: not needed (a classroom meeting needs no tables or tents)" in notes
+    assert "Not confirmed: Is it for AUB students only, or are outside guests welcome?" in notes
 
 
 # ------------------------------------------------- clutter, questions and time (F-337 to F-339)
@@ -676,7 +717,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v14"
+    assert PROMPT_VERSION == "planner-v15"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(

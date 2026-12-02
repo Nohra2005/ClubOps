@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.10.0 \u00b7 capability apply-rules 0.2.1 \u00b7 generated",
+  "$comment": "clubops 0.11.0 \u00b7 capability apply-rules 0.2.1 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -63,6 +63,15 @@
           "title": "Answer",
           "type": "string"
         },
+        "keys": {
+          "description": "every point the question covered (proposal fields and approval ids): none is asked again",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Keys",
+          "type": "array"
+        },
         "question": {
           "maxLength": 400,
           "minLength": 1,
@@ -99,6 +108,15 @@
           "maxItems": 40,
           "title": "Answers",
           "type": "array"
+        },
+        "assumed": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "proposal fields the planner judged not needed for this event, with its reason (shown on the plan)",
+          "maxProperties": 10,
+          "title": "Assumed",
+          "type": "object"
         },
         "audience": {
           "anyOf": [

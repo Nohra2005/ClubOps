@@ -622,6 +622,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 proposal=proposal,
                 statuses=statuses,
                 drafts=api.drafts(event_id),
+                today=today(),
             )
 
     @app.get("/api/events/{event_id}")
