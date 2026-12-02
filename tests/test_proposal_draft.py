@@ -231,3 +231,15 @@ def test_speaker_details_are_an_answer_beside_the_cv_file(template: FormTemplate
     assert answer.origin is Origin.STATED and answer.sources
     assert [a.field_id for a in draft.attachments if a.field_id == "q21"] == ["q21"]  # the CV is still needed
     assert not [i for i in validate_answers(template, draft) if i.path == "answers.q21"]
+
+
+def test_the_description_says_what_happens_and_follows_a_date_edit(template: FormTemplate) -> None:
+    """F-624: Q18 held only the facts in fields; what happens at the event was left for the cabinet to add by hand."""
+    base = request(template)
+    spec = base.spec.model_copy(update={"activities": "Members practise formulas in pairs and share tips"})
+    moved = spec.model_copy(update={"start": datetime.fromisoformat("2026-12-11T07:00:00+02:00"), "end": None})
+    answer = str(draft_proposal(base.model_copy(update={"spec": moved})).answers["q18"].value)
+    assert answer.startswith(
+        "Spreadsheet workshop: a workshop on Friday 11 December 2026, 07:00, at Synthetic classroom. "
+        "Members practise formulas in pairs and share tips. "
+    )

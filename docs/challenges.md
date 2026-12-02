@@ -23,6 +23,11 @@ reason. Changing models would hide the problem, not solve it.
 Lesson from merging two lists (D-304): a merge can drop what only one list held. Approvals with no notice period had
 no date, so they vanished until F-619 made them tasks too.
 
+Lesson from the proposal description (F-622, F-624): copying the typed words brought back a date the cabinet had
+since moved, and building it only from fields lost what happens at the event. The fix keeps both apart: the model
+writes what happens, and code refuses any date, time, place or number in it, because those live in fields an edit
+can change.
+
 ## 2. The planner gets stuck in question loops
 
 The planner chooses its own steps, so it can also choose the same step again and again.

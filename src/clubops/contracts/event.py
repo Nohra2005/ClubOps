@@ -6,6 +6,7 @@ onto the form without translation. Unknown facts stay ``None`` and become questi
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Self
@@ -103,6 +104,26 @@ class Speaker(Contract):
     topic: str = Field(max_length=200)
 
 
+# Words that pin "what happens" to a date, time, place or count, which the event's own fields hold and an edit can
+# change: the description must not repeat them, or an old one comes back (F-624). Not every place can be listed;
+# the planner also refuses the venue's name. "may" and "one" are left out: "people may join", "no one" are not.
+_PINNED = re.compile(
+    r"\d|\b(?-i:May)\b|\b(today|tonight|tomorrow|yesterday|noon|midnight|o'?clock|"
+    r"(mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|"
+    r"october|november|december|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|"
+    r"forty|fifty|hundred|thousand|dozen|"
+    r"hall|halls|field|room|auditorium|building|campus|gate|street|road|theater|theatre|gym|oval|stadium|"
+    r"library|cafeteria|beach|park)\b",
+    re.IGNORECASE,
+)
+
+
+def pinned_detail(text: str) -> str | None:
+    """The first word in ``text`` that names a date, time, place or number, if any."""
+    found = _PINNED.search(text)
+    return found.group(0) if found else None
+
+
 class CabinetAnswer(Contract):
     """A cabinet answer, kept whole with its question outside the free-text description (F-548)."""
 
@@ -126,6 +147,12 @@ class EventSpec(Contract):
     event_type: EventType | None = None
     event_type_other: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=2000)
+    activities: str | None = Field(
+        default=None,
+        max_length=600,
+        description="what happens at the event, in plain words from the cabinet's latest words and answers; never a "
+        "date, time, place or number (those live in their own fields, so an edit can't leave an old one here)",
+    )
     start: datetime | None = None
     end: datetime | None = None
     venue: Venue | None = None
@@ -168,6 +195,8 @@ class EventSpec(Contract):
             raise ValueError("sdgs are distinct integers 1..17")
         if Funding.NO_EXPENSES in self.funding and not set(self.funding) <= CLUB_PAYS_NOTHING:
             raise ValueError("'no_expenses' excludes the club's funding sources")
+        if self.activities and (word := pinned_detail(self.activities)):
+            raise ValueError(f"activities must not name a date, time, place or number ('{word}')")
         return self
 
     @property

@@ -898,7 +898,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v17"
+    assert PROMPT_VERSION == "planner-v18"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1225,3 +1225,18 @@ def test_a_speaker_the_user_describes_is_recorded_for_the_proposal(memory: KnowH
         "run-speaker",
     )
     assert state.spec.speakers == [who]
+
+
+def test_what_happens_is_recorded_without_dates_places_or_numbers(memory: KnowHowStore, directory: Directory) -> None:
+    """F-624: what happens at the event lived only in the typed words, so Q18 left it out. The planner writes it in the
+    same update; code refuses one naming a date, time, place or number, so an edited detail can't come back."""
+    words = "Sunrise run on 19 December at 6am at the Green Field. We warm up, run together and share breakfast."
+    venue = Venue(kind=VenueKind.GREEN_FIELD, name="Green Field")
+    stale = EventFacts(venue=venue, activities="A run at the Green Field at 6am.", quotes={"venue": "Green Field"})
+    good = EventFacts(activities="A warm-up, a run together and a shared breakfast.")
+    script = Script(step(Tool.UPDATE_EVENT, facts=stale), step(Tool.UPDATE_EVENT, facts=good))
+    state = planner(memory, directory, script, step_limit=2).start(request(words), "run-activities")
+    assert any("activities not recorded: it names 'Field'" in n for n in state.notes)
+    assert state.spec.activities == "A warm-up, a run together and a shared breakfast."
+    with pytest.raises(ValidationError, match="activities must not name"):
+        EventSpec.model_validate({**state.spec.model_dump(), "activities": "Run on Friday."})
