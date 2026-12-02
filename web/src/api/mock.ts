@@ -546,7 +546,7 @@ export function createMockTransport(
       const text = requiredText(body.text);
       charge(data, 'Chat');
       const disputed = /disagree|conflict/i.test(text)
-        ? data.review.find((card) => card.type === 'disagreement' && card.status === 'pending')
+        ? data.review.find((card) => card.updated && card.status === 'pending')
         : undefined;
       const itemId = /last|learn|welcome/i.test(text)
         ? 'kh-demo-welcome'
@@ -606,13 +606,11 @@ export function createMockTransport(
                   ['pending', 'waiting_second_president'].includes(r.status) &&
                   (filter === 'facts'
                     ? ['fact', 'merge', 'rule'].includes(r.type)
-                    : filter === 'disagreements'
-                      ? r.type === 'disagreement'
-                      : filter === 'documents'
-                        ? r.type === 'document'
-                        : filter === 'plans'
-                          ? r.type === 'plan'
-                          : true),
+                    : filter === 'documents'
+                      ? r.type === 'document'
+                      : filter === 'plans'
+                        ? r.type === 'plan'
+                        : true),
               )
               .sort((a, b) => Number(b.type === 'rule') - Number(a.type === 'rule'));
     } else if (/^\/review\/[^/]+$/.test(path) && method === 'POST') {

@@ -271,7 +271,9 @@ test('flagged learning proposals display warnings and stay out of batch approval
     {
       ...example,
       id: 'disputed-fact',
-      type: 'disagreement' as const,
+      type: 'merge' as const,
+      op: 'update' as const,
+      updated: true,
       title: 'Synthetic disputed fact',
     },
   ];
@@ -835,12 +837,14 @@ test('starter cabinet confirmation waits for a valid server list', async ({ page
   await expect(checklist).toContainText('1 of 4');
 });
 
-test('shared review shows comparison quotes, prioritizes disagreements and sends the president choice', async ({
+test('shared review shows comparison quotes, puts updates first in one list and sends the president choice', async ({
   page,
 }) => {
-  const [fact, merge, conflict] = ['fact', 'merge', 'disagreement'].map((type) =>
-    createWorkspace('running-club').review.find((card) => card.type === type)!,
+  const workspace = createWorkspace('running-club');
+  const [fact, merge] = ['fact', 'merge'].map((type) =>
+    workspace.review.find((card) => card.type === type && !card.updated)!,
   );
+  const conflict = workspace.review.find((card) => card.updated)!;
   let cards = [
     { ...fact, id: 'private-example', shared: false, source: { ...fact.source, quote: undefined } },
     {
@@ -867,6 +871,15 @@ test('shared review shows comparison quotes, prioritizes disagreements and sends
   });
   await page.goto('/review');
   await expect(page.locator('.review-card').first()).toHaveAttribute('id', 'first-conflict');
+  // F-589: one list, no Disagreements filter; the update is marked in red with the old fact beside the new one.
+  await expect(page.getByRole('tab', { name: 'Disagreements' })).toHaveCount(0);
+  await expect(page.locator('#first-conflict')).toHaveClass(/updated/);
+  await expect(page.locator('#first-conflict')).toContainText('Needs review — updated');
+  await expect(page.locator('#first-conflict')).toContainText('Old (in Knowledge now)');
+  await expect(
+    page.locator('#first-conflict').getByRole('button', { name: 'Approve update' }),
+  ).toBeVisible();
+  await expect(page.locator('#shared-merge')).not.toHaveClass(/updated/);
   const card = page.locator('#shared-merge');
   await expect(card.getByText('Shared with all AUB clubs', { exact: true })).toBeVisible();
   await expect(card.getByRole('blockquote')).toHaveCount(2);

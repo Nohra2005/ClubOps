@@ -284,8 +284,9 @@ export interface ChatMessage {
   reply?: ChatReply;
   feedback?: 'up' | 'down';
 }
-export type ReviewType = 'fact' | 'merge' | 'disagreement' | 'document' | 'plan' | 'rule';
-export type ReviewFilter = 'all' | 'facts' | 'disagreements' | 'documents' | 'plans';
+export type ReviewType = 'fact' | 'merge' | 'document' | 'plan' | 'rule';
+/** The Review screen shows one list ('all'); the other filters stay for API callers. */
+export type ReviewFilter = 'all' | 'facts' | 'documents' | 'plans';
 export interface ReviewCard {
   id: string;
   type: ReviewType;
@@ -295,6 +296,8 @@ export interface ReviewCard {
   group: string;
   kind: string;
   op?: 'create' | 'merge' | 'update' | 'contradiction' | 'retire';
+  /** True when approving replaces a known fact (an update; a real conflict is one too, F-589). */
+  updated?: boolean;
   alternative?: { statement: string; source: Source; valid_to?: string | null };
   event_id?: string;
   status: 'pending' | 'waiting_second_president' | 'approved' | 'rejected';
