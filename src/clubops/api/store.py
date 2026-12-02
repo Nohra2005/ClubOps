@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS api_approvals (event_id TEXT NOT NULL, approval_id TE
 CREATE TABLE IF NOT EXISTS api_calendar (item_id TEXT PRIMARY KEY, event_id TEXT, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS api_drafts (event_id TEXT NOT NULL, draft_type TEXT NOT NULL, body TEXT NOT NULL,
     PRIMARY KEY (event_id, draft_type));
+CREATE TABLE IF NOT EXISTS api_proposal (event_id TEXT NOT NULL, field_id TEXT NOT NULL, value TEXT NOT NULL,
+    PRIMARY KEY (event_id, field_id));
 CREATE TABLE IF NOT EXISTS api_usage (run_id TEXT PRIMARY KEY, month TEXT NOT NULL, steps INTEGER NOT NULL,
     cost TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS api_documents (doc_id TEXT PRIMARY KEY, name TEXT NOT NULL, uploaded_at TEXT NOT NULL,
@@ -128,6 +130,7 @@ class ApiStore:
             self._db.execute("DELETE FROM api_events WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_calendar WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_drafts WHERE event_id = ?", (event_id,))
+            self._db.execute("DELETE FROM api_proposal WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_tasks WHERE task_id LIKE ?", (event_id + "/%",))
 
     def events(self) -> list[PlannedEvent]:
@@ -182,6 +185,17 @@ class ApiStore:
     def drafts(self, event_id: str) -> list[Draft]:
         rows = self._db.execute("SELECT body FROM api_drafts WHERE event_id = ? ORDER BY draft_type", (event_id,))
         return [Draft.model_validate_json(r[0]) for r in rows.fetchall()]
+
+    # -------------------------------------------------------------- proposal
+
+    def put_proposal_answer(self, event_id: str, field_id: str, value: str) -> None:
+        """A person's own answer on the Proposal tab (F-608); it wins over the filled-in one."""
+        with self._db:
+            self._db.execute("INSERT OR REPLACE INTO api_proposal VALUES (?, ?, ?)", (event_id, field_id, value))
+
+    def proposal_answers(self, event_id: str) -> dict[str, str]:
+        rows = self._db.execute("SELECT field_id, value FROM api_proposal WHERE event_id = ?", (event_id,))
+        return dict(rows.fetchall())
 
     # ----------------------------------------------------------------- usage
 

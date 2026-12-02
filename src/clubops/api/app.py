@@ -41,7 +41,7 @@ from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.handover import guide_view
 from clubops.api.owners import assign_owners, cabinet_roster
-from clubops.api.proposal_view import proposal_rows
+from clubops.api.proposal_view import editable_field, proposal_rows
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
 from clubops.api.security import (
     CSRF_HEADER,
@@ -180,6 +180,10 @@ class DraftBody(BaseModel):
     instruction: str | None = Field(default=None, max_length=1000)
 
 
+class ProposalAnswerBody(BaseModel):
+    value: str = Field(max_length=3000)
+
+
 class DraftTextBody(BaseModel):
     text: str = Field(min_length=1, max_length=5000)
 
@@ -301,6 +305,23 @@ _HTTP = {
     ErrorCode.BUDGET_EXCEEDED: 409,
 }
 
+
+# What a person reads when a draft cannot be written (F-608). Nothing is sent or saved in any of these cases.
+_DRAFT_ERRORS: dict[ErrorCode, tuple[int, str]] = {
+    ErrorCode.MALFORMED_MODEL_OUTPUT: (
+        502,
+        "The AI's answer was not a usable draft. Nothing was saved. Try again, or write the text yourself.",
+    ),
+    ErrorCode.BUDGET_EXCEEDED: (
+        409,
+        "This draft would cost more than the $0.05 limit for one request. Nothing was saved. Try a shorter request.",
+    ),
+    ErrorCode.RATE_LIMITED: (503, "The AI service is busy right now. Nothing was saved. Try again in a minute."),
+    ErrorCode.UPSTREAM_TIMEOUT: (504, "The AI service took too long to answer. Nothing was saved. Try again."),
+    ErrorCode.UPSTREAM_ERROR: (502, "The AI service could not be reached. Nothing was saved. Try again later."),
+    ErrorCode.INTERNAL: (503, "The AI service refused this server's settings. Nothing was saved. Ask the app's admin."),
+    ErrorCode.NOT_FOUND: (503, "AI drafting is not available on this server. Nothing was saved."),
+}
 
 MAX_UPLOAD = 2 * 1024 * 1024
 MAX_PDF_UPLOAD = 10 * 1024 * 1024
@@ -634,7 +655,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             changes, owners = api.task_changes(), owners_of(club_id, event)
             rows = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses)
             dismissed = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses, dismissed=True)
-            proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today())
+            saved = api.proposal_answers(event_id)
+            proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today(), saved)
             return views.detail(
                 directory.event(event_id),
                 event,
@@ -1414,10 +1436,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         )
         writer = draft_whatsapp if kind in WHATSAPP_DRAFTS else draft_template
         try:
-            with metered(member.club_id, "draft", Budget(max_usd=Decimal("0.05"), max_steps=1)) as budget:
+            # One call, plus one retry of an unusable answer, inside the per-plan cap (D-305).
+            with metered(member.club_id, "draft", Budget(max_usd=Decimal("0.05"), max_steps=2)) as budget:
                 draft = writer(request, event_facts=facts, examples=[], model=model_client(), budget=budget)
-        except ValueError:  # the model answered for another event, type or template: never shown
-            raise HTTPException(502, "The draft came back wrong. Try again.") from None
+        except CapabilityError as err:  # say what went wrong in plain words, never the provider's text (F-608)
+            logging.getLogger(__name__).warning("draft %s failed: %s", kind.value, err.code)
+            status, message = _DRAFT_ERRORS.get(err.code, _DRAFT_ERRORS[ErrorCode.UPSTREAM_ERROR])
+            if err.code is ErrorCode.INTERNAL and ("not configured" in err.message or "prices not set" in err.message):
+                status, message = 503, "AI drafting is not set up on this server yet. Ask the app's admin."
+            raise HTTPException(status, message) from None
+        except ValueError:
+            raise HTTPException(422, "This draft needs the event's title. Add it, then write the draft.") from None
         with club(member.club_id) as (_, _, _, api):
             api.put_draft(draft)
         return draft.model_dump(mode="json")
@@ -1435,6 +1464,27 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             draft = old.model_copy(update={"body": body.text})
             api.put_draft(draft)
         return views.draft(draft)
+
+    @app.put("/api/events/{event_id}/proposal/{field_id}")
+    def save_proposal_answer(
+        event_id: str,
+        field_id: str,
+        body: ProposalAnswerBody,
+        member: Member = Depends(plan_events),  # noqa: B008
+    ) -> dict[str, Any]:
+        """A person's own answer on the Proposal tab (F-608). The live site had no route for it, so every save
+        said "not available yet". Nothing is submitted to OSA."""
+        problem = editable_field(field_id)
+        if problem is not None:
+            raise HTTPException(422 if "never stores" in problem else 404, problem)
+        with club(member.club_id) as (_, _, _, api):
+            event = api.event(event_id)
+            if event is None or event.spec.club_id != member.club_id:
+                raise HTTPException(404, "No such event.")
+            api.put_proposal_answer(event_id, field_id, body.value.strip())
+        rows = event_detail(member.club_id, event_id, member.member_id)["proposal"]
+        row = next((r for r in rows if r["field_id"] == field_id), None)
+        return row or {"field_id": field_id, "value": body.value.strip(), "origin": "stated"}
 
     @app.post("/api/documents")
     async def upload(file: UploadFile, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008

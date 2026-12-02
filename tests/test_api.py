@@ -813,7 +813,6 @@ class DraftModel:
         from decimal import Decimal
 
         from clubops.capabilities.runner import Usage
-        from clubops.contracts.drafts import Draft
 
         self.prompts.append(request)
         p = json.loads(request.user)
@@ -822,12 +821,8 @@ class DraftModel:
         if budget is not None:
             budget.check()
             budget.charge(usage)
-        return Draft(
-            event_id=p["event_id"],
-            draft_type=kind,
-            template_version=request.prompt_version,
-            body=f"Draft of {p['verified_event_facts']['title']}",
-        ), usage
+        assert kind
+        return output(body=f"Draft of {p['verified_event_facts']['title']}"), usage
 
 
 def test_write_draft_works_live_is_kept_and_can_be_edited(data_dir: Path, scripts: Scripts) -> None:
