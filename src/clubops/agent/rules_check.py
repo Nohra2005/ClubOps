@@ -187,7 +187,7 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
             true_facts,
         )
     elif unknown and rule.details.applies_to == "both" and len(soft) == len(unknown):
-        # Labelled "unsure": the label says it may not be about this event, and the code cannot tie it to one.
+        # Labelled "both" (a general rule, a tip on every plan): the code cannot tie it to this event either.
         # It is still shown in Tips, so it is not lost, but it is not a "check this" row in the approvals (F-346).
         verdict, reason, used = (
             Applicability.NOT_APPLICABLE,

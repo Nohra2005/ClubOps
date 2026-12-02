@@ -562,6 +562,38 @@ def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips
     assert "kh-rule-elections" not in {r["item_id"] for r in detail["not_needed"]}  # club-only: not listed (F-546)
 
 
+def test_a_guessed_rule_label_can_be_changed_at_review_and_later_in_knowledge(
+    client: TestClient, data_dir: Path
+) -> None:
+    """F-631: Review shows ClubOps' guess on every rule card; a wrong guess (a room contact labelled "event") is
+    changed before approving, and an approved rule's label is changed later from Knowledge, as a new version."""
+    from clubops.contracts.knowhow import RuleDetails
+    from clubops.knowhow.backends import open_club_store_backend
+    from tests.factories import rule
+
+    guessed = rule("kh-rule-room-contact")
+    assert isinstance(guessed.details, RuleDetails)
+    guessed = guessed.model_copy(update={"details": guessed.details.model_copy(update={"applies_to": "event"})})
+    store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
+    store.submit(proposal(guessed, pid="p-10"))
+    store.close()
+
+    sign_in(client)
+    card = next(c for c in client.get("/api/review").json() if c["id"] == "p-10")
+    assert card["applies_to"] == "event"  # the guess the card preselects
+    done = client.post("/api/review/p-10", json={"decision": "approve", "applies_to": "both"}, headers=HEADERS)
+    assert done.status_code == 200
+    item = client.get("/api/knowledge/kh-rule-room-contact").json()
+    assert item["applies_to"] == "both"
+    edited = client.post(
+        "/api/knowledge/kh-rule-room-contact/edit",
+        json={"text": item["statement"], "applies_to": "club"},
+        headers=HEADERS,
+    )
+    assert edited.status_code == 200 and edited.json()["applies_to"] == "club"
+    assert edited.json()["statement"] == item["statement"]
+
+
 def test_a_restriction_is_a_warning_to_read_not_an_approval_or_a_task(
     client: TestClient, data_dir: Path, scripts: Scripts
 ) -> None:
