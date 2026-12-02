@@ -884,8 +884,15 @@ class Learner:
 
     def _match(self, candidates: list[Candidate], club_id: str, budget: Budget | None) -> list[KnowHowProposal]:
         similar: dict[int, list[KnowHowItem]] = {}
+        parties = [i for i in self.store.visible(club_id) if isinstance(i.details, RelationshipDetails) and i.club_id]
         for i, c in enumerate(candidates):
             hits = self.store.search(club_id, f"{c.item.title} {c.item.statement}", limit=6, include_expired=True)
+            # The club's own facts about the same sponsor or office always reach the matcher (F-609): AUB rules
+            # that mention sponsors filled the six search hits, so "X no longer sponsors us" was never compared
+            # with the approved X sponsor fact and came in as a new fact instead of an update.
+            text = f"{c.item.title} {c.item.statement}".casefold()
+            same = [k for k in parties if len(name := k.details.party_name.casefold()) >= 3 and name in text]  # type: ignore[union-attr]
+            hits = [*same, *(h for h in hits if h.item_id not in {k.item_id for k in same})][:6]
             if hits:
                 similar[i] = hits
         decided: dict[int, Match] = {}

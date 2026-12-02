@@ -29,6 +29,7 @@ from pydantic import Field, ValidationError, model_validator
 from clubops.agent.readiness import (
     answer_fact,
     answers_text,
+    asked,
     missing_facts,
     planning_questions,
     question_identity,
@@ -61,7 +62,9 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v15"
+PROMPT_VERSION = "planner-v16"
+REPEAT_ASK = "declined repeat question:"
+MAX_REPEAT_ASKS = 3
 MAX_NOTES = 12
 
 
@@ -200,7 +203,8 @@ Tools:
   facts and open rules) and give all their keys in "question_keys" (for example: "What time does it start,
   about how many people will come, and will there be posters?"). Each point is asked once: what the cabinet
   leaves open is shown on the plan as not confirmed, so never ask it again in other words. Never ask what the
-  cabinet's answers already say. At most 4 questions per plan.
+  cabinet's answers already say. At most 4 questions per plan. A question is at most 400 characters: if the
+  points don't fit, ask the ones the OSA proposal needs most and leave the rest as plan notes.
   Prefer asking to guessing. Answers come back as "Q: ... A: ..." lines: record the facts they give.
   Read previous answers before asking. Ask only for what is still missing, including a new detail implied by
   an earlier reply. Give "question_keys" from the unresolved list for the points you address. If a reply is
@@ -395,6 +399,12 @@ def _not_asking(state: RunState) -> tuple[str, str] | None:
             "Not asking more; going on with what is known",
             "no more questions are allowed: decide with what you know, say what you assumed, and finish",
         )
+    # A model that keeps re-asking what was already asked once spent the whole step limit and left no plan (F-609).
+    if sum(n.startswith(REPEAT_ASK) for n in state.notes) >= MAX_REPEAT_ASKS:
+        return (
+            "Not asking again; going on with what is known",
+            "stop asking: what the user did not say stays a plan note. Go on with check-rules, plan-tasks and finish",
+        )
     return None
 
 
@@ -580,16 +590,16 @@ class Planner:
             if step.tool is Tool.ASK_USER and (refusal := _not_asking(state)):
                 state = self._step(state, step.tool, refusal[0], StepState.FAILED, model_ms)
                 state = state.model_copy(update={"notes": [*state.notes, refusal[1]]})
-                continue
+                if not _plan_is_current(state):
+                    continue
+                # Nothing can be asked and the plan is current: finish (F-609). A live run wandered here until the
+                # step limit and left no plan; what was not said is already a plan note.
+                step = NextStep(tool=Tool.FINISH, say="Plan ready; open points are listed as plan notes")
             if step.tool is Tool.ASK_USER:
                 question = step.question or step.say
                 keys = _question_targets(state, step, question)
                 if keys is None:
-                    state = self._step(
-                        state, step.tool, "Using the cabinet's earlier answer", StepState.FAILED, model_ms
-                    )
-                    note = "That question repeats or includes a settled detail. Ask only for the unresolved part."
-                    state = state.model_copy(update={"notes": [*state.notes, note]})
+                    state = self._declined_repeat(state, step, budget, model_ms)
                     continue
                 state = self._step(state, step.tool, question, StepState.QUESTION, model_ms)
                 state = state.model_copy(update={"question_keys": keys})
@@ -771,10 +781,12 @@ class Planner:
         todo = _unresolved(state)
         refused = sum(n.startswith(f"refused finish: {SELF_CHECK}") for n in state.notes)
         if todo and _questions_asked(state) < MAX_QUESTIONS and refused < 2:
-            points = "; ".join(f"{t['key']}: {t['question']}" for t in todo[:6])
+            # One question holds at most 400 characters: a live run asked for all of 6+ points, wrote a longer
+            # question three times and failed (F-609). Name a few, most needed first, and say the limit.
+            points = "; ".join(f"{t['key']}: {t['question']}" for t in todo[:4])
             raise Refused(
-                f"{SELF_CHECK} {len(todo)} open. Ask ONE question covering them all, with their keys; "
-                f"or finish if the user can't know ({points})"[:400],
+                f"{SELF_CHECK} {len(todo)} open. Ask ONE short question (under 400 characters) with their keys, "
+                f"most needed first; or finish if the user can't know ({points})"[:400],
                 shown="Checking for open questions before finishing",
             )
         if not state.defer_record:
@@ -831,6 +843,23 @@ class Planner:
         text = text[:400] if s is StepState.QUESTION else text[:200]
         step = AgentStep(n=len(run.steps) + 1, tool=tool, text=text, state=s, model_ms=model_ms, tool_ms=tool_ms)
         return state.model_copy(update={"run": run.model_copy(update={"steps": [*run.steps, step]})})
+
+    def _declined_repeat(self, state: RunState, step: NextStep, budget: Budget, model_ms: int | None) -> RunState:
+        """A question that repeats a point already asked once: tell the model which points, and what is left (F-609).
+
+        It does not use up a step: a model that kept re-asking spent the whole step limit and left no plan. At most
+        MAX_REPEAT_ASKS are declined this way (then asking stops, `_not_asking`); the cost cap still applies."""
+        state = self._step(state, step.tool, "Using the cabinet's earlier answer", StepState.FAILED, model_ms)
+        done = sorted(set(step.question_keys) & asked(state.spec))
+        left = ", ".join(r["key"] for r in _unresolved(state)) or "none"
+        note = (
+            f"{REPEAT_ASK} that question repeats or includes a detail already asked once"
+            + (f" ({', '.join(done)})" if done else "")
+            + f". Never ask those again; unanswered ones stay plan notes. Still askable: {left}. "
+            "If none, go on with the plan."
+        )
+        budget.steps -= 1
+        return self._spent(state, budget).model_copy(update={"notes": [*state.notes, note]})
 
     @staticmethod
     def _spent(state: RunState, budget: Budget) -> RunState:
