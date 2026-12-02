@@ -603,46 +603,49 @@ test('HTTP calendar omits cancelled items and handles nullable times and member 
   await expect(page.getByRole('dialog')).toContainText('A club-wide reminder.');
 });
 
-test('event source returns to the event and removed approvals remain visible and restorable', async ({
+test('event source returns to the event and a rule task marked not needed stays restorable', async ({
   page,
 }) => {
   const workspace = createWorkspace('running-club');
   const event = workspace.events.find((item) => item.event_id === 'ev-sunset-run')!;
   event.agent_run = undefined;
+  const row = event.tasks.find((task) => task.requirement_id)!;
   event.warnings = [
     {
       warning_id: 'w-synthetic',
       name: 'Synthetic restriction',
       why: 'Check the date.',
       uncertain: false,
-      source: event.approvals[0].source,
+      source: row.source!,
     },
   ];
-  const row = event.approvals[0];
   await page.route('**/api/cabinet', (route) => route.fulfill({ json: workspace.members }));
   await page.route('**/api/knowledge/**', (route) =>
     route.fulfill({ status: 404, json: { detail: 'missing' } }),
   );
-  await page.route('**/api/events/**', async (route) => {
-    if (route.request().method() === 'POST') {
-      row.status = route.request().postDataJSON().status;
-      return route.fulfill({ json: event });
-    }
-    return route.fulfill({ json: event });
+  await page.route('**/api/tasks/**', async (route) => {
+    // One list (D-302, F-602): dismissing a rule's task moves it to the restorable list.
+    const { needed } = route.request().postDataJSON() as { needed?: boolean };
+    const all = [...event.tasks, ...(event.dismissed_tasks ?? [])];
+    if (needed === false) row.not_needed = true;
+    if (needed === true) delete row.not_needed;
+    event.tasks = all.filter((task) => !task.not_needed);
+    event.dismissed_tasks = all.filter((task) => task.not_needed);
+    return route.fulfill({ json: row });
   });
+  await page.route('**/api/events/**', (route) => route.fulfill({ json: event }));
   await page.goto('/events/ev-sunset-run?tab=approvals');
+  await expect(page.getByRole('button', { name: /^Approvals/ })).toHaveCount(0);
   await page.getByRole('region', { name: 'Event reminders' }).locator('.source-chip').click();
   await page.getByRole('link', { name: 'Back to event' }).click();
-  await expect(page).toHaveURL(/\/events\/ev-sunset-run\?tab=approvals/);
-  await page
-    .getByRole('button', { name: `Remove, not needed for this event: ${row.name}` })
-    .click();
-  const removed = page.getByRole('region', { name: 'Removed approvals' });
-  await expect(removed).toContainText(row.name);
+  await expect(page).toHaveURL(/\/events\/ev-sunset-run/);
+  await page.getByRole('button', { name: `Not needed for this event: ${row.title}` }).click();
+  const removed = page.getByRole('region', { name: 'Marked not needed' });
+  await expect(removed).toContainText(row.title);
   await expect(page.getByRole('heading', { name: event.title })).toBeVisible();
-  await removed.getByRole('button', { name: 'Restore' }).click();
+  await removed.getByRole('button', { name: `Restore ${row.title}` }).click();
   await expect(
-    page.getByRole('button', { name: `Remove, not needed for this event: ${row.name}` }),
+    page.getByRole('button', { name: `Not needed for this event: ${row.title}` }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Proposal', exact: true }).click();
   await expect(

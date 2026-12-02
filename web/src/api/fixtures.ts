@@ -182,42 +182,8 @@ export function eventFor(
         },
       ]),
     ),
-    approvals: [
-      {
-        approval_id: `${id}/venue`,
-        name: 'Venue confirmation',
-        why: 'Confirm the meeting point with the responsible office.',
-        deadline: '2026-10-21',
-        status: 'needed',
-        uncertain: false,
-        source: venueSource,
-      },
-      {
-        approval_id: `${id}/proposal`,
-        name: 'OSA event proposal',
-        why: 'Prepare the event paperwork for a cabinet member to submit.',
-        deadline: '2026-10-25',
-        status: 'needed',
-        uncertain: false,
-        source: {
-          item_id: 'kh-demo-form',
-          label: 'Demo proposal checklist',
-          kind: 'document',
-          quote: 'This is a synthetic checklist for demonstrating the interface.',
-        },
-      },
-      {
-        approval_id: `${id}/guests`,
-        name: 'Guest access',
-        why: 'The audience is not yet confirmed.',
-        deadline: '',
-        status: 'needed',
-        uncertain: true,
-        question: 'Will guests from outside AUB come to the event?',
-        ask: 'the responsible AUB office',
-        source: venueSource,
-      },
-    ],
+    // Each approval is its task (D-302); a rule question the plan could not settle is a plan note.
+    plan_notes: ['Not confirmed: Will guests from outside AUB come to the event? (Guest access)'],
     tasks: taskDefs
       .filter(([key]) => clubName === 'Running Club' || key !== 'coffee')
       .map(([key, text, due, role, state]) => ({
@@ -228,7 +194,9 @@ export function eventFor(
         owner_role: role,
         state: status === 'closed' || status === 'done' ? 'done' : state,
         source: key === 'coffee' ? coffeeSource : venueSource,
+        ...(key === 'venue' ? { requirement_id: 'venue-confirmation' } : {}),
       })),
+    dismissed_tasks: [],
     proposal: proposalFor(fields, clubName),
     drafts: {},
     tips:

@@ -135,20 +135,6 @@ export interface EventSummary {
   event_type: string;
   plan_outdated: boolean;
 }
-export interface Approval {
-  approval_id: string;
-  name: string;
-  why: string;
-  deadline: string;
-  /** The deadline has already passed: ask OSA for an exception (F-596). */
-  passed?: boolean;
-  status: 'needed' | 'done' | 'not_needed' | 'ask_osa';
-  uncertain: boolean;
-  /** An open rule: the question that settles it, and who can answer if the cabinet can't (D-184). */
-  question?: string;
-  ask?: string;
-  source: Source;
-}
 export interface Warning {
   warning_id: string;
   name: string;
@@ -171,6 +157,8 @@ export interface Task {
   draft_type?: DraftType;
   /** The approved club habit this task comes from. */
   from_item?: string;
+  /** A rule's task the cabinet marked not needed; listed for restoring (D-302). */
+  not_needed?: boolean;
   /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
 }
@@ -227,7 +215,6 @@ export interface EventDetail extends EventSummary {
   revision: number;
   fields: EventFields;
   origins: Record<string, Provenance>;
-  approvals: Approval[];
   /** Open details left after planning, shown as notes; they do not block approval (F-592). Absent in the demo data. */
   plan_notes?: string[];
   /** The cabinet's answers, kept across edits and rebuilds. Absent in the demo data. */
@@ -235,7 +222,10 @@ export interface EventDetail extends EventSummary {
   warnings?: Warning[];
   /** Absent in the demo data. */
   not_needed?: NotNeeded[];
+  /** Each approval is its task (D-302). Open rule questions are plan notes, never tasks. */
   tasks: Task[];
+  /** Rule tasks marked not needed for this event, restorable from the task list. Absent in older data. */
+  dismissed_tasks?: Task[];
   proposal: ProposalAnswer[];
   drafts: Partial<Record<DraftType, Draft>>;
   tips: Tip[];

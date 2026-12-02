@@ -216,7 +216,8 @@ export class ApiClient {
     if (value !== undefined)
       throw new ApiError('Delete was not confirmed. Reload the list before trying again.', 502);
   }
-  task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>>) {
+  /** `needed: false` dismisses a rule's task as not needed for this event; `true` restores it (D-302). */
+  task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>> & { needed?: boolean }) {
     return this.request<Task>(`/tasks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: fields,
@@ -338,14 +339,6 @@ export class ApiClient {
     return readSetupStep(
       await this.post<unknown>('/setup/next', answer === undefined ? {} : { answer }),
     );
-  }
-  approval(event_id: string, approval_id: string, status: string) {
-    if (this.mode === 'http')
-      return this.post<EventDetail>(
-        `/events/${encodeURIComponent(event_id)}/approvals/${encodeURIComponent(approval_id)}`,
-        { status },
-      );
-    return this.extension('approval', { event_id, approval_id, status });
   }
   saveProposal(event_id: string, field_id: string, value: string) {
     return this.extension('proposal', { event_id, field_id, value });

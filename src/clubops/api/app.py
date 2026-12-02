@@ -196,13 +196,10 @@ class ApproveBody(BaseModel):
     revision: int = Field(ge=1)
 
 
-class ApprovalBody(BaseModel):
-    status: Literal["needed", "done", "not_needed", "ask_osa"]  # ask_osa: an open question the cabinet sends to OSA
-
-
 class TaskBody(BaseModel):
     state: Literal["todo", "due_today", "overdue", "done"] | None = None
     owner_role: Role | None = None
+    needed: bool | None = None  # false: a rule's task is not needed for this event; true restores it (D-302)
 
 
 class FieldsBody(BaseModel):
@@ -634,9 +631,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(404, "No such event.")
             rules = {r.item_id: r for r in store.current(club_id, today(), kinds=[Kind.RULE])}
             statuses = api.approval_statuses(event_id)
-            rows = views.tasks(
-                event, api.task_changes(), rules, today(), owners=owners_of(club_id, event), statuses=statuses
-            )
+            changes, owners = api.task_changes(), owners_of(club_id, event)
+            rows = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses)
+            dismissed = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses, dismissed=True)
             proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today())
             return views.detail(
                 directory.event(event_id),
@@ -647,6 +644,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 statuses=statuses,
                 drafts=api.drafts(event_id),
                 today=today(),
+                dismissed=dismissed,
             )
 
     @app.get("/api/events/{event_id}")
@@ -899,33 +897,22 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             api.delete_event(event_id)
             directory.delete_event(event_id)
 
-    @app.post("/api/events/{event_id}/approvals/{approval_id}")
-    def set_approval(
-        event_id: str,
-        approval_id: str,
-        body: ApprovalBody,
-        member: Member = Depends(tasks_feature),  # noqa: B008
-    ) -> dict[str, Any]:
-        """Mark one approval needed (the default), done (a check) or not needed (a cross) (D-180)."""
-        detail = event_detail(member.club_id, event_id, member.member_id)
-        rows = detail["approvals"]
-        if not any(a.get("approval_id") == approval_id for a in rows):
-            raise HTTPException(404, "No such approval.")
-        with club(member.club_id) as (_, _, _, api):
-            api.set_approval(event_id, approval_id, body.status)
-        return event_detail(member.club_id, event_id, member.member_id)
-
     @app.patch("/api/tasks/{task_id:path}")
     def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
         event_id = task_id.split("/", 1)[0]
         detail = event_detail(member.club_id, event_id, member.member_id)
-        if not any(t["task_id"] == task_id for t in detail["tasks"]):
+        task = next((t for t in detail["tasks"] + detail["dismissed_tasks"] if t["task_id"] == task_id), None)
+        if task is None:
             raise HTTPException(404, "No such task.")
+        if body.needed is not None and "requirement_id" not in task:
+            raise HTTPException(422, "Only a task that comes from a rule can be marked not needed.")
         with club(member.club_id) as (_, _, _, api):
-            api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
-        return next(
-            t for t in event_detail(member.club_id, event_id, member.member_id)["tasks"] if t["task_id"] == task_id
-        )
+            if body.needed is not None:  # a rule's approval is its task: dismissing it dismisses the approval (D-302)
+                api.set_approval(event_id, task["requirement_id"], "needed" if body.needed else "not_needed")
+            if body.state is not None or body.owner_role is not None:
+                api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
+        after = event_detail(member.club_id, event_id, member.member_id)
+        return next(t for t in after["tasks"] + after["dismissed_tasks"] if t["task_id"] == task_id)
 
     # ----------------------------------------------------------- calendar
 
