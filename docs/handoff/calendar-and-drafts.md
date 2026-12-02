@@ -562,3 +562,13 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Next:** Step 2, when authorized, pairs denied and legitimate actions and reports security fixture outcomes.
 
 **Open questions / blockers:** Tests use synthetic people, a real local API and SQLite, and a simulated Google HTTP provider. Actual Google notification delivery and the browser rendering of sync status were not exercised.
+
+## 2026-12-02 - Joey: J-28 browser status verification
+
+**Did:** Ran the existing google-connections.spec.ts browser suite against local Vite with HTTP fixtures, desktop and phone. All 10 tests passed. A temporary Playwright check additionally verified the waiting count and reason, disabled Retrying button, cleared warning after retry, Connected panel after reload and absence of horizontal overflow. Both desktop and phone cases passed. The temporary check and screenshots are in the workstation temp directory clubops-calendar-browser-check. It uses fixture responses and the existing web app; it is not a committed regression.
+
+**State:** Browser rendering verified with synthetic HTTP responses. Real Google invitation and scheduled reminder delivery remain unverified. Both browser tools failed to open the deployed ClubOps host with ERR_CONNECTION_CLOSED. The shared Google Calendar browser session is signed in; the separate CLI browser profile was signed out.
+
+**Next:** Restore access to the deployed ClubOps calendar and use an authorized test event addressed only to the approved recipient. Observe invitation receipt and scheduled reminder separately, with timestamp and organizer/recipient roles. App write success alone does not verify either delivery.
+
+**Open questions / blockers:** No saved Calendar connection exists in the configured local runtime. The deployed approval flow is unreachable from the test browsers. No real test event or notification was sent. Browser test artifacts contain synthetic UI only.
