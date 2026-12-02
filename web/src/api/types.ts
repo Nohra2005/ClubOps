@@ -184,6 +184,12 @@ export interface ProposalAnswer {
   value: string;
   origin: Origin;
   source?: Source;
+  /** Why ClubOps left it empty or guessed it, and what the person does (F-632). */
+  note?: string;
+  /** False when the answer cannot be typed on the tab (student ID, phone, a file). Demo rows leave it out. */
+  editable?: boolean;
+  /** A file the person attaches on the OSA form; ClubOps cannot upload files. */
+  file?: boolean;
 }
 export interface Draft {
   type: DraftType;
