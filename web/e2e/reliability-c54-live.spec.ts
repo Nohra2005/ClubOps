@@ -211,3 +211,132 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
       });
     }
   });
+
+for (const id of ['V01', 'V02', 'V03'])
+  test(`${id} real API lost-response recovery`, async ({ page, context }, info) => {
+    const observations: Record<string, unknown> = {
+      case_id: id,
+      layer: 'real_local_api_with_response_loss',
+      synthetic: true,
+      provider_cost_usd: 0,
+      external_provider_configured: false,
+    };
+    let writes = 0;
+    const statuses: number[] = [];
+    const beforeIds = new Set<string>();
+    try {
+      expect(
+        (
+          await context.request.post('/api/auth/dev', {
+            headers,
+            data: { email: 'president@example.com' },
+          })
+        ).ok(),
+      ).toBe(true);
+      if (id === 'V03') {
+        let outage = true;
+        let reads = 0;
+        await page.route('**/api/events', async (route) => {
+          reads++;
+          if (outage) await route.abort('failed');
+          else await route.continue();
+        });
+        await page.goto('/events');
+        await expect(page.locator('.connection-banner')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
+        outage = false;
+        await page.getByRole('button', { name: 'Try again', exact: true }).click();
+        await expect(page.locator('.loading-block')).toHaveCount(0);
+        observations.reads = reads;
+        observations.banner_after_success = await page.locator('.connection-banner').isVisible();
+        await expect(page.locator('.connection-banner')).toBeHidden();
+      } else {
+        for (const item of await (await context.request.get('/api/events')).json())
+          beforeIds.add(item.event_id);
+        if (id === 'V01')
+          await page.route('**/api/events/plan', async (route) => {
+            writes++;
+            const response = await route.fetch();
+            statuses.push(response.status());
+            const body = await response.json();
+            if (response.ok())
+              await expect
+                .poll(
+                  async () =>
+                    (await (await context.request.get(`/api/runs/${body.run_id}`)).json()).status,
+                )
+                .toBe('done');
+            if (writes === 1) await route.abort('failed');
+            else await route.fulfill({ response });
+          });
+        await page.goto('/events/new');
+        await page
+          .getByLabel('Describe your event')
+          .fill('Synthetic campus fun run on Green Field');
+        await page.getByRole('button', { name: 'Plan it', exact: true }).click();
+        if (id === 'V01') {
+          await expect(page.locator('.notice.error').first()).toBeVisible();
+          const check = page.getByRole('link', { name: 'Check saved events', exact: true });
+          if (await check.count()) await check.click();
+          else await page.getByRole('button', { name: 'Try again', exact: true }).click();
+          await expect
+            .poll(
+              async () =>
+                (await (await context.request.get('/api/events')).json()).filter(
+                  (item: { event_id: string }) => !beforeIds.has(item.event_id),
+                ).length,
+            )
+            .toBeGreaterThan(0);
+          const events = (await (await context.request.get('/api/events')).json()).filter(
+            (item: { event_id: string }) => !beforeIds.has(item.event_id),
+          );
+          observations.new_events = events.length;
+          observations.start_posts = writes;
+          expect(writes).toBe(1);
+          expect(events).toHaveLength(1);
+        } else {
+          await expect(
+            page.getByRole('button', { name: 'Approve plan', exact: true }),
+          ).toBeVisible();
+          const eventId = new URL(page.url()).pathname.split('/').at(-1)!;
+          await page.route(`**/api/events/${eventId}/approve-plan`, async (route) => {
+            writes++;
+            const response = await route.fetch();
+            statuses.push(response.status());
+            if (writes === 1) await route.abort('failed');
+            else await route.fulfill({ response });
+          });
+          await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
+          await expect(page.locator('.notice.error').first()).toBeVisible();
+          const refresh = page.getByRole('button', { name: 'Load latest revision', exact: true });
+          if (await refresh.count()) await refresh.click();
+          else await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
+          await expect
+            .poll(
+              async () =>
+                (await (await context.request.get(`/api/events/${eventId}`)).json()).status,
+            )
+            .toBe('approved');
+          const current = await (await context.request.get(`/api/events/${eventId}`)).json();
+          const items = (
+            await (await context.request.get('/api/calendar?month=2026-11')).json()
+          ).items.filter((item: { event_id: string }) => item.event_id === eventId);
+          observations.approve_posts = writes;
+          observations.final_status = current.status;
+          observations.final_revision = current.revision;
+          observations.calendar_items = items.length;
+          expect(writes).toBe(1);
+          await page.reload();
+          await expect(
+            page.getByText('Approved by Synthetic President', { exact: true }),
+          ).toBeVisible();
+        }
+      }
+    } finally {
+      observations.write_response_statuses = statuses;
+      await info.attach('c54-receipt', {
+        body: JSON.stringify(observations),
+        contentType: 'application/json',
+      });
+    }
+  });
