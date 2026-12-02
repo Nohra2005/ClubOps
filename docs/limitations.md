@@ -43,6 +43,8 @@ claimed fixed until it is merged and deployed.
     stop. The client accepts any OpenAI-compatible provider, but there is no automatic switch to another one.
 8. **A plan can stop early.** Each plan has a $0.05 cost cap and a 60-step ceiling. A plan that hits the cap
     stops and must be continued by a person; it is not finished silently.
+9. **Approvals without a notice period have an approximate date.** "Receipts within 1 week after the event" is a
+    task due on the event day (F-619, D-315). The real deadline is in the task's name; the rule has no date field.
 
 ## Evaluation
 
