@@ -352,6 +352,15 @@ Reference documents:
 - What: Preserve explicit whole-cabinet calendar delivery from approved recurring procedures through the plan and calendar projection.
 - Done when: a taught day-before cabinet reminder creates an approved cabinet-wide calendar item, with one task lead.
 
+### T-64 Measure planner acceptance and publish the application report
+
+- Owner: tatiana
+- Status: todo
+- Needs: none
+- What: Budget 8h. T-26/T-27/T-29/T-32/T-33: 1h freeze SHA, labels, input access, exclusions and thresholds; 3h run and score paired cases; 2h observe a cabinet officer and assemble the report; 2h inspect traces, review Joey's safety evidence and rehearse.
+- Acceptance test: Run scripts/eval_plans.py as documented in eval/README.md on six frozen events, three repeats, across checklist/plain/rulebook/ClubOps. Record missing outputs as failures. Publish paired event counts for direct catches, silent misses, flags, extras, latency and all spend per usable plan; report spread across events and repeats. Vary input completeness on practice cases at fixed model/budget. Show one decision that changed the saved result relative to rulebook.
+- Done when: Predeclare two outcomes: usable plan (completed, no silent misses, at most two wrong extras) and accepted packet (all required approvals identified, required fields accepted without edits). Have an officer independently inspect final state and log corrections, unresolved flags, manual vs assisted time and sample size. Link redacted before/fix/retest traces and residual failure rates. Include sourced workflow frequency or narrow the claim. Report handover/ASME separately only with blinded results/leak check. Report negative results under the same thresholds.
+
 ## Christophe: frontend
 
 ### C-01 Read the UI spec and pick the stack
@@ -804,6 +813,15 @@ Reference documents:
 - What: Place Knowledge's warning by its status and smooth shared navigation, tabs, warnings, dialogs and disclosures.
 - Done when: interactions and reduced-motion behavior are verified and deployed.
 
+### C-53 Prove stale approval recovery and ship the grader walkthrough
+
+- Owner: christophe
+- Status: todo
+- Needs: none
+- What: Budget 8h. C-20/C-22/C-28/C-29/C-30: 3h implement and exercise stale-revision recovery in the web client; 2h assemble a clean-clone success/failure replay; 1h connect host metrics; 2h verify Tatiana's results and rehearse.
+- Acceptance test: Extend web/e2e/live-api.spec.ts using two sessions on a synthetic event. Revise in B, approve stale revision in A, verify a recoverable message, unchanged approved state and zero new calendar writes. Refresh, approve the latest revision, reload and verify the exact revision and expected tasks. Run npm run test:e2e:live from web with its documented prerequisites. If recovery already works, add the missing assertion.
+- Done when: From a clean clone reproduce one success and one failure using public fixtures and no key. Compare final state exactly and measured timing within a stated tolerance. Publish commands, expected output, SHA, and redacted trace IDs in web/GRADING_GUIDE.md. Link a dated monitoring receipt, latency/retries/cost with missing metrics identified, and an actual broken/fixed engineering gate. Supply Tatiana the README/rubric-map links. Rehearse a timed live result and recovery with narrated fallback.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
@@ -1079,3 +1097,12 @@ Reference documents:
 - Needs: J-26
 - What: Keep one shared Google calendar and document that its readers can see tasks for other roles. The app's My Tasks and All views provide filtering.
 - Done when: the visibility difference is documented and the private-calendar setup is removed.
+
+### J-28 Verify retry safety, approval boundaries and user-facing accuracy
+
+- Owner: joey
+- Status: todo
+- Needs: none
+- What: Budget 8h. J-13/J-12/J-17/J-26: 3h calendar lost-acknowledgement regression and any needed fix; 2h permission and trusted-input controls; 1h score chatbot and draft outcomes; 2h prepare poster, independently run Christophe's walkthrough and rehearse.
+- Acceptance test: In tests/test_calendar_sync.py use a synthetic provider that persists the write then loses its acknowledgement. Restart the queue, retry the same approved revision and query provider state. Require one external item per intended destination, correct payload, empty queue after success and a consistent user-visible status. Test a denied attempt followed by legitimate approval; compare before/after state and sanitized trace. Run uv run pytest tests/test_calendar_sync.py tests/security tests/test_eval_chat.py tests/test_eval_proposals.py.
+- Done when: Publish public counts from authorized fixtures: blocked protected actions, legitimate actions accepted and benign false alarms with denominators. Document the trusted-mail exception and residual risk. Independently mark required draft fields and edits on a fresh case, and distinguish correct citation, wrong answer, warranted abstention and coverage miss in the chatbot result. Send Tatiana sanitized summaries for results/. Put measured denominators, store condition and limits on the poster; record walkthrough discrepancies for Christophe.

@@ -1334,3 +1334,13 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** Moved Knowledge row date warnings next to status. Added exit and entry motion for warning disclosures, native dialogs and popovers; view transitions cover shared filters and the main dock, and routes retain their entrance animation. Reduced-motion and unsupported-browser fallbacks remain immediate.
 
 **Next:** Verify real desktop and phone interactions including focus, Escape, close animations and reduced motion, then CI and deployment. Not every independently implemented interaction is claimed animated. Decision number awaits allocation.
+
+## 2026-12-02 - Team grading follow-up (C-53)
+
+**Did:** Added the C-53 work package, effort estimate, verification steps and evidence requirements to [TASKS.md](../../TASKS.md#c-53-prove-stale-approval-recovery-and-ship-the-grader-walkthrough).
+
+**State:** Assigned for implementation. Acceptance checks and final evidence are pending.
+
+**Next:** Exercise two sessions against the real local API with a synthetic event, then document the clean-clone replay.
+
+**Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.

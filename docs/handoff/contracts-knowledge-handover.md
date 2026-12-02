@@ -27,3 +27,13 @@ See `docs/handoff/TEMPLATE.md` for the entry format. Append new entries at the b
 
 **Open questions / blockers:** The runner's timeout check discards late answers but cannot interrupt a running call; the model client must set its HTTP timeout from the policy. A `ValidationError` raised directly by a capability still loses that attempt's usage; the model client should catch it and re-raise as MALFORMED_MODEL_OUTPUT with usage. Fallbacks are passed per call (`run(..., fallback=...)`); each agentic capability should ship its fallback function next to it.
 ```
+
+## 2026-12-02 - Team grading follow-up (T-64)
+
+**Did:** Added the T-64 work package, effort estimate, verification steps and evidence requirements to [TASKS.md](../../TASKS.md#t-64-measure-planner-acceptance-and-publish-the-application-report).
+
+**State:** Assigned for implementation. Acceptance checks and final evidence are pending.
+
+**Next:** Use the existing handover protocol with a fresh officer; if unavailable, record the blocker and limit the continuity claim.
+
+**Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.
