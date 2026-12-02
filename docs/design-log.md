@@ -318,3 +318,14 @@ On an approval 409 the client disables repeat approval and offers an explicit re
 | D-326 | 2026-12-02 | Catering, materials and SDGs reach the proposal through the planner's existing update-event step (F-629, contract 0.13.0, planner-v21). EventSpec gets `materials` (tables, chairs, boards, tents, covers, outlets) and `catering` (suppliers, people, setup time, price per person); each needs a quote like any fact, and a later answer adds to the parts given. SDGs: `EventFacts.sdgs` is typed as the form's 17 exact Q12 choices, so code checks the choice by the schema; the event's words are quoted; the proposal marks them inferred. Q44 "Caterer - Menu" and Q28's suppliers are built by code from what was given, a missing half named | A separate SDG model call (extra cost for an optional field); word lists to map events to SDGs (the owner rejects guessing); copying expected attendance into the catering count (a different question: the food may be for fewer people) | No extra model call; the model judges, code checks only the choice text and the quote. Cost: a longer schema in each planner step (a few hundred input tokens, under $0.0001 per step at Haiku prices). Accepted gaps: one quote covers all of `materials` or `catering`, so a count with no words of its own can ride along; second catering option and shared cost (Q48-Q52) are not filled | decided |
 
 | D-206 | 2026-12-02 | J-29 delegates the free fetch CLI to GmailService.fetch, using the same settings and encryption key as the app. A revoked app connection requires Reconnect Gmail. | Keep separate environment-token and intake logic in the script | Reusing the service preserves stored-key precedence, safe errors and intake rules. The operator only reconnects for an authentication failure; temporary outages retain the connection. | decided |
+
+### C-54 uncertain write recovery (3 Dec)
+
+A missing response does not establish that a mutation failed. Keep transient,
+member/club-scoped browser markers for uncertain start/rebuild requests, validate
+run acknowledgements, and offer reads before another write. A separate paid run
+requires explicit acknowledgement of its duplication and budget risk. Known
+rejections retain ordinary retry; server idempotency and unknown-run recovery
+remain contract-owner work under #298. This is a client safeguard, not an
+exactly-once provider guarantee. The next decision-ID allocation was requested
+in #298; no identifier outside Christophe's range was taken.

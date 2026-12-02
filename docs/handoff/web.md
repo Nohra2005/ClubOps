@@ -1381,3 +1381,20 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** Started at 21:59:13 UTC on 2 Dec, with deadline 02:59:13 UTC on 3 Dec (five hours). Recorded 24 synthetic practice cases, three repeats and desktop/phone projects before running the campaign. T-64 remains todo; no held-out access or paid call. The primary scope is contract recovery and final local state, not semantic planner accuracy or officer acceptance.
 
 **Next:** Implement the bounded harness, run and preserve baseline failures, investigate and retest frontend fixes, report backend dependencies without modifying their implementation. Protocol: web/reliability/c54/protocol.json.
+
+## 2026-12-03 - Christophe (C-54 baseline and first fixes)
+
+**Did:** Preserved 120 HTTP-fixture and 24 real-local-API initial attempts. Three
+HTTP contract failures reproduced 6/6 each; the poll-outage setup had a StrictMode
+race, preserved as a harness fault and repaired for six successful reruns. Added
+predeclared real response-loss variants: accepted start, approval and rebuild
+responses were dropped, and the existing recovery repeated writes; the global
+connection banner remained after a successful retry. All original artifacts are
+under web/reliability/c54/evidence. No real model call or held-out input.
+
+**Fixes:** Start/rebuild acknowledgement validation, explicit reconciliation and
+separate-run consent, uncertain answer/continue/approval guards, and reachable-API
+connection recovery. Targeted smoke checks pass after documenting one V03 setup
+correction; full fixed batches and CI are pending. Server contract follow-up and
+new decision-ID range requested in #298. Provider key/model are absent locally;
+paid spend remains $0 of $5.

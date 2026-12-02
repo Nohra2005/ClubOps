@@ -1,12 +1,29 @@
 import type { Reporter, TestCase, TestResult, FullResult } from '@playwright/test/reporter';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 export default class CampaignReporter implements Reporter {
   private started = new Date().toISOString();
+  private sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  private sourceDirty = spawnSync('git', ['diff', '--quiet']).status !== 0;
+  private sourceFiles = Object.fromEntries(
+    [
+      'api/client.ts',
+      'api/contract-responses.ts',
+      'pages/NewEvent.tsx',
+      'pages/EventDetail.tsx',
+      'components/AgentSteps.tsx',
+      'AppContext.tsx',
+    ].map((path) => [
+      path,
+      createHash('sha256')
+        .update(readFileSync(new URL('../../src/' + path, import.meta.url)))
+        .digest('hex'),
+    ]),
+  );
   private rows: unknown[] = [];
   onTestEnd(test: TestCase, result: TestResult) {
     const receipt = result.attachments.find((a) => a.name === 'c54-receipt');
@@ -38,7 +55,9 @@ export default class CampaignReporter implements Reporter {
           version: 1,
           started_at_utc: this.started,
           finished_at_utc: new Date().toISOString(),
-          source_sha: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+          source_sha: this.sourceSha,
+          source_dirty: this.sourceDirty,
+          source_file_sha256: this.sourceFiles,
           protocol_sha256: createHash('sha256')
             .update(readFileSync(new URL('./protocol.json', import.meta.url)))
             .digest('hex'),

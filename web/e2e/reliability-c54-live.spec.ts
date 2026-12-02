@@ -242,7 +242,7 @@ for (const id of ['V01', 'V02', 'V03'])
           else await route.continue();
         });
         await page.goto('/events');
-        await expect(page.locator('.connection-banner')).toBeVisible();
+        await expect(page.locator('.notice.error')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
         outage = false;
         await page.getByRole('button', { name: 'Try again', exact: true }).click();

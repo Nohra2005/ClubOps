@@ -23,6 +23,7 @@ export function AgentSteps({
   resumeSameRun = false,
   connectionPaused = false,
   onCheckStatus,
+  unconfirmedAction,
 }: {
   run: AgentRun;
   pending?: boolean;
@@ -34,6 +35,7 @@ export function AgentSteps({
   resumeSameRun?: boolean;
   connectionPaused?: boolean;
   onCheckStatus?: () => void;
+  unconfirmedAction?: 'answer' | 'continue';
 }) {
   // The typed text belongs to the question it answers: a new question starts with an empty box, and a failed
   // send keeps the text (F-364).
@@ -120,15 +122,19 @@ export function AgentSteps({
                   rows={3}
                 />
               </label>
-              <button className="button primary" disabled={pending || !answer.trim()}>
+              <button
+                className="button primary"
+                disabled={pending || Boolean(unconfirmedAction) || !answer.trim()}
+              >
                 {pending ? 'Continuing…' : 'Answer and continue'}
               </button>
             </form>
           )}
-          {error && run.question?.kind === 'text' && onCheckStatus && (
+          {(unconfirmedAction || (error && run.question?.kind === 'text')) && onCheckStatus && (
             <div className="inline-note" role="status">
-              Your answer may have reached the server. Check the plan status before sending it
-              again.{' '}
+              {unconfirmedAction === 'continue'
+                ? 'The continuation may have reached the server. Check the plan status before requesting another allowance.'
+                : 'Your answer may have reached the server. Check the plan status before sending it again.'}{' '}
               <button
                 className="text-button"
                 type="button"
@@ -151,7 +157,11 @@ export function AgentSteps({
                 </p>
                 <div className="form-actions">
                   {onContinue && (
-                    <button className="button primary" onClick={onContinue} disabled={pending}>
+                    <button
+                      className="button primary"
+                      onClick={onContinue}
+                      disabled={pending || Boolean(unconfirmedAction)}
+                    >
                       {resumeSameRun ? 'Continue planning' : 'Continue · new run'}
                     </button>
                   )}
@@ -174,7 +184,11 @@ export function AgentSteps({
                 <strong>The AI service could not be reached.</strong>
                 <p>Your progress is kept. Try again resumes this run within its limit.</p>
                 <div className="form-actions">
-                  <button className="button primary" onClick={onContinue} disabled={pending}>
+                  <button
+                    className="button primary"
+                    onClick={onContinue}
+                    disabled={pending || Boolean(unconfirmedAction)}
+                  >
                     Try again
                   </button>
                 </div>

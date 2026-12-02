@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-02T22:19:06.138Z",
+  "finished_at_utc": "2026-12-02T22:19:31.368Z",
+  "source_sha": "d31e5f2a4146d6d3c6db81e745d879d93a5fe944",
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "failed",
+  "rows": [
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2606,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2",
+        "Error: apiResponse.json: Response has been disposed",
+        "Error: browserContext.close: Target page, context or browser has been closed"
+      ],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 2,
+        "response_statuses": [202, 202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2745,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 2,
+        "response_statuses": [202, 202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2353,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2",
+        "Error: apiResponse.json: Response has been disposed",
+        "Error: browserContext.close: Target page, context or browser has been closed"
+      ],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 2,
+        "response_statuses": [202, 202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 4608,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2",
+        "Error: \"apiRequestContext.get: Test ended.\" while running route callback.\nConsider awaiting `await page.unrouteAll({ behavior: 'ignoreErrors' })`\nbefore the end of the test to ignore remaining routes in flight.",
+        "Error: browserContext.close: Target page, context or browser has been closed"
+      ],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 2,
+        "response_statuses": [202, 202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2600,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 2,
+        "response_statuses": [202, 202],
+        "saved_revision": 3
+      }
+    },
+    {
+      "case_id": "V04",
+      "title": "V04 real API lost rebuild response recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 2734,
+      "errors": [
+        "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 1\nReceived: 2"
+      ],
+      "receipt": {
+        "case_id": "V04",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "rebuild_posts": 2,
+        "response_statuses": [202, 202],
+        "saved_revision": 3
+      }
+    }
+  ]
+}

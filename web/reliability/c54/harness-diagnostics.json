@@ -33,6 +33,17 @@
       "correction": "enable poll outage only after working-state precondition is observed",
       "expected_outcome_unchanged": true,
       "provider_cost_usd": 0
+    },
+    {
+      "phase": "fix-smoke-live",
+      "attempted": 8,
+      "passed": 6,
+      "failed": 2,
+      "classification": "V03 setup assertion overconstrained a global banner that another successful API read can already clear",
+      "correction": "observe endpoint error and explicit successful retry; keep final stale-banner-hidden assertion unchanged",
+      "case_id": "V03",
+      "original_application_failures_preserved": true,
+      "provider_cost_usd": 0
     }
   ]
 }
