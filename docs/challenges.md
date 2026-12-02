@@ -82,6 +82,12 @@ decides where it reaches a plan, so an update may never change it.
 - Merges pile up between deploys: on 2 Dec, the fixes merged since `ccc6fda` were not yet live, so live
   testing ran on a local copy.
 
+The free inbox fetch command also had a separate credential path. An operator could reconnect Gmail in the
+app while the script kept using an expired host token. J-29 reuses GmailService.fetch for both paths, including
+stored-key precedence and reconnect state (D-206, F-413). Synthetic regression checks cover the original
+mismatch, reconnect recovery, valid host keys and temporary outages. A working host key still supports the
+legacy setup. Live deployed fetch acceptance remains pending.
+
 ## 7. Outside our control
 
 - The Google app stays in Testing mode: only listed test users can sign in, and connections expire every

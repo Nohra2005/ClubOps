@@ -28,7 +28,7 @@ REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 PROFILE_URL = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
 SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 KEY = "gmail"  # the one inbox of this host, stored under this name in the vault
-RECONNECT_HINT = "Gmail access ended. An operator needs to connect the ClubOps inbox again."
+RECONNECT_HINT = "Gmail access ended. An operator needs to open Inbox and choose Reconnect Gmail."
 WRONG_ACCOUNT = "That is not the ClubOps inbox account. Sign in with the account that receives the forwarded mail."
 FETCH_EVERY = timedelta(seconds=20)  # a click cannot hammer Gmail
 

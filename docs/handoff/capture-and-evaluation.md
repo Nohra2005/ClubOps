@@ -161,3 +161,13 @@ No entries yet — `capture`'s contract (`CaptureRequest`/`CaptureResult` in `sr
 **Next:** Freeze the submission SHA and models before the first held-out run. Keep practice reruns and final cases separate.
 
 **Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.
+
+## 2026-12-02 - J-29 Gmail script handoff
+
+**Did:** Joey took over fetch_inbox.py under explicit user authorization. It now uses GmailService.fetch, retaining app-key precedence, reconnect state and existing free intake. A stored revoked key never falls back to the host token. Synthetic CLI regressions cover successful stored/host keys, revoked-key recovery and temporary outage.
+
+**State:** Awaiting checks and PR review. No production changes or private inbox fetches.
+
+**Next:** Review this shared-service/script fix before starting another implementation of the same change.
+
+**Open questions / blockers:** CLI and app need the same data directory and session/token encryption settings.
