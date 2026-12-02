@@ -41,7 +41,7 @@ test('plans through the real API, requires approval, and retains the approved re
   expect((await guideResponse).ok()).toBe(true);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.goto('/settings');
-  await expect(page.getByText('Planner steps', { exact: true })).toBeVisible();
+  await expect(page.getByText('AI calls', { exact: true })).toBeVisible();
   await expect(page.getByText('Cost per successful recorded plan', { exact: true })).toBeVisible();
   await page.locator('.user-menu > summary').click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
