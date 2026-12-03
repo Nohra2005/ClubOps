@@ -590,7 +590,7 @@ export function httpTransport(base = '/api'): Transport {
             /* Keep the ordinary status message for unreadable errors. */
           }
         }
-        // A session that ended (turnover, expiry) sends the person to sign in, not to inline errors (F-680).
+        // A session that ended (turnover, expiry) sends the person to sign in, not to inline errors (F-698).
         if (response.status === 401 && !path.startsWith('/auth/') && typeof window !== 'undefined')
           window.dispatchEvent(new Event('clubops-signed-out'));
         throw new ApiError(

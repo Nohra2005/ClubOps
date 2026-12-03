@@ -178,7 +178,7 @@ test('C-53 stale approval is blocked and the current revision can be reviewed an
   }
 });
 
-test('live Settings shows no demo-only forwarding panel, and the inbox link opens the real section (F-680)', async ({
+test('live Settings shows no demo-only forwarding panel, and the inbox link opens the real section (F-698)', async ({
   page,
   context,
 }) => {
@@ -198,7 +198,7 @@ test('live Settings shows no demo-only forwarding panel, and the inbox link open
   );
 });
 
-test('the adviser calendar makes no cabinet-only sync request (F-680)', async ({
+test('the adviser calendar makes no cabinet-only sync request (F-698)', async ({
   page,
   context,
 }, info) => {
@@ -216,7 +216,7 @@ test('the adviser calendar makes no cabinet-only sync request (F-680)', async ({
   expect(refused).toEqual([]);
 });
 
-test('a request after the session ends goes to the sign-in page (F-680)', async ({
+test('a request after the session ends goes to the sign-in page (F-698)', async ({
   page,
   context,
 }) => {
