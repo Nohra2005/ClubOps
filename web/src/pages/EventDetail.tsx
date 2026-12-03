@@ -8,6 +8,7 @@ import {
   Clock3,
   Copy,
   Download,
+  FileSpreadsheet,
   Edit3,
   LockKeyhole,
   MapPin,
@@ -17,7 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { ApiError } from '../api/client';
+import { ApiError, expenseSheetUrl } from '../api/client';
 import { isUnconfirmedMutation } from '../api/errors';
 import { storage } from '../api';
 import { DEMO_TODAY } from '../api/fixtures';
@@ -608,6 +609,8 @@ export default function EventDetail() {
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value?.event_id === id ? event.value : undefined;
+  const [shownDrafts, setShownDrafts] = useState<DraftType[]>([]);
+  const hiddenDrafts = (data?.hidden_drafts ?? []).filter((h) => !shownDrafts.includes(h.type));
   const reloaded = () => {
     event.reload();
     refresh();
@@ -1055,6 +1058,25 @@ export default function EventDetail() {
                 <p className="inline-note draft-intro">
                   AI writes a draft only when you click. Nothing is sent until you copy or open it.
                 </p>
+                {hiddenDrafts.length > 0 && (
+                  <details className="not-needed">
+                    <summary>Not needed for this event ({hiddenDrafts.length})</summary>
+                    {hiddenDrafts.map((h) => (
+                      <p key={h.type}>
+                        <strong>{draftLabels[h.type]}</strong>: not needed because{' '}
+                        {h.why.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase())}.{' '}
+                        <button
+                          type="button"
+                          className="link-button"
+                          aria-label={`Show the ${draftLabels[h.type].toLowerCase()} anyway`}
+                          onClick={() => setShownDrafts((s) => [...s, h.type])}
+                        >
+                          Show anyway
+                        </button>
+                      </p>
+                    ))}
+                  </details>
+                )}
                 <div className="draft-grid">
                   {(
                     [
@@ -1065,22 +1087,53 @@ export default function EventDetail() {
                       'poster',
                       'expense',
                     ] as DraftType[]
-                  ).map((type) => (
-                    <DraftCard
-                      key={type}
-                      type={type}
-                      draft={data.drafts[type]}
-                      canEdit={hasFeature('drafts')}
-                      onGenerate={async (instruction, tone) => {
-                        await api.draft(id, type, instruction, tone);
-                        event.reload();
-                      }}
-                      onSave={async (text) => {
-                        await api.saveDraft(id, type, text);
-                        event.reload();
-                      }}
-                    />
-                  ))}
+                  )
+                    .filter((type) => !hiddenDrafts.some((h) => h.type === type))
+                    .map((type) =>
+                      type === 'expense' ? (
+                        <section className="draft-card" key={type}>
+                          <div className="draft-heading">
+                            <span className="draft-type-icon">
+                              <FileSpreadsheet size={17} />
+                            </span>
+                            <div className="draft-title">
+                              <h3>{draftLabels.expense}</h3>
+                              <span className="draft-label">AUB's own sheet · not sent</span>
+                            </div>
+                          </div>
+                          <p className="inline-note">
+                            The club, event and date are filled in. Add the items, prices and
+                            retailers, then submit it as usual.
+                          </p>
+                          {api.mode === 'demo' ? (
+                            <p className="draft-hint">The download works on the live app.</p>
+                          ) : (
+                            hasFeature('drafts') && (
+                              <div className="draft-actions">
+                                <a className="button small" href={expenseSheetUrl(id)} download>
+                                  <Download size={13} /> Download the expense sheet
+                                </a>
+                              </div>
+                            )
+                          )}
+                        </section>
+                      ) : (
+                        <DraftCard
+                          key={type}
+                          type={type}
+                          draft={data.drafts[type]}
+                          canEdit={hasFeature('drafts')}
+                          onGenerate={async (instruction, tone) => {
+                            await api.draft(id, type, instruction, tone);
+                            event.reload();
+                          }}
+                          onSave={async (text) => {
+                            await api.saveDraft(id, type, text);
+                            event.reload();
+                          }}
+                        />
+                      ),
+                    )}
                 </div>
               </>
             )}

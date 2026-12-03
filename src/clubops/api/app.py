@@ -50,6 +50,8 @@ from clubops.api import handover_interview as interviews
 from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.branding import LogoStore, logo_router
+from clubops.api.expense_sheet import MIME as EXPENSE_MIME
+from clubops.api.expense_sheet import expense_sheet
 from clubops.api.handover import guide_view
 from clubops.api.handover_overview import overview as handover_overview
 from clubops.api.owners import assign_owners, cabinet_roster
@@ -220,6 +222,11 @@ class StartInterviewBody(BaseModel):
     role: Role
     member_id: str = Field(min_length=1, max_length=100)
     retry: bool = False
+    due: date | None = None  # the day the officer should have answered; the calendar note lands on it
+
+
+class CancelInterviewBody(BaseModel):
+    interview_id: str = Field(min_length=1, max_length=100)
 
 
 class InterviewAnswer(BaseModel):
@@ -1589,7 +1596,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             return own_interview(member, api.interview(role.value, wanted))
 
     @app.post("/api/handover-interviews/start")
-    def start_interview(body: StartInterviewBody, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
+    def start_interview(
+        body: StartInterviewBody,
+        background: BackgroundTasks,
+        member: Member = Depends(president),  # noqa: B008
+    ) -> dict[str, Any]:
         """Prepare the outgoing officer's questions. Repeating it returns the same open interview (no new cost)."""
         officer = members.get(body.member_id)
         if (
@@ -1599,6 +1610,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             or not officer.is_cabinet
         ):
             raise HTTPException(404, "No such officer holds that role in your club.")
+        if body.due is not None and not today() <= body.due <= today() + timedelta(days=366):
+            raise HTTPException(422, "Pick a due date from today to a year ahead.")
         with club(member.club_id) as (store, _, _, api):
             existing = api.interview(body.role.value, officer.member_id)
             if existing is not None and existing["status"] == "questions":
@@ -1623,7 +1636,35 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "review_ids": [],
             }
             api.save_interview(row)
+            note = interviews.calendar_note(member.club_id, row, body.due or today() + timedelta(days=7))
+            if calendar_service.has_calendar(member.club_id):
+                api.put_calendar([note])
+                if calendar_service.enqueue_approved([note]):
+                    background.add_task(calendar_service.drain, member.club_id)
             return interviews.view(member.club_id, row)
+
+    @app.post("/api/handover-interviews/{role}/cancel", status_code=204)
+    def cancel_interview(
+        role: Role,
+        body: CancelInterviewBody,
+        background: BackgroundTasks,
+        member: Member = Depends(president),  # noqa: B008
+    ) -> None:
+        """Take back a handover that has not been answered, with its calendar note. An answered one stays as history."""
+        with club(member.club_id) as (_, _, _, api):
+            row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
+            if row is None or row["role"] != role.value:
+                raise HTTPException(404, "This handover has not started.")
+            if row["status"] != "questions":
+                raise HTTPException(409, "This handover was already answered, so it can't be cancelled.")
+            api.delete_interview(row["interview_id"])
+            note = interviews.calendar_note(member.club_id, row, today())
+            sent = [i for i in api.calendar() if i.item_id == note.item_id]
+            if sent:
+                gone = cancel_items(sent)
+                api.put_calendar(gone)
+                if calendar_service.enqueue_approved(gone):
+                    background.add_task(calendar_service.drain, member.club_id)
 
     # One server process is assumed, as for planner runs: which interview is being read is held in memory.
     reading: set[tuple[str, str]] = set()
@@ -1826,6 +1867,24 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         with club(member.club_id) as (_, _, _, api):
             api.put_draft(draft)
         return draft.model_dump(mode="json")
+
+    @app.get("/api/events/{event_id}/expense-form.xlsx")
+    def expense_form_file(event_id: str, member: Member = drafts_member) -> Response:
+        """AUB's own expense sheet with the event's header filled in; the cabinet adds items and prices (F-391)."""
+        with club(member.club_id) as (_, _, _, api):
+            event = api.event(event_id)
+        if event is None or event.spec.club_id != member.club_id:
+            raise HTTPException(404, "No such event.")
+        data = expense_sheet(event.spec, member.club_id.replace("-", " ").title())
+        return Response(
+            data,
+            media_type=EXPENSE_MIME,
+            headers={
+                "Content-Disposition": 'attachment; filename="Expense Form.xlsx"',
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @app.put("/api/events/{event_id}/drafts/{draft_type}")
     def save_draft(

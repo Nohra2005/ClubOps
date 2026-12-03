@@ -66,6 +66,10 @@ export function originalUrl(id: string, image = false) {
   const base = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
   return `${base}/documents/${encodeURIComponent(id)}/${image ? 'image' : 'download'}`;
 }
+export function expenseSheetUrl(eventId: string) {
+  const base = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+  return `${base}/events/${encodeURIComponent(eventId)}/expense-form.xlsx`;
+}
 export type Transport = (path: string, options?: RequestOptions) => Promise<unknown>;
 
 export class ApiClient {
@@ -373,8 +377,8 @@ export class ApiClient {
     );
     return readInterview(value ?? null, club, role);
   }
-  async startHandover(role: Role, member_id: string, club: string, retry = false) {
-    const body = { role, member_id, retry };
+  async startHandover(role: Role, member_id: string, club: string, retry = false, due?: string) {
+    const body = { role, member_id, retry, ...(due ? { due } : {}) };
     const value =
       this.mode === 'demo'
         ? await this.extension<unknown>('handover-interviews/start', body)
@@ -383,6 +387,12 @@ export class ApiClient {
     if (!interview)
       throw new ApiError('The handover start was not confirmed. Check its saved status.', 502);
     return interview;
+  }
+  /** The president takes back an unanswered handover, and its calendar note with it. */
+  async cancelHandover(role: Role, interviewId: string) {
+    if (this.mode !== 'http')
+      throw new ApiError('Cancelling is only available in the live app.', 501);
+    await this.post<unknown>(`/handover-interviews/${role}/cancel`, { interview_id: interviewId });
   }
   async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
     const value =

@@ -27,6 +27,8 @@ export interface HandoverInterview {
   preparation: 'full' | 'fallback' | 'cost_limit';
   questions: InterviewQuestion[];
   open_questions: { id: string; text: string; officer: string }[];
+  /** What was sent, shown read-only once the interview is done. */
+  sent_answers?: { question: string; answer: string }[];
   answered_count: number;
   skipped_count: number;
   last_sent_count: number;
@@ -64,6 +66,11 @@ export function readInterview(value: unknown, club: string, role: Role): Handove
     v.questions.length > 12 ||
     new Set(v.questions.map((q) => q?.id)).size !== v.questions.length ||
     !Array.isArray(v.open_questions) ||
+    (v.sent_answers !== undefined &&
+      (!Array.isArray(v.sent_answers) ||
+        v.sent_answers.some(
+          (a) => !a || typeof a.question !== 'string' || typeof a.answer !== 'string',
+        ))) ||
     !Array.isArray(v.received_submissions) ||
     !v.received_submissions.every((id) => typeof id === 'string') ||
     ![v.answered_count, v.skipped_count, v.last_sent_count].every(
