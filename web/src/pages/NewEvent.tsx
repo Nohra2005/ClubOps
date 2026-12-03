@@ -86,6 +86,11 @@ export default function NewEvent() {
       clearTimeout(timer);
     };
   }, [api, runId, pollRevision]);
+  const stepsUsed = run?.steps_used;
+  useEffect(() => {
+    // The plan moved on after an answer that timed out: the old "took too long" notice no longer applies.
+    if (stepsUsed !== undefined) action.clearError();
+  }, [stepsUsed]);
   if (!canEdit) return <Navigate to="/events" replace />;
   async function start(confirmedSeparateRun = false) {
     if (startUnconfirmed && !confirmedSeparateRun) return;
@@ -115,7 +120,12 @@ export default function NewEvent() {
       try {
         return await api.answerRun(runId, text);
       } catch (error) {
-        if (isUnconfirmedMutation(error)) setUnconfirmedAction('answer');
+        if (isUnconfirmedMutation(error)) {
+          setUnconfirmedAction('answer');
+          // A slow step outlasts the page's wait while the server finishes it: look at the plan now, so the next
+          // question appears without pressing Check plan status.
+          setPollRevision((n) => n + 1);
+        }
         throw error;
       }
     });

@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v14" in j.version
+    assert "rules-judge-v15" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -972,3 +972,12 @@ def test_an_event_another_organization_organizes_files_nothing_as_a_task(tmp_pat
     assert {x.item_id: x for x in j(club_run, verified_rules()).verdicts}[
         "kh-aub-proposal"
     ].verdict is Applicability.APPLIES
+
+
+def test_the_judge_is_told_a_recorded_amount_settles_an_amount_rule(tmp_path: Path) -> None:
+    """F-659: C05 and O05 asked "conference, or over $1,000?" while the plan itself said the club spends $0. The
+    prompt says a recorded amount settles an amount rule; the model judges, code adds no word list."""
+    j, seen = judge(tmp_path, answer(**{"kh-aub-filming": "not_applicable"}))
+    j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert "estimated_budget" in system and "under every limit" in system
