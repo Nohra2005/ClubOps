@@ -1,0 +1,6 @@
+{
+  "budget_usd": 5,
+  "spent_usd": 0,
+  "calls": [],
+  "note": "No live provider call has been made; scripted fixture charges are not provider spend."
+}

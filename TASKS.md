@@ -730,6 +730,14 @@ Reference documents:
 - What: Apply the approved Frost/Afterdark glass design across the shared shell, Events, Chat, Review, Knowledge, Calendar, Inbox, Settings, setup and sign-in. Provide a persistent theme switch, vivid accents and readable layered surfaces; preserve source/expiry/approval/cost/role context. Build on C-39's frontend; real turnover activation remains blocked on #169's owner contract.
 - Done when: a coherent desktop/phone interface is visually inspected, workflow/accessibility and required checks pass, and small commits are published for independent review. No backend contract or automatic model-call behavior changes.
 
+### C-41 Event chat and conversation history
+- Owner: christophe
+- Status: blocked
+- Progress (2026-12-02): Sample event/General history in #183 is synced with current main, feature grants and waiting-state scrolling; local checks and six desktop/phone cases pass. Live persistence and event context remain blocked on the unpublished backend contract in #184.
+- Needs: C-06, C-05
+- What: Group conversations under their existing event or General. Start from Chat or an event, and reopen earlier conversations.
+- Done when: The sample workflow is verified and the live API persists private threads, resolves authorized event context, and uses previous turns in replies.
+
 ### C-42 Bottom navigation dock
 - Owner: christophe
 - Status: done
@@ -816,11 +824,35 @@ Reference documents:
 ### C-53 Prove stale approval recovery and ship the grader walkthrough
 
 - Owner: christophe
-- Status: todo
+- Status: doing
 - Needs: none
 - What: Budget 8h. C-20/C-22/C-28/C-29/C-30: 3h implement and exercise stale-revision recovery in the web client; 2h assemble a clean-clone success/failure replay; 1h connect host metrics; 2h verify Tatiana's results and rehearse.
 - Acceptance test: Extend web/e2e/live-api.spec.ts using two sessions on a synthetic event. Revise in B, approve stale revision in A, verify a recoverable message, unchanged approved state and zero new calendar writes. Refresh, approve the latest revision, reload and verify the exact revision and expected tasks. Run npm run test:e2e:live from web with its documented prerequisites. If recovery already works, add the missing assertion.
 - Done when: From a clean clone reproduce one success and one failure using public fixtures and no key. Compare final state exactly and measured timing within a stated tolerance. Publish commands, expected output, SHA, and redacted trace IDs in web/GRADING_GUIDE.md. Link a dated monitoring receipt, latency/retries/cost with missing metrics identified, and an actual broken/fixed engineering gate. Supply Tatiana the README/rubric-map links. Rehearse a timed live result and recovery with narrated fallback.
+
+### C-54 Synthetic planner reliability campaign
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Five-hour bounded practice campaign aligned with C-53/T-64; predeclare contract expectations, preserve original failures, fix frontend issues, publish counts and key-free replay. Provider budget at most $5; no held-out inputs or production writes.
+- Done when: Attempted-case denominators, failures/retests, sanitized state evidence, owner bug reports, reproduction commands and CI/deployment state are published; human acceptance and independent review stay explicit dependencies.
+
+### C-55 Handover interview and useful role references
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- Progress (2026-12-03): Implemented the focused example flow and safe live reference/Turnover cleanup; 24 desktop/phone preview/reference cases, 195 units, 43 tooling tests and four real-local-API cases pass. HTTP boundary retest and full CI/deployment pending. New interview HTTP integration is owner-blocked in #321; no live interview or notification is claimed.
+- What: Implement the frontend from Tatiana's 3 Dec handover-interview spec: one outgoing-officer entry, one optional-answer form and Send, in-place follow-ups, retained drafts/recovery and plain unanswered questions. Remove the raw gap/NotSure box. Work against synthetic mock data until the owner publishes the interview HTTP response, permissions and recovery contract; do not invent live endpoints or model output.
+- Done when: Desktop/phone and keyboard/accessibility acceptance pass; failed reads/submissions retain work; actual HTTP integration is verified when its owner contract exists; PR, green checks and deployment state are published honestly.
+
+### C-56 Shared club logo and clean identity settings
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Add a clean Club identity settings card and proportion-preserving club mark in the app and appropriate printable material. Preserve plain-text draft behavior; poster feature currently generates words only. Shared upload/storage/auth endpoints need an explicit backend scope exception or owner integration, not a browser-only production logo.
+- Done when: Authorized end-to-end save/replace/remove persists per club, image and permission validation passes, fallback and print layouts are accessible on phone/desktop, and green PR/deployment evidence is published with actual limits.
 
 ## Joey: calendar, reminders, drafts
 
@@ -1106,3 +1138,11 @@ Reference documents:
 - What: Budget 8h. J-13/J-12/J-17/J-26: 3h calendar lost-acknowledgement regression and any needed fix; 2h permission and trusted-input controls; 1h score chatbot and draft outcomes; 2h prepare poster, independently run Christophe's walkthrough and rehearse.
 - Acceptance test: In tests/test_calendar_sync.py use a synthetic provider that persists the write then loses its acknowledgement. Restart the queue, retry the same approved revision and query provider state. Require one external item per intended destination, correct payload, empty queue after success and a consistent user-visible status. Test a denied attempt followed by legitimate approval; compare before/after state and sanitized trace. Run uv run pytest tests/test_calendar_sync.py tests/security tests/test_eval_chat.py tests/test_eval_proposals.py.
 - Done when: Publish public counts from authorized fixtures: blocked protected actions, legitimate actions accepted and benign false alarms with denominators. Document the trusted-mail exception and residual risk. Independently mark required draft fields and edits on a fresh case, and distinguish correct citation, wrong answer, warranted abstention and coverage miss in the chatbot result. Send Tatiana sanitized summaries for results/. Put measured denominators, store condition and limits on the poster; record walkthrough discrepancies for Christophe.
+
+### J-29 Reuse the app Gmail connection in the inbox fetch script
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: User authorized taking over the Gmail script fix across Tatiana's shared service and script ownership. Reuse the app fetch path and give an actionable reconnect message.
+- Done when: Stored-key precedence, host-key fallback, revoked-key recovery and transient failure regressions pass; safe CLI output, docs and handoff updated; root and web checks recorded in a PR.

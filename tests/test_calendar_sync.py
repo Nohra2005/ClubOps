@@ -212,15 +212,44 @@ def test_approved_plan_becomes_role_tasks_and_stale_plan_is_rejected() -> None:
         ],
     )
     with pytest.raises(ValueError, match="approved"):
-        event_items(spec, plan, approved=False)
-    items = event_items(spec, plan, approved=True)
+        event_items(spec, plan, approved=False, today=date(2026, 10, 1))
+    items = event_items(spec, plan, approved=True, today=date(2026, 10, 1))
     assert [(i.kind, i.owner_role) for i in items] == [(ItemKind.EVENT, "all_cabinet"), (ItemKind.TASK, Role.EVENTS)]
     cabinet_task = plan.tasks[0].model_copy(update={"calendar_all_cabinet": True})
     cabinet_plan = plan.model_copy(update={"tasks": [cabinet_task]})
-    assert event_items(spec, cabinet_plan, approved=True)[1].owner_role == "all_cabinet"
+    assert event_items(spec, cabinet_plan, approved=True, today=date(2026, 10, 1))[1].owner_role == "all_cabinet"
     assert all(i.status is ItemStatus.CANCELLED for i in cancel_items(items))
     with pytest.raises(ValueError, match="stale"):
-        event_items(spec.model_copy(update={"revision": 3}), plan, approved=True)
+        event_items(spec.model_copy(update={"revision": 3}), plan, approved=True, today=date(2026, 10, 1))
+
+
+def test_a_task_whose_date_passed_goes_to_the_calendar_today() -> None:
+    """F-617: an approval task already late at approval landed in Google Calendar on its past date (A04, A05)."""
+    start = datetime.fromisoformat("2026-11-03T18:00:00+02:00")
+    spec = EventSpec(
+        event_id="ev-soon", club_id="math-club", revision=1, title="Training", start=start, end=start.replace(hour=20)
+    )
+    tasks = [
+        PlanTask(
+            task_id="osa-proposal",
+            title="OSA event proposal",
+            due=date(2026, 10, 20),
+            requirement_id="osa-proposal",
+            state=TaskState.OVERDUE,
+        ),
+        PlanTask(
+            task_id="announcement", title="Post the event announcement", due=date(2026, 10, 27), state=TaskState.OVERDUE
+        ),
+        PlanTask(task_id="day-before-reminder", title="Send the reminder", due=date(2026, 11, 2), state=TaskState.TODO),
+    ]
+    plan = Plan(event_id="ev-soon", spec_revision=1, feasible=False, tasks=tasks)
+    proposal, announce, reminder = event_items(spec, plan, approved=True, today=date(2026, 10, 30))[1:]
+    assert (proposal.date, proposal.title) == (
+        date(2026, 10, 30),
+        "Too late: OSA event proposal (was due 2026-10-20). Ask OSA for an exception.",
+    )
+    assert (announce.date, announce.title) == (date(2026, 10, 30), "Post the event announcement")
+    assert reminder.date == date(2026, 11, 2)
 
 
 def _google_error(status: int, body: object) -> httpx.HTTPStatusError:

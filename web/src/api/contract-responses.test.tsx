@@ -7,6 +7,7 @@ import {
   readAnswer,
   readDraft,
   readSetupStep,
+  readRunStart,
   runStatuses,
   stepStates,
   draftTypes,
@@ -45,6 +46,23 @@ const draft = {
 };
 
 describe('published 0.2.0 contract responses', () => {
+  it('requires a usable run identifier before leaving intake or a rebuild', () => {
+    expect(readRunStart({ run_id: 'run-synthetic-start' })).toEqual({
+      run_id: 'run-synthetic-start',
+    });
+    for (const value of [
+      undefined,
+      null,
+      [],
+      {},
+      { run_id: 1 },
+      { run_id: '' },
+      { run_id: ' ' },
+      { run_id: 'x'.repeat(65) },
+    ])
+      expect(() => readRunStart(value)).toThrow('incompatible data');
+  });
+
   it('rejects malformed setup progress instead of clearing the answer or showing completion', () => {
     const step = {
       question: 'Synthetic question',
@@ -172,6 +190,38 @@ describe('published 0.2.0 contract responses', () => {
     );
     expect(failedAnswer).toContain('may have reached the server');
     expect(failedAnswer).toContain('Check plan status');
+  });
+
+  it('offers Try again only when the AI service could not be reached (F-614)', () => {
+    const dropped = readAgentRun(
+      {
+        ...run,
+        status: 'failed',
+        steps: [
+          {
+            n: 1,
+            tool: 'reach-model',
+            text: 'The AI service could not be reached (timed out). Your progress is kept: press Try again',
+            state: 'failed',
+          },
+        ],
+      },
+      run.run_id,
+    );
+    const html = renderToStaticMarkup(
+      <AgentSteps run={dropped} onContinue={() => {}} resumeSameRun />,
+    );
+    expect(html).toContain('Try again');
+    expect(html).not.toContain('Go back to Events');
+    const broken = readAgentRun(
+      { ...run, status: 'failed', steps: [{ ...run.steps[0], state: 'failed' }] },
+      run.run_id,
+    );
+    const other = renderToStaticMarkup(
+      <AgentSteps run={broken} onContinue={() => {}} resumeSameRun />,
+    );
+    expect(other).not.toContain('Try again');
+    expect(other).toContain('Go back to Events');
   });
 
   it.each(Object.entries(runStatuses))(

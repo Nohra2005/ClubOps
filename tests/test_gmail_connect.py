@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from clubops.api.app import ApiConfig, create_app
-from clubops.gmail_connect import SCOPE, GmailSettings
+from clubops.gmail_connect import BEIRUT, SCOPE, GmailSettings
 from tests import test_api as base
 from tests.test_api import HEADERS, NOW, Scripts, sign_in
 from tests.test_inbox_routes import OSA, _mail
@@ -41,6 +41,7 @@ class FakeGoogle:
         self.refreshed: list[str] = []
         self.revoked: list[str] = []
         self.lists = 0
+        self.client_rejected = False
 
     def transport(self) -> httpx.MockTransport:
         def handle(request: httpx.Request) -> httpx.Response:
@@ -64,6 +65,8 @@ class FakeGoogle:
                     return httpx.Response(400, json={"error": "invalid_grant"})
                 token = form["refresh_token"][0]
                 self.refreshed.append(token)
+                if self.client_rejected:
+                    return httpx.Response(401, json={"error": "invalid_client"})
                 if token not in self.valid:
                     return httpx.Response(400, json={"error": "invalid_grant"})
                 return httpx.Response(200, json={"access_token": "short-lived"})
@@ -232,7 +235,7 @@ def test_a_key_google_ended_asks_for_a_reconnect_and_never_uses_the_host_key(
         google.valid.discard("app-refresh")
         clock.now += timedelta(minutes=1)
         refused = c.post("/api/inbox/fetch", headers=HEADERS)
-        assert refused.status_code == 409 and "connect the ClubOps inbox again" in refused.json()["detail"]
+        assert refused.status_code == 409 and "Reconnect Gmail" in refused.json()["detail"]
         assert c.get("/api/inbox/gmail").json()["state"] == "reconnect" and "host-refresh" not in google.refreshed
         assert callback(c, state_of(c)).endswith("gmail=connected")
         clock.now += timedelta(minutes=1)
@@ -260,3 +263,50 @@ def test_disconnecting_forgets_and_cancels_the_key(client: TestClient, google: F
     assert client.delete("/api/inbox/gmail/connect", headers=HEADERS).status_code == 204
     assert stored(data_dir) == [] and google.revoked == ["app-refresh"]
     assert client.get("/api/inbox/gmail").json()["state"] == "not_connected"
+
+
+def test_an_ended_host_key_offers_reconnect_and_the_app_key_says_when_to_renew(
+    data_dir: Path, scripts: Scripts, google: FakeGoogle, clock: Clock
+) -> None:
+    """J-30: an ended pasted key never asks for an .env edit when the app can connect, and an in-app key shows the
+    last day to renew it, which a Reconnect while still connected moves on."""
+    with_host_key = GmailSettings(
+        **APP,
+        refresh_token="host-refresh",  # noqa: S106 (a made-up key)
+        operators=SETTINGS.operators,
+        osa_senders=SETTINGS.osa_senders,
+    )
+    google.valid.discard("host-refresh")
+    with make(data_dir, scripts, google, clock, with_host_key) as c:
+        sign_in(c, PRESIDENT)
+        refused = c.post("/api/inbox/fetch", headers=HEADERS)
+        assert refused.status_code == 409
+        assert "Reconnect Gmail inbox" in refused.json()["detail"] and ".env" not in refused.json()["detail"]
+        assert c.get("/api/inbox/gmail").json()["state"] == "reconnect"
+        assert callback(c, state_of(c)).endswith("gmail=connected")
+        first = c.get("/api/inbox/gmail").json()
+        assert first["state"] == "connected" and first["source"] == "app"
+        assert first["renew_by"] == (NOW + timedelta(days=6)).astimezone(BEIRUT).date().isoformat()
+        clock.now += timedelta(days=3)
+        assert callback(c, state_of(c)).endswith("gmail=connected")  # renew early, while still connected
+        assert c.get("/api/inbox/gmail").json()["renew_by"] > first["renew_by"]
+
+
+def test_a_rejected_client_is_not_mistaken_for_an_ended_key(
+    data_dir: Path, scripts: Scripts, google: FakeGoogle, clock: Clock
+) -> None:
+    with make(data_dir, scripts, google, clock, SETTINGS) as c:
+        connect(c)
+        google.client_rejected = True
+        refused = c.post("/api/inbox/fetch", headers=HEADERS)
+        assert refused.status_code == 409 and "client rejected" in refused.json()["detail"]
+        assert c.get("/api/inbox/gmail").json()["state"] == "connected"  # a new key would not help
+
+
+def test_no_key_at_all_points_to_connect_not_to_env(
+    data_dir: Path, scripts: Scripts, google: FakeGoogle, clock: Clock
+) -> None:
+    with make(data_dir, scripts, google, clock, SETTINGS) as c:
+        sign_in(c, PRESIDENT)
+        refused = c.post("/api/inbox/fetch", headers=HEADERS)
+        assert refused.status_code == 409 and "Connect Gmail inbox" in refused.json()["detail"]

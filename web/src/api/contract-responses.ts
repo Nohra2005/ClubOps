@@ -92,6 +92,10 @@ export const runStatuses = {
 } as const satisfies Record<string, AgentRun['status']>;
 export const stepStates = ['running', 'done', 'question', 'failed'] as const;
 
+export function readRunStart(value: unknown): { run_id: string } {
+  return { run_id: text(object(value).run_id, 64, 2) };
+}
+
 export function readSetupStep(value: unknown): SetupStep {
   const data = object(value);
   const index = decimal(data.index);
@@ -259,5 +263,6 @@ export function readDraft(value: unknown, eventId: string, type: DraftType): Dra
     template_version: text(data.template_version, 40),
     based_on: itemIds(data.based_on),
     state: 'draft',
+    tone: data.tone === 'casual' || data.tone === 'formal' ? data.tone : 'usual',
   };
 }

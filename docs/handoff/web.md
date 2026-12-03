@@ -1162,6 +1162,17 @@ must be supplied privately; the no-redeploy constraint remains in force. No app
 source changed, so existing green main checks are reused; task-log validation is
 the only new local repository check. This record does not claim chat is repaired.
 
+## 2026-11-28 - Christophe (C-41 event chat preview)
+
+**Did:** Added separate General and per-event conversations in the sample
+workspace, with an entry from Event Detail and history in the Chat sidebar.
+Sample answers to supported event questions read the current event and link to
+its details. Existing sample history becomes a General conversation.
+
+**Next:** Agree on server-owned history and event context with the API owners.
+The live Ask and Teach calls are unchanged. See web/CHAT_CONVERSATIONS.md for
+the operations and access checks needed to turn the preview into the live flow.
+
 ## 2026-11-30 - Christophe (C-42 bottom dock)
 
 **Did:** Adopted the bottom option chosen after the two local previews. One dock
@@ -1344,3 +1355,128 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Next:** Exercise two sessions against the real local API with a synthetic event, then document the clean-clone replay.
 
 **Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.
+
+## 2026-12-02 - Christophe (C-53 recovery and grader replay)
+
+**Did:** Implemented explicit 409 approval recovery, blocked repeat stale approval, and added a real local API/SQLite regression with two independent cookie sessions. Clean local clone of 92ac12f reproduced four browser cases; restoring old event UI made the recovery test fail and restoring the fixed UI passed. Published sanitized state receipts and current 13-criterion grading route in web/GRADING_GUIDE.md. No held-out cases run.
+
+**Verification:** Frontend quality passed before a targeted dependency lock refresh; clean npm install exposed cross-spawn and react-router advisories, so their compatible fixed versions are locked and receive fresh validation. Local task/schema/failure-matrix checks pass. C-53 stays doing: Joey independent reproduction, verification of Tatiana results, timed team rehearsal and final report linkage remain pending.
+
+**Next:** Run fresh checks, publish into the PR #275 planning branch per branch dependency rule, and supply the walkthrough link to the team in the PR. External exactly-once provider evidence is J-28, not claimed by this local calendar check.
+
+## 2026-12-02 - Christophe (C-53 integration)
+
+**Did:** PR #287 passed all eight GitHub checks and merged into its parent #275. Synced the parent with main de25b8d, preserving both shared decision entries. No new final planner evaluation is present in results/ (only the existing model-trial and chatbot reports), so verification of Tatiana?s T-64 results remains pending rather than claimed.
+
+**Next:** Verify fresh combined-head CI; merge and deploy. Joey must independently reproduce web/GRADING_GUIDE.md before C-53 can be complete; the author?s clean clone is not independent verification.
+
+## 2026-12-02 - Christophe (C-41 preview integration)
+
+**Did:** At Chris?s request to finish and merge remaining own PRs, synced #183 with main 3ad0973. Retained current feature-grant checks and pending-response scrolling while integrating sample event/General conversation history. The completed sample preview is the merge scope; the HTTP conversation contract is still absent under #184, so C-41 remains blocked for live persistence/context.
+
+**Verified:** Frontend checks pass (175 units, 43 tooling tests), plus six desktop/phone chat and conversation regressions. Fresh combined CI is required before merge. No live conversation endpoint was invented and no production event data was used.
+
+## 2026-12-03 - Christophe (C-54 campaign protocol)
+
+**Did:** Started at 21:59:13 UTC on 2 Dec, with deadline 02:59:13 UTC on 3 Dec (five hours). Recorded 24 synthetic practice cases, three repeats and desktop/phone projects before running the campaign. T-64 remains todo; no held-out access or paid call. The primary scope is contract recovery and final local state, not semantic planner accuracy or officer acceptance.
+
+**Next:** Implement the bounded harness, run and preserve baseline failures, investigate and retest frontend fixes, report backend dependencies without modifying their implementation. Protocol: web/reliability/c54/protocol.json.
+
+## 2026-12-03 - Christophe (C-54 baseline and first fixes)
+
+**Did:** Preserved 120 HTTP-fixture and 24 real-local-API initial attempts. Three
+HTTP contract failures reproduced 6/6 each; the poll-outage setup had a StrictMode
+race, preserved as a harness fault and repaired for six successful reruns. Added
+predeclared real response-loss variants: accepted start, approval and rebuild
+responses were dropped, and the existing recovery repeated writes; the global
+connection banner remained after a successful retry. All original artifacts are
+under web/reliability/c54/evidence. No real model call or held-out input.
+
+**Fixes:** Start/rebuild acknowledgement validation, explicit reconciliation and
+separate-run consent, uncertain answer/continue/approval guards, and reachable-API
+connection recovery. Targeted smoke checks pass after documenting one V03 setup
+correction; full fixed batches and CI are pending. Server contract follow-up and
+new decision-ID range requested in #298. Provider key/model are absent locally;
+paid spend remains $0 of $5.
+
+
+## 2026-12-03 - Christophe (C-54 measured retests and publication)
+
+**Did:** Published the predeclared synthetic primary comparison (126/144 before,
+144/144 after), response-loss comparison (0/24 before, 24/24 after), and 72 fresh
+recovery/waiting cases. Original failures and all harness corrections are retained.
+Added a summary generator with denominator/matching checks, grader commands and
+linked report under web/reliability/c54. Campaign cases now join the regular
+HTTP/live browser suites and strict types. Actual provider spend remains $0.
+
+**Verification:** Full frontend check passed before the suite integration;
+1367 Python tests passed, 1 skipped, seven known native-Windows Bash deployment
+launch failures, coverage 94.09%. Fresh combined browser/CI gates are pending.
+
+**Next:** Publish PR, pass required checks, merge and deploy. Continue the five-hour
+campaign until 02:59:13 UTC. Independent C-53 reproduction, T-64 officer/semantic
+results and J-28 Google delivery proof remain explicit owner dependencies. #298
+requests server recovery semantics and a new Christophe decision-ID allocation.
+
+
+## 2026-12-03 - Christophe (C-54 merge integration)
+
+**Did:** Synced Tatiana's merged planning fixes and #319, retaining complete-field
+approval and proposal missing-state behavior. Resolved EventDetail/NewEvent
+conflicts by combining readiness and uncertain-write guards. A focused regression
+found Save and approve's new rebuild entry point needed the same guard; initial
+I01 failed 2/2, fixed I01 passed 2/2, fresh uncertain-save I02 passed 2/2. Preserved
+all integration receipts. Added configurable synthetic API port to avoid an
+unrelated local service on 8001 without stopping it.
+
+**Next:** Pass final combined CI for #313, merge and deploy exact green revision.
+The overnight goal was paused; this is Chris's separately authorized merge task.
+
+
+**C-54 final CI follow-up:** CI 47059167195 passed HTTP/live, backend, quality,
+audit and container gates, but the two demo AI-failure cases expected ordinary
+retry. The demo injects a definite rejection before any local write. Scoped
+start uncertainty to real HTTP, retained the original demo retry, and added an
+assertion proving zero demo runs were saved. Both targeted demo cases pass;
+fresh full CI is required. The original failed CI run remains linked on #313.
+
+
+## 2026-12-03 - Christophe (C-55 handover interview)
+
+**Did:** Read Tatiana's supplied spec and replaced the raw gap/NotSure sidebar and
+outgoing-note actions. Built a focused example interview, one batch Send, scoped
+unsent tab drafts, in-place bounded follow-ups, explicit unknown-response recovery,
+pending Review proposals and plain skipped/open questions with officer names.
+Source back navigation now returns to the actual originating handover/role view.
+HTTP Turnover shows real current cabinet/reference/work links, with unsupported
+mutation controls absent. New interview adapters are demo-only pending #321.
+
+**Verification:** Source types/lint and 13 focused unit tests passed. First browser
+pass: 8 passed, 6 harness expectation/setup failures; second: 20 passed, 2 failed
+because the read-only test selected an unassigned demo role. Corrected fixtures
+and explicit approval acknowledgement wait; final expanded desktop/phone and
+HTTP/real-API checks are running. No model call, production event or officer send.
+
+**Next:** Finish validation, publish PR/green checks and deploy safe frontend
+changes. Tatiana must publish the collision-free interview JSON, outgoing-officer
+permissions (including after activation), idempotency/extraction states and actual
+planner endpoints; #321 is assigned. Do not wire guessed HTTP payloads or claim a
+live interview, real notification, model-quality or officer-acceptance result.
+
+
+**C-55 frontend verification:** 24 preview/reference browser cases pass on desktop
+and phone, including actual Review approval, exact contact-text retention,
+skipping everything, recovery after failed/lost Send, three-round ceiling,
+source back navigation, read-only identity, storage denial, long questions and
+clean axe/keyboard checks. 195 units and 43 tools/types/build pass. Four real-local-
+API reference/approval cases pass. The HTTP boundary fixture needed its existing
+published cabinet GET after live Turnover gained the read-only roster; no write
+expectation was weakened. Full combined CI/deployment are the next gates.
+
+## 2026-12-03 ? C-56 shared club logo
+
+**Owner:** Christophe. **Status:** implemented locally; PR and deployment pending checks. The user explicitly authorized the small backend scope addition. Settings includes president-managed upload, preview, replacement and removal; the shared mark appears in the header and printable role reference. Poster drafts remain words only. API stores bounded, sanitized images per club in the persistent data directory; ordinary SQLite backup captures the database. No AI calls or production club data were used.
+
+**Verification:** 12 logo API tests and real local API desktop/phone flows pass; accessibility, cross-club isolation, reload, two sessions, error recovery, print CSS and initials fallback are covered. Full frontend check passed before final focused accessibility/test adjustments; Python full run reached 94.26% coverage with seven native-Windows bash failures, one temporary-directory placement error and the permissions-map guard subsequently corrected. Rerun CI on Linux.
+
+**Next:** finish full checks, publish PR, merge and deploy when green; verify current main has not advanced before deployment. Decision number block requested in #298/#321.

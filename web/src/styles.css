@@ -4400,6 +4400,226 @@ h1 {
 .handover-reference {
   border-radius: 5px;
 }
+.handover-guide--reference {
+  display: block;
+}
+.handover-open {
+  margin-top: 24px;
+}
+.handover-open ul,
+.handover-officers,
+.interview-questions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.handover-open li {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.handover-open li p {
+  margin: 0 0 6px;
+}
+.handover-open li span,
+.handover-officers p,
+.handover-officers strong span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.handover-officers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.handover-officers li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.handover-officers strong span {
+  display: block;
+  margin-top: 4px;
+}
+.handover-officers .button {
+  flex-shrink: 0;
+}
+.interview-page {
+  max-width: 860px;
+  margin-inline: auto;
+}
+.app-shell--interview .page {
+  padding-bottom: 40px;
+}
+.interview-heading {
+  margin: 24px 0;
+}
+.interview-heading h1 {
+  margin: 8px 0 12px;
+  scroll-margin-top: 100px;
+}
+.interview-heading h1:focus {
+  outline: none;
+}
+.interview-heading > p:last-child {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.interview-demo-note {
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+.interview-round {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 24px 0 12px;
+}
+.interview-questions {
+  display: grid;
+  gap: 18px;
+}
+.interview-question {
+  padding: 26px;
+  margin: 0;
+  min-width: 0;
+}
+.interview-question-heading {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+.interview-question-heading > span {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.interview-question h2 {
+  font-size: 18px;
+  line-height: 1.6;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.interview-why {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+.interview-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.interview-question textarea {
+  min-height: 112px;
+  width: 100%;
+  resize: vertical;
+  line-height: 1.7;
+  scroll-margin-block: 100px;
+}
+.interview-question .field > small,
+.interview-submit small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.interview-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 24px;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+.interview-submit p {
+  margin: 7px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.interview-submit .button {
+  flex-shrink: 0;
+}
+.interview-receipt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--green-soft);
+}
+.interview-receipt svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.interview-receipt p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.interview-fallback {
+  border-left: 3px solid var(--amber);
+  padding: 6px 0 6px 18px;
+  margin: 24px 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.interview-done {
+  margin-top: 24px;
+  line-height: 1.7;
+}
+.interview-form,
+.interview-done {
+  animation: handover-round-in 220ms ease-out both;
+}
+@keyframes handover-round-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 600px) {
+  .interview-question {
+    padding: 20px 16px;
+  }
+  .interview-question h2 {
+    font-size: 16px;
+  }
+  .interview-submit {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .handover-officers li {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .interview-heading h1 {
+    font-size: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interview-form,
+  .interview-done {
+    animation: none;
+  }
+}
 .review-total {
   border: 0;
   background: transparent;
@@ -4682,4 +4902,116 @@ h1 {
   flex: 1;
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Shared club identity: original proportions, quiet framing, usable without an image. */
+.club-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+.club-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.club-mark--large {
+  width: 112px;
+  height: 112px;
+  padding: 12px;
+  border-radius: 18px;
+  font-size: 24px;
+}
+.club-identity-content {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.club-identity-preview {
+  width: 136px;
+  height: 136px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.club-identity-preview > img {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+}
+.club-identity-preview .club-mark {
+  border: 0;
+  background: transparent;
+}
+.club-identity-details {
+  min-width: 0;
+}
+.club-identity-details h3 {
+  margin: 0 0 6px;
+}
+.club-identity-details p {
+  overflow-wrap: anywhere;
+}
+.club-identity-details .compact-actions {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.club-identity input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.club-print-heading {
+  display: none;
+}
+@media (max-width: 600px) {
+  .club-identity-content {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .club-identity-preview {
+    width: 112px;
+    height: 112px;
+  }
+  .club-identity-preview > img {
+    width: 88px;
+    height: 88px;
+  }
+}
+@media print {
+  .bottom-dock,
+  .back-link {
+    display: none !important;
+  }
+  .club-print-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    break-inside: avoid;
+  }
+  .club-print-heading .club-mark {
+    width: 72px;
+    height: 72px;
+    border: 0;
+    padding: 0;
+  }
 }

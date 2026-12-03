@@ -19,8 +19,43 @@ test('requires human detail confirmation and pauses for an agent question', asyn
   await page.getByPlaceholder('Your answer').fill('No');
   await page.getByRole('button', { name: 'Answer and continue' }).click();
   await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeVisible();
+  // F-645: a detail still open (sponsors) opens the box; one save rebuilds and approves.
   await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
-  await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible();
+  const box = page.getByRole('dialog', { name: 'Fill in every detail to approve' });
+  await box.getByRole('button', { name: 'Save and approve', exact: true }).click();
+  await expect(box.getByRole('combobox', { name: /sponsors/ })).toHaveJSProperty(
+    'validity.valid',
+    false,
+  );
+  await box.getByRole('combobox', { name: /sponsors/ }).selectOption('no');
+  await box.getByRole('button', { name: 'Save and approve', exact: true }).click();
+  await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
   await page.reload();
   await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible();
+});
+
+test('a plan with no title says so and keeps Approve off (F-633)', async ({ page }) => {
+  await page.goto('/events/new');
+  await page.getByLabel('Describe your event').fill('A friendly campus run next Thursday');
+  await page.getByRole('button', { name: 'Plan it', exact: true }).click();
+  await page.getByRole('spinbutton', { name: /Budget/ }).fill('0');
+  await page.getByRole('checkbox', { name: /I checked the details/ }).check();
+  await page.getByRole('button', { name: 'Confirm details', exact: true }).click();
+  await page.getByPlaceholder('Your answer').fill('No');
+  await page.getByRole('button', { name: 'Answer and continue' }).click();
+  await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeEnabled();
+  // a live plan can finish without a title (the cabinet never gave one): clear it in the demo workspace
+  await page.evaluate(() => {
+    const key = 'clubops.demo.workspace.v1.running-club';
+    const data = JSON.parse(localStorage.getItem(key)!);
+    for (const e of data.events) e.fields.title = '';
+    localStorage.setItem(key, JSON.stringify(data));
+  });
+  await page.reload();
+  await expect(
+    page.getByText('Add the event’s title before approving.', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeDisabled();
 });

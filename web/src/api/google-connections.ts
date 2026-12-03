@@ -6,6 +6,7 @@ export interface GoogleConnection {
   can_connect: boolean;
   can_manage?: boolean;
   access_changes_waiting?: number;
+  renew_by?: string;
 }
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -30,6 +31,9 @@ export function readGoogleConnection(value: unknown, service: GoogleService): Go
     ...(service === 'gmail'
       ? { can_manage: row.can_manage as boolean }
       : { access_changes_waiting: row.access_changes_waiting as number }),
+    ...(typeof row.renew_by === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.renew_by)
+      ? { renew_by: row.renew_by }
+      : {}),
   };
 }
 export function readGoogleAuthorization(value: unknown): string {

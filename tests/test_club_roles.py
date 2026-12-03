@@ -118,6 +118,8 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/knowledge/{item_id}/restore"): "president",
     ("POST", "/api/cabinet"): "president",
     ("DELETE", "/api/cabinet"): "president",
+    ("POST", "/api/club/logo"): "president",
+    ("DELETE", "/api/club/logo"): "president",
     ("POST", "/api/roles"): "president",
     ("PATCH", "/api/roles/{key}"): "president",
     ("DELETE", "/api/roles/{key}"): "president",

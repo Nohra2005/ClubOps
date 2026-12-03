@@ -1,6 +1,8 @@
 import { applyTurnover, initialTurnover, type TurnoverAction, localDate } from '../turnover/model';
 import { ApiError, type RequestOptions, type Transport } from './client';
 import { isShared } from './review-policy';
+import { isInterviewRole, type InterviewSubmission } from '../handover/interview';
+import { sampleInterview, submitSampleInterview } from '../handover/mockInterview';
 import {
   clubs,
   createWorkspace,
@@ -24,6 +26,7 @@ import {
   type ReviewCard,
   type Role,
   type Workspace,
+  unfilledFields,
 } from './types';
 
 export interface StorageLike {
@@ -188,7 +191,95 @@ export function createMockTransport(
       throw new ApiError("ClubOps couldn't finish this. Nothing was saved or sent.", 503);
     let result: unknown;
 
-    if (path === '/__ui/turnover') {
+    if (path.startsWith('/__ui/handover-interviews')) {
+      const actor = data.members.find((member) => member.role === session.role);
+      if (!actor) throw new ApiError('This demo role has no cabinet member.', 403);
+      const interviews = (data.handover_interviews ??= {});
+      const part = path.split('/')[3];
+      if (!part && method === 'GET') result = Object.values(interviews);
+      else if (part === 'start' && method === 'POST') {
+        mutateAllowed(true);
+        const role = body.role;
+        if (!isInterviewRole(role)) throw new ApiError('Choose an outgoing cabinet role.', 422);
+        const outgoing = data.members.find(
+          (m) => m.member_id === body.member_id && m.role === role,
+        );
+        if (!outgoing)
+          throw new ApiError('This officer is no longer on the outgoing cabinet.', 409);
+        const term = data.turnover?.draft?.id;
+        if (!term) throw new ApiError('Save the next term before starting a handover.', 409);
+        let interview = interviews[role];
+        if (!interview || (interview.status === 'done' && interview.term_id !== term)) {
+          const preparation =
+            options.scenario === 'interview-fallback'
+              ? 'fallback'
+              : options.scenario === 'interview-cost-limit'
+                ? 'cost_limit'
+                : 'full';
+          if (
+            preparation !== 'full' &&
+            !data.knowledge.some((k) => k.item_id === 'kh-demo-unchecked-club-note')
+          )
+            data.knowledge.push({
+              item_id: 'kh-demo-unchecked-club-note',
+              title: 'The club equipment cupboard',
+              statement: 'Synthetic club equipment note: confirm who holds the cupboard key.',
+              tab: 'tips',
+              kind: 'procedure',
+              scope: 'club',
+              status: 'current',
+              last_checked: '2024-01-01',
+              sources: [],
+              history: [],
+              used_in: [],
+            });
+          interview = sampleInterview(club.id, term, role, outgoing, data.knowledge, preparation);
+          interviews[role] = interview;
+        } else if (
+          body.retry &&
+          interview.preparation === 'fallback' &&
+          interview.answered_count === 0
+        ) {
+          const refreshed = sampleInterview(club.id, term, role, outgoing, data.knowledge);
+          interviews[role] = interview = {
+            ...refreshed,
+            id: interview.id,
+            revision: interview.revision + 1,
+          };
+        }
+        result = interview;
+      } else {
+        if (!isInterviewRole(part)) throw new ApiError('Unknown handover role.', 404);
+        const interview = interviews[part];
+        if (path.endsWith('/answers') && method === 'POST') {
+          if (!interview) throw new ApiError('This handover has not started.', 404);
+          if (options.scenario === 'interview-extraction-error')
+            throw new ApiError(
+              'Your answers could not be sent for review. They are kept here. Please try again.',
+              503,
+            );
+          const submitted = submitSampleInterview(
+            interview,
+            body as unknown as InterviewSubmission,
+            actor,
+          );
+          interviews[part] = submitted.interview;
+          for (const statement of submitted.statements) {
+            const card = addFact(data, statement, `Handover: ${roleLabels[part]} · ${actor.name}`);
+            card.source.kind = 'interview';
+          }
+          result = submitted.interview;
+          if (options.scenario === 'interview-lost-response') {
+            save(data);
+            throw new ApiError(
+              'Sending was not confirmed. Check saved status before trying again.',
+              503,
+            );
+          }
+        } else if (method === 'GET') result = interview ?? null;
+        else throw new ApiError('Choose a valid handover action.', 422);
+      }
+    } else if (path === '/__ui/turnover') {
       const actor = data.members.find((member) => member.role === session.role);
       if (!actor) throw new ApiError('This demo role has no cabinet member.', 403);
       if (method === 'GET') {
@@ -401,7 +492,11 @@ export function createMockTransport(
             { origin: fields[k as keyof EventFields] ? 'stated' : 'missing' },
           ]),
         );
-      } else event.fields.has_prizes = text;
+      } else {
+        // stored as the box's own choice, as the server does (F-643), so the box shows the answer (F-645)
+        const said = text.trim().toLowerCase();
+        event.fields.has_prizes = ['yes', 'no'].includes(said) ? said : '';
+      }
       run.status = 'working';
       run.phase = 'planning';
       run.polls = 0;
@@ -428,6 +523,8 @@ export function createMockTransport(
       const event = findEvent(data, path.split('/')[2]);
       if (event.plan_outdated || event.revision !== body.revision || event.status !== 'planned')
         throw new ApiError('This plan changed. Rebuild and review it before approving.', 409);
+      if (unfilledFields(event.fields).length)
+        throw new ApiError('Fill every event detail before approving.', 422);
       event.status = 'approved';
       event.approved_at = now();
       event.approved_by =
@@ -444,9 +541,11 @@ export function createMockTransport(
           : type === 'expense'
             ? `Expense draft · ${event.title}\nEstimated budget: ${event.fields.budget || 'to confirm'} USD\nItems and totals: add verified amounts before submitting.\nThis text does not replace the official Expense Form.`
             : `${event.title}\n${event.fields.date} · ${event.fields.time}\n${event.venue}\n\n${event.fields.description}\n\n${body.instruction ? `Requested change: ${String(body.instruction).slice(0, 500)}` : 'Check all details before sharing.'}`;
+      const tone = body.tone === 'casual' || body.tone === 'formal' ? body.tone : 'usual';
       const draft: Draft = {
         type,
-        text,
+        text: tone === 'casual' ? `${text} 🏃` : text,
+        tone,
         updated_at: now(),
         ...(type === 'sponsor_email'
           ? { recipient: 'sponsor@example.com', subject: `${event.title} · partnership enquiry` }
@@ -528,10 +627,8 @@ export function createMockTransport(
         task.owner_role = body.owner_role as Role;
       }
       if (body.needed !== undefined) {
-        // A rule's approval is its task: dismiss it or restore it from the task list (D-304).
+        // Any task can be dismissed as not needed and restored from the task list (D-304, F-652).
         if (typeof body.needed !== 'boolean') throw new ApiError('Unknown value.', 422);
-        if (!task.requirement_id)
-          throw new ApiError('Only a task that comes from a rule can be marked not needed.', 422);
         const all = [...event.tasks, ...(event.dismissed_tasks ?? [])];
         if (body.needed) delete task.not_needed;
         else task.not_needed = true;
@@ -885,6 +982,8 @@ export function createMockTransport(
           actor: 'You',
         });
         fact.statement = requiredText(body.text);
+        if (body.applies_to === 'event' || body.applies_to === 'club' || body.applies_to === 'both')
+          fact.applies_to = body.applies_to;
       } else if (action === 'knowledge-retire') {
         const fact = data.knowledge.find((k) => k.item_id === body.item_id);
         if (!fact) throw new ApiError('Fact not found.', 404);

@@ -26,6 +26,14 @@ describe('Google connection response boundaries', () => {
       ).access_changes_waiting,
     ).toBe(2);
   });
+  it('keeps a well-formed renew-by date and drops anything else', () => {
+    const row = { state: 'connected', source: 'app', can_connect: true, can_manage: true };
+    expect(readGoogleConnection({ ...row, renew_by: '2026-12-08' }, 'gmail').renew_by).toBe(
+      '2026-12-08',
+    );
+    for (const renew_by of ['soon', 20261208, '2026-12-08T00:00'])
+      expect(readGoogleConnection({ ...row, renew_by }, 'gmail')).not.toHaveProperty('renew_by');
+  });
   it('rejects ambiguous role flags, states and counts', () => {
     for (const row of [
       null,

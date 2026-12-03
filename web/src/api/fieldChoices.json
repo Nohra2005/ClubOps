@@ -1,0 +1,7 @@
+{
+  "audience": ["AUB students only", "AUB and outside guests", "Only the club's cabinet"],
+  "organizer": ["Our club", "Another organization; our members take part"],
+  "sponsors": ["yes", "no"],
+  "has_prizes": ["yes", "no"],
+  "catering": ["yes", "no"]
+}

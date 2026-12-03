@@ -1,4 +1,6 @@
 import type { TurnoverState } from '../turnover/model';
+import type { HandoverInterview } from '../handover/interview';
+import type { ClubLogo } from './branding';
 
 /** Frontend view models from the UI spec. These do not change the Python contracts. */
 export type Role =
@@ -54,6 +56,7 @@ export const draftLabels: Record<DraftType, string> = {
   impact_report: 'Impact report',
 };
 export interface Club {
+  logo?: ClubLogo | null;
   id: string;
   name: string;
   initials: string;
@@ -102,7 +105,7 @@ export interface Source {
   item_id: string;
   label: string;
   quote?: string;
-  kind?: 'document' | 'email' | 'note' | 'debrief';
+  kind?: 'document' | 'email' | 'note' | 'debrief' | 'interview';
   authority?: 'official_document' | 'office_email' | 'stated_by_president';
 }
 export interface Provenance {
@@ -116,6 +119,7 @@ export interface EventFields {
   end_time: string;
   venue: string;
   audience: string;
+  organizer: string;
   expected_attendance: string;
   budget: string;
   sponsors: string;
@@ -124,6 +128,9 @@ export interface EventFields {
   partner_clubs: string;
   description: string;
 }
+/** The details still Missing or "Not confirmed yet": Approve needs every one, as the server checks (F-645). */
+export const unfilledFields = (fields: EventFields) =>
+  (Object.keys(fields) as (keyof EventFields)[]).filter((key) => !fields[key]?.trim());
 export interface EventSummary {
   event_id: string;
   title: string;
@@ -159,10 +166,12 @@ export interface Task {
   draft_type?: DraftType;
   /** The approved club habit this task comes from. */
   from_item?: string;
-  /** A rule's task the cabinet marked not needed; listed for restoring (D-304). */
+  /** A task the cabinet marked not needed; listed for restoring (D-304, F-652). */
   not_needed?: boolean;
   /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
+  /** A too-late task is due today; this is the OSA deadline it missed (F-617). */
+  missed_deadline?: string;
 }
 /** A task past its due date and not done, for the home page (D-282). */
 export interface LateTask {
@@ -182,10 +191,24 @@ export interface ProposalAnswer {
   value: string;
   origin: Origin;
   source?: Source;
+  /** Why ClubOps left it empty or guessed it, and what the person does (F-632). */
+  note?: string;
+  /** False when the answer cannot be typed on the tab (student ID, phone, a file). Demo rows leave it out. */
+  editable?: boolean;
+  /** A file the person attaches on the OSA form; ClubOps cannot upload files. */
+  file?: boolean;
 }
+/** How a draft sounds (D-336). Only the wording changes; names, numbers and links stay. */
+export type DraftTone = 'usual' | 'casual' | 'formal';
+export const toneLabels: Record<DraftTone, string> = {
+  usual: 'Usual',
+  casual: 'Casual, with emoji',
+  formal: 'Formal',
+};
 export interface Draft {
   type: DraftType;
   text: string;
+  tone?: DraftTone;
   recipient?: string;
   subject?: string;
   updated_at?: string;
@@ -226,7 +249,7 @@ export interface EventDetail extends EventSummary {
   not_needed?: NotNeeded[];
   /** Each approval is its task (D-304). Open rule questions are plan notes, never tasks. */
   tasks: Task[];
-  /** Rule tasks marked not needed for this event, restorable from the task list. Absent in older data. */
+  /** Tasks marked not needed for this event, restorable from the task list. Absent in older data. */
   dismissed_tasks?: Task[];
   proposal: ProposalAnswer[];
   drafts: Partial<Record<DraftType, Draft>>;
@@ -266,6 +289,7 @@ export type ChatReply =
       text: string;
       basis: 'verified' | 'single_source' | 'disputed';
       citations: Source[];
+      event_source?: string;
       review_id?: string;
       fallback?: boolean;
     }
@@ -328,7 +352,7 @@ export interface ReviewDecision {
   valid_to?: string;
   /** A rule's notice period in days; absent keeps ClubOps' guess. */
   lead_time_days?: number;
-  /** A rule's scope, picked by the president when ClubOps wasn't sure. */
+  /** A rule's scope: sent only when the president picked one other than ClubOps' (F-522, F-631). */
   applies_to?: 'event' | 'club' | 'both';
   reason?: string;
   opened_at: string;
@@ -375,6 +399,8 @@ export interface KnowledgeItem {
   triggers?: string;
   requirements?: string;
   lead_time_days?: number;
+  /** A rule's scope (F-631); null when nobody picked one yet. Absent on facts. */
+  applies_to?: 'event' | 'club' | 'both' | null;
   year?: string;
   contact?: { name: string; role: string; office: string; email?: string; phone?: string };
   offers?: string;
@@ -431,6 +457,7 @@ export interface SetupStep {
   rules_count: number;
 }
 export interface Workspace {
+  handover_interviews?: Partial<Record<Role, HandoverInterview>>;
   turnover?: TurnoverState;
   events: EventDetail[];
   review: ReviewCard[];

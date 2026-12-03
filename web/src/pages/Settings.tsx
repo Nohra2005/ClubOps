@@ -1,4 +1,5 @@
 import RoleSettings from '../roles/RoleSettings';
+import ClubIdentity from '../components/ClubIdentity';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -25,6 +26,7 @@ import {
 } from '../components/ui';
 import { useAction, useResource } from '../hooks';
 import ForwardingPanel from '../inbox/ForwardingPanel';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 export default function Settings() {
   const { api, me, canEdit, hasFeature, isPresident, notify, refresh } = useApp();
@@ -60,6 +62,10 @@ export default function Settings() {
       )}
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
+          <a href="#identity">
+            <Upload size={14} />
+            Club identity
+          </a>
           <a href="#cabinet">
             <Users size={14} />
             Cabinet
@@ -82,6 +88,7 @@ export default function Settings() {
           </a>
         </nav>
         <div className="settings-sections">
+          <ClubIdentity key={me.club.id} />
           {isPresident && (
             <section className="panel" id="transition">
               <h2>Cabinet turnover</h2>
@@ -227,7 +234,7 @@ export default function Settings() {
               >
                 <label className="field">
                   <span>Or paste an authorized email</span>
-                  <textarea
+                  <LimitedTextarea
                     rows={5}
                     value={pasted}
                     onChange={(e) => setPasted(e.target.value)}

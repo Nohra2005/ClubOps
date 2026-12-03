@@ -27,6 +27,8 @@ import {
 } from '../components/ui';
 import { useAction, useResource } from '../hooks';
 import CardLifecyclePreview from '../inbox/CardLifecyclePreview';
+import { RuleScopeField, scopeEdit, type RuleScope } from '../knowledge/RuleScope';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 function ReviewSource({ source }: { source: Source }) {
   return (
@@ -68,10 +70,11 @@ function ReviewItem({
   const [lead, setLead] = useState(
     card.lead_time_days === undefined ? '' : String(card.lead_time_days),
   );
-  // F-522: ClubOps wasn't sure what a rule is about; a person picks before approving.
-  const askScope = card.applies_to === null && card.op !== 'retire';
-  const [scope, setScope] = useState<'' | 'event' | 'club' | 'both'>('');
+  // F-631: every rule card shows where it will show up, ClubOps' guess picked; unsure (null) must be picked (F-522).
+  const askScope = card.applies_to !== undefined && card.op !== 'retire';
+  const [scope, setScope] = useState<RuleScope | ''>(card.applies_to ?? '');
   const scopeMissing = askScope && scope === '';
+  const scopePicked = askScope ? scopeEdit(scope, card.applies_to) : undefined;
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
@@ -87,7 +90,8 @@ function ReviewItem({
   const endChanged = showEnd && end !== (card.valid_to ?? '');
   const showLead = card.lead_time_days !== undefined;
   const leadChanged = showLead && lead !== '' && Number(lead) !== card.lead_time_days;
-  const draftChanged = endChanged || leadChanged || shared !== isShared(card);
+  const draftChanged =
+    endChanged || leadChanged || shared !== isShared(card) || scopePicked !== undefined;
   useEffect(() => {
     scopeChanged(card.id, draftChanged);
   }, [card.id, draftChanged, scopeChanged]);
@@ -101,7 +105,7 @@ function ReviewItem({
       ...(scopeChoice && isPresident && !card.shared_locked ? { shared } : {}),
       ...(endChanged ? { valid_to: end } : {}),
       ...(leadChanged ? { lead_time_days: Number(lead) } : {}),
-      ...(askScope && scope ? { applies_to: scope } : {}),
+      ...(scopePicked ? { applies_to: scopePicked } : {}),
     };
     const result = await action.run(() => api.decide(card.id, payload));
     if (result.ok) {
@@ -224,24 +228,12 @@ function ReviewItem({
       )}
       {card.why && <p className="inline-note">Why: {card.why}</p>}
       {askScope && (
-        <label className="field">
-          <span>
-            ClubOps wasn&apos;t sure: is this rule about each event or about running the club?
-          </span>
-          <span>
-            <select
-              value={scope}
-              disabled={action.pending || !canDecide}
-              onChange={(event) => setScope(event.target.value as typeof scope)}
-              aria-label="What this rule is about"
-            >
-              <option value="">Pick one before approving</option>
-              <option value="event">Each event: check it on every plan</option>
-              <option value="club">Running the club: keep it out of plans</option>
-              <option value="both">A general rule for everything: show it in Tips only</option>
-            </select>
-          </span>
-        </label>
+        <RuleScopeField
+          value={scope}
+          guessed={card.applies_to ?? null}
+          disabled={action.pending || !canDecide}
+          onChange={setScope}
+        />
       )}
       {showLead && (
         <label className="field">
@@ -481,7 +473,7 @@ function ReviewItem({
           {dialog === 'edit' ? (
             <label className="field">
               <span>Proposed statement</span>
-              <textarea
+              <LimitedTextarea
                 rows={5}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -492,7 +484,7 @@ function ReviewItem({
           ) : (
             <label className="field">
               <span>Reason (optional)</span>
-              <textarea
+              <LimitedTextarea
                 rows={4}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

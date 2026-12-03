@@ -27,6 +27,7 @@ data/private/
 traces/
 !traces/samples/
 results/tmp/
+output/
 
 # Editors / OS
 .idea/

@@ -23,7 +23,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Ids in paths | `task_id` contains a slash (`ev-x/osa-proposal`); both `%2F` and a raw slash work. |
 | Starting a plan | `POST /api/events/plan` answers 202 `{run_id}` at once and the agent runs in the background. Poll `GET /api/runs/{run_id}`; before the first step it shows `status: running` with no steps. |
 | Questions | The agent asks plain text questions (`steps[-1].state == "question"`, text in `steps[-1].text`). Answer with `POST /api/runs/{id}/answer {text}`; the response is the updated run. The structured "details" confirmation in the demo is not in the backend: send the edited details as plain text, or edit them on the event page (PATCH) afterwards. |
-| Limits | At 8 steps or $0.05 the run stops with `status: at_limit`. `POST /api/runs/{id}/continue` gives one more allowance only when the user clicks it. There is no "stop": an `at_limit` run simply stays stopped. |
+| Limits | At 8 steps or $0.05 the run stops with `status: at_limit`. `POST /api/runs/{id}/continue` gives one more allowance only when the user clicks it. There is no "stop": an `at_limit` run simply stays stopped. A `failed` run whose last step is `reach-model` (the AI service could not be reached) resumes through the same call with no new allowance (F-614). |
 | Approving | `POST /api/events/{id}/approve-plan {revision}`. 409 if the details changed after the plan (`plan_outdated: true`) or the revision is old. On success the event is `approved`, its calendar items exist (`GET /api/calendar`) and, when the club has a Google calendar, they are queued and sent to it after the reply (T-46). |
 
 ## Endpoints
@@ -167,3 +167,7 @@ How the screen tells an expired club fact from other items (no new field is need
 - Restore is offered when `status == "may_be_outdated"` **and** `scope == "club"`. An AUB-wide fact (`scope == "aub"`) answers 403 (operator only), so hide the button for it.
 - A disputed fact whose date passed also shows `may_be_outdated` but answers 409 (not a verified expired fact). Show the server's plain `detail` sentence.
 - Errors are `{"detail": "<plain sentence>"}`: 403 not president or AUB-wide, 404 not this club's item, 409 not expired, 422 past date.
+
+## Club identity (C-56)
+
+`GET /api/me` includes `club.logo` as null or `{url, revision, width, height}`. `GET /api/club/logo` reads the current club identity; `POST /api/club/logo` accepts a multipart `file` for the signed-in president, and `DELETE /api/club/logo` removes it. Both return `{club_id, logo}` and require the standard ClubOps request header. `GET /api/club/logo/{revision}` returns the current image only to members of the same club, with private no-store caching. PNG, JPEG and WebP inputs are limited to 2 MiB, 4096 pixels per side and 8 megapixels; animated images are refused. Images are decoded and rewritten as PNG without metadata. Replacing or deleting is atomic and repeating the same operation is safe.

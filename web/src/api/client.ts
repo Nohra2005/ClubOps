@@ -1,6 +1,11 @@
 import { readRoles, type RoleInput } from '../roles/model';
 import type { TurnoverAction, TurnoverState } from '../turnover/model';
 import {
+  readInterview,
+  type HandoverInterview,
+  type InterviewSubmission,
+} from '../handover/interview';
+import {
   readCalendarSync,
   readGoogleConnection,
   readGoogleAuthorization,
@@ -12,6 +17,7 @@ import type {
   CalendarData,
   ChatReply,
   Draft,
+  DraftTone,
   DraftType,
   EventDetail,
   EventFields,
@@ -33,9 +39,16 @@ import type {
 
 import { ApiError } from './errors';
 import { readMe } from './session-response';
+import { readLogoResult } from './branding';
 import { readSkippedEmail, readWaitingEmail } from '../inbox/http-metadata';
 import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from './action-responses';
-import { readAgentRun, readAnswer, readDraft, readSetupStep } from './contract-responses';
+import {
+  readAgentRun,
+  readAnswer,
+  readDraft,
+  readRunStart,
+  readSetupStep,
+} from './contract-responses';
 export { ApiError } from './errors';
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -77,6 +90,27 @@ export class ApiClient {
   async me() {
     const value = await this.request<unknown>('/me');
     return this.mode === 'http' ? readMe(value) : (value as Me);
+  }
+  async saveClubLogo(file: File, clubId: string) {
+    const body = new FormData();
+    body.append('file', file);
+    return readLogoResult(
+      await this.request('/club/logo', {
+        method: 'POST',
+        body,
+        publicErrorDetail: 'plain',
+      }),
+      clubId,
+    );
+  }
+  async removeClubLogo(clubId: string) {
+    return readLogoResult(
+      await this.request('/club/logo', {
+        method: 'DELETE',
+        publicErrorDetail: 'plain',
+      }),
+      clubId,
+    );
   }
   signInGoogle(credential: string) {
     if (this.mode !== 'http')
@@ -186,8 +220,9 @@ export class ApiClient {
   event(id: string) {
     return this.request<EventDetail>(`/events/${encodeURIComponent(id)}`);
   }
-  plan(description: string) {
-    return this.post<{ run_id: string }>('/events/plan', { description });
+  async plan(description: string) {
+    const value = await this.post<unknown>('/events/plan', { description });
+    return this.mode === 'http' ? readRunStart(value) : (value as { run_id: string });
   }
   async run(id: string, signal?: AbortSignal) {
     const value = await this.request<unknown>(`/runs/${encodeURIComponent(id)}`, { signal });
@@ -203,8 +238,9 @@ export class ApiClient {
       body: { fields },
     });
   }
-  rebuild(id: string) {
-    return this.post<{ run_id: string }>(`/events/${encodeURIComponent(id)}/rebuild`);
+  async rebuild(id: string) {
+    const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/rebuild`);
+    return this.mode === 'http' ? readRunStart(value) : (value as { run_id: string });
   }
   approvePlan(id: string, revision: number) {
     return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, { revision });
@@ -219,18 +255,18 @@ export class ApiClient {
     if (value !== undefined)
       throw new ApiError('Delete was not confirmed. Reload the list before trying again.', 502);
   }
-  /** `needed: false` dismisses a rule's task as not needed for this event; `true` restores it (D-304). */
+  /** `needed: false` dismisses a task as not needed for this event; `true` restores it (D-304, F-652). */
   task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>> & { needed?: boolean }) {
     return this.request<Task>(`/tasks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: fields,
     });
   }
-  async draft(id: string, type: DraftType, instruction?: string) {
+  async draft(id: string, type: DraftType, instruction?: string, tone: DraftTone = 'usual') {
     try {
       const value = await this.request<unknown>(
         `/events/${encodeURIComponent(id)}/drafts/${type}`,
-        { method: 'POST', body: { instruction }, publicErrorDetail: 'plain' },
+        { method: 'POST', body: { instruction, tone }, publicErrorDetail: 'plain' },
       );
       return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
     } catch (error) {
@@ -280,6 +316,34 @@ export class ApiClient {
   }
   handover(role: Role) {
     return this.request<HandoverGuide>(`/handover/${role}`);
+  }
+  /** Synthetic preview adapters only until #321 publishes the production wire contract. */
+  async handoverInterviews(): Promise<HandoverInterview[]> {
+    if (this.mode !== 'demo') return [];
+    return this.request<HandoverInterview[]>('/__ui/handover-interviews');
+  }
+  async handoverInterview(role: Role, club: string) {
+    if (this.mode !== 'demo') return null;
+    const value = await this.request<unknown>(`/__ui/handover-interviews/${role}`);
+    return readInterview(value, club, role);
+  }
+  async startHandover(role: Role, member_id: string, club: string, retry = false) {
+    const value = await this.extension<unknown>('handover-interviews/start', {
+      role,
+      member_id,
+      retry,
+    });
+    const interview = readInterview(value, club, role);
+    if (!interview)
+      throw new ApiError('The handover start was not confirmed. Check its saved status.', 502);
+    return interview;
+  }
+  async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
+    const value = await this.extension<unknown>(`handover-interviews/${role}/answers`, submission);
+    const interview = readInterview(value, club, role);
+    if (!interview)
+      throw new ApiError('Sending was not confirmed. Your answers are still here.', 502);
+    return interview;
   }
   async clubRoles() {
     return readRoles(await this.request<unknown>('/roles'));
@@ -363,13 +427,20 @@ export class ApiClient {
   feedback(id: string, value: string, reason: string) {
     return this.extension('feedback', { id, value, reason });
   }
-  suggestEdit(item_id: string, text: string, lead_time_days?: number) {
+  suggestEdit(
+    item_id: string,
+    text: string,
+    lead_time_days?: number,
+    applies_to?: 'event' | 'club' | 'both',
+  ) {
+    const change = {
+      text,
+      ...(lead_time_days === undefined ? {} : { lead_time_days }),
+      ...(applies_to === undefined ? {} : { applies_to }),
+    };
     if (this.mode === 'http')
-      return this.post(`/knowledge/${encodeURIComponent(item_id)}/edit`, {
-        text,
-        ...(lead_time_days === undefined ? {} : { lead_time_days }),
-      });
-    return this.extension('knowledge-edit', { item_id, text });
+      return this.post(`/knowledge/${encodeURIComponent(item_id)}/edit`, change);
+    return this.extension('knowledge-edit', { item_id, ...change });
   }
   undoFact(item_id: string) {
     if (this.mode === 'http') return this.post(`/knowledge/${encodeURIComponent(item_id)}/undo`);
@@ -424,6 +495,7 @@ export function httpTransport(base = '/api'): Transport {
           : undefined,
         signal: controller.signal,
       });
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('clubops-reachable'));
       if (!response.ok) {
         let explanation: string | undefined;
         if (

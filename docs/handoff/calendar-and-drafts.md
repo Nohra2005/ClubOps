@@ -572,3 +572,19 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Next:** Restore access to the deployed ClubOps calendar and use an authorized test event addressed only to the approved recipient. Observe invitation receipt and scheduled reminder separately, with timestamp and organizer/recipient roles. App write success alone does not verify either delivery.
 
 **Open questions / blockers:** No saved Calendar connection exists in the configured local runtime. The deployed approval flow is unreachable from the test browsers. No real test event or notification was sent. Browser test artifacts contain synthetic UI only.
+
+## 2026-12-02 - Joey: J-29 shared Gmail fetch recovery
+
+**Did:** Took over the script fix under the user's explicit cross-owner authorization. fetch_inbox.py delegates to the app Gmail service, keeping encrypted app-key precedence and safe network errors. Reconnect Gmail names the recovery action. D-206 / F-413.
+
+**State:** Implementation and synthetic regression tests in progress. J-29 records the task. No deployment or real inbox read.
+
+**Next:** Finish root/web checks and obtain independent review before merging. Then verify the deployed free fetch with the intended inbox and operator.
+
+**Open questions / blockers:** The command must use the app's data directory and encryption settings. Live Google notification checks remain separate work.
+
+**Reproduction:** Executed the unchanged origin/main fetch script with synthetic HTTP: app fetch with a valid encrypted app key succeeded, while the original CLI tried only the expired host key and exited 2. A token exchange against Google also rejected this workstation's local host key; no real mail was fetched. This does not establish failure in Tatiana's environment. The replacement path passed all 18 focused Gmail tests.
+
+**Checks:** Web check passed. Initial full root run: 1366 passed, 1 skipped, seven Windows /usr/bin/env deployment failures plus one introduced failure-matrix reference missing its test function. Corrected F-413 to name the exact regression; targeted matrix/Gmail rerun follows in PR #296. Root lint, format, mypy, task and schema checks passed.
+
+**CI follow-up:** All four required checks passed on 4d0482e. HTTP and live browser suites also passed; optional demo suite was still running when inspected. No review comments or unresolved threads. The exact-reference correction passed all 20 focused Gmail/matrix tests. Added the challenge-log entry required by the updated session instructions; CI will validate that documentation commit. Independent review and deployed fetch acceptance remain pending.

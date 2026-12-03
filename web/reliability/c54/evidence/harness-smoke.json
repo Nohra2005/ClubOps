@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-02T22:08:46.445Z",
+  "finished_at_utc": "2026-12-02T22:08:48.894Z",
+  "source_sha": "8a57b6d96bc51835d7abdb170ee6bf8b47c10d90",
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "passed",
+  "rows": [
+    {
+      "case_id": "P01",
+      "title": "P01 synthetic planner contract recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1078,
+      "errors": [],
+      "receipt": {
+        "case_id": "P01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-p01": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    }
+  ]
+}

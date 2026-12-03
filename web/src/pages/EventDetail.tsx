@@ -11,11 +11,15 @@ import {
   Edit3,
   LockKeyhole,
   MapPin,
+  MessageCircle,
   Plus,
   RefreshCw,
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
+import { ApiError } from '../api/client';
+import { isUnconfirmedMutation } from '../api/errors';
+import { storage } from '../api';
 import { DEMO_TODAY } from '../api/fixtures';
 import {
   draftLabels,
@@ -25,11 +29,12 @@ import {
   type ProposalAnswer,
   type DraftType,
   type Warning,
+  unfilledFields,
 } from '../api/types';
 import { AgentSteps } from '../components/AgentSteps';
 import { reminderFingerprint } from './reminderState';
 import { DraftCard } from '../components/DraftCard';
-import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
+import { EventFieldsForm, fieldLabels, validateEventFields } from '../components/EventFieldsForm';
 import { Feedback } from '../components/Feedback';
 import {
   PageHeading,
@@ -44,41 +49,129 @@ import {
   StatusBadge,
 } from '../components/ui';
 import { useAction, useResource } from '../hooks';
-import { copyText, downloadText, formatDate, formatTime, todayInBeirut } from '../lib';
+import {
+  copyText,
+  downloadText,
+  formatDate,
+  formatTime,
+  proposalLine,
+  proposalSummary,
+  todayInBeirut,
+} from '../lib';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 function EditEvent({
   event,
+  approve = false,
   onClose,
   onSaved,
 }: {
   event: EventData;
+  /** Opened by Approve: every field is required, and saving rebuilds and approves (F-645). */
+  approve?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { api } = useApp();
+  const { api, me } = useApp();
+  const navigate = useNavigate();
   const action = useAction();
   const [fields, setFields] = useState(event.fields);
   const [error, setError] = useState('');
+  const rebuildRecoveryKey = `clubops.unconfirmed-rebuild.${me.club.id}.${me.user.member_id}.${event.event_id}`;
+  const [unconfirmedRebuild, setUnconfirmedRebuild] = useState(
+    () => storage.getItem(rebuildRecoveryKey) === 'yes',
+  );
+  const [unconfirmedSave, setUnconfirmedSave] = useState(false);
+  // A field the person changed is theirs; an untouched one keeps the server's tag (Default, Missing…).
+  const origins = Object.fromEntries(
+    (Object.keys(fields) as (keyof typeof fields)[]).map((key) => [
+      key,
+      fields[key] !== event.fields[key] || !event.origins?.[key]
+        ? { origin: fields[key] ? 'stated' : 'missing' }
+        : event.origins[key],
+    ]),
+  ) as EventData['origins'];
   return (
-    <Modal open title="Edit event details" onClose={onClose}>
+    <Modal
+      open
+      title={approve ? 'Fill in every detail to approve' : 'Edit event details'}
+      onClose={onClose}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          const error = validateEventFields(fields);
+          if (unconfirmedRebuild || unconfirmedSave) return;
+          const open = approve ? unfilledFields(fields) : [];
+          const error = open.length
+            ? `Fill in: ${open.map((key) => fieldLabels[key]).join(', ')}.`
+            : validateEventFields(fields);
           setError(error ?? '');
           if (error) return;
-          const result = await action.run(() => api.editEvent(event.event_id, fields));
-          if (result.ok) onSaved();
+          const result = await action.run(async () => {
+            try {
+              await api.editEvent(event.event_id, fields);
+            } catch (error) {
+              if (isUnconfirmedMutation(error)) setUnconfirmedSave(true);
+              throw error;
+            }
+            if (!approve) return '';
+            storage.setItem(rebuildRecoveryKey, 'yes');
+            try {
+              const rebuilt = await api.rebuild(event.event_id);
+              storage.setItem(rebuildRecoveryKey, '');
+              setUnconfirmedRebuild(false);
+              return rebuilt.run_id;
+            } catch (error) {
+              const uncertain = isUnconfirmedMutation(error);
+              setUnconfirmedRebuild(uncertain);
+              if (!uncertain) storage.setItem(rebuildRecoveryKey, '');
+              throw error;
+            }
+          });
+          if (!result.ok) return;
+          // The new details need a rebuilt plan; the planning page approves it once it is ready.
+          if (result.value)
+            navigate(
+              `/events/new?run=${encodeURIComponent(result.value)}&approve=${encodeURIComponent(event.event_id)}`,
+            );
+          else onSaved();
         }}
       >
         <p>
-          Changing details creates a new revision. Review a rebuilt plan before approving it again.
+          {approve
+            ? 'The OSA proposal needs every detail. Saving rebuilds the plan with them (one AI run, up to $0.05) and approves it as soon as it is ready.'
+            : 'Changing details creates a new revision. Review a rebuilt plan before approving it again.'}
         </p>
-        <EventFieldsForm fields={fields} onChange={setFields} />
+        <EventFieldsForm
+          fields={fields}
+          origins={origins}
+          onChange={setFields}
+          requireAll={approve}
+        />
         <ErrorNotice message={error || action.error} />
+        {(unconfirmedSave || unconfirmedRebuild) && (
+          <div className="notice warning" role="status">
+            <div>
+              <strong>
+                {unconfirmedRebuild
+                  ? 'The rebuild was not confirmed.'
+                  : 'The save was not confirmed.'}
+              </strong>
+              <p>
+                Your request may already have succeeded. Check the saved plan before trying again.
+              </p>
+              <button type="button" className="button" onClick={onSaved}>
+                Check saved plan
+              </button>
+            </div>
+          </div>
+        )}
         <div className="form-actions">
-          <button className="button primary" disabled={action.pending}>
-            {action.pending ? 'Saving…' : 'Save details'}
+          <button
+            className="button primary"
+            disabled={action.pending || unconfirmedSave || unconfirmedRebuild}
+          >
+            {action.pending ? 'Saving…' : approve ? 'Save and approve' : 'Save details'}
           </button>
           <button type="button" className="button" onClick={onClose}>
             Cancel
@@ -96,13 +189,19 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
   const action = useAction();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(answer.value);
+  // Words with a part not given still need a person (F-648).
+  const open = !answer.value || answer.origin === 'missing';
   return (
-    <div className={`proposal-row${!answer.value ? ' is-missing' : ''}`}>
+    <div className={`proposal-row${open ? ' is-missing' : ''}`}>
       <span className="question-number">{answer.field_id.toUpperCase()}</span>
       <div>
         <div className="proposal-label">
           <h3>{answer.label}</h3>
-          <OriginTag origin={answer.origin} />
+          {answer.file ? (
+            <span className="origin origin-missing">File · attach on the form</span>
+          ) : (
+            <OriginTag origin={answer.origin} />
+          )}
         </div>
         {editing ? (
           <form
@@ -117,7 +216,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
           >
             <label className="field">
               <span className="sr-only">Answer to {answer.label}</span>
-              <textarea
+              <LimitedTextarea
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 rows={3}
@@ -136,11 +235,12 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
           </form>
         ) : (
           <>
-            <p className={!answer.value ? 'missing-value' : ''}>
-              {api.mode === 'http' && answer.field_id === 'q05'
-                ? 'Enter your AUB ID directly in the OSA form. ClubOps does not save it.'
-                : answer.value || 'Needs your input'}
-            </p>
+            {(answer.value || !answer.note) && (
+              <p className={!answer.value ? 'missing-value' : ''}>
+                {answer.value || 'Needs your input'}
+              </p>
+            )}
+            {answer.note && <p className={open ? 'missing-value' : 'source-note'}>{answer.note}</p>}
             {answer.source ? (
               <SourceChip source={answer.source} />
             ) : (
@@ -150,7 +250,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         )}
         <ErrorNotice message={action.error} />
       </div>
-      {canEdit && api.mode === 'demo' && !editing && (
+      {canEdit && (answer.editable ?? api.mode === 'demo') && !editing && (
         <button
           className="icon-button"
           aria-label={`Edit ${answer.label}`}
@@ -354,7 +454,7 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
                   readOnly={!canEdit}
                 />
               ) : (
-                <textarea
+                <LimitedTextarea
                   rows={3}
                   value={answers[key]}
                   maxLength={2000}
@@ -384,8 +484,8 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
             type="impact_report"
             draft={event.drafts.impact_report}
             canEdit={hasFeature('drafts')}
-            onGenerate={async (instruction) => {
-              await api.draft(event.event_id, 'impact_report', instruction);
+            onGenerate={async (instruction, tone) => {
+              await api.draft(event.event_id, 'impact_report', instruction, tone);
               onSaved();
             }}
             onSave={async (text) => {
@@ -461,7 +561,38 @@ export default function EventDetail() {
   const { id = '' } = useParams();
   const { api, me, hasFeature, notify, refresh } = useApp();
   const canEdit = hasFeature('plan_events');
-  const event = useResource(() => api.event(id), [api, id], true);
+  const [staleApproval, setStaleApproval] = useState(false);
+  const [unconfirmedApproval, setUnconfirmedApproval] = useState(false);
+  const rebuildRecoveryKey = `clubops.unconfirmed-rebuild.${me.club.id}.${me.user.member_id}.${id}`;
+  const [unconfirmedRebuild, setUnconfirmedRebuild] = useState(
+    () => storage.getItem(rebuildRecoveryKey) === 'yes',
+  );
+  const [separateRebuild, setSeparateRebuild] = useState(false);
+  const event = useResource(
+    async () => {
+      const current = await api.event(id);
+      if (
+        !current ||
+        current.event_id !== id ||
+        !Number.isInteger(current.revision) ||
+        current.revision < 1 ||
+        !['draft', 'planned', 'approved', 'done', 'closed', 'cancelled'].includes(current.status)
+      )
+        throw new ApiError(
+          'The current event status was not confirmed. Reload before trying again.',
+          502,
+        );
+      setStaleApproval(false);
+      setUnconfirmedApproval(false);
+      if (!current.plan_outdated && ['planned', 'approved'].includes(current.status)) {
+        setUnconfirmedRebuild(false);
+        storage.setItem(rebuildRecoveryKey, '');
+      }
+      return current;
+    },
+    [api, id],
+    true,
+  );
   const members = useResource(() => api.cabinet(), [api]);
   const action = useAction();
   const navigate = useNavigate();
@@ -469,7 +600,7 @@ export default function EventDetail() {
   // One list: each approval is its task (D-304). An old ?tab=approvals link opens the tasks.
   const asked = search.get('tab');
   const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<false | 'edit' | 'approve'>(false);
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value?.event_id === id ? event.value : undefined;
@@ -495,8 +626,16 @@ export default function EventDetail() {
               action={
                 <div className="event-heading-actions">
                   <StatusBadge status={data.status} />
+                  {api.mode === 'demo' && (
+                    <Link
+                      className="button"
+                      to={`/chat?event=${encodeURIComponent(data.event_id)}&new=1`}
+                    >
+                      <MessageCircle size={14} /> Event chat
+                    </Link>
+                  )}
                   {canEdit && (
-                    <button className="button" onClick={() => setEditing(true)}>
+                    <button className="button" onClick={() => setEditing('edit')}>
                       <Edit3 size={13} /> Edit details
                     </button>
                   )}
@@ -506,7 +645,7 @@ export default function EventDetail() {
             <div className="event-facts">
               <span>
                 <CalendarDays size={14} />
-                {formatDate(data.start)}
+                {data.start ? formatDate(data.start) : 'Day not set'}
               </span>
               <span>
                 <Clock3 size={14} />
@@ -549,7 +688,7 @@ export default function EventDetail() {
                     Earliest possible date: {formatDate(data.agent_run.infeasible.earliest_date)}.
                   </p>
                   {canEdit && (
-                    <button className="button small" onClick={() => setEditing(true)}>
+                    <button className="button small" onClick={() => setEditing('edit')}>
                       Change date
                     </button>
                   )}
@@ -607,7 +746,9 @@ export default function EventDetail() {
                       retry={event.reload}
                     />
                   )}
-                  <ErrorNotice message={action.error} />
+                  <ErrorNotice
+                    message={staleApproval || unconfirmedApproval ? undefined : action.error}
+                  />
                   <div className="task-list">
                     {[...data.tasks]
                       .sort((a, b) => a.due.localeCompare(b.due))
@@ -627,8 +768,9 @@ export default function EventDetail() {
                                   api.task(task.task_id, {
                                     state: e.target.checked
                                       ? 'done'
-                                      : task.due <
-                                          (api.mode === 'demo' ? DEMO_TODAY : todayInBeirut())
+                                      : task.too_late ||
+                                          task.due <
+                                            (api.mode === 'demo' ? DEMO_TODAY : todayInBeirut())
                                         ? 'overdue'
                                         : 'todo',
                                   }),
@@ -648,6 +790,8 @@ export default function EventDetail() {
                             {task.too_late && task.state !== 'done' && (
                               <span className="overdue-note">
                                 Too late: ask OSA for an exception
+                                {task.missed_deadline &&
+                                  ` (was due ${formatDate(task.missed_deadline)})`}
                               </span>
                             )}
                             {task.draft_type && (
@@ -699,7 +843,7 @@ export default function EventDetail() {
                             ) : (
                               <span className="role-label">{roleLabels[task.owner_role]}</span>
                             )}
-                            {hasFeature('tasks') && task.requirement_id && (
+                            {hasFeature('tasks') && (
                               <button
                                 type="button"
                                 className="task-dismiss"
@@ -798,21 +942,14 @@ export default function EventDetail() {
                 <div className="panel-header">
                   <div>
                     <h2>The OSA proposal draft</h2>
-                    <p>33 questions. Check missing answers and every source before submitting.</p>
+                    <p>{proposalSummary(data.proposal)}</p>
                   </div>
                   <div className="compact-actions">
                     <button
                       className="button small"
                       onClick={async () => {
                         const result = await action.run(() =>
-                          copyText(
-                            data.proposal
-                              .map(
-                                (a) =>
-                                  `${a.field_id.toUpperCase()} · ${a.label}\n${a.value || '[Needs your input]'}`,
-                              )
-                              .join('\n\n'),
-                          ),
+                          copyText(data.proposal.map(proposalLine).join('\n\n')),
                         );
                         if (result.ok) notify('Proposal copied. Nothing was submitted.');
                       }}
@@ -824,12 +961,7 @@ export default function EventDetail() {
                       onClick={() =>
                         downloadText(
                           `${data.event_id}-proposal.txt`,
-                          data.proposal
-                            .map(
-                              (a) =>
-                                `${a.field_id.toUpperCase()} · ${a.label}\n${a.value || '[Needs your input]'}`,
-                            )
-                            .join('\n\n'),
+                          data.proposal.map(proposalLine).join('\n\n'),
                         )
                       }
                     >
@@ -844,8 +976,10 @@ export default function EventDetail() {
                 )}
                 {api.mode === 'http' && (
                   <p className="inline-note">
-                    Copy these answers into the OSA form and make any corrections there. To update
-                    event details in ClubOps, use Edit details and rebuild the plan.
+                    ClubOps cannot submit this form: the OSA proposal is a Microsoft Form behind AUB
+                    sign-in. Fill or fix an answer here, then copy the answers into the OSA form and
+                    attach the files. An answer typed here changes only this draft; to change the
+                    event itself, use Edit details and rebuild the plan.
                   </p>
                 )}
                 {data.proposal.map((answer) => (
@@ -879,8 +1013,8 @@ export default function EventDetail() {
                       type={type}
                       draft={data.drafts[type]}
                       canEdit={hasFeature('drafts')}
-                      onGenerate={async (instruction) => {
-                        await api.draft(id, type, instruction);
+                      onGenerate={async (instruction, tone) => {
+                        await api.draft(id, type, instruction, tone);
                         event.reload();
                       }}
                       onSave={async (text) => {
@@ -905,20 +1039,61 @@ export default function EventDetail() {
               </div>
             )}
             {tab === 'after' && <AfterEvent event={data} onSaved={event.reload} />}
-            <ErrorNotice message={action.error} />
+            <ErrorNotice
+              message={
+                staleApproval
+                  ? 'This plan changed in another session. Load the latest revision and review it before approving.'
+                  : unconfirmedApproval
+                    ? 'Approval was not confirmed. It may already have succeeded. Load the latest revision before trying again.'
+                    : action.error
+              }
+              retryLabel="Load latest revision"
+              retry={
+                staleApproval || unconfirmedApproval
+                  ? () => {
+                      action.clearError();
+                      event.reload();
+                    }
+                  : undefined
+              }
+            />
             {data.agent_run && <AgentSteps run={data.agent_run} folded />}
             {data.status === 'planned' && !data.plan_outdated && hasFeature('approve_plans') && (
               <ApproveBar
-                title="Ready for your cabinet's approval."
+                title={
+                  data.fields.title
+                    ? "Ready for your cabinet's approval."
+                    : 'Add the event’s title before approving.'
+                }
                 description={
-                  api.mode === 'demo'
-                    ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
-                    : 'Approving adds the plan’s tasks to your club calendar.'
+                  !data.fields.title
+                    ? 'The plan has no title yet. Press Request changes, type the title, then rebuild the plan.'
+                    : unfilledFields(data.fields).length
+                      ? `${unfilledFields(data.fields).length} event details are still open. Approve asks for them first.`
+                      : api.mode === 'demo'
+                        ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
+                        : 'Approving adds the plan’s tasks to your club calendar.'
                 }
                 pending={action.pending}
-                onChanges={() => setEditing(true)}
+                blocked={
+                  staleApproval || unconfirmedApproval || event.loading || !data.fields.title
+                }
+                onChanges={() => setEditing('edit')}
                 onApprove={async () => {
-                  const result = await action.run(() => api.approvePlan(id, data.revision));
+                  // The proposal needs every detail: an open one opens the box instead (F-645).
+                  if (unfilledFields(data.fields).length) {
+                    setEditing('approve');
+                    return;
+                  }
+                  const result = await action.run(async () => {
+                    try {
+                      return await api.approvePlan(id, data.revision);
+                    } catch (error) {
+                      if (error instanceof ApiError && error.status === 409) setStaleApproval(true);
+                      else if (isUnconfirmedMutation(error)) setUnconfirmedApproval(true);
+                      throw error;
+                    }
+                  });
                   if (result.ok) {
                     notify(
                       api.mode === 'demo'
@@ -943,6 +1118,7 @@ export default function EventDetail() {
             {editing && (
               <EditEvent
                 event={data}
+                approve={editing === 'approve'}
                 onClose={() => setEditing(false)}
                 onSaved={() => {
                   setEditing(false);
@@ -1006,14 +1182,59 @@ export default function EventDetail() {
               </p>
               <p>Your saved draft stays available. The new plan needs your approval.</p>
               <ErrorNotice message={action.error} />
+              {unconfirmedRebuild && (
+                <div className="notice warning">
+                  <div>
+                    <strong>The previous rebuild was not confirmed.</strong>
+                    <p>
+                      It may still be running or already saved. Check the saved plan before starting
+                      another run.
+                    </p>
+                    <button
+                      className="button"
+                      onClick={() => {
+                        action.clearError();
+                        setRebuild(false);
+                        event.reload();
+                      }}
+                    >
+                      Check saved plan
+                    </button>
+                    <label className="check-line">
+                      <input
+                        type="checkbox"
+                        checked={separateRebuild}
+                        onChange={(e) => setSeparateRebuild(e.target.checked)}
+                      />
+                      I want a separate rebuild even if the previous run exists, with another
+                      allowance of up to $0.05.
+                    </label>
+                  </div>
+                </div>
+              )}
               <div className="form-actions">
                 <button
                   className="button primary"
-                  disabled={action.pending}
+                  disabled={action.pending || (unconfirmedRebuild && !separateRebuild)}
                   onClick={async () => {
-                    const result = await action.run(() => api.rebuild(id));
-                    if (result.ok)
+                    if (unconfirmedRebuild && !separateRebuild) return;
+                    storage.setItem(rebuildRecoveryKey, 'yes');
+                    setSeparateRebuild(false);
+                    const result = await action.run(async () => {
+                      try {
+                        return await api.rebuild(id);
+                      } catch (error) {
+                        const unconfirmed = isUnconfirmedMutation(error);
+                        setUnconfirmedRebuild(unconfirmed);
+                        if (!unconfirmed) storage.setItem(rebuildRecoveryKey, '');
+                        throw error;
+                      }
+                    });
+                    if (result.ok) {
+                      storage.setItem(rebuildRecoveryKey, '');
+                      setUnconfirmedRebuild(false);
                       navigate(`/events/new?run=${encodeURIComponent(result.value.run_id)}`);
+                    }
                   }}
                 >
                   {action.pending ? 'Starting…' : 'Rebuild plan'}

@@ -14,16 +14,26 @@ claimed fixed until it is merged and deployed.
    up themselves (D-113), and calendar entries land in Google Calendar, not in Outlook.
 2. **The Google app stays in Testing mode** (D-122, office hours Q8). Only people the operator adds as test
    users (up to 100) can sign in; anyone else is refused by Google. Google cancels the Gmail inbox key and
-   any connected calendar key every 7 days, so the operator renews the inbox key before each demo or
-   evaluation, and a club reconnects its calendar when asked (F-207, F-324). Publishing the app would need
+   any connected calendar key every 7 days. Renewing the inbox is one press: an operator opens Inbox and
+   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. No
+   `.env` edit or redeploy is needed. A club reconnects its calendar when asked (F-207, F-324, F-630). Publishing the app would need
    Google's review and a paid yearly security check for Gmail read access. Dr. Mohanna accepted Testing
    mode on condition that this limit is stated.
 3. **ClubOps cannot fill or submit the OSA event proposal.** It is a Microsoft Form behind AUB sign-in, and
    Microsoft Forms has no way for an app to fill it. ClubOps prepares every answer; the president copies
-   them into the form and presses submit (D-177).
+   them into the form, attaches the files and presses submit (D-177). The Proposal tab says this at the top,
+   counts what is left to fill, check or attach, and lets the cabinet type any answer except the ID and phone
+   (D-329).
 4. **OSA decides approvals and how clubs pay.** ClubOps lists which approvals and bookings apply, with the
    rule it read, but who approves, whether a request is accepted, and how money is paid or reimbursed are
    OSA's decisions. When ClubOps does not know a rule, it says who to ask; it does not invent one.
+   No source we can read says whether an internal meeting (cabinet training, handover, adviser meeting) needs
+   the OSA proposal and the adviser's approval; for such a meeting the plan has no task for it and a plan note
+   says "Check with OSA" and what no source settles (F-627, F-638). The impact report is the exception: its
+   standard task stays, the note says so, and the cabinet marks it not needed if OSA says so (F-641). The cabinet must ask OSA itself. What is internal is who attends: "Only the club's cabinet" in Edit details (F-647). The planner fills it from
+   the cabinet's words and the cabinet confirms it before approving; if it was left as "AUB students only", the model
+   reads the words instead and may treat the meeting as an event, and the cabinet can pick the right value or lift
+   the tasks by answering what OSA said (F-540).
 
 ## Planning and knowledge
 
@@ -31,7 +41,13 @@ claimed fixed until it is merged and deployed.
    the planner asks for missing proposal facts (the start time included) and Approve is blocked until each is
    answered or, for a rule question, sent to OSA. The student ID and phone are never stored, so the person types
    them into the form; the adviser comes from the club's setup. An event that really starts at midnight reads as
-   "start time missing".
+   "start time missing". If a plan still finishes without a title (the cabinet gave none, or the model missed
+   it after one reminder, F-633), the event page says so and keeps Approve off; adding the title by hand
+   rebuilds the plan, which costs about one cent.
+   Approve also needs every field of the Edit details box (F-645, D-341): an open one opens the box, and
+   "Save and approve" rebuilds the plan (one AI run, up to $0.05) and approves it when ready. That last step
+   runs in the open page: closing it, or a question from the planner, leaves the rebuilt plan to approve by
+   hand. A club with no partner clubs sees "None" as a default to check.
 6. **Facts learned before 30 November may show `[PHONE]` or `[EMAIL]`.** Until D-174 (30 Nov), phone numbers
    and e-mail addresses were replaced with these placeholders before the text reached the model, so facts
    learned then were saved that way. New facts keep them (D-174, D-267), but old facts were not rewritten:
@@ -43,6 +59,47 @@ claimed fixed until it is merged and deployed.
     stop. The client accepts any OpenAI-compatible provider, but there is no automatic switch to another one.
 8. **A plan can stop early.** Each plan has a $0.05 cost cap and a 60-step ceiling. A plan that hits the cap
     stops and must be continued by a person; it is not finished silently.
+9. **Approvals without a notice period have an approximate date.** "Receipts within 1 week after the event" is a
+    task due on the event day (F-619, D-315). The real deadline is in the task's name; the rule has no date field.
+10. **An end time nobody gave is assumed two hours after the start** (F-355, F-621). It shows as "Default · check this"
+    with its reason and as a plan note; the cabinet can type the real end on the Proposal tab or change it with
+    Edit details. Events planned before this fix still show it as "You said": the app cannot tell
+    which ends were assumed.
+11. **Speaker CVs are attached by hand** (F-623). The Proposal tab shows each speaker's name, nationality and
+    subject when the cabinet gives them, and says which part is missing; a row with a part not given is marked
+    Missing and counted as to fill until a person edits it (F-648), though a placeholder the model wrote itself
+    ("Unknown") would count as given. The CV file itself is uploaded on the OSA form, and the row says so. If the planner misses a speaker the words describe, the row stays empty to type,
+    quoting the words the rules found (F-635). The other files the form asks for (poster, expense form, funding confirmation,
+    guest list) show as files to attach; ClubOps cannot upload files.
+12. **SDGs are ClubOps's guess, and some catering answers stay for a person** (F-629). The planner picks SDGs only
+    from the form's own list, with the event's words as its reason; they show as "Guessed · check this". If it
+    finds none that fits (it is asked once per plan, and only when the plan files an OSA proposal, F-637, F-649),
+    Q12 stays on the tab, empty, to type. A gathering that only manages the club gets none on purpose; a weak pick
+    can still happen and shows as a guess to check. Catering
+    counts, caterer and material counts fill only from what the cabinet said; ClubOps never asks about a second catering
+    option (Q48-Q51) or a shared catering cost (Q52): with at most one caterer and no partner club recorded,
+    both show "No" as "Default · check this" (D-329); otherwise the row stays empty and says why. Every empty
+    or guessed row says what to do, and the cabinet can type the answer on the tab. Events planned before
+    F-629 keep their empty catering fields until the plan is rebuilt.
+13. **Each text box has a length limit** (an answer to a planner question holds 1000 characters). A longer paste
+    is cut by the browser; from 90% of the limit the box shows its count, and at the limit it says the end was
+    not kept, so the person can shorten it or add the rest later (F-634).
+14. **A draft's tone is the model's judgement** (F-639, D-336). The cabinet picks Usual, Casual (with emoji) or
+    Formal; the model is told to keep every name, number, link and contact exact in any tone. Code does not check
+    that a formal draft has no emoji or that no fact was dropped, because a draft may rightly leave a fact out.
+    Every draft stays a draft: read it before sharing, edit it in the box, or rewrite it with another tone.
+15. **A moved event's description keeps the old date** (F-640, D-337). Editing the date changes the fields, not
+    the words the cabinet typed. Drafts and the planner are told the fields win, but the model may still repeat
+    the old date, and the Description box shows it until the cabinet edits it (the page says so).
+16. **Which club-habit steps fit an event is the model's judgement** (F-642, D-339). When the planner matches a
+    habit, it leaves out the steps the event's facts rule out (a sponsor step when the cabinet said no sponsors)
+    and the plan's step note says which and why. Every step of a chosen habit must be judged (F-651), but it may still keep a step that does not fit. The cabinet
+    marks such a task not needed with its cross and can restore it (F-652); a wrongly left-out step comes back by
+    correcting the facts in Edit details and rebuilding the plan.
+17. **Which habit steps feed the OSA proposal is the model's judgement** (F-644, D-340). Those it names are due
+    the working day before the proposal deadline; one it misses keeps its usual date (the day before the event
+    when the habit gives no lead time). The plan's step note lists what moved. Due dates cannot be edited by
+    hand, so a missed one is caught by reading the task list before approving and rebuilding the plan.
 
 ## Evaluation
 
@@ -73,3 +130,11 @@ Anyone can run the app locally, the tests and the synthetic evaluation without a
 Quickstart and [eval/README.md](../eval/README.md)). The private Running Club and ASME event files and their
 recordings are not in the repo, because they hold real club data; their file hashes are in
 `eval/FROZEN.md`, so a grader with access can check they were not changed.
+
+## Inbox fetch recovery
+
+The free fetch command uses the same Gmail service as the app. Run it with the same data directory, CLUBOPS_SESSION_SECRET and optional CLUBOPS_CALENDAR_TOKEN_KEY as the app so it can open the encrypted connection. A saved in-app key takes precedence over the legacy host refresh token. Once that key is revoked, an operator opens Inbox and chooses Reconnect Gmail inbox; the script never silently switches to the host key. If only an old pasted host key exists and it ends, the message also points to Reconnect, not to an `.env` edit (F-630). Temporary network failures return a retry message and retain the connection. Fetching queues mail; it does not run paid learning or prove notification delivery.
+
+## Club identity
+
+A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 pixels per side and 8 megapixels). ClubOps places the logo in the workspace and printable role references. Poster drafts currently provide words only, and existing uploaded documents are not altered. The preview workspace does not save a shared logo; shared storage is available when signed in to a deployed club.

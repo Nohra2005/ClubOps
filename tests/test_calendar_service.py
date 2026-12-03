@@ -310,16 +310,19 @@ def test_a_cabinet_member_who_reads_the_club_calendar_is_not_invited_too(
 def test_re_approving_removes_what_the_new_plan_dropped_and_resends_nothing_unchanged(
     client: TestClient, scripts: Scripts, google: FakeGoogle
 ) -> None:
-    """F-528: a re-approval queued the new items but left the dropped ones on Google for good."""
+    """F-528: a re-approval queued the new items but left the dropped ones on Google for good.
+    F-652: a task of the approved plan marked not needed leaves Google at once, and a re-approval writes nothing."""
     event_id = approve(client, scripts)
     detail = client.get(f"/api/events/{event_id}").json()
     task = detail["tasks"][0]
     dropped = google_id("running-club", f"{event_id}/{task['task_id'].split('/')[-1]}")
     assert dropped in google.event_ids()
+    google.writes.clear()
     assert client.patch(f"/api/tasks/{task['task_id']}", json={"needed": False}, headers=HEADERS).status_code == 200
+    assert ("DELETE", dropped) in {(m, p.rsplit("/", 1)[-1]) for m, p in google.writes}
+    assert all(m == "DELETE" for m, _ in google.writes)  # unchanged items are not written (or e-mailed) again
     after = client.get(f"/api/events/{event_id}").json()
     google.writes.clear()
     again = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": after["revision"]}, headers=HEADERS)
     assert again.status_code == 200, again.text
-    assert ("DELETE", dropped) in {(m, p.rsplit("/", 1)[-1]) for m, p in google.writes}
-    assert all(m == "DELETE" for m, _ in google.writes)  # unchanged items are not written (or e-mailed) again
+    assert google.writes == []

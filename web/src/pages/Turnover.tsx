@@ -9,6 +9,7 @@ import { localDate, type TurnoverAction } from '../turnover/model';
 
 import PrepareTerm from '../turnover/PrepareTerm';
 import Roster from '../turnover/Roster';
+import StartHandovers from '../handover/StartHandovers';
 
 const cabinetRoles = roles.filter((role) => role !== 'adviser');
 
@@ -154,6 +155,7 @@ function DemoTurnover() {
                     </button>
                   </div>
                 </section>
+                <StartHandovers termId={draft.id} />
                 <WorkToCarry events={events} />
                 <section className="panel">
                   <h2>
@@ -288,6 +290,49 @@ function DemoTurnover() {
   );
 }
 
+function CurrentCabinetHandover() {
+  const { api } = useApp();
+  const members = useResource(() => api.cabinet(), [api]);
+  const events = useResource(() => api.events(), [api]);
+  return (
+    <div className="turnover-flow">
+      <section className="panel">
+        <h2>Current cabinet</h2>
+        <p>Start with the knowledge and unfinished work each role will carry forward.</p>
+        <Resource loading={members.loading} error={members.error} retry={members.reload}>
+          <ul className="handover-officers">
+            {members.value
+              ?.filter((m) => m.role !== 'adviser')
+              .map((m) => (
+                <li key={m.member_id}>
+                  <div>
+                    <strong>
+                      {m.name}
+                      <span>{m.role_name ?? roleLabels[m.role]}</span>
+                    </strong>
+                  </div>
+                  <Link className="button" to={`/handover?role=${m.role}`}>
+                    Read role reference<span className="sr-only"> for {m.name}</span>
+                  </Link>
+                </li>
+              ))}
+          </ul>
+          {members.value?.length === 0 && (
+            <p>
+              No officers have been added yet.{' '}
+              <Link to="/settings#cabinet">Manage the cabinet</Link>.
+            </p>
+          )}
+        </Resource>
+        <p className="inline-note">
+          Term activation is not available yet. Your current cabinet remains active.
+        </p>
+      </section>
+      <WorkToCarry events={events} />
+    </div>
+  );
+}
+
 export default function Turnover() {
   const { api, isPresident } = useApp();
   return (
@@ -301,18 +346,7 @@ export default function Turnover() {
       ) : api.mode === 'demo' ? (
         <DemoTurnover />
       ) : (
-        <section className="panel">
-          <h2>Prepare the next cabinet</h2>
-          <p>Term activation is not available yet. Your current cabinet remains active.</p>
-          <div className="form-actions">
-            <Link className="button" to="/settings#cabinet">
-              Manage current cabinet
-            </Link>
-            <Link className="button" to="/handover">
-              Read role references
-            </Link>
-          </div>
-        </section>
+        <CurrentCabinetHandover />
       )}
     </>
   );

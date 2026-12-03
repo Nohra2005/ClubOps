@@ -1,23 +1,34 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { unfilledFields } from '../api/types';
 import { useApp } from '../AppContext';
 import type { AgentRun, EventFields } from '../api/types';
 import { storage } from '../api';
+import { isUnconfirmedMutation } from '../api/errors';
 import { AgentSteps } from '../components/AgentSteps';
 import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
-import { PageHeading, ErrorNotice } from '../components/ui';
+import { PageHeading, ErrorNotice, Modal } from '../components/ui';
 import { AiActivity } from '../components/AiActivity';
 import { useAction } from '../hooks';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 export default function NewEvent() {
-  const { api, me, hasFeature, refresh } = useApp();
+  const { api, me, hasFeature, notify, refresh } = useApp();
   const canEdit = hasFeature('plan_events');
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const descriptionKey = `clubops.unsent-event.${me.club.id}.${me.user.member_id}`;
+  const startRecoveryKey = `${descriptionKey}.unconfirmed-start`;
   const [description, setDescription] = useState(() => storage.getItem(descriptionKey) ?? '');
+  const [startUnconfirmed, setStartUnconfirmed] = useState(
+    () => api.mode === 'http' && storage.getItem(startRecoveryKey) === 'yes',
+  );
+  const [separateRun, setSeparateRun] = useState(false);
   const [runId, setRunId] = useState(search.get('run') ?? '');
+  const [unconfirmedAction, setUnconfirmedAction] = useState<'answer' | 'continue'>();
+  // Set by "Save and approve" in the details box: the rebuilt plan is approved once it is ready (F-645).
+  const approveFor = search.get('approve') ?? '';
   const [run, setRun] = useState<AgentRun>();
   const [fields, setFields] = useState<EventFields>();
   const [pollRevision, setPollRevision] = useState(0);
@@ -35,10 +46,31 @@ export default function NewEvent() {
         const next = await api.run(runId, controller.signal);
         if (!active) return;
         setRun(next);
+        setUnconfirmedAction(undefined);
         setPollError('');
         if (next.question?.kind === 'details' && next.details)
           setFields((current) => current ?? next.details);
         if (next.status === 'done' && next.event_id) {
+          if (next.event_id === approveFor) {
+            // Approve only the plan this run built, with every detail filled; anything else is left for a person.
+            const event = await api.event(next.event_id);
+            if (
+              active &&
+              event.status === 'planned' &&
+              !event.plan_outdated &&
+              !unfilledFields(event.fields).length
+            ) {
+              try {
+                await api.approvePlan(event.event_id, event.revision);
+                notify('Plan rebuilt with your details and approved.');
+              } catch (error) {
+                notify(
+                  `Plan rebuilt but not approved: ${error instanceof Error ? error.message : 'unknown error'} Approve it on the event page.`,
+                );
+              }
+            } else if (active) notify('Plan rebuilt. Check it, then approve it on the event page.');
+          }
+          if (!active) return;
           refresh();
           navigate(`/events/${encodeURIComponent(next.event_id)}`, { replace: true });
         } else if (next.status === 'working') timer = setTimeout(poll, 2000);
@@ -55,15 +87,38 @@ export default function NewEvent() {
     };
   }, [api, runId, pollRevision]);
   if (!canEdit) return <Navigate to="/events" replace />;
-  async function start() {
-    const result = await action.run(() => api.plan(description));
+  async function start(confirmedSeparateRun = false) {
+    if (startUnconfirmed && !confirmedSeparateRun) return;
+    setSeparateRun(false);
+    storage.setItem(startRecoveryKey, 'yes');
+    const result = await action.run(async () => {
+      try {
+        return await api.plan(description);
+      } catch (error) {
+        // Demo fault injection rejects before making any write; only HTTP can lose an acknowledgement.
+        const unconfirmed = api.mode === 'http' && isUnconfirmedMutation(error);
+        setStartUnconfirmed(unconfirmed);
+        if (!unconfirmed) storage.setItem(startRecoveryKey, '');
+        throw error;
+      }
+    });
     if (result.ok) {
+      storage.setItem(startRecoveryKey, '');
+      setStartUnconfirmed(false);
       setRunId(result.value.run_id);
       setSearch({ run: result.value.run_id });
     }
   }
   async function answer(text: string) {
-    const result = await action.run(() => api.answerRun(runId, text));
+    if (unconfirmedAction) return;
+    const result = await action.run(async () => {
+      try {
+        return await api.answerRun(runId, text);
+      } catch (error) {
+        if (isUnconfirmedMutation(error)) setUnconfirmedAction('answer');
+        throw error;
+      }
+    });
     if (result.ok) {
       setRun(result.value);
       setPollRevision((n) => n + 1);
@@ -94,6 +149,12 @@ export default function NewEvent() {
           <span>3</span>Build the plan
         </li>
       </ol>
+      {approveFor && runId && (
+        <p className="notice">
+          This plan is approved as soon as it is ready. If ClubOps asks something or stops, nothing
+          is approved: answer it, or approve on the event page.
+        </p>
+      )}
       {!runId ? (
         <section className="panel describe-panel">
           <p>
@@ -108,7 +169,7 @@ export default function NewEvent() {
           >
             <label className="field">
               <span className="sr-only">Describe your event</span>
-              <textarea
+              <LimitedTextarea
                 rows={7}
                 required
                 minLength={5}
@@ -129,13 +190,39 @@ export default function NewEvent() {
               </span>
               <button
                 className="button primary"
-                disabled={action.pending || description.trim().length < 5}
+                disabled={action.pending || startUnconfirmed || description.trim().length < 5}
               >
                 {action.pending ? 'Starting…' : 'Plan it'}
                 <ArrowRight size={15} />
               </button>
             </div>
-            <ErrorNotice message={action.error} retry={start} />
+            <ErrorNotice
+              message={action.error}
+              retry={startUnconfirmed ? undefined : () => start()}
+            />
+            {startUnconfirmed && (
+              <div className="notice warning" role="status">
+                <div>
+                  <strong>The previous start was not confirmed.</strong>
+                  <p>
+                    It may already have created a plan. Check your saved events before starting a
+                    separate run.
+                  </p>
+                  <div className="form-actions">
+                    <Link to="/events" className="button" onClick={refresh}>
+                      Check saved events
+                    </Link>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => setSeparateRun(true)}
+                    >
+                      Start a separate run
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             {action.pending && <AiActivity label="Starting your plan…" />}
           </form>
         </section>
@@ -186,6 +273,7 @@ export default function NewEvent() {
             <AgentSteps
               run={run}
               pending={action.pending}
+              unconfirmedAction={unconfirmedAction}
               connectionPaused={Boolean(pollError)}
               onCheckStatus={() => {
                 action.clearError();
@@ -195,10 +283,21 @@ export default function NewEvent() {
               onAnswer={answer}
               resumeSameRun={api.mode === 'http'}
               onContinue={async () => {
-                const result = await action.run(() => api.continueRun(runId));
+                if (unconfirmedAction) return;
+                const result = await action.run(async () => {
+                  try {
+                    return await api.continueRun(runId);
+                  } catch (error) {
+                    if (isUnconfirmedMutation(error)) setUnconfirmedAction('continue');
+                    throw error;
+                  }
+                });
                 if (result.ok) {
                   setRunId(result.value.run_id);
-                  setSearch({ run: result.value.run_id });
+                  setSearch({
+                    run: result.value.run_id,
+                    ...(approveFor && { approve: approveFor }),
+                  });
                   setRun(undefined);
                   setPollRevision((n) => n + 1);
                 }
@@ -219,6 +318,24 @@ export default function NewEvent() {
           <ErrorNotice message={pollError} retry={() => setPollRevision((n) => n + 1)} />
         </>
       )}
+      <Modal open={separateRun} title="Start a separate run?" onClose={() => setSeparateRun(false)}>
+        <p>
+          The earlier request may still be running or saved. A separate run can duplicate it and has
+          its own allowance of up to $0.05.
+        </p>
+        <div className="form-actions">
+          <button
+            className="button primary"
+            disabled={action.pending || description.trim().length < 5}
+            onClick={() => start(true)}
+          >
+            Start a new run
+          </button>
+          <button className="button" onClick={() => setSeparateRun(false)}>
+            Cancel
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

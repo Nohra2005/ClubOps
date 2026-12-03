@@ -37,3 +37,13 @@ No entries yet — `intake`, `apply-rules` and `draft-proposal`'s contracts exis
 **Next:** Start with the predeclared planner thresholds and archive one paired decision trace.
 
 **Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.
+
+## 2026-12-03 - UI test batch, first two events (W01 outside race, L08 alumni panel)
+
+**Did:** Fixed three planner faults seen by hand in the UI: a step cut off at 1200 tokens (F-653), a leftover "other" type wording that failed updates (F-654), and "not needed" overwriting recorded free entry (F-655). D-349, D-350.
+
+**State:** The test sheet and stop benchmark are in the project files (`testing/ui-test-sheet-2026-12-03.md`). Two data fixes on the host are for Tatiana in Knowledge: the room-booking contact stored as a rule, and the 24 November proposal deadline.
+
+**Next:** The remaining 8 UI events, then fixes for whatever breaks the benchmark. Hard stop 6 PM Beirut.
+
+**Open questions / blockers:** Switching browser tabs during a run loses the page's progress (web, Christophe).

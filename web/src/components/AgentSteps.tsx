@@ -11,6 +11,7 @@ import {
 import type { AgentRun } from '../api/types';
 import { ErrorNotice, FallbackNotice } from './ui';
 import { AiActivity } from './AiActivity';
+import { LimitedTextarea } from './LimitedTextarea';
 
 export function AgentSteps({
   run,
@@ -23,6 +24,7 @@ export function AgentSteps({
   resumeSameRun = false,
   connectionPaused = false,
   onCheckStatus,
+  unconfirmedAction,
 }: {
   run: AgentRun;
   pending?: boolean;
@@ -34,10 +36,13 @@ export function AgentSteps({
   resumeSameRun?: boolean;
   connectionPaused?: boolean;
   onCheckStatus?: () => void;
+  unconfirmedAction?: 'answer' | 'continue';
 }) {
   // The typed text belongs to the question it answers: a new question starts with an empty box, and a failed
   // send keeps the text (F-364).
   const asked = run.question?.text ?? '';
+  // A passing outage keeps the run; only the live API resumes the same run (F-614).
+  const dropped = Boolean(onContinue && resumeSameRun && run.steps.at(-1)?.tool === 'reach-model');
   const [draft, setDraft] = useState({ question: asked, text: '' });
   const answer = draft.question === asked ? draft.text : '';
   const setAnswer = (text: string) => setDraft({ question: asked, text });
@@ -109,7 +114,7 @@ export function AgentSteps({
             >
               <label className="field">
                 <span>{run.question.text}</span>
-                <textarea
+                <LimitedTextarea
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   required
@@ -118,15 +123,19 @@ export function AgentSteps({
                   rows={3}
                 />
               </label>
-              <button className="button primary" disabled={pending || !answer.trim()}>
+              <button
+                className="button primary"
+                disabled={pending || Boolean(unconfirmedAction) || !answer.trim()}
+              >
                 {pending ? 'Continuing…' : 'Answer and continue'}
               </button>
             </form>
           )}
-          {error && run.question?.kind === 'text' && onCheckStatus && (
+          {(unconfirmedAction || (error && run.question?.kind === 'text')) && onCheckStatus && (
             <div className="inline-note" role="status">
-              Your answer may have reached the server. Check the plan status before sending it
-              again.{' '}
+              {unconfirmedAction === 'continue'
+                ? 'The continuation may have reached the server. Check the plan status before requesting another allowance.'
+                : 'Your answer may have reached the server. Check the plan status before sending it again.'}{' '}
               <button
                 className="text-button"
                 type="button"
@@ -149,7 +158,11 @@ export function AgentSteps({
                 </p>
                 <div className="form-actions">
                   {onContinue && (
-                    <button className="button primary" onClick={onContinue} disabled={pending}>
+                    <button
+                      className="button primary"
+                      onClick={onContinue}
+                      disabled={pending || Boolean(unconfirmedAction)}
+                    >
                       {resumeSameRun ? 'Continue planning' : 'Continue · new run'}
                     </button>
                   )}
@@ -165,7 +178,25 @@ export function AgentSteps({
           {run.status === 'stopped' && (
             <p className="inline-note">Stopped here. Your partial plan is saved as a draft.</p>
           )}
-          {run.status === 'failed' && (
+          {run.status === 'failed' && dropped && (
+            <div className="limit-note">
+              <AlertCircle size={18} />
+              <div>
+                <strong>The AI service could not be reached.</strong>
+                <p>Your progress is kept. Try again resumes this run within its limit.</p>
+                <div className="form-actions">
+                  <button
+                    className="button primary"
+                    onClick={onContinue}
+                    disabled={pending || Boolean(unconfirmedAction)}
+                  >
+                    Try again
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {run.status === 'failed' && !dropped && (
             <ErrorNotice message="This run failed. Your partial plan has not been approved. Go back to Events to try again." />
           )}
           {run.fallback && <FallbackNotice />}

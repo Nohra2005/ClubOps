@@ -39,6 +39,7 @@ from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
 from clubops.api import views
+from clubops.api.branding import LogoStore, logo_router
 from clubops.api.handover import guide_view
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
@@ -66,8 +67,8 @@ from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
 from clubops.contracts.calendar import ItemStatus as CalendarStatus
 from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceRef, Untrusted
-from clubops.contracts.drafts import Draft, DraftRequest, DraftType
-from clubops.contracts.event import Audience, EventSpec, EventStatus, Venue, VenueKind
+from clubops.contracts.drafts import Draft, DraftRequest, DraftType, Tone
+from clubops.contracts.event import AttendanceRange, EventSpec, EventStatus, Funding, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
     Answer,
@@ -178,6 +179,7 @@ class PlanBody(BaseModel):
 
 class DraftBody(BaseModel):
     instruction: str | None = Field(default=None, max_length=1000)
+    tone: Tone = Tone.USUAL  # an unknown tone is refused with 422, never passed to the model
 
 
 class ProposalAnswerBody(BaseModel):
@@ -376,6 +378,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     roles.migrate()  # J-25: additive and idempotent; every club with members gets its roles
     club_requests = ClubRequests(config.data_dir, members, roles)
     setup_service = SetupService(config.data_dir)
+    logos = LogoStore(config.data_dir)
     calendar_service = CalendarService(
         config.data_dir,
         config.calendar or CalendarSettings({}),
@@ -507,6 +510,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(403, "Only an operator of this ClubOps host can do this.")
         return member
 
+    app.include_router(logo_router(logos, signed_in, president))
+
     plan_events = requires(perms.PLAN_EVENTS)
     approve_plans = requires(perms.APPROVE_PLANS)
     tasks_feature = requires(perms.TASKS)
@@ -602,6 +607,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "id": member.club_id,
                 "name": name,
                 "initials": "".join(w[0] for w in name.split())[:3].upper(),
+                "logo": logos.view(member.club_id),
                 "setup_complete": member.club_id in SET_UP_BEFORE_C21 or setup_service.complete(member.club_id),
             },
             "counts": {
@@ -656,7 +662,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             rows = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses)
             dismissed = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses, dismissed=True)
             saved = api.proposal_answers(event_id)
-            proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today(), saved)
+            proposal = proposal_rows(
+                event.spec, members.of_club(club_id), requester_id, today(), saved, applied=event.rules
+            )
             return views.detail(
                 directory.event(event_id),
                 event,
@@ -720,7 +728,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     approved_revision=old.approved_revision if old else None,
                 ),
                 expected_revision=state.base_revision,
-                record=planned_record(state.spec),
+                record=planned_record(state.spec) if state.spec.start else None,  # no day, no record (F-626)
             )
             if not saved:
                 step = state.run.steps[-1].model_copy(
@@ -825,6 +833,44 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(409, "The event changed. Reload it before saving details.")
         return event_detail(member.club_id, event_id, member.member_id)
 
+    def put_on_calendar(club_id: str, event: PlannedEvent, api: ApiStore, background: BackgroundTasks) -> None:
+        """The calendar items of an approved plan, without the tasks marked not needed; whatever the plan no longer
+        has is removed. Run on approval and whenever a task of the approved plan is marked not needed or restored,
+        so the calendar never reminds of a dismissed task (F-528, F-652)."""
+        spec, plan, event_id = event.spec, event.plan, event.spec.event_id
+        assert plan is not None and spec.start and spec.end  # noqa: S101 (checked by the caller)
+        owners, changes = owners_of(club_id, event), api.task_changes()
+        statuses = api.approval_statuses(event_id)
+        plan = plan.model_copy(
+            update={"tasks": [t for t in plan.tasks if statuses.get(views.dismiss_key(t)) != "not_needed"]}
+        )
+        for t in plan.tasks:  # approval fixes the owners: a later change of cabinet does not move them
+            taken = changes.get(f"{event_id}/{t.task_id}", (None, None))[1]
+            if taken is None:
+                api.change_task(f"{event_id}/{t.task_id}", None, owners[t.task_id].value)
+            else:
+                owners[t.task_id] = Role(taken)
+        owned = plan.model_copy(
+            update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
+        )
+        # the impact report keeps its own calendar item, reminded until done; the plan's task only names its owner
+        report = owners.get("impact-report", Role.PRESIDENT)
+        calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
+        items = event_items(spec, calendar_plan, approved=True, today=today())
+        if statuses.get("impact-report") != "not_needed":  # marked not needed: no report reminders either (F-652)
+            items.append(impact_form_item(spec.club_id, event_id, spec.end, report))
+        kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
+        items += cancel_items(
+            [
+                i
+                for i in api.calendar()
+                if i.event_id == event_id and i.item_id not in kept and i.status is not CalendarStatus.CANCELLED
+            ]
+        )
+        api.put_calendar(items)
+        if calendar_service.enqueue_approved(items):
+            background.add_task(calendar_service.drain)  # after the reply; a failure leaves the items queued
+
     @app.post("/api/events/{event_id}/approve-plan")
     def approve_plan(
         event_id: str,
@@ -845,36 +891,10 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             assert plan is not None  # noqa: S101 (plan_outdated is False)
             if not (spec.title and spec.start and spec.end):
                 raise HTTPException(422, "Add the event's title, date and times before approving.")
-            owners, changes = owners_of(member.club_id, event), api.task_changes()
-            dismissed = {k for k, v in api.approval_statuses(event_id).items() if v == "not_needed"}
-            plan = plan.model_copy(update={"tasks": [t for t in plan.tasks if t.requirement_id not in dismissed]})
-            for t in plan.tasks:  # approval fixes the owners: a later change of cabinet does not move them
-                taken = changes.get(f"{event_id}/{t.task_id}", (None, None))[1]
-                if taken is None:
-                    api.change_task(f"{event_id}/{t.task_id}", None, owners[t.task_id].value)
-                else:
-                    owners[t.task_id] = Role(taken)
-            owned = plan.model_copy(
-                update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
-            )
-            # the impact report keeps its own calendar item, reminded until done; the plan's task only names its owner
-            report = owners.get("impact-report", Role.PRESIDENT)
-            calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
-            items = [
-                *event_items(spec, calendar_plan, approved=True),
-                impact_form_item(spec.club_id, event_id, spec.end, report),
-            ]
-            kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
-            items += cancel_items(
-                [
-                    i
-                    for i in api.calendar()
-                    if i.event_id == event_id and i.item_id not in kept and i.status is not CalendarStatus.CANCELLED
-                ]
-            )
-            api.put_calendar(items)
-            if calendar_service.enqueue_approved(items):
-                background.add_task(calendar_service.drain)  # after the reply; a failure leaves the items queued
+            if missing := views.unfilled(spec):  # the proposal needs every detail (F-645)
+                names = ", ".join(k.removeprefix("has_").replace("_", " ") for k in missing)
+                raise HTTPException(422, f"Fill every event detail before approving. Still open: {names}.")
+            put_on_calendar(member.club_id, event, api, background)
             event.approved_by, event.approved_at = member.member_id, clock().isoformat()
             event.approved_revision = spec.revision
             api.save_event(event)
@@ -912,25 +932,40 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         """Remove an event that was never approved, or one that was cancelled. Finished events stay as history."""
         with club(member.club_id) as (_, directory, _, api):
             record = directory.event(event_id)
-            if api.event(event_id) is None or record is None:
+            if api.event(event_id) is None:
                 raise HTTPException(404, "No such event.")
-            if record.status in (EventStatus.APPROVED, EventStatus.DONE, EventStatus.CLOSED):
+            if record is not None and record.status in (EventStatus.APPROVED, EventStatus.DONE, EventStatus.CLOSED):
                 raise HTTPException(409, "Cancel this event first. Finished events are kept as history.")
             api.delete_event(event_id)
-            directory.delete_event(event_id)
+            if record is not None:  # an event saved without a day has no record yet (F-626)
+                directory.delete_event(event_id)
 
     @app.patch("/api/tasks/{task_id:path}")
-    def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
+    def change_task(
+        task_id: str,
+        body: TaskBody,
+        background: BackgroundTasks,
+        member: Member = Depends(tasks_feature),  # noqa: B008
+    ) -> dict[str, Any]:
         event_id = task_id.split("/", 1)[0]
         detail = event_detail(member.club_id, event_id, member.member_id)
         task = next((t for t in detail["tasks"] + detail["dismissed_tasks"] if t["task_id"] == task_id), None)
         if task is None:
             raise HTTPException(404, "No such task.")
-        if body.needed is not None and "requirement_id" not in task:
-            raise HTTPException(422, "Only a task that comes from a rule can be marked not needed.")
-        with club(member.club_id) as (_, _, _, api):
-            if body.needed is not None:  # a rule's approval is its task: dismissing it dismisses the approval (D-304)
-                api.set_approval(event_id, task["requirement_id"], "needed" if body.needed else "not_needed")
+        with club(member.club_id) as (_, directory, _, api):
+            if body.needed is not None:  # any task can be marked not needed, and restored (D-304, F-652)
+                event = api.event(event_id)
+                assert event is not None and event.plan is not None  # noqa: S101 (the task was found on its plan)
+                planned = next(t for t in event.plan.tasks if f"{event_id}/{t.task_id}" == task_id)
+                api.set_approval(event_id, views.dismiss_key(planned), "needed" if body.needed else "not_needed")
+                record = directory.event(event_id)
+                if (
+                    record is not None
+                    and record.status is EventStatus.APPROVED
+                    and not event.plan_outdated
+                    and event.approved_revision == event.spec.revision
+                ):  # the approved plan's calendar follows at once; an outdated plan waits for its re-approval
+                    put_on_calendar(member.club_id, event, api, background)
             if body.state is not None or body.owner_role is not None:
                 api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
         after = event_detail(member.club_id, event_id, member.member_id)
@@ -1419,10 +1454,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         kind = draft_kind(draft_type)
         with club(member.club_id) as (_, _, _, api):
             event = api.event(event_id)
+            statuses = api.approval_statuses(event_id)
         if event is None or event.spec.club_id != member.club_id:
             raise HTTPException(404, "No such event.")
-        facts = {k: v for k, v in views.fields(event.spec).items() if v}
-        habits = [t.title for t in (event.plan.tasks if event.plan else []) if t.from_item]
+        facts = views.draft_facts(event.spec)
+        if event.spec.activities:  # what happens, from the current facts; never names a date (F-624, F-640)
+            facts["what_happens"] = event.spec.activities
+        habits = [  # a step marked not needed is not something people are told to do (F-652)
+            t.title
+            for t in (event.plan.tasks if event.plan else [])
+            if t.from_item and statuses.get(views.dismiss_key(t)) != "not_needed"
+        ]
         if habits:  # e.g. the reminder tells people to bring what the club always asks for (D-280)
             facts["club_habits"] = "; ".join(habits)[:1000]
         if not facts.get("title"):
@@ -1433,6 +1475,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             event_id=event_id,
             draft_type=kind,
             instruction=untrusted(instruction, SourceKind.USER_INPUT, f"draft/{event_id}") if instruction else None,
+            tone=body.tone,
         )
         writer = draft_whatsapp if kind in WHATSAPP_DRAFTS else draft_template
         try:
@@ -1799,7 +1842,25 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 # ------------------------------------------------------------- event edits
 
 _YES = {"yes": True, "no": False, "": None}
-_AUD = {"AUB students only": Audience.AUB_ONLY, "AUB and outside guests": Audience.AUB_AND_GUESTS}
+_AUD = {v: k for k, v in views.AUDIENCES.items()}
+_PEOPLE = re.compile(r"^(\d+)(?:\s*[-–]\s*(\d+))?$")
+
+
+def _choice(key: str, value: str) -> str:
+    """A choice field takes one of its listed values or "" (not confirmed); anything else is refused, never
+    silently cleared (F-643)."""
+    if value and value not in views.CHOICES[key]:
+        raise ValueError(f"{key} is one of: {', '.join(views.CHOICES[key])}")
+    return value
+
+
+def _club_ids(text: str) -> list[str]:
+    if text.lower() in {"", "none", "no"}:  # the box shows "None" for no partner clubs (F-645)
+        return []
+    ids = [re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") for name in text.split(",") if name.strip()]
+    if any(len(i) < 2 for i in ids):
+        raise ValueError("partner clubs are names of two letters or more, separated by commas")
+    return list(dict.fromkeys(i[:64] for i in ids))
 
 
 def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
@@ -1815,17 +1876,51 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
             else (spec.venue.kind if spec.venue else VenueKind.OTHER_ON_CAMPUS)
         )
         data["venue"] = Venue(kind=kind, name=values["venue"][:120]).model_dump()
-    data["audience"] = _AUD.get(values["audience"])
+    data["audience"] = _AUD.get(_choice("audience", values["audience"]))
     for key, field in (("has_prizes", "has_prizes"), ("catering", "has_catering")):
-        if values[key].lower() not in _YES:
-            raise ValueError(f"{key} is yes or no")
-        data[field] = _YES[values[key].lower()]
+        data[field] = _YES[_choice(key, values[key].lower())]
+    # Every field the box shows is read back: these four were shown but dropped, so "no sponsors" or a new head
+    # count changed nothing (F-643). Each is applied only when the person changed it, so a value the box only
+    # derived (sponsors from the funding) is never stored as something they said.
+    old = views.fields(spec)
+    changed = {k for k in old if values[k] != old[k]}
+    if "sponsors" in changed:
+        said = _YES[_choice("sponsors", values["sponsors"].lower())]
+        funding: list[Funding] = [f for f in spec.funding if f != Funding.EXTERNAL_SPONSOR]
+        if said:  # a sponsor is a funding source, so "no expenses" no longer holds
+            funding = [*(f for f in funding if f != Funding.NO_EXPENSES), Funding.EXTERNAL_SPONSOR]
+        data["funding"], data["has_sponsors"] = funding, said
+    if "expected_attendance" in changed:
+        people = _PEOPLE.match(values["expected_attendance"])
+        if values["expected_attendance"] and people is None:
+            raise ValueError("expected people is a number or a range such as 30-40")
+        data["expected_attendance"] = (
+            AttendanceRange(low=int(people[1]), high=int(people[2] or people[1])).model_dump() if people else None
+        )
+    if "budget" in changed:
+        try:
+            amount = Decimal(values["budget"]) if values["budget"] else None
+        except ArithmeticError:
+            raise ValueError("the budget is an amount such as 150 or 99.50") from None
+        currency = spec.estimated_budget.currency if spec.estimated_budget else "USD"
+        data["estimated_budget"] = None if amount is None else {"amount": amount, "currency": currency}
+    if "organizer" in changed:  # the default "Our club" is stored only once the person picks a value (F-651)
+        picked = _choice("organizer", values["organizer"])
+        data["organizer"] = next((k for k, v in views.ORGANIZERS.items() if v == picked), None)
+    if "partner_clubs" in changed:
+        data["collaborating_clubs"] = _club_ids(values["partner_clubs"])
     if values["date"] and values["time"]:
         day = date.fromisoformat(values["date"])
         start = datetime.fromisoformat(f"{day}T{values['time']}").replace(tzinfo=views.BEIRUT)
         end_time = values["end_time"] or values["time"]
         data["start"] = start
         data["end"] = datetime.fromisoformat(f"{day}T{end_time}").replace(tzinfo=views.BEIRUT)
+    # A default the person changed is theirs now: it no longer shows as "Default · check this" (F-621).
+    names = {k: views.FIELD_NAMES.get(k, k) for k in spec.assumed}
+    data["assumed"] = {k: v for k, v in spec.assumed.items() if values.get(names[k]) == old.get(names[k])}
+    # "What happens" may name the old place or plan: an edit clears it and the re-plan Approve requires rewrites it
+    # from the current facts (F-624, D-323).
+    data["activities"] = None
     data["revision"] = spec.revision + 1
     return EventSpec.model_validate(data)
 

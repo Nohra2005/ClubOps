@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-02T22:26:05.453Z",
+  "finished_at_utc": "2026-12-02T22:26:11.258Z",
+  "source_sha": "3c9807925c80f128ee9f316384fdc46e4809398d",
+  "source_dirty": true,
+  "source_file_sha256": {
+    "api/client.ts": "10cef8c0ef0ed76b432a844f030bb77e7743714d0abdf742368b51d21a3675c9",
+    "api/contract-responses.ts": "8a96c9f1a2f9b5aac7c31cd6c48232195be21ed603cd443b4c6b59c8fda0948a",
+    "pages/NewEvent.tsx": "ce410a4bef64e1f78da5f083c7b7d74d87ee89a7c389d4e4ac534b893d317744",
+    "pages/EventDetail.tsx": "814954bab21cc1f502195be13eedc340a347dfea319a372476a070897803d61d",
+    "components/AgentSteps.tsx": "7636df203ac6fd273f68e9577ac67bd1acd6e68b43fc6158b6227ad61af413a2",
+    "AppContext.tsx": "5a1937d0e9728eb71a89bafe95e5bdbf8139caecf32af5944215cb54db2d8fe8"
+  },
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "passed",
+  "rows": [
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1145,
+      "errors": [],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": false,
+        "write_response_statuses": []
+      }
+    },
+    {
+      "case_id": "V03",
+      "title": "V03 real API lost-response recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1049,
+      "errors": [],
+      "receipt": {
+        "case_id": "V03",
+        "layer": "real_local_api_with_response_loss",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "external_provider_configured": false,
+        "reads": 3,
+        "banner_after_success": false,
+        "write_response_statuses": []
+      }
+    }
+  ]
+}

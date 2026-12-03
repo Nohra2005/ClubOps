@@ -605,7 +605,7 @@ test('HTTP calendar omits cancelled items and handles nullable times and member 
   await expect(page.getByRole('dialog')).toContainText('A club-wide reminder.');
 });
 
-test('event source returns to the event and a rule task marked not needed stays restorable', async ({
+test('event source returns to the event and any task marked not needed stays restorable', async ({
   page,
 }) => {
   const workspace = createWorkspace('running-club');
@@ -649,10 +649,18 @@ test('event source returns to the event and a rule task marked not needed stays 
   await expect(
     page.getByRole('button', { name: `Not needed for this event: ${row.title}` }),
   ).toBeVisible();
+  // F-652: a task with no rule behind it (a club habit, a standard step) can be marked not needed too
+  const plain = event.tasks.find((task) => !task.requirement_id)!;
+  await expect(
+    page.getByRole('button', { name: `Not needed for this event: ${plain.title}` }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Proposal', exact: true }).click();
   await expect(
-    page.getByText('Enter your AUB ID directly in the OSA form. ClubOps does not save it.'),
-  ).toBeVisible();
+    page.getByText(
+      'ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form.',
+    ),
+  ).toHaveCount(2);
+  await expect(page.getByText(/ClubOps cannot submit this form/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Edit Requester.s AUB ID number/i })).toHaveCount(
     0,
   );
@@ -694,6 +702,53 @@ test('HTTP draft rejects a sent result and then accepts a matching published dra
   await card.getByRole('button', { name: 'Write draft', exact: true }).click();
   await expect(card.getByRole('textbox')).toHaveValue('A synthetic announcement for human review.');
   await expect(card).toContainText('Draft · not sent');
+});
+
+test('draft tone is sent, kept for a rewrite, and a tone change alone can rewrite (F-639)', async ({
+  page,
+}) => {
+  const workspace = createWorkspace('running-club');
+  const event = workspace.events.find((item) => item.event_id === 'ev-sunset-run')!;
+  event.drafts = {};
+  event.agent_run = undefined;
+  const tones: unknown[] = [];
+  await page.route('**/api/cabinet', (route) => route.fulfill({ json: workspace.members }));
+  await page.route('**/api/events/ev-sunset-run', (route) => route.fulfill({ json: event }));
+  await page.route('**/api/events/ev-sunset-run/drafts/announcement', (route) => {
+    const tone = route.request().postDataJSON().tone;
+    tones.push(tone);
+    const body = `A synthetic ${tone} announcement.`;
+    event.drafts.announcement = { type: 'announcement', text: body, state: 'draft', tone };
+    return route.fulfill({
+      json: {
+        event_id: event.event_id,
+        draft_type: 'whatsapp_announcement',
+        template_version: 'synthetic-1',
+        body,
+        based_on: [],
+        subject: null,
+        state: 'draft',
+        tone,
+      },
+    });
+  });
+  await page.goto('/events/ev-sunset-run?tab=drafts');
+  const card = page
+    .locator('.draft-card')
+    .filter({ has: page.getByRole('heading', { name: 'WhatsApp announcement', exact: true }) });
+  await card.getByLabel('WhatsApp announcement tone').selectOption('formal');
+  await card.getByRole('button', { name: 'Write draft', exact: true }).click();
+  await expect(card.getByRole('textbox')).toHaveValue('A synthetic formal announcement.');
+  await card.getByRole('button', { name: 'Rewrite' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('WhatsApp announcement tone')).toHaveValue('formal');
+  await expect(dialog.getByRole('button', { name: 'Rewrite', exact: true })).toBeDisabled();
+  await dialog.getByLabel('WhatsApp announcement tone').selectOption('casual');
+  await dialog.getByRole('button', { name: 'Rewrite', exact: true }).click();
+  await expect(card.getByRole('textbox', { name: 'WhatsApp announcement draft' })).toHaveValue(
+    'A synthetic casual announcement.',
+  );
+  expect(tones).toEqual(['formal', 'casual']);
 });
 
 test('starter checklist uploads require confirmation, reject failed acknowledgements and preserve retry files', async ({

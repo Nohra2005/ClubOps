@@ -108,6 +108,7 @@ The checked-in replay example uses only synthetic data and no API key; real priv
 | [Data provenance](docs/data-provenance.md) | Where data comes from, consent, redaction |
 | [Rubric map](docs/rubric-map.md) · [Evidence ledger](docs/evidence.md) | Where each course requirement and each claim is backed |
 | [Known limitations](docs/limitations.md) | What ClubOps cannot do or does not do well yet |
+| [Challenges](docs/challenges.md) | What was hard, what we did about it, and which docs to keep current |
 | [Decisions](docs/adr/) · [Contributing](CONTRIBUTING.md) | Why things are the way they are; how we work |
 
 ## Limitations

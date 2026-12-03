@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.11.0 \u00b7 capability draft-proposal 0.2.1 \u00b7 generated",
+  "$comment": "clubops 0.16.0 \u00b7 capability draft-proposal 0.2.2 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -43,7 +43,8 @@
     "Audience": {
       "enum": [
         "aub_students_only",
-        "aub_and_non_aub_students"
+        "aub_and_non_aub_students",
+        "club_cabinet_only"
       ],
       "title": "Audience",
       "type": "string"
@@ -122,6 +123,61 @@
         "since"
       ],
       "title": "CabinetSeat",
+      "type": "object"
+    },
+    "Catering": {
+      "additionalProperties": false,
+      "description": "Catering details the cabinet gave (OSA form Q44-Q47 and the suppliers of Q28). Unknown stays empty (F-629).",
+      "properties": {
+        "people": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "how many people the food is for",
+          "title": "People"
+        },
+        "price_per_person": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "setup_time": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Setup Time"
+        },
+        "suppliers": {
+          "description": "who provides the food or drinks",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Suppliers",
+          "type": "array"
+        }
+      },
+      "title": "Catering",
       "type": "object"
     },
     "ClubProfile": {
@@ -214,6 +270,20 @@
     "EventSpec": {
       "additionalProperties": false,
       "properties": {
+        "activities": {
+          "anyOf": [
+            {
+              "maxLength": 600,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "what happens at the event, in plain words from the cabinet's latest words and answers; never a date, time, place or number (those live in their own fields, so an edit can't leave an old one here)",
+          "title": "Activities"
+        },
         "admission": {
           "anyOf": [
             {
@@ -247,6 +317,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Audience"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "catering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Catering"
             },
             {
               "type": "null"
@@ -408,6 +489,30 @@
           "default": null,
           "title": "Has Sales"
         },
+        "has_sponsors": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the cabinet's yes or no on sponsors (Edit details); a 'no' is kept even when the funding is not known yet, so the sponsor rules and the plan drop sponsor work (F-642)",
+          "title": "Has Sponsors"
+        },
+        "materials": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Materials"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "needs_materials": {
           "anyOf": [
             {
@@ -420,6 +525,18 @@
           "default": null,
           "title": "Needs Materials"
         },
+        "organizer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Organizer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "who runs the event; unknown is read as the club (Edit details shows it as a default to check)"
+        },
         "revision": {
           "description": "bumped on every change; downstream outputs record the revision they used",
           "minimum": 1,
@@ -427,6 +544,7 @@
           "type": "integer"
         },
         "sdgs": {
+          "description": "UN SDG numbers; chosen by the planner, so a guess",
           "items": {
             "type": "integer"
           },
@@ -677,6 +795,141 @@
       "title": "GroupKind",
       "type": "string"
     },
+    "Materials": {
+      "additionalProperties": false,
+      "description": "Materials the cabinet said the event needs (OSA form Q34-Q43). Unknown stays empty (F-629).",
+      "properties": {
+        "amperage": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amperage"
+        },
+        "boards": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Boards"
+        },
+        "chairs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chairs"
+        },
+        "needs_outlets": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Needs Outlets"
+        },
+        "needs_table_covers": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Needs Table Covers"
+        },
+        "needs_tents": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Needs Tents"
+        },
+        "outlets": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outlets"
+        },
+        "table_covers": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table Covers"
+        },
+        "tables": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tables"
+        },
+        "tents": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tents"
+        }
+      },
+      "title": "Materials",
+      "type": "object"
+    },
     "Money": {
       "additionalProperties": false,
       "properties": {
@@ -707,6 +960,15 @@
       ],
       "title": "Money",
       "type": "object"
+    },
+    "Organizer": {
+      "description": "Who runs the event. Not an OSA form question: it tells the rule check and the habits whether the club runs\nthe event or its members only take part in one another organization runs, such as an outside race (F-651).",
+      "enum": [
+        "club",
+        "other_organization"
+      ],
+      "title": "Organizer",
+      "type": "string"
     },
     "Person": {
       "additionalProperties": false,

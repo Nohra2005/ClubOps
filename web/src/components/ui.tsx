@@ -27,7 +27,7 @@ const statusLabels: Record<string, string> = {
   overdue: 'Overdue',
   needed: 'Needed',
   not_needed: 'Not needed',
-  ask_osa: 'Ask OSA',
+  ask_osa: 'Check with OSA',
   uncertain: 'Question',
   current: 'Current',
   may_be_outdated: 'May be outdated',
@@ -114,7 +114,15 @@ export function NotSure({
     </div>
   );
 }
-export function ErrorNotice({ message, retry }: { message?: string; retry?: () => void }) {
+export function ErrorNotice({
+  message,
+  retry,
+  retryLabel = 'Try again',
+}: {
+  message?: string;
+  retry?: () => void;
+  retryLabel?: string;
+}) {
   return message ? (
     <div className="notice error" role="alert">
       <AlertCircle size={17} />
@@ -122,7 +130,7 @@ export function ErrorNotice({ message, retry }: { message?: string; retry?: () =
         {message}
         {retry && (
           <button className="text-button" onClick={retry}>
-            <RefreshCw size={13} /> Try again
+            <RefreshCw size={13} /> {retryLabel}
           </button>
         )}
       </div>

@@ -1,5 +1,6 @@
-/** Real local API, cookies, SQLite and planner; synthetic people and scripted model, no interceptions. */
+﻿/** Real local API, cookies, SQLite and planner; synthetic people and scripted model, no interceptions. */
 import { expect, test } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 
 test('plans through the real API, requires approval, and retains the approved revision', async ({
   page,
@@ -35,7 +36,12 @@ test('plans through the real API, requires approval, and retains the approved re
   ).toBe(true);
   await page.goto('/handover');
   await expect(page.getByRole('heading', { name: 'Role reference', exact: true })).toBeVisible();
-  await expect(page.getByText('Questions for the outgoing cabinet', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Approved knowledge', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Questions for the outgoing cabinet', { exact: true })).toHaveCount(
+    0,
+  );
   const guideResponse = page.waitForResponse('**/api/handover/events');
   await page.getByRole('combobox', { name: /Guide for/ }).selectOption('events');
   expect((await guideResponse).ok()).toBe(true);
@@ -47,4 +53,123 @@ test('plans through the real API, requires approval, and retains the approved re
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect((await context.request.get('/api/me')).status()).toBe(401);
+});
+
+test('C-53 stale approval is blocked and the current revision can be reviewed and approved', async ({
+  page,
+  context,
+  browser,
+}, testInfo) => {
+  const started = Date.now();
+  const headers = { 'X-Requested-With': 'ClubOps' };
+  expect(
+    (
+      await context.request.post('/api/auth/dev', {
+        headers,
+        data: { email: 'president@example.com' },
+      })
+    ).ok(),
+  ).toBe(true);
+  await page.goto('/events/new');
+  await page.getByLabel('Describe your event').fill('Synthetic campus fun run on Green Field');
+  await page.getByRole('button', { name: 'Plan it', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeVisible();
+  const eventId = new URL(page.url()).pathname.split('/').at(-1)!;
+  const read = async () => await (await context.request.get(`/api/events/${eventId}`)).json();
+  const calendar = async () =>
+    (await (await context.request.get('/api/calendar?month=2026-11')).json()).items.filter(
+      (item: { event_id: string }) => item.event_id === eventId,
+    );
+  const original = await read();
+  const other = await browser.newContext({ baseURL: 'http://127.0.0.1:5175' });
+  try {
+    expect(
+      (
+        await other.request.post('/api/auth/dev', {
+          headers,
+          data: { email: 'president@example.com' },
+        })
+      ).ok(),
+    ).toBe(true);
+    expect(
+      (
+        await other.request.patch(`/api/events/${eventId}`, {
+          headers,
+          data: { fields: { venue: 'Synthetic revised field' } },
+        })
+      ).ok(),
+    ).toBe(true);
+    const rebuild = await other.request.post(`/api/events/${eventId}/rebuild`, { headers });
+    expect(rebuild.ok()).toBe(true);
+    const { run_id } = await rebuild.json();
+    await expect
+      .poll(async () => (await (await other.request.get(`/api/runs/${run_id}`)).json()).status)
+      .toBe('done');
+    const current = await read();
+    expect(current.revision).toBeGreaterThan(original.revision);
+    expect(current.status).toBe('planned');
+    expect(await calendar()).toEqual([]);
+    const syncBefore = await (await context.request.get('/api/calendar/sync')).json();
+    const rejected = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/events/${eventId}/approve-plan`) &&
+        response.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
+    expect((await rejected).status()).toBe(409);
+    await expect(page.getByRole('alert')).toContainText('changed in another session');
+    await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeDisabled();
+    expect(await read()).toEqual(current);
+    expect(await calendar()).toEqual([]);
+    expect(await (await context.request.get('/api/calendar/sync')).json()).toEqual(syncBefore);
+    await page.getByRole('button', { name: 'Load latest revision' }).click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.locator('.page-heading')).toContainText(`Revision ${current.revision}`);
+    const accepted = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/events/${eventId}/approve-plan`) &&
+        response.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
+    expect((await accepted).ok()).toBe(true);
+    await expect(page.getByText('Approved by Synthetic President', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Approved by Synthetic President', { exact: true })).toBeVisible();
+    const final = await read();
+    expect(final.revision).toBe(current.revision);
+    expect(final.status).toBe('approved');
+    expect(final.tasks).toEqual(current.tasks);
+    const savedCalendar = await calendar();
+    expect(savedCalendar.length).toBeGreaterThan(0);
+    expect(new Set(savedCalendar.map((item: { item_id: string }) => item.item_id)).size).toBe(
+      savedCalendar.length,
+    );
+    const receipt = JSON.stringify(
+      {
+        project: testInfo.project.name,
+        synthetic: true,
+        original_revision: original.revision,
+        reviewed_revision: current.revision,
+        final_revision: final.revision,
+        stale_status: 409,
+        stale_calendar_items: 0,
+        stale_sync_unchanged: true,
+        final_status: final.status,
+        task_count: final.tasks.length,
+        calendar_count: savedCalendar.length,
+        elapsed_ms: Date.now() - started,
+        external_provider_configured: false,
+      },
+      null,
+      2,
+    );
+    const receiptPath = testInfo.outputPath('c53-state-receipt.json');
+    await writeFile(receiptPath, receipt);
+    await testInfo.attach('c53-state-receipt', {
+      path: receiptPath,
+      contentType: 'application/json',
+    });
+  } finally {
+    await other.close();
+  }
 });

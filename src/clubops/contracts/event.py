@@ -6,6 +6,7 @@ onto the form without translation. Unknown facts stay ``None`` and become questi
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Self
@@ -46,6 +47,17 @@ class EventType(StrEnum):  # form Q10
 class Audience(StrEnum):  # form Q22
     AUB_ONLY = "aub_students_only"
     AUB_AND_GUESTS = "aub_and_non_aub_students"
+    # Only the club's own cabinet (and its adviser), gathered to run the club: a cabinet meeting, training or
+    # handover. Not a form choice (the form says "AUB students only"); it tells the rule check who attends (F-647).
+    CABINET_ONLY = "club_cabinet_only"
+
+
+class Organizer(StrEnum):
+    """Who runs the event. Not an OSA form question: it tells the rule check and the habits whether the club runs
+    the event or its members only take part in one another organization runs, such as an outside race (F-651)."""
+
+    CLUB = "club"  # the club runs it, alone or with partners
+    OTHER = "other_organization"  # another organization runs it; the club's members take part
 
 
 class Admission(StrEnum):  # form Q25
@@ -96,11 +108,53 @@ class AttendanceRange(Contract):
         return self
 
 
+class Materials(Contract):
+    """Materials the cabinet said the event needs (OSA form Q34-Q43). Unknown stays empty (F-629)."""
+
+    tables: int | None = Field(default=None, ge=0)
+    chairs: int | None = Field(default=None, ge=0)
+    boards: int | None = Field(default=None, ge=0)
+    needs_tents: bool | None = None
+    tents: int | None = Field(default=None, ge=0)
+    needs_table_covers: bool | None = None
+    table_covers: int | None = Field(default=None, ge=0)
+    needs_outlets: bool | None = None
+    amperage: str | None = Field(default=None, max_length=40)
+    outlets: int | None = Field(default=None, ge=0)
+
+
+class Catering(Contract):
+    """Catering details the cabinet gave (OSA form Q44-Q47 and the suppliers of Q28). Unknown stays empty (F-629)."""
+
+    suppliers: list[str] = Field(default_factory=list, max_length=10, description="who provides the food or drinks")
+    people: int | None = Field(default=None, ge=1, description="how many people the food is for")
+    setup_time: str | None = Field(default=None, max_length=40)
+    price_per_person: Money | None = None
+
+
 class Speaker(Contract):
     first_name: str = Field(max_length=60)
     last_name: str = Field(max_length=60)
     nationality: str = Field(max_length=60)
     topic: str = Field(max_length=200)
+
+
+# "What happens" must not repeat a date or time: the event's own fields hold those and an edit can change them
+# (F-624). Code checks only what it can check exactly: a digit, a month or a weekday. Whether a word names a place,
+# a person or a count is the model's reading; an edit clears this field and the re-plan rewrites it from the current
+# facts, so an old place can come back only if the model copies it (accepted gap, D-323). "May" counts only with its
+# capital ("people may join" is not a month).
+_PINNED = re.compile(
+    r"\d|\b(?-i:May)\b|\b((mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|"
+    r"august|september|october|november|december)\b",
+    re.IGNORECASE,
+)
+
+
+def pinned_detail(text: str) -> str | None:
+    """The first digit, month or weekday in ``text``, if any."""
+    found = _PINNED.search(text)
+    return found.group(0) if found else None
 
 
 class CabinetAnswer(Contract):
@@ -126,10 +180,20 @@ class EventSpec(Contract):
     event_type: EventType | None = None
     event_type_other: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=2000)
+    activities: str | None = Field(
+        default=None,
+        max_length=600,
+        description="what happens at the event, in plain words from the cabinet's latest words and answers; never a "
+        "date, time, place or number (those live in their own fields, so an edit can't leave an old one here)",
+    )
     start: datetime | None = None
     end: datetime | None = None
     venue: Venue | None = None
     audience: Audience | None = None
+    organizer: Organizer | None = Field(
+        default=None,
+        description="who runs the event; unknown is read as the club (Edit details shows it as a default to check)",
+    )
     expected_attendance: AttendanceRange | None = None
     admission: Admission | None = None
     ticket_price: Money | None = None
@@ -139,8 +203,15 @@ class EventSpec(Contract):
     catering_items: list[str] = Field(default_factory=list)
     has_prizes: bool | None = None
     has_sales: bool | None = None
+    has_sponsors: bool | None = Field(
+        default=None,
+        description="the cabinet's yes or no on sponsors (Edit details); a 'no' is kept even when the funding is not "
+        "known yet, so the sponsor rules and the plan drop sponsor work (F-642)",
+    )
+    materials: Materials | None = None
+    catering: Catering | None = None
     speakers: list[Speaker] = Field(default_factory=list)
-    sdgs: list[int] = Field(default_factory=list)
+    sdgs: list[int] = Field(default_factory=list, description="UN SDG numbers; chosen by the planner, so a guess")
     estimated_budget: Money | None = None
     collaborating_clubs: list[ClubId] = Field(default_factory=list)
     confirmed_by: MemberId | None = Field(default=None, description="set when a cabinet member confirms the spec")
@@ -168,6 +239,10 @@ class EventSpec(Contract):
             raise ValueError("sdgs are distinct integers 1..17")
         if Funding.NO_EXPENSES in self.funding and not set(self.funding) <= CLUB_PAYS_NOTHING:
             raise ValueError("'no_expenses' excludes the club's funding sources")
+        if self.has_sponsors is False and Funding.EXTERNAL_SPONSOR in self.funding:
+            raise ValueError("an event with no sponsors has no external sponsor funding")
+        if self.activities and (word := pinned_detail(self.activities)):
+            raise ValueError(f"activities must not name a date, time, place or number ('{word}')")
         return self
 
     @property
