@@ -19,10 +19,11 @@ import re
 import threading
 import uuid
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import AbstractContextManager, asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 from typing import Any, Literal
 from uuid import UUID
@@ -123,7 +124,9 @@ from clubops.learning.documents import MAX_PIECES, DocumentError, read_pdf, spli
 from clubops.learning.scope_labeller import ScopeLabeller
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
+from clubops.model.trace import trace_to
 from clubops.reports.runs import record_run
+from clubops.reports.traces import record_trace
 from clubops.reports.usage import usage_details
 
 # ------------------------------------------------------------------ settings
@@ -466,13 +469,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             for part in (store, directory, runs, api):
                 part.close()
 
+    def traced(club_id: str) -> AbstractContextManager[None]:
+        """Model calls inside are traced to this club's file, the one its usage report reads (J-37)."""
+        return trace_to(partial(record_trace, config.data_dir, club_id))
+
     @contextmanager
     def metered(club_id: str, feature: str, budget: Budget | None = None) -> Iterator[Budget]:
         """Every paid model call counts in /api/usage, even when the call then fails (F-601).
         The budget is also the cap: past it the client refuses the call (D-42)."""
         budget = budget or load_settings().new_budget()
         try:
-            yield budget
+            with traced(club_id):
+                yield budget
         finally:
             if budget.steps:
                 with club(club_id) as (_, _, _, api):
@@ -771,7 +779,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         *,
         habits: HabitChoice | None = None,
     ) -> None:
-        with club(club_id) as (store, directory, runs, api):
+        with traced(club_id), club(club_id) as (store, directory, runs, api):
 
             def save(state: RunState) -> None:
                 runs.save(state)
@@ -908,7 +916,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     def continue_run(member: Member, run_id: str, how: Callable[[Planner, RunState], RunState]) -> dict[str, Any]:
         state = load_run(member, run_id)
-        with club(member.club_id) as (store, directory, runs, api):
+        with traced(member.club_id), club(member.club_id) as (store, directory, runs, api):
 
             def save(s: RunState) -> None:
                 runs.save(s)

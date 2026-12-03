@@ -11,6 +11,14 @@ from clubops.knowhow.backends import SqliteBackend, open_club_store_backend
 from clubops.knowhow.store import KnowHowStore
 
 
+@pytest.fixture(autouse=True)
+def _unscoped_traces_stay_out_of_the_repo(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A model call with no club bound writes to CLUBOPS_TRACE_PATH (J-37): keep that outside the checkout."""
+    monkeypatch.setenv("CLUBOPS_TRACE_PATH", str(tmp_path_factory.mktemp("traces") / "clubops.jsonl"))
+
+
 @pytest.fixture(params=["memory", "sqlite", "split"])
 def store(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[KnowHowStore]:
     """Every store test runs on every backend, so they all follow the same rules."""

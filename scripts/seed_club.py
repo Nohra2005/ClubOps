@@ -29,6 +29,7 @@ import sys
 import time
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # so `python scripts/seed_club.py` finds `scripts`
@@ -42,6 +43,8 @@ from clubops.knowhow.backends import open_club_store_backend
 from clubops.knowhow.store import KnowHowStore, rescoped
 from clubops.learning.capture import EXTRACT_VERSION, MATCH_VERSION, MAX_SOURCE_CHARS, Learner
 from clubops.model.client import ModelClient
+from clubops.model.trace import trace_to
+from clubops.reports.traces import record_trace
 
 SHEET_COLUMNS = [
     "proposal_id",
@@ -188,11 +191,12 @@ def learn(args: argparse.Namespace, client: ModelClient | None = None, settings:
                     return
                 ref = SourceRef(kind=kind, source_id=path.stem, locator=f"part {i + 1}", observed_at=datetime.now(UTC))
                 budget = settings.new_budget()
-                result = learner.learn(
-                    CaptureRequest(club_id=args.club, sources=[Untrusted(content=piece, source=ref)]),
-                    date.today(),
-                    budget,
-                )
+                with trace_to(partial(record_trace, args.data_dir, args.club)):  # this club's usage (J-37)
+                    result = learner.learn(
+                        CaptureRequest(club_id=args.club, sources=[Untrusted(content=piece, source=ref)]),
+                        date.today(),
+                        budget,
+                    )
                 cost += budget.spent_usd
                 facts += len(result.proposals)
                 dropped += result.sources_skipped

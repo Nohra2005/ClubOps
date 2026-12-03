@@ -15,6 +15,7 @@ from clubops.reports.traces import summarize_traces
 FEATURES = frozenset(
     {
         "plan-event",
+        "ask",
         "chat-ask",
         "capture",
         "verify",

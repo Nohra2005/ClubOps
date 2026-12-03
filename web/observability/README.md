@@ -142,6 +142,13 @@ The owner must test those producer guarantees when adding the hook.
   Partial success is never retried. 429/502/503/504 and transport failures are
   marked `retryable` for owner handling; this exporter never retries automatically.
 
+## Not the same as the app's trace file
+
+Since J-37 the app writes one metadata-only line per model call to each club's
+`reports/<club>/traces.jsonl` (see [docs/api.md](../../docs/api.md#usage-reporting-c-20)).
+That file feeds Settings and the live Prometheus metrics. It is not this exporter:
+the lines carry no run or step id, and nothing sends them over OTLP.
+
 ## Evidence and remaining work
 
 The [local proof](evidence/local-proof.json) and [viewer image](evidence/jaeger-synthetic.png)
