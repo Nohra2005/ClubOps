@@ -120,16 +120,16 @@ function AddMenu({
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   useEffect(() => {
     if (!open) return;
     const close = (event: Event) => {
-      if (
-        event instanceof KeyboardEvent
-          ? event.key === 'Escape'
-          : !root.current?.contains(event.target as Node)
-      )
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== 'Escape') return;
         setOpen(false);
+        trigger.current?.focus();
+      } else if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     window.addEventListener('pointerdown', close);
     window.addEventListener('keydown', close);
@@ -145,6 +145,7 @@ function AddMenu({
   return (
     <div className="composer-add" ref={root}>
       <button
+        ref={trigger}
         type="button"
         className="composer-icon"
         aria-label="Add a document"
@@ -212,6 +213,8 @@ function ChatPanel({
   );
   const [paste, setPaste] = useState(false);
   const [document, setDocument] = useState('');
+  // What "Try again" repeats: a failed upload needs the file picked again, not a text send.
+  const [lastAction, setLastAction] = useState<'send' | 'upload'>('send');
   const action = useAction();
   const sending = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
@@ -246,6 +249,7 @@ function ChatPanel({
 
   async function send(content = text, inputMode = mode) {
     if (!content.trim() || !canEdit || !begin()) return;
+    setLastAction('send');
     const submitted = content;
     const userMessage: ChatMessage = { id: crypto.randomUUID(), role: 'user', text: submitted };
     setMessages([...messages, userMessage]);
@@ -279,6 +283,7 @@ function ChatPanel({
 
   async function upload(file: File) {
     if (!canUpload || !begin()) return;
+    setLastAction('upload');
     const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -390,7 +395,17 @@ function ChatPanel({
           ? 'Nothing is learned until a cabinet member approves it.'
           : 'ClubOps answers from your club’s approved knowledge. Check the sources it shows.'}
       </p>
-      <ErrorNotice message={action.error} retry={paste ? undefined : () => send()} />
+      <ErrorNotice
+        message={action.error}
+        retry={
+          paste
+            ? undefined
+            : lastAction === 'upload'
+              ? () => fileInput.current?.click()
+              : () => send()
+        }
+        retryLabel={lastAction === 'upload' ? 'Choose the file again' : undefined}
+      />
     </div>
   ) : (
     <div className="chat-compose">
