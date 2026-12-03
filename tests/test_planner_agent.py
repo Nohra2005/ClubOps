@@ -1504,6 +1504,26 @@ def test_a_start_given_in_two_sentences_is_recorded_from_its_quoted_pieces(
     assert 'joined with " ... "' in SYSTEM
 
 
+def test_a_short_answer_is_recorded_when_its_quote_is_a_whole_word(memory: KnowHowStore, directory: Directory) -> None:
+    """F-650 (live, a trail run): the cabinet answered a grouped question with "50" for how many people; the model
+    quoted "50", a quote under 3 letters was always refused, and the run stopped after 3 tries. A short quote is
+    accepted only as a whole word of the event's words or answers, so "5" inside "50" or "15" is still refused."""
+    script = Script(
+        step(Tool.ASK_USER, question="How many people, and is entry free?"),
+        step(
+            Tool.UPDATE_EVENT,
+            facts=EventFacts(
+                expected_attendance=AttendanceRange(low=50, high=50), quotes={"expected_attendance": "50"}
+            ),
+        ),
+    )
+    agent = planner(memory, directory, script, step_limit=2)
+    state = agent.answer(agent.start(request(), "run-short-quote"), "50, free")
+    assert state.spec.expected_attendance == AttendanceRange(low=50, high=50)
+    assert quote_found("50", state.spec) and quote_found("free", state.spec)
+    assert not quote_found("5", state.spec) and not quote_found("0", state.spec)
+
+
 def test_catering_materials_and_sdgs_are_recorded_with_quotes(memory: KnowHowStore, directory: Directory) -> None:
     """F-629 (live S01, S03): the people count, the caterer and "a table" had no field to go to, and no SDG was ever
     chosen. The planner records each with its quote; a later answer adds to the counts given; an SDG without the
