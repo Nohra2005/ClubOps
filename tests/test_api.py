@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -1134,7 +1134,7 @@ def test_a_moved_event_reaches_drafts_and_the_rebuild_with_the_typed_words_apart
         for web_type in ("announcement", "sponsor_email"):
             assert c.post(f"/api/events/{event_id}/drafts/{web_type}", json={}, headers=HEADERS).status_code == 200
             sent = json.loads(model.prompts[-1].user)
-            assert sent["verified_event_facts"]["date"] == "2026-11-27"
+            assert sent["verified_event_facts"]["date"] == "Friday 27 November 2026"
             assert "description" not in sent["verified_event_facts"]
             assert sent["cabinet_words"] == words  # kept whole: names and links still reach the draft
             assert "never give two dates and never call the date unconfirmed" in model.prompts[-1].system
@@ -1142,6 +1142,33 @@ def test_a_moved_event_reaches_drafts_and_the_rebuild_with_the_typed_words_apart
         c.post(f"/api/events/{event_id}/rebuild", headers=HEADERS)
         rebuild = next(p for p in reversed(scripts.prompts) if "<user_description>" in p)
         assert "a date, time or place in 'Event so far' wins" in rebuild and words in rebuild
+
+
+def test_drafts_get_the_date_written_out_and_one_head_count(data_dir: Path, scripts: Scripts) -> None:
+    """Drafts copied storage formats: "on 2026-12-08" and "expected attendance of 50-50" (F-646). Code writes the
+    day out exactly and an exact head count is one number; the Edit details box keeps its own formats."""
+    model = DraftModel()
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        edit = {"fields": {"date": "2026-12-08", "expected_attendance": "50"}}
+        assert c.patch(f"/api/events/{event_id}", json=edit, headers=HEADERS).status_code == 200
+        assert c.post(f"/api/events/{event_id}/drafts/sponsor_email", json={}, headers=HEADERS).status_code == 200
+        facts = json.loads(model.prompts[-1].user)["verified_event_facts"]
+        assert (facts["date"], facts["expected_attendance"]) == ("Tuesday 8 December 2026", "50")
+        assert "end_date" not in facts  # a one-day event gives one date
+        assert c.get(f"/api/events/{event_id}").json()["fields"]["date"] == "2026-12-08"
+    store = ApiStore(data_dir, "running-club")
+    try:
+        event = store.event(event_id)
+        assert event is not None and event.spec.start is not None
+    finally:
+        store.close()
+    spec = event.spec.model_copy(
+        update={"end": event.spec.start + timedelta(days=1), "expected_attendance": AttendanceRange(low=20, high=40)}
+    )
+    two_days = views.draft_facts(spec)
+    assert (two_days["end_date"], two_days["expected_attendance"]) == ("Wednesday 9 December 2026", "20-40")
 
 
 def test_rescheduling_and_answering_retains_confirmed_facts(client: TestClient, scripts: Scripts) -> None:

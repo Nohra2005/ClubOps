@@ -29,6 +29,10 @@ Lesson from A04 (F-636): an example in a prompt is read as a rule. "A workshop h
 cabinet training (recorded as a Workshop, and titled "for members" by our own test script) to "applies". Say what
 decides (who attends and why), not which names fall on which side, and check the test script adds no facts.
 
+Lesson from C03 (F-646): the model copies what it is given. Drafts got the date and head count in the form the
+database stores them ("2026-12-08", "50-50") and printed them as they were. Give the model facts already in the
+form a reader expects, written by code where code can be exact (the weekday), and leave it only the wording.
+
 Lesson from merging two lists (D-304): a merge can drop what only one list held. Approvals with no notice period had
 no date, so they vanished until F-619 made them tasks too.
 
