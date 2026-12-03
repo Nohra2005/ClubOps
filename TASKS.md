@@ -857,10 +857,18 @@ Reference documents:
 ### C-57 Open chat layout and document upload from the chat's +
 
 - Owner: christophe
-- Status: review
+- Status: done
 - Needs: none
 - What: Redesign the chat as an open, centred conversation like mainstream chat apps: right-aligned user bubbles, readable 15px assistant text, one rounded composer with a + menu (upload a document, paste text), the Ask/Teach switch and a round send button, greeting and suggestion chips centred when empty. Move document upload out of Settings into the chat's +; Settings keeps the read-only document list and points to Chat. Same upload endpoint, permission (`upload`) and Review-first rule.
 - Done when: `npm run check`, demo and HTTP browser suites pass on desktop and phone (accessibility included), and the PR is reviewed.
+
+### C-58 UI polish: event drafts, Inbox skipped emails, top bar
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Fix three screens that looked unfinished. Event draft cards: Tone and Write draft side by side, short copy, writing placeholder inside the card, no stretched empty cards (#332). Inbox skipped emails: plain sentences instead of raw reason codes, consistent links, shorter copy (#333). Top bar: removed the ↵ hint, plain round bell, even spacing, truncated name; narrow-phone overflow fixed (#334).
+- Done when: merged with green CI and deployed (main `19dfad1`, 3 Dec).
 
 ## Joey: calendar, reminders, drafts
 

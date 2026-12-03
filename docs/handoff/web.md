@@ -1499,6 +1499,12 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Open questions / blockers:** Two questions joined in one sentence ("What time, and will there be posters?") stay on one line.
 
+## 2026-12-03 - C-57 deployed; C-58 UI polish
+
+**Owner:** Christophe. **Status:** done and deployed. C-57 (chat redesign, upload in the chat's +) went live as main `fd80f91`. C-58 fixed three screens in parallel PRs: event draft cards (#332), Inbox skipped emails (#333) and the top bar (#334). A separate review pass found one blocking bug in #334: at 421-500px the search sizing outranked the phone rules, so the page scrolled sideways and the account menu went off screen. It was fixed before merge, with a regression test in `web/e2e/shell.spec.ts`. The same PR fixed a stray `?` separator in the event header. Deployed main `19dfad1` (which also includes Joey's #335): 8/8 checks green, 8 SQLite backups, healthy, and public endpoint checks passed.
+
+**Follow-ups (not done):** the Inbox note above "Waiting email" still reads robotically; the writing placeholder on a draft card pushes the Write button down; the `skip-reasons` map ships two fixture-only codes.
+
 ## 2026-12-03 - J-32 event page task controls (Joey, user-authorized in Christophe's folder)
 
 **Did:** Owner dropdowns show the club's own roles by name; "Add a task" form on the event page; a count at the top jumps to dismissed tasks, which show owner, due date and progress. Demo adapter serves `GET /roles` and the add-task call. `web/e2e/manual-tasks.spec.ts` covers desktop and phone.
