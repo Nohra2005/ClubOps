@@ -50,6 +50,7 @@ FACTS = EventFacts(
     admission=Admission.FREE,
     funding=[Funding.NO_EXPENSES],
     needs_materials=False,
+    sdgs=["SDG 3: Good Health and Well-Being"],  # chosen, so the SDG check at finish does not ask (F-637)
 )
 PLAN = [
     step(Tool.UPDATE_EVENT, facts=FACTS),
@@ -687,6 +688,28 @@ def test_the_proposal_tab_shows_speaker_details_and_lets_a_person_correct_them(t
     assert editable_field("q29") is not None
     typed = proposal_rows(spec, [boss], "m-president", date(2026, 12, 1), {"q21": "Sam Synthetic, French, Recovery"})
     assert {r["field_id"]: r["value"] for r in typed}["q21"] == "Sam Synthetic, French, Recovery"
+
+
+def test_the_proposal_tab_keeps_the_sdg_question_to_type_when_none_was_chosen(template: Any) -> None:
+    """F-637: an empty optional row was hidden, so with no SDG chosen Q12 vanished and nobody could add one. It now
+    shows empty with a note and keeps a typed answer; chosen SDGs show as ClubOps's guess to check."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import NO_SDG_NOTE, proposal_rows
+    from clubops.contracts.common import Role
+    from tests.test_proposal_draft import request
+
+    spec = request(template).spec.model_copy(update={"sdgs": []})
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@aub.edu.lb")
+    rows = {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
+    assert rows["q12"]["value"] == "" and rows["q12"]["origin"] == "missing" and rows["q12"]["editable"]
+    assert rows["q12"]["note"] == NO_SDG_NOTE
+    typed = proposal_rows(spec, [boss], "m-president", date(2026, 12, 1), {"q12": "SDG 4: Quality Education"})
+    assert {r["field_id"]: r["value"] for r in typed}["q12"] == "SDG 4: Quality Education"
+    picked = proposal_rows(spec.model_copy(update={"sdgs": [3]}), [boss], "m-president", date(2026, 12, 1))
+    q12 = next(r for r in picked if r["field_id"] == "q12")
+    assert q12["value"] == "SDG 3: Good Health and Well-Being" and q12["origin"] == "inferred"
 
 
 def test_the_proposal_tab_keeps_q21_to_type_when_the_rules_found_a_speaker_nobody_recorded(template: Any) -> None:
