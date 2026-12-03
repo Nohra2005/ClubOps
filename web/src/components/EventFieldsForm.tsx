@@ -36,26 +36,31 @@ export function EventFieldsForm({
   origins = {},
   onChange,
   readOnly = false,
+  requireAll = false,
 }: {
   fields: EventFields;
   origins?: Record<string, Provenance>;
   onChange: (fields: EventFields) => void;
   readOnly?: boolean;
+  /** Every field must be answered, as before Approve (F-645). */
+  requireAll?: boolean;
 }) {
   return (
     <div className="form-grid event-fields">
       {(Object.keys(fieldLabels) as (keyof EventFields)[]).map((key) => {
-        const required = [
-          'title',
-          'date',
-          'time',
-          'end_time',
-          'venue',
-          'audience',
-          'expected_attendance',
-          'budget',
-          'description',
-        ].includes(key);
+        const required =
+          requireAll ||
+          [
+            'title',
+            'date',
+            'time',
+            'end_time',
+            'venue',
+            'audience',
+            'expected_attendance',
+            'budget',
+            'description',
+          ].includes(key);
         const options = choices[key] ?? null;
         return (
           <label

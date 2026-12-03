@@ -19,8 +19,19 @@ test('requires human detail confirmation and pauses for an agent question', asyn
   await page.getByPlaceholder('Your answer').fill('No');
   await page.getByRole('button', { name: 'Answer and continue' }).click();
   await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeVisible();
+  // F-645: a detail still open (sponsors) opens the box; one save rebuilds and approves.
   await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
-  await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible();
+  const box = page.getByRole('dialog', { name: 'Fill in every detail to approve' });
+  await box.getByRole('button', { name: 'Save and approve', exact: true }).click();
+  await expect(box.getByRole('combobox', { name: /sponsors/ })).toHaveJSProperty(
+    'validity.valid',
+    false,
+  );
+  await box.getByRole('combobox', { name: /sponsors/ }).selectOption('no');
+  await box.getByRole('button', { name: 'Save and approve', exact: true }).click();
+  await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
   await page.reload();
   await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible();
 });

@@ -22,7 +22,7 @@ from clubops.api.security import MemberStore
 from clubops.api.setup import QUESTIONS
 from clubops.api.store import ApiStore
 from clubops.capabilities.runner import Usage
-from clubops.contracts.common import Role
+from clubops.contracts.common import Money, Role
 from clubops.contracts.event import Admission, AttendanceRange, Audience, EventType, Funding, Venue, VenueKind
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
@@ -50,6 +50,7 @@ FACTS = EventFacts(
     expected_attendance=AttendanceRange(low=20, high=40),  # the rest of what the OSA proposal needs (D-276)
     admission=Admission.FREE,
     funding=[Funding.NO_EXPENSES],
+    estimated_budget=Money(amount=Decimal(0), currency="USD"),  # every Edit details field is filled (F-645)
     needs_materials=False,
     sdgs=["SDG 3: Good Health and Well-Being"],  # chosen, so the SDG check at finish does not ask (F-637)
 )
@@ -271,6 +272,29 @@ def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: 
     assert edited["plan_outdated"] and edited["fields"]["has_prizes"] == "yes"
     r = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": edited["revision"]}, headers=HEADERS)
     assert r.status_code == 409  # the plan is for the old details
+
+
+def test_approve_needs_every_edit_box_field_filled(client: TestClient, scripts: Scripts) -> None:
+    """F-645: a plan could be approved with the proposal's details still Missing or "Not confirmed yet". Approve now
+    needs every Edit details field; an explicit "no", 0 or "None" is an answer."""
+    sign_in(client)
+    open_facts = FACTS.model_copy(update={"estimated_budget": None, "has_prizes": None})
+    run = client.get(f"/api/runs/{plan(client, scripts, [step(Tool.UPDATE_EVENT, facts=open_facts), *PLAN[1:]])}")
+    url = f"/api/events/{run.json()['event_id']}"
+    detail = client.get(url).json()
+    # no partner clubs recorded reads as none, as the rules read it: a default to check, never "Missing"
+    assert detail["fields"]["partner_clubs"] == "None" and detail["origins"]["partner_clubs"]["origin"] == "default"
+    r = client.post(f"{url}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS)
+    assert r.status_code == 422 and r.json()["detail"].endswith("Still open: budget, prizes.")
+    filled = {"budget": "0", "has_prizes": "no", "partner_clubs": "none"}
+    edited = client.patch(url, json={"fields": filled}, headers=HEADERS).json()
+    assert edited["fields"]["budget"] == "0" and edited["fields"]["partner_clubs"] == "None"
+    scripts.queue.append(PLAN[1:])
+    rebuilt = client.post(f"{url}/rebuild", headers=HEADERS).json()
+    assert client.get(f"/api/runs/{rebuilt['run_id']}").json()["status"] == "done"
+    revision = client.get(url).json()["revision"]
+    r = client.post(f"{url}/approve-plan", json={"revision": revision}, headers=HEADERS)
+    assert r.status_code == 200 and r.json()["status"] == "approved"
 
 
 def test_every_field_the_edit_box_shows_is_read_back(client: TestClient, scripts: Scripts) -> None:

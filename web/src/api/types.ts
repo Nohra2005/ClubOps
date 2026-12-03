@@ -124,6 +124,9 @@ export interface EventFields {
   partner_clubs: string;
   description: string;
 }
+/** The details still Missing or "Not confirmed yet": Approve needs every one, as the server checks (F-645). */
+export const unfilledFields = (fields: EventFields) =>
+  (Object.keys(fields) as (keyof EventFields)[]).filter((key) => !fields[key]?.trim());
 export interface EventSummary {
   event_id: string;
   title: string;
