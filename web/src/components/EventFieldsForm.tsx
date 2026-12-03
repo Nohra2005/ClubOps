@@ -108,6 +108,12 @@ export function EventFieldsForm({
               />
             )}
             {origins[key]?.source && <SourceChip source={origins[key].source!} />}
+            {key === 'description' && !readOnly && (
+              <span className="inline-note">
+                Kept as you wrote it. The date, times and place above are what ClubOps uses; edit
+                these words too if they still name old ones.
+              </span>
+            )}
           </label>
         );
       })}
