@@ -8,6 +8,8 @@ export const nextQuestion = 'Which synthetic venue should we use?';
 export type State = {
   starts: number;
   answers: number;
+  /** The text of every answer request, in order (C-59). */
+  answerTexts: string[];
   continues: number;
   polls: number;
   requests: Record<string, number>;
@@ -26,6 +28,7 @@ export async function fixture(page: Page, id: string) {
   const state: State = {
     starts: 0,
     answers: 0,
+    answerTexts: [],
     continues: 0,
     polls: 0,
     requests: {},
@@ -124,6 +127,7 @@ export async function fixture(page: Page, id: string) {
     }
     if (path === `/runs/${runId}/answer`) {
       state.answers++;
+      state.answerTexts.push(String(req.postDataJSON()?.text ?? ''));
       if (id !== 'P11')
         state.question =
           id === 'P14'
