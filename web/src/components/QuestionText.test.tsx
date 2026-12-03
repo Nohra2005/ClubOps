@@ -32,7 +32,7 @@ const storedRun = (status: string, state: string, text: string) =>
     'run-synthetic',
   );
 
-describe('planner question lines (F-421)', () => {
+describe('planner question lines (F-422)', () => {
   it('puts each question on its own line with its wording unchanged', () => {
     expect(questionLines(grouped)).toEqual(asked.map((text) => ({ text, asks: true })));
   });

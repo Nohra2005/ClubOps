@@ -1489,9 +1489,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Next:** review and merge, then deploy. A D-number for the design-log row is still pending (#298/#321).
 
-## 2026-12-03 - Joey: J-32 planner question lines (fix/planner-question-lines)
+## 2026-12-03 - Joey: J-33 planner question lines (fix/planner-question-lines)
 
-**Did:** The planning panel shows each grouped planner question on its own marked line (`questionLines.ts`, `QuestionText.tsx`). Display only. D-209 / F-421.
+**Did:** The planning panel shows each grouped planner question on its own marked line (`questionLines.ts`, `QuestionText.tsx`). Display only. D-209 / F-422.
 
 **State:** In review. Changes Christophe's `web/` folder, including one assertion in `reliability-c54-http.spec.ts`.
 

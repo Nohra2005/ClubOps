@@ -1853,7 +1853,7 @@ def test_a_rebuild_keeps_the_habit_steps_the_first_plan_kept(memory: KnowHowStor
 def test_a_grouped_question_is_stored_whole_so_old_runs_and_answers_still_match(
     memory: KnowHowStore, directory: Directory
 ) -> None:
-    """F-421: the web app splits a grouped question into lines only when it shows it. The server keeps one string,
+    """F-422: the web app splits a grouped question into lines only when it shows it. The server keeps one string,
     so a run saved before the change loads as it was and its answer is kept against that same question."""
     grouped = "Can outside guests come? How are costs covered (club account, sponsor, or no expenses)?"
     script = Script(

@@ -77,7 +77,7 @@ for (const id of ids)
               ? 'Which synthetic detail should we confirm? '.repeat(12).slice(0, 400)
               : '🏃'.repeat(399) + '?';
           await page.goto(`/events/new?run=${runId}`);
-          // Each question is shown on its own marked line (F-421); the wording is all there.
+          // Each question is shown on its own marked line (F-422); the wording is all there.
           await expect
             .poll(async () =>
               (await page.locator('.agent-question .question-line').allTextContents())
