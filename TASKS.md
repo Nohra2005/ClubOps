@@ -870,6 +870,14 @@ Reference documents:
 - What: Fix three screens that looked unfinished. Event draft cards: Tone and Write draft side by side, short copy, writing placeholder inside the card, no stretched empty cards (#332). Inbox skipped emails: plain sentences instead of raw reason codes, consistent links, shorter copy (#333). Top bar: removed the ↵ hint, plain round bell, even spacing, truncated name; narrow-phone overflow fixed (#334).
 - Done when: merged with green CI and deployed (main `19dfad1`, 3 Dec).
 
+### C-60 Hide the bottom navigation until it is asked for
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Keep the bottom navigation out of the way and bring it back on intent, like a hidden macOS Dock: a mouse resting at the bottom edge, keyboard focus, or a visible Menu button (touch and click). No flicker or accidental reveals while scrolling, dragging, typing or using dialogs; no invisible click layer; the handover interview still has no dock.
+- Done when: intent, focus, touch, reduced-motion and route regressions pass with `npm run check` and the desktop and phone browser suites, and the PR is reviewed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

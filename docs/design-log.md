@@ -381,3 +381,33 @@ Store one president-managed image per club in the persistent data directory rath
 ### C-57 chat layout and upload placement (decision number pending allocation)
 
 Uploading a document is something people do while asking or teaching, so it moves from Settings to a + menu in the chat composer (upload a file, or paste text), the pattern people already know from mainstream chat apps. Alternatives: keep upload in Settings (hard to find, separate from the conversation it feeds) or add a separate upload page (another place to look). The upload still uses the same endpoint, needs the same `upload` permission and goes to Review before anything is used; the chat shows the file as a card and links the new document and Review. Settings keeps the read-only document list with a pointer to Chat. The chat itself becomes an open, centred column (bubbles for the user, plain text for ClubOps, one rounded composer) instead of a boxed form with a separate toolbar. Christophe's decision-number block is exhausted; allocation was requested in #298 and #321.
+
+### C-60 hidden bottom navigation (decision number pending allocation, #298)
+
+The user asked for the bottom navigation to get out of the way and return on
+deliberate intent, like a hidden macOS Dock. Apple's Mac help says a hidden Dock
+shows when the pointer moves to its screen edge
+(<https://support.apple.com/en-au/guide/mac-help/-mchlp1119/mac>); Apple's
+accessibility and motion guidelines ask for keyboard use, more than one way to
+reach core functions and a reduced-motion path
+(<https://developer.apple.com/design/human-interface-guidelines/accessibility>,
+<https://developer.apple.com/design/human-interface-guidelines/motion>). The
+numbers below are ours, chosen conservatively, not Apple's, and have not been
+tuned with officers.
+
+- A fine-pointer mouse must rest 250 ms in the bottom 6px, within the dock's width.
+  The dock stays while the pointer is on it or between it and the edge (16px
+  slack) and leaves 450 ms after the pointer does. After a dismissal the pointer
+  must move 24px up before the edge works again.
+- No reveal with a button held, within 500 ms of scrolling, within 1.2 s of typing
+  or while a dialog is open.
+- A small visible Menu button is always there: the way in on touch, and a click
+  alternative to hovering. Alternatives: nothing visible, as on macOS (a web visitor
+  would not know the navigation exists); an always-visible dock on phones (does not
+  give back the space asked for).
+- The links stay rendered and in the tab order, slid below the window; keyboard
+  focus shows the dock with no animation. `display: none` or `inert` would have
+  removed them from keyboard and screen readers. No transparent hover strip is laid
+  over the page; the page listens to pointer movement instead.
+- Mouse clicks do not move focus into the dock, so a later key press cannot bring
+  it back. The handover interview still has no dock.

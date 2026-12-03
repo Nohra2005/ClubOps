@@ -1505,3 +1505,10 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Follow-ups (not done):** the Inbox note above "Waiting email" still reads robotically; the writing placeholder on a draft card pushes the Write button down; the `skip-reasons` map ships two fixture-only codes.
 
+## 2026-12-03 - C-60 hidden bottom navigation
+
+**Owner:** Christophe. **Status:** PR open for review; not merged or deployed. The bottom navigation is hidden until asked for: a mouse resting on the bottom edge, keyboard focus, or a small Menu button (touch and click). The dock moved from `App.tsx` to `web/src/components/BottomDock.tsx`, with the timing rules in `dockIntent.ts`, page events in `useDockReveal.ts` and styles in `web/src/theme/dock-autohide.css`. Less bottom space is reserved, so pages and the chat composer are taller. The handover interview still has no dock. F-580; design note in `docs/design-log.md` (number pending, #298). No backend, planner-question or AgentSteps changes.
+
+**Verification:** `npm run check` passed (235 unit, 43 tool tests); demo browser suite 120 passed, 4 skipped (mouse cases on phone); HTTP suite 198 passed; live-API and Compose suites left to CI. Unit timing tests (`dockIntent.test.ts`) and desktop/phone browser tests (`web/e2e/dock.spec.ts`) use synthetic demo data in automated Chrome; screenshots were inspected for hidden, open, phone and short-laptop states. Not tried on a physical trackpad or touch device, in Safari or Firefox, or with a screen reader.
+
+**Next:** review and merge, then try the timings by hand before deploying. The hidden dock also hides its overdue/Review counts (recorded in `docs/limitations.md`).

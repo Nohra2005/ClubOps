@@ -726,3 +726,16 @@ its documented placeholder until J-15: this prepares questions, not verified
 model tutoring. No invented routes, changed backend contracts, automatic AI calls,
 new membership authority or deployed Azure acceptance claim. Coordinate T-33
 before evaluating this different experience. Existing Azure deployment is unchanged.
+
+## 2026-12-03 - C-60 hidden bottom navigation (F-580)
+
+Local, Windows, Node 26, synthetic demo data and intercepted HTTP fixtures only.
+`npm run check`: passed (235 unit and 43 tool tests, types, lint, format, build).
+`npx playwright test`: 120 passed, 4 skipped (the mouse-only cases of
+`e2e/dock.spec.ts` on the phone project). `npm run test:e2e:http`: 198 passed.
+The live-API and Compose suites were not run locally.
+
+Screenshots written by `e2e/dock.spec.ts` were looked at: desktop hidden and
+open, phone open, and the chat composer at 1366x620 and 375x812. To regenerate
+them: `npx playwright test dock.spec.ts`. No physical trackpad or touch device,
+Safari, Firefox or screen reader was tried; nothing was deployed.

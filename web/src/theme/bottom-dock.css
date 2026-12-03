@@ -6,7 +6,6 @@
 }
 .app-shell--dock .app-body {
   min-height: calc(100dvh - 24px);
-  padding-bottom: calc(82px + env(safe-area-inset-bottom));
 }
 .app-shell--dock .topbar {
   height: 62px;
@@ -51,8 +50,9 @@
   position: fixed;
   z-index: 35;
   bottom: calc(12px + env(safe-area-inset-bottom));
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
+  /* Centred without a transform, which dock-autohide.css uses to slide it. */
+  inset-inline: 0;
+  margin-inline: auto;
   width: min(720px, calc(100% - 18px));
   border-radius: 24px;
 }
@@ -268,9 +268,6 @@
   }
 }
 
-html:has(.app-shell--dock) {
-  scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
-}
 @media print {
   .app-shell.app-shell--dock,
   .app-shell--dock .app-body {
