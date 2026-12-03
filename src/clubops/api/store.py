@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -20,7 +20,7 @@ from clubops.agent.readiness import migrate_inline_answers
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.drafts import Draft
 from clubops.contracts.event import EventRecord, EventSpec
-from clubops.contracts.planning import Plan
+from clubops.contracts.planning import Plan, PlanTask
 from clubops.contracts.rules import RuleApplication
 from clubops.knowhow.directory import write_event
 
@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS api_events (
     event_id TEXT PRIMARY KEY, spec TEXT NOT NULL, plan TEXT, rules TEXT, run_id TEXT,
     approved_by TEXT, approved_at TEXT, approved_revision INTEGER);
 CREATE TABLE IF NOT EXISTS api_tasks (task_id TEXT PRIMARY KEY, state TEXT, owner_role TEXT);
+CREATE TABLE IF NOT EXISTS api_manual_tasks (event_id TEXT NOT NULL, task_id TEXT NOT NULL, body TEXT NOT NULL,
+    PRIMARY KEY (event_id, task_id));
 CREATE TABLE IF NOT EXISTS api_approvals (event_id TEXT NOT NULL, approval_id TEXT NOT NULL, status TEXT NOT NULL,
     PRIMARY KEY (event_id, approval_id));
 CREATE TABLE IF NOT EXISTS api_calendar (item_id TEXT PRIMARY KEY, event_id TEXT, body TEXT NOT NULL);
@@ -64,6 +66,13 @@ class PlannedEvent:
     approved_by: str | None = None
     approved_at: str | None = None
     approved_revision: int | None = None
+    # added by members (J-32): stored apart from the plan, so a rebuild or a retry never drops them
+    manual_tasks: list[PlanTask] = field(default_factory=list)
+
+    @property
+    def tasks(self) -> list[PlanTask]:
+        """Everything the cabinet has to do: the planner's tasks, then the members' own."""
+        return [*(self.plan.tasks if self.plan else []), *self.manual_tasks]
 
     @property
     def plan_outdated(self) -> bool:
@@ -115,6 +124,12 @@ class ApiStore:
         if row is None:
             return None
         rules = RuleApplication.model_validate_json(row[3]) if row[3] else None
+        manual = [
+            PlanTask.model_validate_json(r[0])
+            for r in self._db.execute(
+                "SELECT body FROM api_manual_tasks WHERE event_id=? ORDER BY task_id", (event_id,)
+            )
+        ]
         return PlannedEvent(
             spec=migrate_inline_answers(EventSpec.model_validate_json(row[1]), rules),
             plan=Plan.model_validate_json(row[2]) if row[2] else None,
@@ -123,11 +138,13 @@ class ApiStore:
             approved_by=row[5],
             approved_at=row[6],
             approved_revision=row[7],
+            manual_tasks=manual,
         )
 
     def delete_event(self, event_id: str) -> None:
         with self._db:
             self._db.execute("DELETE FROM api_events WHERE event_id = ?", (event_id,))
+            self._db.execute("DELETE FROM api_manual_tasks WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_calendar WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_drafts WHERE event_id = ?", (event_id,))
             self._db.execute("DELETE FROM api_proposal WHERE event_id = ?", (event_id,))
@@ -138,6 +155,26 @@ class ApiStore:
         return [e for e in (self.event(i) for i in ids) if e is not None]
 
     # ----------------------------------------------------------------- tasks
+
+    def add_manual_task(self, event_id: str, task: PlanTask, *, expected_revision: int) -> PlanTask | None:
+        """Save a member's task once per task id and return it as stored: a repeated request returns the first
+        copy. None when the task is new and the event is no longer at ``expected_revision``."""
+        with self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            row = self._db.execute(
+                "SELECT body FROM api_manual_tasks WHERE event_id=? AND task_id=?", (event_id, task.task_id)
+            ).fetchone()
+            if row is not None:
+                return PlanTask.model_validate_json(row[0])
+            current = self._db.execute(
+                "SELECT json_extract(spec, '$.revision') FROM api_events WHERE event_id = ?", (event_id,)
+            ).fetchone()
+            if current is None or current[0] != expected_revision:
+                return None
+            self._db.execute(
+                "INSERT INTO api_manual_tasks VALUES (?, ?, ?)", (event_id, task.task_id, task.model_dump_json())
+            )
+        return task
 
     def task_changes(self) -> dict[str, tuple[str | None, str | None]]:
         rows = self._db.execute("SELECT task_id, state, owner_role FROM api_tasks").fetchall()

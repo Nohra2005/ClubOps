@@ -21,6 +21,12 @@ from clubops.contracts.event import EventSpec
 from clubops.contracts.planning import Plan
 
 
+def event_task_title(event_id: str, title: str, event_title: str | None = None) -> str:
+    """``Event title [short id]: task``, so tasks of events running at the same time can be told apart (F-427)."""
+    label = f"{event_title[:45].rstrip()} " if event_title else ""
+    return f"{label}[{event_id.removeprefix('ev-')[-6:]}]: {title}"[:200]
+
+
 def event_items(spec: EventSpec, plan: Plan, *, approved: bool, today: date) -> list[CalendarItem]:
     """The event and its tasks. A task whose day already passed goes on today, never on a past day; an OSA approval
     among them says it is too late and to ask OSA, with the missed deadline (F-617)."""
@@ -51,11 +57,15 @@ def event_items(spec: EventSpec, plan: Plan, *, approved: bool, today: date) -> 
                 club_id=spec.club_id,
                 event_id=spec.event_id,
                 kind=ItemKind.TASK,
-                title=(
-                    f"Too late: {task.title} (was due {task.due}). Ask OSA for an exception."
-                    if task.requirement_id and task.due < today
-                    else task.title
-                )[:200],
+                title=event_task_title(
+                    spec.event_id,
+                    (
+                        f"Too late: {task.title} (was due {task.due}). Ask OSA for an exception."
+                        if task.requirement_id and task.due < today
+                        else task.title
+                    ),
+                    spec.title,
+                ),
                 date=max(task.due, today),
                 owner_role="all_cabinet" if task.calendar_all_cabinet else task.owner_role or Role.PRESIDENT,
                 reminders=[Reminder(before_days=2), Reminder(on_day_at="08:00:00")],
@@ -69,14 +79,19 @@ def cancel_items(items: list[CalendarItem]) -> list[CalendarItem]:
 
 
 def impact_form_item(
-    club_id: str, event_id: str, event_end: datetime, owner_role: Role = Role.PRESIDENT
+    club_id: str,
+    event_id: str,
+    event_end: datetime,
+    owner_role: Role = Role.PRESIDENT,
+    *,
+    event_title: str | None = None,
 ) -> CalendarItem:
     return CalendarItem(
         item_id=f"{event_id}/impact-form",
         club_id=club_id,
         event_id=event_id,
         kind=ItemKind.TASK,
-        title="Fill the OSA impact report",
+        title=event_task_title(event_id, "Fill the OSA impact report", event_title),
         date=event_end.date() + timedelta(days=2),
         owner_role=owner_role,
         reminders=[Reminder(on_day_at="08:00:00"), Reminder(after_days=3)],

@@ -1194,3 +1194,11 @@ Reference documents:
 - Needs: none
 - What: The planner's grouped step question is one block of prose. The planning panel shows each question on its own line marked with a question-mark emoji; the stored text and answer matching are unchanged (D-209, F-422).
 - Done when: formatting and stored-run tests pass, `make check` and the web check pass, and the web owner has reviewed the PR.
+
+### J-32 Club-specific task roles, manual tasks and event-labelled calendar entries
+
+- Owner: joey
+- Status: done
+- Needs: none
+- What: User authorized the cross-owner UI/backend fixes. Show own-club role names in task controls, expose restoration clearly, add persistent manual tasks before or after plan approval, and prefix calendar tasks with event context. No existing member assignment needs migration.
+- Done when: Manual tasks survive rebuild/retry and sync after current-plan approval; no pre-approval writes; dismissed tasks restore without losing state; dropdowns isolate club roles; calendar names distinguish simultaneous events; regression/browser checks, docs and handoffs updated.

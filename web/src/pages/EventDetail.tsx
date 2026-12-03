@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
@@ -23,14 +23,13 @@ import { storage } from '../api';
 import { DEMO_TODAY } from '../api/fixtures';
 import {
   draftLabels,
-  roleLabels,
-  roles,
   type EventDetail as EventData,
   type ProposalAnswer,
   type DraftType,
   type Warning,
   unfilledFields,
 } from '../api/types';
+import { AddTaskForm } from '../components/AddTaskForm';
 import { AgentSteps } from '../components/AgentSteps';
 import { reminderFingerprint } from './reminderState';
 import { DraftCard } from '../components/DraftCard';
@@ -58,6 +57,7 @@ import {
   proposalSummary,
   todayInBeirut,
 } from '../lib';
+import { taskRoleName, taskRoleOptions } from '../roles/taskRoles';
 import { LimitedTextarea } from '../components/LimitedTextarea';
 
 function EditEvent({
@@ -594,6 +594,9 @@ export default function EventDetail() {
     true,
   );
   const members = useResource(() => api.cabinet(), [api]);
+  const clubRoles = useResource(() => api.clubRoles(), [api]);
+  const roleOptions = taskRoleOptions(clubRoles.value?.roles ?? []);
+  const dismissedSection = useRef<HTMLElement>(null);
   const action = useAction();
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
@@ -739,7 +742,25 @@ export default function EventDetail() {
                         links its source.
                       </p>
                     </div>
+                    {!!data.dismissed_tasks?.length && (
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => {
+                          dismissedSection.current?.scrollIntoView({ block: 'nearest' });
+                          dismissedSection.current?.focus();
+                        }}
+                      >
+                        {data.dismissed_tasks.length} marked not needed
+                      </button>
+                    )}
                   </div>
+                  {clubRoles.error && (
+                    <ErrorNotice
+                      message="Could not load your club's roles, so owners can't be changed yet."
+                      retry={clubRoles.reload}
+                    />
+                  )}
                   {event.error && (
                     <ErrorNotice
                       message="Could not refresh the event. Your displayed information may be out of date."
@@ -787,6 +808,7 @@ export default function EventDetail() {
                             <h3>{task.title}</h3>
                             {task.source && <SourceChip source={task.source} />}
                             {task.from_item && <span className="inline-note">Club habit</span>}
+                            {task.manual && <span className="inline-note">Added by cabinet</span>}
                             {task.too_late && task.state !== 'done' && (
                               <span className="overdue-note">
                                 Too late: ask OSA for an exception
@@ -830,18 +852,24 @@ export default function EventDetail() {
                                   );
                                   if (result.ok) event.reload();
                                 }}
-                                disabled={action.pending}
+                                disabled={action.pending || !roleOptions.length}
                               >
-                                {roles
-                                  .filter((r) => r !== 'adviser')
-                                  .map((role) => (
-                                    <option key={role} value={role}>
-                                      {roleLabels[role]}
-                                    </option>
-                                  ))}
+                                {!roleOptions.some((o) => o.value === task.owner_role) && (
+                                  <option value={task.owner_role} disabled>
+                                    {taskRoleName(roleOptions, task.owner_role)}
+                                    {roleOptions.length ? ' (not a role in your club)' : ''}
+                                  </option>
+                                )}
+                                {roleOptions.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
                               </select>
                             ) : (
-                              <span className="role-label">{roleLabels[task.owner_role]}</span>
+                              <span className="role-label">
+                                {taskRoleName(roleOptions, task.owner_role)}
+                              </span>
                             )}
                             {hasFeature('tasks') && (
                               <button
@@ -855,7 +883,7 @@ export default function EventDetail() {
                                     api.task(task.task_id, { needed: false }),
                                   );
                                   if (result.ok) {
-                                    notify('Task moved to Marked not needed.');
+                                    notify('Task moved to Marked not needed. Restore it below.');
                                     reloaded();
                                   }
                                 }}
@@ -868,13 +896,28 @@ export default function EventDetail() {
                       ))}
                   </div>
                   {!!data.dismissed_tasks?.length && (
-                    <section className="dismissed-tasks" aria-label="Marked not needed">
-                      <h3>Marked not needed</h3>
-                      <p>These are left out of your plan. Restore one if it is needed after all.</p>
+                    <section
+                      className="dismissed-tasks"
+                      aria-label="Marked not needed"
+                      ref={dismissedSection}
+                      tabIndex={-1}
+                    >
+                      <h3>Marked not needed ({data.dismissed_tasks.length})</h3>
+                      <p>
+                        These are left out of your plan. Restore brings one back with the same owner
+                        and progress.
+                      </p>
                       <ul>
                         {data.dismissed_tasks.map((task) => (
                           <li key={task.task_id}>
-                            <span>{task.title}</span>
+                            <div className="dismissed-task">
+                              <span>{task.title}</span>
+                              <small>
+                                {taskRoleName(roleOptions, task.owner_role)} · due{' '}
+                                {formatDate(task.due)} ·{' '}
+                                {task.state === 'done' ? 'done' : 'not done'}
+                              </small>
+                            </div>
                             {task.source && <SourceChip source={task.source} />}
                             {hasFeature('tasks') && (
                               <button
@@ -899,6 +942,21 @@ export default function EventDetail() {
                         ))}
                       </ul>
                     </section>
+                  )}
+                  {hasFeature('tasks') && data.status !== 'cancelled' && (
+                    <AddTaskForm
+                      key={data.event_id}
+                      eventId={data.event_id}
+                      revision={data.revision}
+                      defaultDue={
+                        data.start.slice(0, 10) ||
+                        (api.mode === 'demo' ? DEMO_TODAY : todayInBeirut())
+                      }
+                      options={roleOptions}
+                      approved={data.status === 'approved' && !data.plan_outdated}
+                      onAdded={reloaded}
+                      onChanged={event.reload}
+                    />
                   )}
                   {(data.not_needed ?? []).some((r) => r.lifted) && (
                     <div className="lifted-list">
