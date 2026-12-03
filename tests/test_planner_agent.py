@@ -1207,7 +1207,12 @@ def test_the_cabinets_no_on_sponsors_wins_over_a_reading_of_the_words() -> None:
 def test_a_rebuild_cannot_put_back_a_sponsor_the_cabinet_said_no_to(memory: KnowHowStore, directory: Directory) -> None:
     """F-642: the old words name a sponsor; after "no sponsors" in Edit details the rebuild's funding drops it."""
     spec = EventSpec(event_id="ev-xmas", club_id=CLUB, revision=2, has_sponsors=False)
-    facts = FACTS.model_copy(update={"funding": [Funding.EXTERNAL_SPONSOR, Funding.CLUB_ACCOUNT]})
+    facts = FACTS.model_copy(
+        update={
+            "funding": [Funding.EXTERNAL_SPONSOR, Funding.CLUB_ACCOUNT],
+            "estimated_budget": Money(amount=Decimal("100"), currency="USD"),  # the club's spending is known
+        }
+    )
     script = Script(step(Tool.UPDATE_EVENT, facts=facts), *full_plan()[1:])
     state = planner(memory, directory, script).start(request("Fun run, Cedar Coffee sponsors water"), "run-s1", spec)
     assert state.spec.funding == [Funding.CLUB_ACCOUNT] and state.spec.has_sponsors is False
@@ -1816,6 +1821,47 @@ def test_the_expense_trigger_reads_a_recorded_budget_of_zero() -> None:
     assert test(event_spec(**sponsor)) is None  # nothing recorded: still unknown
     assert test(event_spec(**sponsor, estimated_budget=Money(amount=Decimal("0")))) is False
     assert test(event_spec(**sponsor, estimated_budget=Money(amount=Decimal("80")))) is True
+
+
+def test_the_clubs_own_spending_is_one_question_not_one_per_money_rule() -> None:
+    """F-676 (live C05, 3 Dec): with a sponsor paying and no budget recorded, the $200, $1,000 and expense-form rules
+    each stayed open and were asked again after the cabinet said the club pays nothing. The budget is now one missing
+    fact; the rules that wait only for it are not asked on their own, and a recorded 0 settles all of them."""
+    import json
+
+    from clubops.agent.readiness import missing_facts, planning_questions
+    from clubops.agent.rules_check import check_rules
+    from clubops.contracts.event import Audience, EventType, Venue, VenueKind
+    from clubops.contracts.knowhow import KnowHowItem, RuleDetails
+
+    rules = [KnowHowItem.model_validate(r) for r in json.loads(Path("data/rulebook/aub-rules.json").read_text())]
+    rules = [r for r in rules if isinstance(r.details, RuleDetails)]
+    base = {
+        "title": "Post-run breakfast",
+        "event_type": EventType.SPORT,
+        "audience": Audience.AUB_ONLY,
+        "venue": Venue(kind=VenueKind.OFF_CAMPUS, name="a cafe near campus"),
+        "funding": [Funding.EXTERNAL_SPONSOR],
+    }
+    money = {"kh-aub-expense-form", "kh-aub-receipts", "kh-aub-majority-vote", "kh-aub-major-event"}
+
+    def spec_with(**kw: Any) -> EventSpec:
+        return EventSpec(event_id="ev-c05", club_id=CLUB, revision=1, **base, **kw)
+
+    unknown = spec_with()
+    assert "estimated_budget" in {m["key"] for m in missing_facts(unknown)}
+    open_ids = {v.item_id for v in check_rules(unknown, rules).verdicts if v.verdict.value == "uncertain"}
+    assert money <= open_ids  # code cannot settle them without the budget
+    questions = planning_questions(unknown, check_rules(unknown, rules))
+    keys = {q["key"] for q in questions}
+    assert "estimated_budget" in keys
+    waiting = {"expense-form", "receipts", "majority-vote", "major-lead-time"}
+    assert not any(q.get("approval_id") in waiting for q in questions)
+
+    zero = spec_with(estimated_budget=Money(amount=Decimal("0"), currency="USD"))
+    assert "estimated_budget" not in {m["key"] for m in missing_facts(zero)}
+    left = {v.item_id for v in check_rules(zero, rules).verdicts if v.verdict.value == "uncertain"}
+    assert not money & left
 
 
 def test_a_rebuild_keeps_the_habit_steps_the_first_plan_kept(memory: KnowHowStore, directory: Directory) -> None:

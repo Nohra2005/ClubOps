@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from clubops.agent.rules_check import club_pays_nothing, waits_on_budget
 from clubops.contracts.event import Admission, AttendanceRange, Audience, CabinetAnswer, EventSpec, EventType, Funding
 from clubops.contracts.knowhow import RequirementKind
 from clubops.contracts.rules import Applicability, DerivedRequirement, RuleApplication, RuleVerdict
@@ -39,6 +40,9 @@ _FACTS: tuple[tuple[str, str, str], ...] = (
 )
 
 
+BUDGET_QUESTION = "About how much will the club itself spend, in USD? Say 0 if a sponsor or someone else pays for all."
+
+
 def fact_label(key: str) -> str:
     return next((label for k, label, _ in _FACTS if k == key), key.replace("has_", "").replace("_", " ").capitalize())
 
@@ -60,6 +64,10 @@ def missing_facts(spec: EventSpec) -> list[dict[str, Any]]:
     for key, label, question in _FACTS:
         if getattr(spec, key) in (None, []):
             out.append({"key": key, "label": label, "question": question})
+    # The club's own spending decides the $200 and $1,000 rules and the expense form. Without it each stayed its own
+    # question, re-asked after "the club pays nothing" (F-676). One fact, asked once; 0 when a sponsor pays it all.
+    if spec.funding and spec.estimated_budget is None and not club_pays_nothing(spec):
+        out.append({"key": "estimated_budget", "label": "What the club spends", "question": BUDGET_QUESTION})
     if spec.event_type is EventType.OTHER and not spec.event_type_other:
         out.append({"key": "event_type_other", "label": "Type of event", "question": "What kind of event is it?"})
     if spec.admission is Admission.TICKET and spec.ticket_price is None:
@@ -99,6 +107,10 @@ def open_questions(
             continue
         if req.requirement_id in (answered or set()):
             continue
+        waiting = [verdicts[i] for i in d.from_items if i in verdicts]
+        waiting = [v for v in waiting if v.verdict is Applicability.UNCERTAIN]
+        if waiting and all(waits_on_budget(v) for v in waiting):
+            continue  # asked once as the fact "estimated_budget", not once per rule (F-676)
         rule = next((verdicts[i] for i in d.from_items if i in verdicts and verdicts[i].question), None)
         row = {
             "key": req.requirement_id,
