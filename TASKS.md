@@ -873,7 +873,7 @@ Reference documents:
 ### C-59 Planner questions: shown once, answered one at a time
 
 - Owner: christophe
-- Status: review
+- Status: done
 - Needs: none
 - What: The planning panel showed the current planner question twice (in red in the step list, then again above the answer box) and asked a grouped question as one long chain with one box. Show it once, in the answer form; the step only points to it in neutral colour; answered questions stay readable in full in the step history. Answer a grouped question one question at a time (own box, Back/Next) and send one numbered answer in a single request: same `POST /api/runs/{id}/answer {text}` contract, no extra model call, whole question and every answer kept. Replace the ❓ emoji with the shared lucide help icon; cleaner spacing on desktop and phone. Web only (F-581).
 - Done when: `npm run check`, the HTTP question/reliability suites and demo suites pass on desktop and phone, and the PR is reviewed. The backend still writes grouped questions; asking one question per turn is a planner change for its owner.
@@ -881,7 +881,7 @@ Reference documents:
 ### C-60 Hide the bottom navigation until it is asked for
 
 - Owner: christophe
-- Status: review
+- Status: done
 - Needs: none
 - What: Keep the bottom navigation out of the way and bring it back on intent, like a hidden macOS Dock: a mouse resting at the bottom edge, keyboard focus, or a visible Menu button (touch and click). No flicker or accidental reveals while scrolling, dragging, typing or using dialogs; no invisible click layer; the handover interview still has no dock.
 - Done when: intent, focus, touch, reduced-motion and route regressions pass with `npm run check` and the desktop and phone browser suites, and the PR is reviewed.
