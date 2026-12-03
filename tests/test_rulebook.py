@@ -20,7 +20,7 @@ from clubops.agent.rules_check import MODEL_TRIGGERS, TRIGGERS, check_rules
 from clubops.agent.rules_judge import RuleJudge
 from clubops.api.store import PlannedEvent
 from clubops.api.views import approvals, not_needed, plan_notes, tips, warnings
-from clubops.capabilities.plan import plan_backward
+from clubops.capabilities.plan import event_steps, plan_backward, with_event_steps
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Money
 from clubops.contracts.event import Audience, EventSpec, EventType, Funding, Venue, VenueKind
@@ -565,6 +565,43 @@ def test_an_internal_meeting_leaves_every_event_rules_to_osa_never_applied_or_dr
     )
     plan = plan_backward(PlanRequest(spec=meeting, rules=result, today=date(2026, 12, 2))).data
     assert plan is not None and "osa-proposal" not in {t.task_id for t in plan.tasks}
+
+
+def test_a_check_with_osa_note_agrees_with_the_plans_tasks(tmp_path: Path) -> None:
+    """F-641: on internal meetings the note said "so the plan has no task for it" about the impact report while
+    the plan had its standard "Write the post-event impact report" step. The note now follows the plan's tasks,
+    checked exactly by requirement id; and a reason ending in a full stop no longer gets a second one."""
+    meeting = spec(
+        description="Cabinet handover meeting with our adviser, 3 officers, in the club office.",
+        audience=Audience.AUB_ONLY,
+        funding=[Funding.NO_EXPENSES],
+        start=datetime(2026, 12, 15, 12, tzinfo=UTC),
+    )
+    osa = {"verdict": "osa", "reason": "Ask OSA if a meeting needs this.", "quote": "Cabinet handover"}
+    j, _ = judge(tmp_path, answer(**{"kh-aub-proposal": osa, "kh-aub-impact-report": osa}))
+    result = j(meeting, verified_rules())
+    today = date(2026, 12, 2)
+    plan = plan_backward(PlanRequest(spec=meeting, rules=result, today=today)).data
+    assert plan is not None
+    plan = with_event_steps(plan, event_steps(meeting, [], today))
+    assert "impact-report" in {t.requirement_id for t in plan.tasks}
+    rules = {r.item_id: r for r in verified_rules()}
+    rows = {
+        r["approval_id"]: r for r in approvals(PlannedEvent(spec=meeting, plan=plan, rules=result, run_id=None), rules)
+    }
+    assert rows["impact-report"]["status"] == "ask_osa" and rows["impact-report"]["has_task"]
+    assert not rows["osa-proposal"]["has_task"]
+    notes = plan_notes(meeting, list(rows.values()))
+    report, proposal = rows["impact-report"]["name"], rows["osa-proposal"]["name"]
+    assert (
+        f"Check with OSA: no source settles whether {report} is needed for this event. The plan keeps its task: "
+        "mark it not needed if OSA says so. Detail: Ask OSA if a meeting needs this." in notes
+    )
+    assert (
+        f"Check with OSA: no source settles whether {proposal} is needed for this event, so the plan has no task "
+        "for it. Detail: Ask OSA if a meeting needs this." in notes
+    )
+    assert not any(".." in n for n in notes if n.startswith("Check with OSA")), notes
 
 
 def test_a_dropped_rule_is_listed_with_why_and_a_lifted_one_shows_the_cabinet_quote(tmp_path: Path) -> None:
