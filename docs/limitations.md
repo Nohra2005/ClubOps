@@ -66,8 +66,9 @@ claimed fixed until it is merged and deployed.
     Edit details. Events planned before this fix still show it as "You said": the app cannot tell
     which ends were assumed.
 11. **Speaker CVs are attached by hand** (F-623). The Proposal tab shows each speaker's name, nationality and
-    subject when the cabinet gives them, and says which part is missing; the CV file itself is uploaded on the OSA
-    form, and the row says so. If the planner misses a speaker the words describe, the row stays empty to type,
+    subject when the cabinet gives them, and says which part is missing; a row with a part not given is marked
+    Missing and counted as to fill until a person edits it (F-648), though a placeholder the model wrote itself
+    ("Unknown") would count as given. The CV file itself is uploaded on the OSA form, and the row says so. If the planner misses a speaker the words describe, the row stays empty to type,
     quoting the words the rules found (F-635). The other files the form asks for (poster, expense form, funding confirmation,
     guest list) show as files to attach; ClubOps cannot upload files.
 12. **SDGs are ClubOps's guess, and some catering answers stay for a person** (F-629). The planner picks SDGs only
