@@ -202,14 +202,13 @@ def tasks(
     """The event's tasks. A rule's approval is its task: it carries the rule's source, is ticked done like any task.
     Every task can be dismissed as not needed (D-180, F-652). ``dismissed=True`` returns only the dismissed ones, so
     the event page can list them for restoring; they never count as open work (D-304, F-607)."""
-    if event.plan is None:
-        return []
     by_req = {}
     if event.rules is not None:
         for d in event.rules.requirements:
             by_req[d.requirement.requirement_id] = d.from_items[0]
+    manual = {t.task_id for t in event.manual_tasks}
     out = []
-    for t in event.plan.tasks:
+    for t in event.tasks:
         status = (statuses or {}).get(t.requirement_id or "")
         if ((statuses or {}).get(dismiss_key(t)) == "not_needed") != dismissed:  # marked not needed (D-180, F-652)
             continue
@@ -228,6 +227,8 @@ def tasks(
             "owner_role": owner or (owners or {}).get(t.task_id, t.owner_role or Role.PRESIDENT).value,
             "state": str(current),
         }
+        if t.task_id in manual:
+            row["manual"] = True
         if t.draft_type is not None:
             row["draft_type"] = WEB_DRAFT[t.draft_type]
         if t.from_item:

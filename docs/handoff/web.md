@@ -1527,6 +1527,13 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Independent review follow-up:** fixed retained keyboard focus when subsequently clicking another dock link with the mouse; regression checks that leaving then hides it. Toasts move above the revealed dock. Keyboard activation keeps focus visible by design.
 
+## 2026-12-03 - J-32 event page task controls (Joey, user-authorized in Christophe's folder)
+
+**Did:** Owner dropdowns show the club's own roles by name; "Add a task" form on the event page; a count at the top jumps to dismissed tasks, which show owner, due date and progress. Demo adapter serves `GET /roles` and the add-task call. `web/e2e/manual-tasks.spec.ts` covers desktop and phone.
+
+**Next:** Christophe to review the layout. Home-page late list and Calendar details still show the generic role label.
+
+
 ## 2026-12-03 - C-59 planner questions shown once, one at a time
 
 **Owner:** Christophe. **Status:** PR open for review (branch `t3/planner-question-layout`). The planning panel no longer repeats the current question: the step list says "Asked you N questions. Answer them below." in neutral colour (it was red, like an error), and the question appears once, in the answer form. A grouped question is answered one question at a time (`PlannerQuestion.tsx`: own box, Back / Next question, "Question 2 of 4 · 1 answered") and sent as one numbered answer in the same single request; empty boxes are sent as "No answer yet." so the numbers still line up. The ❓ emoji is now lucide's `CircleHelp`. A single question keeps the one-box form. Answered questions stay in full in the history; the event page (no answer form) still shows the full question. F-581 (F-579 was already taken by C-57; F-580 is #338's).

@@ -1,6 +1,7 @@
 import { applyTurnover, initialTurnover, type TurnoverAction, localDate } from '../turnover/model';
 import { ApiError, type RequestOptions, type Transport } from './client';
 import { isShared } from './review-policy';
+import type { RoleDirectory } from '../roles/model';
 import { isInterviewRole, type InterviewSubmission } from '../handover/interview';
 import { sampleInterview, submitSampleInterview } from '../handover/mockInterview';
 import {
@@ -57,6 +58,44 @@ const requiredText = (value: unknown, max = 20_000): string => {
     throw new ApiError('Please enter some text before continuing.', 422);
   return value.trim();
 };
+/** The demo club's roles: the five every club has, plus one for each other label a member holds. */
+function demoRoles(members: Workspace['members']): RoleDirectory {
+  const base: [Role, string][] = [
+    ['president', 'President'],
+    ['vice_president', 'Vice President'],
+    ['treasurer', 'Treasurer'],
+    ['secretary', 'Secretary'],
+    ['communications', 'Social Media'],
+  ];
+  const custom = members
+    .map((member) => member.role)
+    .filter((role) => role !== 'adviser' && !base.some(([label]) => label === role));
+  const all: [Role, string, boolean][] = [
+    ...base.map(([label, name]): [Role, string, boolean] => [label, name, true]),
+    ...[...new Set(custom)].map((label): [Role, string, boolean] => [
+      label,
+      roleLabels[label],
+      false,
+    ]),
+  ];
+  return {
+    roles: all.map(([label, name, isBase]) => ({
+      key: label,
+      name,
+      task_label: label,
+      features: [],
+      base: isBase,
+      editable: !isBase,
+      holders: members.filter((member) => member.role === label).length,
+    })),
+    features: [],
+    task_labels: [],
+  };
+}
+function requireClubRole(members: Workspace['members'], role: Role) {
+  if (!demoRoles(members).roles.some((r) => r.task_label === role))
+    throw new ApiError('Choose a role defined for this club.', 422);
+}
 const setupQuestions = [
   "What is your club or society's official name?",
   'Are you a club or a faculty society? If a society, which faculty?',
@@ -595,6 +634,37 @@ export function createMockTransport(
         if (event.status === 'approved') event.status = 'planned';
       }
       result = event;
+    } else if (path === '/roles' && method === 'GET') {
+      result = demoRoles(data.members);
+    } else if (/^\/events\/[^/]+\/tasks$/.test(path) && method === 'POST') {
+      const event = findEvent(data, path.split('/')[2]);
+      if (event.status === 'cancelled') throw new ApiError('This event was cancelled.', 409);
+      const taskId = `${event.event_id}/manual-${requiredText(body.request_id, 36)}`;
+      const asked = {
+        title: requiredText(body.title, 200),
+        due: requiredText(body.due, 10),
+        owner_role: body.owner_role as Role,
+      };
+      let task = [...event.tasks, ...(event.dismissed_tasks ?? [])].find(
+        (t) => t.task_id === taskId,
+      );
+      if (task && (task.title !== asked.title || task.due !== asked.due))
+        throw new ApiError('This task was already saved with different details.', 409);
+      if (!task) {
+        if (body.revision !== event.revision)
+          throw new ApiError('The event changed. Reload it before adding a task.', 409);
+        requireClubRole(data.members, asked.owner_role);
+        task = {
+          task_id: taskId,
+          event_id: event.event_id,
+          state: 'todo',
+          manual: true,
+          ...asked,
+        };
+        event.tasks.push(task);
+        event.task_count = event.tasks.length;
+      }
+      result = task;
     } else if (path.startsWith('/tasks/') && method === 'PATCH') {
       const taskId = path.slice('/tasks/'.length);
       const event = data.events.find((e) =>
@@ -623,7 +693,7 @@ export function createMockTransport(
         task.state = body.state as typeof task.state;
       }
       if (body.owner_role !== undefined) {
-        if (!(String(body.owner_role) in roleLabels)) throw new ApiError('Unknown role.', 422);
+        requireClubRole(data.members, body.owner_role as Role);
         task.owner_role = body.owner_role as Role;
       }
       if (body.needed !== undefined) {

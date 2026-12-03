@@ -169,10 +169,20 @@ export interface Task {
   from_item?: string;
   /** A task the cabinet marked not needed; listed for restoring (D-304, F-652). */
   not_needed?: boolean;
+  /** Added by a member, not the planner; it stays when the plan is rebuilt (J-32). */
+  manual?: boolean;
   /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
   /** A too-late task is due today; this is the OSA deadline it missed (F-617). */
   missed_deadline?: string;
+}
+/** A member's own task. `request_id` makes a repeated send the same task. */
+export interface NewTask {
+  request_id: string;
+  revision: number;
+  title: string;
+  due: string;
+  owner_role: Role;
 }
 /** A task past its due date and not done, for the home page (D-282). */
 export interface LateTask {

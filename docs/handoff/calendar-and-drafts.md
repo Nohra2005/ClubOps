@@ -628,3 +628,13 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Open questions / blockers:** Merged and regression-tested does not establish live resolution. The supplied recheck supports pattern 1 after #257, while many later failure rows explicitly lack live verification. Batch 2 used a script that left rule questions unanswered. The source report's implementation queue is superseded by the merged PRs above; paid final/live acceptance remains a separate run.
 
 **Regression result:** 502 passed, 1 skipped (optional MLflow), one dependency deprecation warning. Command: uv run pytest -o addopts= -q tests/test_planner_agent.py tests/test_rulebook.py tests/test_plan.py tests/test_calendar_deadlines.py tests/test_calendar_sync.py tests/test_late_tasks.py tests/test_learning.py tests/test_api.py tests/test_tracking.py tests/test_usage_reports.py. Task validation and git diff --check passed. Full make check and web checks were not rerun for this documentation-only reconciliation; the inspected main derives from PR #296's all-green checks.
+
+## 2026-12-03 - Joey: J-32 club task roles, members' tasks, event-labelled calendar entries
+
+**Did:** `POST /api/events/{id}/tasks` (idempotent by request id, revision checked); members' tasks stored apart from the plan; owners limited to the club's role labels; calendar task and late-note titles prefixed with the event and a short id; clearer restore of dismissed tasks. D-210, D-211, F-423 to F-429. No contract or schema change.
+
+**State:** Synthetic tests only; no live calendar, deployment or real club data. Check results are in the PR.
+
+**Next:** Independent review. After deployment, check one add and one restore on a synthetic event against a real Google calendar.
+
+**Open questions / blockers:** Tatiana to confirm the title format in `docs/calendar-contract.md`. Limits found are in `docs/limitations.md`, including late notes removed by a full calendar rewrite.

@@ -7,7 +7,14 @@ from pathlib import Path
 import httpx
 import pytest
 
-from clubops.calendar.items import cabinet_elections_item, cancel_items, event_items, impact_form_item, osa_rule_checks
+from clubops.calendar.items import (
+    cabinet_elections_item,
+    cancel_items,
+    event_items,
+    event_task_title,
+    impact_form_item,
+    osa_rule_checks,
+)
 from clubops.calendar.queue import SyncQueue
 from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway, SyncError, google_id, google_reason
 from clubops.contracts.calendar import CalendarItem, ItemKind, ItemStatus, Reminder
@@ -246,9 +253,9 @@ def test_a_task_whose_date_passed_goes_to_the_calendar_today() -> None:
     proposal, announce, reminder = event_items(spec, plan, approved=True, today=date(2026, 10, 30))[1:]
     assert (proposal.date, proposal.title) == (
         date(2026, 10, 30),
-        "Too late: OSA event proposal (was due 2026-10-20). Ask OSA for an exception.",
+        "Training [soon]: Too late: OSA event proposal (was due 2026-10-20). Ask OSA for an exception.",
     )
-    assert (announce.date, announce.title) == (date(2026, 10, 30), "Post the event announcement")
+    assert (announce.date, announce.title) == (date(2026, 10, 30), "Training [soon]: Post the event announcement")
     assert reminder.date == date(2026, 11, 2)
 
 
@@ -376,3 +383,33 @@ def test_google_calendar_retries_only_rate_limits(
     assert [request.method for request in requests] == ["PUT"] + ["POST"] * attempts
     assert len({request.content for request in requests[1:]}) == 1
     assert delays == [1.5, 2.5, 4.5][: attempts - 1]
+
+
+def test_calendar_titles_tell_simultaneous_events_apart() -> None:
+    """F-427: two events running at once had identical task titles, the impact report included."""
+    start = datetime.fromisoformat("2026-11-03T18:00:00+02:00")
+    task = PlanTask(task_id="book-room", title="Book the room", due=date(2026, 11, 1), state=TaskState.TODO)
+    titles = []
+    for event_id in ("ev-aaaaaa111111", "ev-bbbbbb222222"):
+        spec = EventSpec(
+            event_id=event_id,
+            club_id="math-club",
+            revision=1,
+            title="Study night",
+            start=start,
+            end=start.replace(hour=20),
+        )
+        plan = Plan(event_id=event_id, spec_revision=1, feasible=True, tasks=[task])
+        event, item = event_items(spec, plan, approved=True, today=date(2026, 10, 1))
+        assert event.title == "Study night"  # the event's own entry keeps its name
+        report = impact_form_item("math-club", event_id, spec.end, event_title=spec.title)
+        titles += [item.title, report.title]
+    assert titles == [
+        "Study night [111111]: Book the room",
+        "Study night [111111]: Fill the OSA impact report",
+        "Study night [222222]: Book the room",
+        "Study night [222222]: Fill the OSA impact report",
+    ]
+    long = event_task_title("ev-aaaaaa111111", "x" * 200, "y" * 100)
+    assert len(long) == 200 and long.startswith("y" * 45 + " [111111]: ")
+    assert event_task_title("ev-run-1", "Book") == "[run-1]: Book"

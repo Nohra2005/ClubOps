@@ -28,6 +28,7 @@ import type {
   LateTask,
   Me,
   Member,
+  NewTask,
   ReviewCard,
   ReviewDecision,
   ReviewFilter,
@@ -264,6 +265,14 @@ export class ApiClient {
     return this.request<Task>(`/tasks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: fields,
+      publicErrorDetail: 'plain',
+    });
+  }
+  addTask(eventId: string, task: NewTask) {
+    return this.request<Task>(`/events/${encodeURIComponent(eventId)}/tasks`, {
+      method: 'POST',
+      body: task,
+      publicErrorDetail: 'plain',
     });
   }
   async draft(id: string, type: DraftType, instruction?: string, tone: DraftTone = 'usual') {
