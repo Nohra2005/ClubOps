@@ -1,6 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowUp, CheckCheck, FileText, MessageCircle, Plus } from 'lucide-react';
+import {
+  ArrowUp,
+  CheckCheck,
+  ClipboardPaste,
+  FileText,
+  Lightbulb,
+  MessageCircle,
+  Paperclip,
+  Plus,
+  SquarePen,
+} from 'lucide-react';
 import { useApp } from '../AppContext';
 import { ChatLibrary } from '../chat/ChatLibrary';
 import { type ChatMessage, type ChatReply } from '../api/types';
@@ -94,6 +104,83 @@ export interface ChatPanelProps {
   suggestions?: string[];
 }
 
+/** The + beside the message box: add a document file or paste text. Closes on Escape or a click outside. */
+function AddMenu({
+  canUpload,
+  formats,
+  disabled,
+  onUpload,
+  onPaste,
+}: {
+  canUpload: boolean;
+  formats: string;
+  disabled: boolean;
+  onUpload: () => void;
+  onPaste: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => {
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== 'Escape') return;
+        setOpen(false);
+        trigger.current?.focus();
+      } else if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', close);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  function choose(action: () => void) {
+    setOpen(false);
+    action();
+  }
+  return (
+    <div className="composer-add" ref={root}>
+      <button
+        ref={trigger}
+        type="button"
+        className="composer-icon"
+        aria-label="Add a document"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+      >
+        <Plus size={19} />
+      </button>
+      {open && (
+        <div className="composer-menu" role="menu" id={menuId}>
+          {canUpload && (
+            <button type="button" role="menuitem" onClick={() => choose(onUpload)}>
+              <Paperclip size={16} />
+              <span>
+                Upload a document
+                <small>{formats}</small>
+              </span>
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={() => choose(onPaste)}>
+            <ClipboardPaste size={16} />
+            <span>
+              Paste text
+              <small>An email, message or notes</small>
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ChatPanel({
   initialMessages = [],
   onTurn,
@@ -106,8 +193,11 @@ function ChatPanel({
     'What did we learn from the last run?',
   ],
 }: ChatPanelProps) {
-  const { api, me, hasFeature, refresh } = useApp();
+  const { api, me, hasFeature, refresh, notify } = useApp();
   const canEdit = hasFeature('chat');
+  const canUpload = hasFeature('upload');
+  const formats =
+    api.mode === 'http' ? 'TXT, MD, CSV, EML or XLSX · up to 2 MB' : 'PDF or text · up to 10 MB';
 
   const [search] = useSearchParams();
   const [messages, setMessages] = useState(initialMessages);
@@ -123,9 +213,13 @@ function ChatPanel({
   );
   const [paste, setPaste] = useState(false);
   const [document, setDocument] = useState('');
+  // What "Try again" repeats: a failed upload needs the file picked again, not a text send.
+  const [lastAction, setLastAction] = useState<'send' | 'upload'>('send');
   const action = useAction();
   const sending = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     bottom.current?.scrollIntoView({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -134,10 +228,28 @@ function ChatPanel({
       block: 'end',
     });
   }, [messages, api.mode, action.pending]);
-  async function send(content = text, inputMode = mode) {
-    if (!content.trim() || sending.current || !canEdit) return;
+  // The message box grows with what is typed, up to a limit, like other chat apps.
+  useEffect(() => {
+    const box = input.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${Math.min(box.scrollHeight, 220)}px`;
+  }, [text]);
+
+  function begin() {
+    if (sending.current) return false;
     sending.current = true;
     onActivity?.(true);
+    return true;
+  }
+  function finish() {
+    sending.current = false;
+    onActivity?.(false);
+  }
+
+  async function send(content = text, inputMode = mode) {
+    if (!content.trim() || !canEdit || !begin()) return;
+    setLastAction('send');
     const submitted = content;
     const userMessage: ChatMessage = { id: crypto.randomUUID(), role: 'user', text: submitted };
     setMessages([...messages, userMessage]);
@@ -166,9 +278,143 @@ function ChatPanel({
       setMessages(messages);
       if (inputMode === 'ask' || !paste) setText(content);
     }
-    sending.current = false;
-    onActivity?.(false);
+    finish();
   }
+
+  async function upload(file: File) {
+    if (!canUpload || !begin()) return;
+    setLastAction('upload');
+    const userMessage: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      text: `Uploaded ${file.name}`,
+      attachment: { title: file.name },
+    };
+    setMessages([...messages, userMessage]);
+    const result = await action.run(() => api.upload(file));
+    if (result.ok) {
+      const completed: ChatMessage[] = [
+        ...messages,
+        userMessage,
+        {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          text: 'Added to your club’s documents. Nothing in it is used until a cabinet member approves it in Review.',
+          attachment: { title: result.value.title, item_id: result.value.item_id },
+        },
+      ];
+      setMessages(completed);
+      onTurn?.(completed);
+      notify('Document uploaded for review. Its contents are not approved yet.');
+      refresh();
+    } else {
+      setMessages(messages);
+    }
+    finish();
+  }
+
+  const empty = messages.length === 0;
+  const firstName = me.user.name.split(' ')[0];
+
+  const composer = canEdit ? (
+    <div className="chat-compose">
+      <form
+        className="composer"
+        data-mode={mode}
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <label className="sr-only" htmlFor="chat-input">
+          {mode === 'ask' ? 'Ask your club' : 'Teach your club'}
+        </label>
+        <LimitedTextarea
+          id="chat-input"
+          ref={input}
+          rows={1}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={2000}
+          placeholder={
+            mode === 'ask'
+              ? eventTitle
+                ? `Ask about ${eventTitle}…`
+                : 'Ask about an event, a contact or a lesson…'
+              : 'What should the club remember? It goes to Review first.'
+          }
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <div className="composer-bar">
+          <AddMenu
+            canUpload={canUpload}
+            formats={formats}
+            disabled={action.pending}
+            onUpload={() => fileInput.current?.click()}
+            onPaste={() => setPaste(true)}
+          />
+          <div className="composer-modes" role="group" aria-label="Message type">
+            <button type="button" aria-pressed={mode === 'ask'} onClick={() => setMode('ask')}>
+              <MessageCircle size={14} /> Ask
+            </button>
+            <button type="button" aria-pressed={mode === 'teach'} onClick={() => setMode('teach')}>
+              <Lightbulb size={14} /> Teach the club
+            </button>
+          </div>
+          <button
+            className="send-button"
+            aria-label={mode === 'ask' ? 'Ask ClubOps' : 'Send fact for review'}
+            disabled={action.pending || !text.trim()}
+          >
+            <ArrowUp size={18} strokeWidth={2.4} />
+          </button>
+        </div>
+      </form>
+      {canUpload && (
+        <input
+          className="sr-only"
+          type="file"
+          tabIndex={-1}
+          accept={api.mode === 'http' ? '.pdf,.txt,.md,.csv,.eml,.xlsx' : '.pdf,.txt'}
+          ref={fileInput}
+          aria-label="Upload source document"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) upload(file);
+          }}
+        />
+      )}
+      <p className="compose-note">
+        {mode === 'teach'
+          ? 'Nothing is learned until a cabinet member approves it.'
+          : 'ClubOps answers from your club’s approved knowledge. Check the sources it shows.'}
+      </p>
+      <ErrorNotice
+        message={action.error}
+        retry={
+          paste
+            ? undefined
+            : lastAction === 'upload'
+              ? () => fileInput.current?.click()
+              : () => send()
+        }
+        retryLabel={lastAction === 'upload' ? 'Choose the file again' : undefined}
+      />
+    </div>
+  ) : (
+    <div className="chat-compose">
+      <p className="inline-note">
+        Your role cannot send chat messages. Browse Knowledge for your club's approved facts.
+      </p>
+    </div>
+  );
+
   return (
     <>
       {!onTurn && (
@@ -184,135 +430,105 @@ function ChatPanel({
                 }}
                 disabled={action.pending}
               >
-                <Plus size={14} /> New chat
+                <SquarePen size={14} /> New chat
               </button>
             )
           }
         />
       )}
       <section
-        className="chat-workspace"
+        className={`chat-workspace${empty ? ' is-empty' : ''}`}
         aria-label={eventTitle ? `Chat about ${eventTitle}` : 'Chat'}
       >
         <div className="chat-messages" aria-live="polite" aria-relevant="additions">
-          {messages.length === 0 ? (
+          {empty ? (
             <div className="chat-welcome">
-              <h2>{eventTitle ? `Ask about ${eventTitle}` : 'Ask a question'}</h2>
-              {canEdit && (
-                <div className="suggestions">
-                  {suggestions.map((question) => (
-                    <button key={question} onClick={() => setText(question)}>
-                      {question}
-                      <ArrowUp size={13} />
-                    </button>
-                  ))}
-                </div>
-              )}
+              <h2>{eventTitle ? `Ask about ${eventTitle}` : `How can I help, ${firstName}?`}</h2>
+              <p>
+                {eventTitle
+                  ? 'Answers use this event’s details and your club’s approved knowledge.'
+                  : 'Ask about events, contacts and lessons, or teach the club something new.'}
+              </p>
             </div>
           ) : (
-            messages.map((message) => (
-              <article className={`chat-message message-${message.role}`} key={message.id}>
-                <span className={message.role === 'assistant' ? 'assistant-avatar' : 'avatar'}>
-                  {message.role === 'assistant'
-                    ? 'c.'
-                    : me.user.name
-                        .split(' ')
-                        .map((n) => n[0])
-                        .slice(0, 2)
-                        .join('')}
-                </span>
-                <div>
-                  <div className="message-author">
-                    {message.role === 'assistant' ? 'ClubOps' : me.user.name}
-                  </div>
-                  {message.reply ? (
-                    <Reply reply={message.reply} id={message.id} />
-                  ) : (
-                    <p>{message.text}</p>
+            <div className="chat-thread">
+              {messages.map((message) => (
+                <article className={`chat-message message-${message.role}`} key={message.id}>
+                  {message.role === 'assistant' && (
+                    <span className="assistant-avatar" aria-hidden="true">
+                      c.
+                    </span>
                   )}
+                  <div className="message-body">
+                    <div className="message-author sr-only">
+                      {message.role === 'assistant' ? 'ClubOps' : me.user.name}
+                    </div>
+                    {message.reply ? (
+                      <Reply reply={message.reply} id={message.id} />
+                    ) : message.attachment && message.role === 'user' ? (
+                      <div className="attachment-card">
+                        <FileText size={18} />
+                        <span>
+                          {message.attachment.title}
+                          <small>Document</small>
+                        </span>
+                      </div>
+                    ) : message.attachment?.item_id ? (
+                      <div className="reply-content">
+                        <p>{message.text}</p>
+                        <div className="source-list">
+                          <Link
+                            className="source-chip"
+                            to={`/knowledge/${encodeURIComponent(message.attachment.item_id)}`}
+                          >
+                            {message.attachment.title}
+                          </Link>
+                          <Link className="source-chip" to="/review">
+                            Open Review
+                          </Link>
+                        </div>
+                      </div>
+                    ) : (
+                      <p>{message.text}</p>
+                    )}
+                  </div>
+                </article>
+              ))}
+              {action.pending && (
+                <div className="chat-message message-assistant thinking" role="status">
+                  <span className="assistant-avatar" aria-hidden="true">
+                    c.
+                  </span>
+                  <span className="thinking-dots" aria-label="Thinking">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
                 </div>
-              </article>
-            ))
-          )}
-          {action.pending && (
-            <div className="thinking" role="status">
-              <span className="assistant-avatar">c.</span>
-              <span>
-                Thinking<span className="thinking-dots">…</span>
-              </span>
+              )}
             </div>
           )}
           <div ref={bottom} />
         </div>
-        <div className="chat-compose">
-          {canEdit ? (
-            <>
-              <div className="compose-toolbar">
-                <div className="segmented">
-                  <button aria-pressed={mode === 'ask'} onClick={() => setMode('ask')}>
-                    <MessageCircle size={12} /> Ask
-                  </button>
-                  <button aria-pressed={mode === 'teach'} onClick={() => setMode('teach')}>
-                    <FileText size={12} /> Teach the club
-                  </button>
-                </div>
-                <button className="text-button" onClick={() => setPaste(true)}>
-                  <FileText size={12} /> Paste a document
-                </button>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send();
+        {composer}
+        {empty && canEdit && (
+          <div className="suggestions">
+            {suggestions.map((question) => (
+              <button
+                key={question}
+                type="button"
+                onClick={() => {
+                  setText(question);
+                  input.current?.focus();
                 }}
               >
-                <label className="sr-only" htmlFor="chat-input">
-                  {mode === 'ask' ? 'Ask your club' : 'Teach your club'}
-                </label>
-                <LimitedTextarea
-                  id="chat-input"
-                  rows={2}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  maxLength={2000}
-                  placeholder={
-                    mode === 'ask'
-                      ? 'Ask about an event, a contact, or a lesson…'
-                      : 'What should the club remember? This goes to Review first.'
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      e.currentTarget.form?.requestSubmit();
-                    }
-                  }}
-                />
-                <button
-                  className="send-button"
-                  aria-label={mode === 'ask' ? 'Ask ClubOps' : 'Send fact for review'}
-                  disabled={action.pending || !text.trim()}
-                >
-                  <ArrowUp size={20} />
-                </button>
-              </form>
-              <div className="compose-note">
-                <span>
-                  {mode === 'teach' ? 'Nothing is learned until a cabinet member approves it.' : ''}
-                </span>
-                <span>
-                  Enter to {mode === 'teach' ? 'teach' : 'ask'} · Shift + Enter for a new line
-                </span>
-              </div>
-              <ErrorNotice message={action.error} retry={() => send()} />
-            </>
-          ) : (
-            <p className="inline-note">
-              Your role cannot send chat messages. Browse Knowledge for your club's approved facts.
-            </p>
-          )}
-        </div>
+                {question}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
-      <Modal open={paste} title="Paste a document" onClose={() => setPaste(false)}>
+      <Modal open={paste} title="Paste text" onClose={() => setPaste(false)}>
         <form
           onSubmit={(e) => {
             e.preventDefault();

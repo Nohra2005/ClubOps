@@ -1481,6 +1481,14 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Next:** finish full checks, publish PR, merge and deploy when green; verify current main has not advanced before deployment. Decision number block requested in #298/#321.
 
+## 2026-12-03 - C-57 chat redesign and upload in the chat
+
+**Owner:** Christophe. **Status:** PR open for review. Chat is now an open, centred conversation: user bubbles on the right, ClubOps answers as plain readable text with sources as rounded chips, a typing indicator, and one rounded composer holding a + menu (Upload a document, Paste text), the Ask / Teach the club switch and a round send button. When a conversation is empty, the greeting, composer and suggestion chips are centred together. Styles are in `web/src/theme/chat.css`, loaded last. Upload moved from Settings to the chat's +: same endpoint, same `upload` permission, and the file shows as a card followed by links to the document and Review. Settings keeps the document list and points to Chat; Knowledge's "Upload a document" now opens Chat.
+
+**Verification:** `npm run check` passes; demo browser suite 102/102 and HTTP suite 198/198 on desktop and phone (axe accessibility included); demo rehearsal 4/4. Tests that uploaded from Settings now upload from Chat. No model calls, no real data.
+
+**Next:** review and merge, then deploy. A D-number for the design-log row is still pending (#298/#321).
+
 ## 2026-12-03 - Joey: J-32 planner question lines (fix/planner-question-lines)
 
 **Did:** The planning panel shows each grouped planner question on its own marked line (`questionLines.ts`, `QuestionText.tsx`). Display only. D-209 / F-421.

@@ -943,7 +943,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v30"
+    assert PROMPT_VERSION == "planner-v31"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1271,14 +1271,16 @@ def test_a_refused_edit_names_the_field_and_three_identical_refusals_ask_the_cab
     memory: KnowHowStore, directory: Directory
 ) -> None:
     # Live S03 (merch sale): "1 validation error for EventSpec" named nothing, so the model retried 53 times.
-    priced = EventFacts(admission=Admission.FREE, ticket_price=Money(amount=Decimal("5.00")))
-    script = Script(*[step(Tool.UPDATE_EVENT, facts=priced)] * 3)
+    # a ticket price with free entry is now dropped by code (F-656), so an end before the start stands in for a
+    # facts-that-don't-fit refusal
+    backwards = EventFacts(start=START, end=START - timedelta(hours=2))
+    script = Script(*[step(Tool.UPDATE_EVENT, facts=backwards)] * 3)
     state = planner(memory, directory, script, step_limit=60).start(request("Merch sale, free entry, $5 a shirt"), "r1")
 
-    assert "ticket_price only applies to ticketed events" in script.prompts[1]
+    assert "end must be after start" in script.prompts[1]
     assert "refused 2 times: do not repeat it" in script.prompts[2]
     assert state.run.status is RunStatus.WAITING_FOR_USER and state.run.steps_used == 3
-    assert "ticket_price only applies to ticketed events" in state.run.steps[-1].text
+    assert "end must be after start" in state.run.steps[-1].text
     # the cabinet's answer clears the count, so the run goes on normally
     script.steps = full_plan()
     done = planner(memory, directory, script, step_limit=60).answer(state, "Entry is free; shirts cost $5")
@@ -1759,6 +1761,93 @@ def test_a_planner_step_has_room_for_a_long_answer() -> None:
     from clubops.agent.planner import STEP_TOKENS
 
     assert STEP_TOKENS >= 3000
+
+
+def test_a_ticket_price_said_before_the_entry_is_known_does_not_fail_the_update(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-656 (UI test, 3 Dec, a hike): "each pays 12 dollars" was recorded as a ticket price while entry was still
+    unknown; the contract refused the whole update ("ticket_price only applies to ticketed events"). Code now keeps
+    the other facts and leaves the price out until the cabinet says entry is by ticket."""
+    facts = EventFacts(
+        title="Day hike",
+        ticket_price=Money(amount=Decimal("12.00")),
+        quotes={"title": "Day hike", "ticket_price": "each pays 12 dollars"},
+    )
+    script = Script(step(Tool.UPDATE_EVENT, facts=facts))
+    state = planner(memory, directory, script, step_limit=1).start(request("Day hike, each pays 12 dollars"), "r-price")
+    assert state.run.steps[0].state is StepState.DONE
+    assert state.spec.title == "Day hike" and state.spec.ticket_price is None and state.spec.admission is None
+
+
+def test_the_expense_trigger_reads_a_recorded_budget_of_zero() -> None:
+    """F-658 (UI test, 3 Dec, a sponsored breakfast): "we spend nothing, the cafe sponsors us" left the budget
+    unrecorded, so the majority-vote and receipts rules stayed open after the cabinet had answered. A recorded
+    budget settles the expense trigger exactly: 0 means no expenses, an amount means expenses."""
+    from clubops.agent.rules_check import TRIGGERS
+
+    def event_spec(**kw: Any) -> EventSpec:
+        return EventSpec(event_id="ev-budget", club_id=CLUB, revision=1, **kw)
+
+    test = TRIGGERS["expenses"][1]
+    sponsor = {"funding": [Funding.EXTERNAL_SPONSOR]}
+    assert test(event_spec(**sponsor)) is None  # nothing recorded: still unknown
+    assert test(event_spec(**sponsor, estimated_budget=Money(amount=Decimal("0")))) is False
+    assert test(event_spec(**sponsor, estimated_budget=Money(amount=Decimal("80")))) is True
+
+
+def test_a_rebuild_keeps_the_habit_steps_the_first_plan_kept(memory: KnowHowStore, directory: Directory) -> None:
+    """F-657 (UI test, 3 Dec, a hike): the first plan left a run's steps out; the rebuild after the Edit details box,
+    approved without a second look, added four of them. The same words were read differently the second time. A
+    re-plan now keeps the earlier habit choice while the recorded kind of event is the same."""
+    from clubops.agent.planner import earlier_habits
+
+    habit = verified(
+        item(
+            "kh-fun-run-habit",
+            title="Fun run checklist",
+            statement="For each fun run, walk the route and talk to sponsors.",
+            details={
+                "kind": "procedure",
+                "goal": "A smooth fun run",
+                "steps": [
+                    {"order": 1, "action": "Walk the route with the cabinet"},
+                    {"order": 2, "action": "Talk to sponsors and get their signatures"},
+                ],
+                "applies_when": ["each fun run"],
+            },
+        )
+    )
+    memory.backend.append(habit)
+    fun = ["kh-fun-run-habit"]
+    steps = full_plan()
+    plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
+    steps[plan_at] = step(
+        Tool.PLAN_TASKS, habits=fun, keep_steps=["kh-fun-run-habit#1"], skip_steps={"kh-fun-run-habit#2": "no sponsors"}
+    )
+    first = planner(memory, directory, Script(*steps)).start(request(), "run-r1")
+    assert [t.title for t in first.plan.tasks if t.from_item == "kh-fun-run-habit"] == [  # type: ignore[union-attr]
+        "Walk the route with the cabinet"
+    ]
+    assert first.habit_choice is not None and first.habit_choice.skip_steps == {"kh-fun-run-habit#2": "no sponsors"}
+
+    # the rebuild: the model now keeps both steps; the event's kind has not changed, so the first choice stands
+    spec = first.spec.model_copy(update={"revision": first.spec.revision + 1})
+    again = full_plan()[2:]
+    again[1] = step(Tool.PLAN_TASKS, habits=fun, keep_steps=["kh-fun-run-habit#1", "kh-fun-run-habit#2"])
+    state = planner(memory, directory, Script(*again, repeat=step(Tool.FINISH, say="Plan ready"))).start(
+        request(), "run-r2", spec, earlier=earlier_reading(first), earlier_habits=earlier_habits(first)
+    )
+    titles = [t.title for t in state.plan.tasks if t.from_item == "kh-fun-run-habit"]  # type: ignore[union-attr]
+    assert titles == ["Walk the route with the cabinet"]
+    assert any("habit choices kept from the earlier plan" in n for n in state.notes)
+
+    # a different kind of event (the audience changed): the model judges the habit again
+    other = spec.model_copy(update={"audience": Audience.AUB_ONLY, "revision": spec.revision + 1})
+    state = planner(memory, directory, Script(*again, repeat=step(Tool.FINISH, say="Plan ready"))).start(
+        request(), "run-r3", other, earlier=earlier_reading(first), earlier_habits=earlier_habits(first)
+    )
+    assert len([t for t in state.plan.tasks if t.from_item == "kh-fun-run-habit"]) == 2  # type: ignore[union-attr]
 
 
 def test_a_grouped_question_is_stored_whole_so_old_runs_and_answers_still_match(
