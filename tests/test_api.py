@@ -1345,3 +1345,27 @@ def test_rebuild_after_a_date_edit_hands_the_last_rule_reading_to_the_planner(
         assert new.earlier[1] == old.rules
     finally:
         runs.close()
+
+
+def test_approving_with_weekly_repeats_puts_each_week_on_the_calendar(client: TestClient, scripts: Scripts) -> None:
+    """F-660: a weekly run existed only once, so a taught reminder for each run reached the calendar once. Approved
+    with repeats, every week is its own approved event with its own tasks; approving again adds no second copy."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    revision = client.get(f"/api/events/{event_id}").json()["revision"]
+    body = {"revision": revision, "repeat_weeks": 2}
+    assert client.post(f"/api/events/{event_id}/approve-plan", json=body, headers=HEADERS).status_code == 200
+    assert client.post(f"/api/events/{event_id}/approve-plan", json=body, headers=HEADERS).status_code == 200
+    events = {e["event_id"]: e for e in client.get("/api/events").json()}
+    assert sorted(events) == sorted([event_id, f"{event_id}-w1", f"{event_id}-w2"])
+    assert {e["status"] for e in events.values()} == {"approved"}
+    assert events[f"{event_id}-w1"]["start"][:10] == "2026-11-27"
+    assert events[f"{event_id}-w2"]["start"][:10] == "2026-12-04"
+    december = client.get("/api/calendar?month=2026-12").json()["items"]
+    assert any(i["item_id"] == f"{event_id}-w2/event" for i in december)
+    assert (
+        client.post(
+            f"/api/events/{event_id}/approve-plan", json={"revision": revision, "repeat_weeks": 99}, headers=HEADERS
+        ).status_code
+        == 422
+    )

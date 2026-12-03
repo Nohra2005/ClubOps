@@ -208,6 +208,7 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back with reminders.
 - A task added after the event was closed with the after-event form stays in ClubOps only.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
+- Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
 - Marking a planner task not needed, restoring it or approving again rewrites the event's whole calendar, which also removes late-task notes already sent (found during J-32, unchanged by it).
 
 ## Planner steps panel (J-34)

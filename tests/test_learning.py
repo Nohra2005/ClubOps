@@ -470,6 +470,51 @@ def test_teaching_a_recurring_reminder_preserves_its_audience_and_due_date(
         backend.close()
 
 
+def test_a_taught_reminder_in_any_wording_keeps_who_it_is_for(
+    app_client: tuple[TestClient, Provider], tmp_path: Path
+) -> None:
+    """F-660: only one fixed wording kept 'the whole cabinet'. In any other, the model's step had no audience, so the
+    reminder went to the president alone. The model now says it, and the step carries it to the calendar task."""
+    c, provider = app_client
+    text = "Remind cabinet members one day before fun runs and weekly runs to bring their speakers for music"
+    provider.answers.append(
+        {
+            "facts": [
+                {
+                    "kind": "procedure",
+                    "title": "Remind cabinet to bring speakers to runs",
+                    "statement": "Before each fun run and weekly run, cabinet members are reminded one day before.",
+                    "quote": text,
+                    "source": 0,
+                    "about": "club",
+                    "lasting": "lasting",
+                    "stated_as": "agreed",
+                    "details": {
+                        "goal": "Every pace group has music",
+                        "steps": [
+                            {
+                                "order": 1,
+                                "action": "Remind cabinet members to bring their speakers",
+                                "lead_time_days": 1,
+                                "calendar_all_cabinet": True,
+                            }
+                        ],
+                        "applies_when": ["fun run", "weekly run"],
+                    },
+                }
+            ]
+        }
+    )
+    reply = c.post("/api/chat/teach", json={"text": text}, headers=HEADERS).json()
+    assert c.post(f"/api/review/{reply['review_id']}", json={"decision": "approve"}, headers=HEADERS).status_code == 200
+    backend = open_club_store_backend(tmp_path, CLUB)
+    try:
+        [habit] = KnowHowStore(backend).current(CLUB, TODAY)
+        assert isinstance(habit.details, ProcedureDetails) and habit.details.steps[0].calendar_all_cabinet
+    finally:
+        backend.close()
+
+
 def test_a_person_can_change_or_clear_the_end_date_on_a_card(app_client: tuple[TestClient, Provider]) -> None:
     """The card showed an end date the person could not correct (F-306)."""
     c, provider = app_client
