@@ -1540,3 +1540,5 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Independent Codex review follow-up:** fall back to one answer field when a large group cannot fit its numbered blank placeholders within the limit; freeze edits during a pending send; scope form state by run/question-step identity. Added browser regressions. Merged main's Joey quotation parser (#337), keeping its tests and C-59 helpers.
 
 **C-59/C-60 integration:** C-59 merged as #339 after 8/8 CI checks. C-60 received an independent Sonnet review; C-59 received a separate Codex review after the Claude usage limit. Corrected the reported boundary/pending/identity failures and mixed-input dock focus; retained both shared logs and Joey?s quotation/parser and original-document work. Combined frontend quality and focused dock/question browser checks pass locally; final CI and deployment verification remain the release gates.
+
+**C-61:** user requested removing the event-header revision label; the header now starts with the event date. Internal revision checks for stale approval remain in use. Included in the pending UI release.

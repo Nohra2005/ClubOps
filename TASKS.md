@@ -886,6 +886,14 @@ Reference documents:
 - What: Keep the bottom navigation out of the way and bring it back on intent, like a hidden macOS Dock: a mouse resting at the bottom edge, keyboard focus, or a visible Menu button (touch and click). No flicker or accidental reveals while scrolling, dragging, typing or using dialogs; no invisible click layer; the handover interview still has no dock.
 - Done when: intent, focus, touch, reduced-motion and route regressions pass with `npm run check` and the desktop and phone browser suites, and the PR is reviewed.
 
+### C-61 Remove the event-header revision label
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Remove the technical revision number above an event's date, time and venue.
+- Done when: Event headers omit the revision label and the production frontend builds; approval concurrency still uses the stored revision internally.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
