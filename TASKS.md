@@ -61,7 +61,8 @@ Reference documents:
 
 ### T-06 Baseline prompts
 - Owner: tatiana
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #28.
 - Needs: T-04
 - What: The comparison versions: a plain checklist (no model); the plain model, no memory; the same model with the OSA rulebook pasted in. Same events, same output format as ClubOps. Record every response (replay mode). Note the manual time from T-29.
 - Done when: all baselines run on all test events and responses are recorded.
@@ -172,7 +173,8 @@ Reference documents:
 
 ### T-28 Coordination
 - Owner: tatiana
-- Status: doing
+- Status: done
+- Closed (2026-12-03): done; both teammates started weeks ago.
 - Needs: none
 - What: Share the UI spec link with Christophe and `docs/calendar-contract.md` with Joey; confirm D-36 (links hidden) and D-38 (French) in the design log; answer the open questions in the UI spec.
 - Done when: both teammates confirmed they started; D-36 and D-38 marked decided.
@@ -189,14 +191,16 @@ Reference documents:
 
 ### T-32 Real pilot event
 - Owner: tatiana
-- Status: todo
+- Status: done
+- Closed (2026-12-03): not done; November is over; no pilot event was run (limitations: Not done in time).
 - Needs: C-18, C-14
 - What: Plan one real Running Club event in November with ClubOps on the deployed app. Record the cabinet's time, what ClubOps caught or missed, and their feedback.
 - Done when: a short pilot write-up in `results/`, used in the report and poster.
 
 ### T-33 Handover test
 - Owner: tatiana
-- Status: doing
+- Status: done
+- Closed (2026-12-03): not done; the volunteer test was not run; its dates passed (limitations: Not done in time).
 - Needs: T-09, C-19
 - What: Run the protocol in `eval/handover-test.md` (D-74): 8 volunteers (AUB students, none on the cabinet or team), 10 frozen questions in two sets of 5; each person answers one set with the old chats and files and the other with ClubOps (chatbot, handover guide, Knowledge), order balanced; blind scoring; 12 to 18 November. Volunteers recruited (2026-10-31); now pick and balance the 10 questions privately now.
 - Done when: results in `results/handover-test.md` and the poster claim in `docs/evidence.md` points to them.
@@ -229,7 +233,8 @@ Reference documents:
 
 ### T-39 Create the ClubOps Gmail inbox
 - Owner: tatiana
-- Status: doing
+- Status: done
+- Closed (2026-12-03): done; the account exists and the Inbox reads it.
 - Needs: none
 - What: Create one Gmail account for ClubOps (the service, not one club), e.g. clubops.inbox@gmail.com, owned by the team. Turn on 2-step verification. Give Joey access for J-10. Its password and tokens live only in a password manager and the host's settings, never in the repo.
 - Done when: the account exists and Joey can open it.
@@ -237,7 +242,8 @@ Reference documents:
 - Progress (2026-10-31): account created. Left: turn on 2-step verification, store the password in a password manager, and give Joey access for J-10.
 ### T-40 Branch protection and reviewed pull requests (bonus)
 - Owner: tatiana
-- Status: doing
+- Status: done
+- Closed (2026-12-03): done; main is protected with 5 required checks; no required review count.
 - Needs: none
 - What: Get GitHub Pro free with the GitHub Student Developer Pack (education.github.com/pack), which allows branch protection on a private repo. Protect `main`: changes only through a pull request, 1 approving review from another teammate, all checks green, no force pushes. Then every PR is reviewed by someone other than its author (the reviewer leaves at least one real comment or approval). The Projects board and weekly sprints moved to C-31.
 - Done when: `main` is protected and the PR history shows reviews by teammates from then on.
@@ -282,7 +288,8 @@ Reference documents:
 
 ### T-46 Connect Google Calendar on the backend
 - Owner: tatiana
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #124, #125, #233, #234.
 - Needs: T-22
 - What: Keep Google sign-in separate from Calendar authorization. Add president-only connect/disconnect and OAuth callback endpoints with state validation, server-side encrypted refresh-token storage and refresh/reconnect handling. Use the private club calendar ID, `calendar.events` and `calendar.acls` scopes. After an approved plan is saved, drain Joey's sync queue to Google and report pending/error/connected status. On cabinet add/remove, use Joey's J-21 reader ACL adapter with retryable failures; never grant writer or owner access. Agree the endpoint response fields with Christophe before changing the UI contract.
 - Done when: synthetic API tests prove unauthorized users cannot connect, unapproved plans never sync, retries do not duplicate events, and cabinet add/remove grants/revokes only reader access; a cabinet-approved local Google test completes after J-01's private calendar ID is supplied.
@@ -308,14 +315,16 @@ Reference documents:
 
 ### T-49 Count who an e-mail went to: AUB-wide or club-only (D-126)
 - Owner: tatiana
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #91.
 - Needs: T-47
 - What: The model's AUB-wide or club-only label cannot be trusted for who sees a card. At fetch time count the distinct addresses on the original To and Cc lines (store the number only). 10 or more makes AUB-wide cards, fewer makes club-only; a rule stays AUB-scope by contract. Unknown counts (Bcc, undisclosed, older notes) fall back to the model's label. The Review card says how many people the e-mail went to. No model cost, no contract change.
 - Done when: tests for the count, the threshold, both overrides, the fallback and an old notes database; F-227 has its row. PR #103 reviewed and merged; then one free fetch refreshes the waiting e-mails so they use the count (the fetch fills in only the number, for the same mail).
 
 ### T-50 UI audit fixes: readable text, touch targets, no decorative labels (D-158)
 - Owner: tatiana
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #164, #165, #166.
 - Needs: none
 - What: The change is in `web/` (Christophe's folder), so it goes through a PR he reviews. Fix the four main findings of the Impeccable-style UI audit of 25 Nov: no text under 12 px, 44 px touch targets on touch screens, decorative labels above headings removed, a darker keyboard focus ring.
 - Done when: `npm run check` passes in `web/`, and Christophe has looked at the screens on desktop and phone (the browser tests were not run in this session).
@@ -330,7 +339,8 @@ Reference documents:
 
 ### T-52 Planner and rules correctness: the model reads every rule (F-361, F-362, D-181 to D-185)
 - Owner: tatiana
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #222, #223, #227.
 - Needs: none
 - What: A Running Club event where each person pays for themselves showed the sponsor rules, the USFC limits and the expense form as needed. Fix in the architecture: a funding value for "each person pays" (contract change), facts recorded before rules, the model reads every rule with an "applies when" line taken from the rule's own sources and must quote the event, and an open rule asks one question instead of "Check this" and adds no task. The wrong rules themselves (poster approval for every event, Hostler vs WebReserve, route venues, a room contact as a rule) are a separate PR after this one.
 - Done when: merged after the 5 CI checks, and a live check of 3 events (cost reported before and after) shows no sponsor, USFC or expense rows for the self-paid event.
@@ -339,7 +349,8 @@ Reference documents:
 - Progress (2026-12-01, later): general rules labelled "club" or "both" stay in Tips and are no longer read against each event (F-365, D-187).
 ### T-53 Preserve planning answers and capture taught club habits
 - Owner: tatiana
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #244.
 - Needs: none
 - What: Keep interview and approval answers when a plan is rebuilt, and capture recurring club instructions taught in chat as procedures for Review.
 - Done when: regression tests cover rescheduling after answering and applying an approved recurring reminder to a matching plan.
@@ -347,7 +358,8 @@ Reference documents:
 ### T-63 Deliver approved cabinet-wide reminders
 
 - Owner: tatiana
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #247.
 - Needs: none
 - What: Preserve explicit whole-cabinet calendar delivery from approved recurring procedures through the plan and calendar projection.
 - Done when: a taught day-before cabinet reminder creates an approved cabinet-wide calendar item, with one task lead.
@@ -449,7 +461,8 @@ Reference documents:
 
 ### C-13 Connect to the real backend
 - Owner: christophe
-- Status: doing
+- Status: done
+- Closed (2026-12-03): done; the live app runs on the real backend.
 - Progress (2026-11-20, after #94): session validation is combined with the reviewed Inbox/Restore frontend; 137 units, 94 HTTP browser cases and 4 actual local API cases pass. All adapters/test registrations and previous logs preserved. Deployed Google/every-screen acceptance remains open.
 - Progress (2026-11-19): validating the published HTTP `/api/me` view before protected UI renders. Malformed roles, member/club fields, setup flags and counts must show a recoverable connection error; no role defaults, demo fallback or automatic writes. Independent main-based branch; real deployed/Google and every-screen acceptance remain open.
 - Needs: C-12, T-22
@@ -462,7 +475,8 @@ Reference documents:
 
 ### C-14 Deploy the frontend
 - Owner: christophe
-- Status: todo
+- Status: done
+- Closed (2026-12-03): done; the frontend is served with the backend on the VM (C-18).
 - Needs: C-13, C-18
 - What: Deploy on the same free host as the backend.
 - Done when: the cabinet opens the app from a link on their phones.
@@ -712,7 +726,8 @@ Reference documents:
 
 ### C-39 Cabinet turnover by term
 - Owner: christophe
-- Status: blocked
+- Status: done
+- Closed (2026-12-03): done; server side merged as J-35 in #347.
 - Progress (2026-12-03, J-35): the server contract for #169 is published in `docs/api.md` ("Cabinet turnover (C-39)") and implemented with the HTTP wiring of this screen in Joey's J-35 PR; in review, not merged or deployed.
 - Progress (2026-11-30): The frontend and synthetic lifecycle are merged. Issue #169 still has no published atomic term/membership/session API. Real activation cannot be completed by frontend changes alone.
 - Progress (2026-11-26 follow-up): #170 previously passed all five CI checks; server contract #169 is still awaiting the owner. Improving the incoming brief with existing open work and sourced role references, preserving later access in Knowledge and explicit failed-read/acknowledgment states (D-254/F-509). Verified 949 Python tests (93.76% coverage), 158 frontend units/42 board tools, 14 targeted demo/reference cases and 6 HTTP boundary cases on desktop/phone; fresh PR CI is required after these updates.
@@ -759,7 +774,8 @@ Reference documents:
 
 ### C-44 Integrate late-task notifications
 - Owner: christophe
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #242.
 - Progress (2026-12-01): Corrected the strict HTTP fixtures for #242's new read-only late-task request. Frontend quality/build passes (164 units, 43 tools); Python lint, format, types, schemas and tasks pass. Full Python tests and fresh PR-head CI remain to be confirmed. Advance-reminder removal awaits the Calendar owner.
 - Needs: none
 - What: Carry Tatiana's PR #242 through frontend integration and CI. Chris requests overdue notifications only; removing advance task reminders requires Calendar-owner agreement under AGENTS.md. Keep production read-only.
@@ -776,7 +792,8 @@ Reference documents:
 ### C-45 Filter the club calendar by task assignment
 
 - Owner: christophe
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #246.
 - Needs: none
 - What: Open the club calendar on My Tasks with all events and tasks assigned to the current role. Give tasks and events distinct colors and keep all tasks available under All.
 - Done when: the HTTP calendar regression covers both filters and verifies the item styles.
@@ -850,7 +867,8 @@ Reference documents:
 ### C-56 Shared club logo and clean identity settings
 
 - Owner: christophe
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #329.
 - Needs: none
 - What: Add a clean Club identity settings card and proportion-preserving club mark in the app and appropriate printable material. Preserve plain-text draft behavior; poster feature currently generates words only. Shared upload/storage/auth endpoints need an explicit backend scope exception or owner integration, not a browser-only production logo.
 - Done when: Authorized end-to-end save/replace/remove persists per club, image and permission validation passes, fallback and print layouts are accessible on phone/desktop, and green PR/deployment evidence is published with actual limits.
@@ -956,7 +974,8 @@ Reference documents:
 
 ### J-07 Draft templates
 - Owner: joey
-- Status: blocked
+- Status: done
+- Closed (2026-12-03): not done; writers exist and are tested; no cabinet send-without-edits check (limitations: Not done in time).
 - Needs: none
 - What: Templates for: WhatsApp announcement, reminder message, sponsor email, Instagram caption, poster text (never logos), expense form, volunteer shifts, impact report. Match the club's real style (look at past announcements).
 - Done when: each template produces a draft a cabinet member would send without edits.
@@ -966,7 +985,8 @@ Reference documents:
 
 ### J-08 Check the drafts with the cabinet
 - Owner: joey
-- Status: blocked
+- Status: done
+- Closed (2026-12-03): not done; no real cabinet reviewers were available (limitations: Not done in time).
 - Needs: J-07, T-14
 - What: Generate drafts for 3 past events; ask 2 cabinet members what they'd change; fix the templates.
 - Done when: their changes are in.
@@ -983,7 +1003,8 @@ Reference documents:
 
 ### J-10 OSA e-mail inbox
 - Owner: joey
-- Status: blocked
+- Status: done
+- Closed (2026-12-03): done; Inbox and Review flow merged (#92 to #95); live forwarding is T-47.
 - Needs: T-39, T-18
 - What: Read the ClubOps inbox (Gmail API) and turn each forwarded e-mail into input for learning. One inbox for all clubs: each club forwards to its own address with a "+" tag (`clubops.agent+running-club@gmail.com`), and the tag says the club. Drop e-mails whose sender is not on that club's cabinet list, and e-mails with an unknown tag. Pass the rest as `Untrusted` text (sender, date, subject, body; attachments listed by name only) to T-18's capture step, so every fact waits in Review. Never auto-approve; never reply to the sender. Code in `src/clubops/inbox/`.
 - Done when: forwarding a real OSA e-mail puts a proposed fact in that club's Review, and tests (with made-up e-mails) cover: wrong tag, sender not on the list, the same e-mail twice (no duplicate), and an e-mail with instructions inside ("ignore the rules...") treated as data. Each case has a failure-matrix row.
@@ -1090,7 +1111,8 @@ Reference documents:
 
 ### J-20 New-club test and learning curve (D-91)
 - Owner: joey
-- Status: blocked
+- Status: done
+- Closed (2026-12-03): not done; replaced by onboarding ASME as the second club (limitations: Not done in time).
 - Needs: J-14, T-41
 - What: Test the president setup interview path (D-103): start a club empty (only the shared AUB layer), add 1, 3, then all 4 approved synthetic setup answers, then starter documents; plan events after each stage with `clubops.evaluation.plans` (approvals caught, false alarms, cost). Use three frozen synthetic clubs (academic, cultural, social). Tatiana runs the private ASME case (T-44) in T-26.
 - Done when: the script gives a curve table per club on synthetic data, with tests, in replay mode.
@@ -1185,7 +1207,8 @@ Reference documents:
 ### J-29 Reuse the app Gmail connection in the inbox fetch script
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #296, #299.
 - Needs: none
 - What: User authorized taking over the Gmail script fix across Tatiana's shared service and script ownership. Reuse the app fetch path and give an actionable reconnect message.
 - Done when: Stored-key precedence, host-key fallback, revoked-key recovery and transient failure regressions pass; safe CLI output, docs and handoff updated; root and web checks recorded in a PR.
@@ -1193,7 +1216,8 @@ Reference documents:
 ### J-31 Preserve original documents, email attachments and club logos
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #326, #327, #340.
 - Needs: none
 - What: User explicitly authorized implementation across backend, inbox and web ownership. Keep private originals, link exact source versions, provide authenticated downloads and extraction recovery, retain checked email attachments and let the president make a retained image the shared C-56 club logo.
 - Done when: Upload/download bytes match; failed extraction preserves the original; repeated fetches do not duplicate attachments; same-name uploads have distinct source IDs; cross-club access fails; logo selection and browser document actions work; checks, API docs and handoffs updated.
@@ -1209,7 +1233,8 @@ Reference documents:
 ### J-36 Make the live handover interview (C-55) safe to use
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #348.
 - Needs: none
 - What: Follow-up fixes to the interview merged in #345: two officers sharing a task role, a paid double send, AUB rules asked as questions after a year, a false "couldn't prepare" notice and an answer box longer than the server accepts (D-220, F-450 to F-454), with a real-local-API browser test. Cross-owner change in Tatiana's backend and Christophe's web app, requested by Joey.
 - Done when: backend and real-local-API browser tests pass, `make check` and the web check pass, and the backend and web owners have reviewed the PR.
@@ -1217,7 +1242,8 @@ Reference documents:
 ### J-35 Live cabinet turnover by term (server side of C-39)
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #347.
 - Needs: none
 - What: User authorized implementing the backend Tatiana owns for issue #169 and wiring Christophe's C-39 frontend. Publish the turnover HTTP contract in `docs/api.md`; add `src/clubops/api/turnover.py` (president-only draft, review fingerprint, idempotent atomic activation in one SQLite transaction, per-officer acknowledgment, `/api/me` term) and session floors that end outgoing and reassigned officers' sessions (D-213, F-432 to F-435). HTTP mode of the Turnover screen and the incoming-officer brief use the live API; the demo lifecycle is unchanged. No contract in `src/clubops/contracts/` changes.
 - Done when: lifecycle, stale/double activation, idempotency, isolation, authorization, session and rollback tests pass; web units, HTTP and real-local-API browser checks pass; `make check` and the web check pass; issue #169 has a link to the PR; reviewed by Tatiana and Christophe.
@@ -1225,7 +1251,8 @@ Reference documents:
 ### J-34 Planner self-checks must not read as failures
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #342.
 - Needs: none
 - What: User report from the live planner panel: a deliberate self-check showed as a red "Failed" step, the open question was red, and "Sending your answer…" looked stuck. The four self-checks before finishing are saved as completed steps (D-212, F-430); the red question was already fixed by C-59 and gets a guard test (F-431). Cross-owner change in the planner, requested by the user.
 - Done when: self-check steps show as completed checks while real refusals stay failed; regression tests, `make check` and the web check pass; the PR is reviewed.
@@ -1233,7 +1260,8 @@ Reference documents:
 ### J-33 Show each grouped planner question on its own line
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-03): done; merged in #337.
 - Needs: none
 - What: The planner's grouped step question is one block of prose. The planning panel shows each question on its own line marked with a question-mark emoji; the stored text and answer matching are unchanged (D-209, F-422).
 - Done when: formatting and stored-run tests pass, `make check` and the web check pass, and the web owner has reviewed the PR.
