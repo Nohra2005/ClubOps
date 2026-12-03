@@ -921,7 +921,7 @@ Reference documents:
 - What: Render HTTP(S) addresses in chat replies as clickable short labels with the full destination preserved.
 - Done when: known/unknown/learned replies link safely, long query strings do not fill the message, and regressions plus release checks pass.
 
-### C-63 Stable chat viewport and scrolling
+### C-65 Stable chat viewport and scrolling
 
 - Owner: christophe
 - Status: done

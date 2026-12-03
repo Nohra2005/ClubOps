@@ -675,7 +675,7 @@
   }
 }
 
-/* C-63: size the chat from the actual shell, not overlapping viewport estimates. */
+/* C-65: size the chat from the actual shell, not overlapping viewport estimates. */
 .app-shell.app-shell--chat {
   height: 100dvh;
   overflow: hidden;

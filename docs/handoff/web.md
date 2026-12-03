@@ -1570,7 +1570,7 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Next:** green CI, merge and deploy the tested revision.
 
-## 2026-12-03 - C-63 stable chat viewport
+## 2026-12-03 - C-65 stable chat viewport
 
 **Owner:** Christophe. **Status:** implementation complete; PR/release pending. Chat scrolls inside its message list; reply updates cannot scroll the page. The shell allocates remaining height to conversation/library, keeping the composer anchored. Textarea resizing occurs before paint. Reading older messages suspends follow-to-bottom; a new user send restores it. Empty-state suggestions are hidden in short windows to keep input reachable.
 

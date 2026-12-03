@@ -177,3 +177,57 @@ test('C-53 stale approval is blocked and the current revision can be reviewed an
     await other.close();
   }
 });
+
+test('live Settings shows no demo-only forwarding panel, and the inbox link opens the real section (F-698)', async ({
+  page,
+  context,
+}) => {
+  await context.request.post('/api/auth/dev', {
+    headers: { 'X-Requested-With': 'ClubOps' },
+    data: { email: 'president@example.com' },
+  });
+  await page.goto('/settings');
+  await expect(
+    page.getByRole('heading', { name: 'Manual email notes', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Forwarding setup' })).toHaveCount(0);
+  await expect(page.getByText('not available on this server')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'OSA email inbox' })).toHaveAttribute(
+    'href',
+    '#inbox',
+  );
+});
+
+test('the adviser calendar makes no cabinet-only sync request (F-698)', async ({
+  page,
+  context,
+}, info) => {
+  const adviser = `setup-${info.project.name === 'phone' ? 'phone' : 'desktop'}-adviser@example.com`;
+  await context.request.post('/api/auth/dev', {
+    headers: { 'X-Requested-With': 'ClubOps' },
+    data: { email: adviser },
+  });
+  const refused: string[] = [];
+  page.on('response', (r) => {
+    if (r.url().includes('/api/') && r.status() === 403) refused.push(r.url());
+  });
+  await page.goto('/calendar');
+  await expect(page.getByRole('button', { name: 'Today' })).toBeVisible();
+  expect(refused).toEqual([]);
+});
+
+test('a request after the session ends goes to the sign-in page (F-698)', async ({
+  page,
+  context,
+}) => {
+  await context.request.post('/api/auth/dev', {
+    headers: { 'X-Requested-With': 'ClubOps' },
+    data: { email: 'president@example.com' },
+  });
+  await page.goto('/knowledge');
+  await expect(page.getByRole('heading', { name: 'Knowledge', exact: true })).toBeVisible();
+  await context.clearCookies();
+  // The page's own first request is refused and it moves to /login, which can abort this navigation.
+  await page.goto('/review').catch(() => undefined);
+  await expect(page).toHaveURL(/\/login$/);
+});

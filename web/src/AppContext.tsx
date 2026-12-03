@@ -59,7 +59,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.addEventListener('online', up);
     window.addEventListener('clubops-reachable', up);
     window.addEventListener('clubops-storage-unavailable', storage);
+    const ended = () => {
+      if (window.location.pathname !== '/login') window.location.assign('/login');
+    };
+    window.addEventListener('clubops-signed-out', ended);
     return () => {
+      window.removeEventListener('clubops-signed-out', ended);
       window.removeEventListener('clubops-offline', down);
       window.removeEventListener('offline', down);
       window.removeEventListener('online', up);
