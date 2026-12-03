@@ -50,6 +50,8 @@ from clubops.api import handover_interview as interviews
 from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.branding import LogoStore, logo_router
+from clubops.api.expense_sheet import MIME as EXPENSE_MIME
+from clubops.api.expense_sheet import expense_sheet
 from clubops.api.handover import guide_view
 from clubops.api.handover_overview import overview as handover_overview
 from clubops.api.owners import assign_owners, cabinet_roster
@@ -1856,6 +1858,24 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         with club(member.club_id) as (_, _, _, api):
             api.put_draft(draft)
         return draft.model_dump(mode="json")
+
+    @app.get("/api/events/{event_id}/expense-form.xlsx")
+    def expense_form_file(event_id: str, member: Member = drafts_member) -> Response:
+        """AUB's own expense sheet with the event's header filled in; the cabinet adds items and prices (F-391)."""
+        with club(member.club_id) as (_, _, _, api):
+            event = api.event(event_id)
+        if event is None or event.spec.club_id != member.club_id:
+            raise HTTPException(404, "No such event.")
+        data = expense_sheet(event.spec, member.club_id.replace("-", " ").title())
+        return Response(
+            data,
+            media_type=EXPENSE_MIME,
+            headers={
+                "Content-Disposition": 'attachment; filename="Expense Form.xlsx"',
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @app.put("/api/events/{event_id}/drafts/{draft_type}")
     def save_draft(

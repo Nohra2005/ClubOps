@@ -106,8 +106,9 @@ claimed fixed until it is merged and deployed.
     reads which number answers which part. Asking one question per turn is a planner change not made yet.
 19. **Some answered facts are asked again, and rule questions for a known place remain** (F-659, live re-test
     3 Dec). A long first answer is recorded only for the points the planner asked; it can ask the title or "free or
-    ticket" in a second round. Rule questions about Hostler, WebReserve or SAU approval can still be asked for a
-    place that is already known (club room, lounge, cafe, off-campus trail), which costs one more answer round. The
+    ticket" in a second round. The money rules ($200, $1,000, expense form) now wait on one question about the club's own spending (F-676);
+    Hostler, WebReserve or SAU questions can still be asked for a place the model recorded as on campus or left
+    unrecorded, which costs one more answer round. The
     model judges; a model can also keep a club-habit step that does not fit an event another organization runs. The
     cabinet marks such a task not needed (F-652). The external-organization row can appear for a business that
     sponsors an event.
@@ -128,6 +129,9 @@ claimed fixed until it is merged and deployed.
     answers show read-only on the finished handover page. The live browser test uses a scripted
     model; no officer or real model has tried the flow.
     Term preparation and activation are still not built.
+
+- Which drafts show is decided only from recorded facts (sponsors, funding, audience, organizer). A fact nobody recorded hides nothing, and a draft the cabinet needs that a fact hides (a poster for an outside race) is one click away under "Show" (F-390).
+- The expense sheet download fills only the club, event and date. Items, quantities, prices, retailers and sponsor names are not recorded anywhere, so the cabinet types them into the sheet (F-391).
 
 ## Evaluation
 
