@@ -181,13 +181,13 @@ the existing upload feature and CSRF header. GETs require sign-in and make no mo
 |---|---|
 | POST /api/documents | Multipart file, up to 10 MB. Persist exact bytes, sanitized filename, SHA-256, byte size, uploader and timestamp before extraction. Text-bearing PDFs, TXT, MD, CSV, EML and XLSX use existing extraction and Review. Recognized PNG/JPEG/WebP images are saved without AI. Unsupported or unreadable files remain saved and return an actionable 422. |
 | GET /api/documents/{id}/download | Original bytes with attachment disposition, private/no-store caching and nosniff. No public filesystem paths or unauthenticated URLs. Legacy or unavailable originals return 404. |
-| POST /api/documents/{id}/extract | Explicit paid-read action for retained supported documents. Ready documents return their existing view without a second read. Active extraction returns 409. Failed reads can retry; completed batches are checkpointed. An interrupted extraction lease can be reclaimed after 15 minutes. |
+| POST /api/documents/{id}/extract | Explicit paid-read action for retained supported documents. Ready documents return their existing view without a second read. Active extraction returns 409. Transient failed reads can retry; unsupported formats keep their original with an explanation. Completed batches are checkpointed. An interrupted extraction lease can be reclaimed after 15 minutes. |
 | GET /api/documents/logo | Object with document_id and image_url, both null until a logo is selected. |
 | POST /api/documents/{id}/logo | Explicitly select a retained PNG/JPEG/WebP image; other types return 422. Returns the current logo object. Existing files remain retained when the selected logo changes. |
 | GET /api/documents/{id}/image | Authenticated raster-image response for a retained PNG/JPEG/WebP. Other inputs return 404. SVG/HTML are attachment downloads. |
 
 Document knowledge items retain item_id, title, uploaded_at, uploaded_by, facts_sent and learned.
-Optional added fields are file_status (saved, extracting, failed, ready, legacy, unavailable), mime_type,
+Optional added fields are file_status (saved, extracting, failed, unsupported, ready, legacy, unavailable), mime_type,
 size_bytes, sha256, origin (upload or email), purpose (document or logo), note and download_url (relative
 path or null). Newly learned source views may include original_id pointing to the exact upload version;
 filenames are display labels. Repeated uploads create distinct version IDs, even with the same filename.
