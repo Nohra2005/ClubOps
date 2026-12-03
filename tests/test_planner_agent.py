@@ -938,7 +938,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v21"
+    assert PROMPT_VERSION == "planner-v22"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1370,3 +1370,46 @@ def test_catering_materials_and_sdgs_are_recorded_with_quotes(memory: KnowHowSto
     assert any("no exact words" in n and "sdgs" in n for n in state.notes)
     with pytest.raises(ValidationError):
         EventFacts.model_validate({"sdgs": ["Good health"]})
+
+
+def test_a_plan_does_not_finish_without_the_title_approve_needs_when_the_answer_gave_it(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-633: live runs (C03, T06, T07) asked for the title, got "Title: ..." in the answer, never recorded it and
+    finished, so Approve refused. The finish is refused once, naming the title; the model records it and finishes."""
+    untitled = FACTS.model_copy(update={"title": None})
+    titled = EventFacts(title="Night talk for members", quotes={"title": "Title: Night talk for members."})
+    script = Script(
+        step(Tool.ASK_USER, question="What is the event's title?", question_keys=["title"]),
+        step(Tool.UPDATE_EVENT, facts=untitled),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),  # refused: the answer gave a title that was never recorded
+        step(Tool.UPDATE_EVENT, facts=titled),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+    )
+    p = planner(memory, directory, script, step_limit=12)
+    state = p.answer(p.start(request(), "run-title"), "Title: Night talk for members.")
+    assert state.run.status is RunStatus.DONE and state.spec.title == "Night talk for members"
+    assert any(n.startswith("refused finish: Approve needs the event's title.") for n in state.notes)
+
+
+def test_a_plan_with_no_title_anywhere_still_finishes_after_one_reminder(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-633: the reminder comes once, so a model that has no title to record can't loop; the event page asks."""
+    untitled = FACTS.model_copy(update={"title": None})
+    script = Script(
+        step(Tool.ASK_USER, question="What is the event's title?", question_keys=["title"]),
+        step(Tool.UPDATE_EVENT, facts=untitled),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+        step(Tool.FINISH, say="No title was given; the cabinet adds it"),
+    )
+    p = planner(memory, directory, script)
+    state = p.answer(p.start(request(), "run-no-title"), "We have not picked one yet.")
+    assert state.run.status is RunStatus.DONE and state.spec.title is None
+    assert sum(n.startswith("refused finish: Approve needs") for n in state.notes) == 1

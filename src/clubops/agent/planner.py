@@ -68,7 +68,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v21"
+PROMPT_VERSION = "planner-v22"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -292,6 +292,7 @@ Answer with JSON only:
 
 
 SELF_CHECK = "Before finishing:"
+NO_TITLE = "Approve needs the event's title."
 BEIRUT = ZoneInfo("Asia/Beirut")
 
 MAX_HABITS = 10  # club habits shown to the planner; more are left to search-memory
@@ -940,6 +941,15 @@ class Planner:
                 f"{SELF_CHECK} {len(todo)} open. Ask ONE short question (under 400 characters) with their keys, "
                 f"most needed first; or finish if the user can't know ({points})"[:400],
                 shown="Checking for open questions before finishing",
+            )
+        # Approve refuses a plan with no title. Live runs were given one in the answers but never recorded it, and
+        # the self-check above skips what was already asked, so the cabinet hit the refusal at Approve (F-633).
+        # Once per run: if no words give a title, the plan finishes and the event page asks the cabinet for it.
+        if not spec.title and not any(n.startswith(f"refused finish: {NO_TITLE}") for n in state.notes):
+            raise Refused(
+                f"{NO_TITLE} If the description or the cabinet's answers name one, even a plain one, record it with "
+                "update-event and quote its words, then finish. If none does, finish: the cabinet adds it",
+                shown="Checking the event has the title Approve needs",
             )
         if not state.defer_record:
             self.directory.put_event(planned_record(spec))
