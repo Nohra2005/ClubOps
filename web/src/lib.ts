@@ -1,4 +1,32 @@
 import type { ProposalAnswer } from './api/types';
+
+/** Keep source citations connected to the page that opened them, with internal routes only. */
+export function sourceReturn(value: unknown) {
+  const fallback = { to: '/knowledge', label: 'Knowledge' };
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//'))
+    return fallback;
+  try {
+    const url = new URL(value, 'https://clubops.invalid');
+    if (url.origin !== 'https://clubops.invalid') return fallback;
+    const routes = [
+      ['/handover/interview/', 'Back to handover'],
+      ['/handover', 'Role reference'],
+      ['/events', 'Back to event'],
+      ['/review', 'Back to Review'],
+      ['/chat', 'Back to chat'],
+      ['/setup', 'Back to setup'],
+      ['/calendar', 'Back to calendar'],
+      ['/knowledge', 'Knowledge'],
+    ];
+    const found = routes.find(
+      ([path]) =>
+        url.pathname === path || url.pathname.startsWith(path.endsWith('/') ? path : path + '/'),
+    );
+    return found ? { to: url.pathname + url.search + url.hash, label: found[1] } : fallback;
+  } catch {
+    return fallback;
+  }
+}
 export function formatDate(value: string, long = false) {
   const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
   return Number.isNaN(date.getTime())

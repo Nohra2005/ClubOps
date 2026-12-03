@@ -26,7 +26,7 @@ import {
   StatusBadge,
 } from '../components/ui';
 import { useAction, useResource } from '../hooks';
-import { formatDate } from '../lib';
+import { formatDate, sourceReturn } from '../lib';
 import RestoreFact from '../knowledge/RestoreFact';
 import { RuleScopeField, SHOWS_UP, scopeEdit, type RuleScope } from '../knowledge/RuleScope';
 import { LimitedTextarea } from '../components/LimitedTextarea';
@@ -299,11 +299,7 @@ export function KnowledgeFact() {
   const location = useLocation();
   const source = (location.state as { source?: Source } | null)?.source;
   const origin = (location.state as { returnTo?: unknown } | null)?.returnTo;
-  const returnTo =
-    typeof origin === 'string' && /^\/events(?:\/|\?|$)/.test(origin) && !origin.startsWith('//')
-      ? origin
-      : '/knowledge';
-  const backLabel = returnTo === '/knowledge' ? 'Knowledge' : 'Back to event';
+  const { to: returnTo, label: backLabel } = sourceReturn(origin);
   const fact = useResource(() => api.fact(id), [api, id]);
   const action = useAction();
   const [editing, setEditing] = useState(false);

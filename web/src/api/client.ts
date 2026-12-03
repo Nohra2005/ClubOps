@@ -1,6 +1,11 @@
 import { readRoles, type RoleInput } from '../roles/model';
 import type { TurnoverAction, TurnoverState } from '../turnover/model';
 import {
+  readInterview,
+  type HandoverInterview,
+  type InterviewSubmission,
+} from '../handover/interview';
+import {
   readCalendarSync,
   readGoogleConnection,
   readGoogleAuthorization,
@@ -289,6 +294,34 @@ export class ApiClient {
   }
   handover(role: Role) {
     return this.request<HandoverGuide>(`/handover/${role}`);
+  }
+  /** Synthetic preview adapters only until #321 publishes the production wire contract. */
+  async handoverInterviews(): Promise<HandoverInterview[]> {
+    if (this.mode !== 'demo') return [];
+    return this.request<HandoverInterview[]>('/__ui/handover-interviews');
+  }
+  async handoverInterview(role: Role, club: string) {
+    if (this.mode !== 'demo') return null;
+    const value = await this.request<unknown>(`/__ui/handover-interviews/${role}`);
+    return readInterview(value, club, role);
+  }
+  async startHandover(role: Role, member_id: string, club: string, retry = false) {
+    const value = await this.extension<unknown>('handover-interviews/start', {
+      role,
+      member_id,
+      retry,
+    });
+    const interview = readInterview(value, club, role);
+    if (!interview)
+      throw new ApiError('The handover start was not confirmed. Check its saved status.', 502);
+    return interview;
+  }
+  async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
+    const value = await this.extension<unknown>(`handover-interviews/${role}/answers`, submission);
+    const interview = readInterview(value, club, role);
+    if (!interview)
+      throw new ApiError('Sending was not confirmed. Your answers are still here.', 502);
+    return interview;
   }
   async clubRoles() {
     return readRoles(await this.request<unknown>('/roles'));

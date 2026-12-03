@@ -1,16 +1,37 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { ArrowRight, Download, Printer } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { ArrowLeft, Download, Printer } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { roleLabels, roles, type Role } from '../api/types';
-import { NotSure, PageHeading, Resource, SourceChip } from '../components/ui';
+import { ErrorNotice, PageHeading, Resource, SourceChip } from '../components/ui';
 import { useResource } from '../hooks';
 import { downloadText } from '../lib';
 
 export default function Handover() {
   const { api, me } = useApp();
-  const [role, setRole] = useState<Role>(me.role === 'adviser' ? 'president' : me.role);
+  const [search, setSearch] = useSearchParams();
+  const requested = search.get('role') as Role;
+  const role =
+    roles.includes(requested) && requested !== 'adviser'
+      ? requested
+      : me.role === 'adviser'
+        ? 'president'
+        : me.role;
   const guide = useResource(() => api.handover(role), [api, role]);
+  const interviews = useResource(
+    () => (me.role === 'adviser' ? Promise.resolve([]) : api.handoverInterviews()),
+    [api, me.role],
+  );
+  const interview = interviews.value?.find((i) => i.role === role);
+  const openQuestions = [
+    ...(interview?.open_questions ?? []),
+    ...(interview?.status === 'questions'
+      ? interview.questions.map((q) => ({
+          id: q.id,
+          text: q.text,
+          officer: interview.outgoing.name,
+        }))
+      : []),
+  ];
   const exportGuide = () => {
     if (!guide.value) return;
     const text = [
@@ -22,16 +43,21 @@ export default function Handover() {
             `${entry.text}\n${(entry.sources ?? [entry.source]).map((source) => `Source: ${source.label}${source.quote ? `\nExcerpt: ${source.quote}` : ''}`).join('\n')}`,
         ),
       ]),
-      '\nOPEN QUESTIONS',
-      ...guide.value.gaps.map(
-        (gap) =>
-          `${gap.topic}${gap.question ? `\n${gap.question}` : ''}\nAsk: ${gap.ask}\nLook in: ${gap.look_in}`,
-      ),
+      ...(openQuestions.length
+        ? [
+            '\nSTILL OPEN FROM THE HANDOVER',
+            ...openQuestions.map((q) => `${q.text}\nFrom ${q.officer}`),
+          ]
+        : []),
     ].join('\n\n');
     downloadText(`${me.club.id}-${role}-handover.txt`, text);
   };
   return (
     <>
+      <Link className="back-link" to={me.role === 'president' ? '/settings/turnover' : '/events'}>
+        <ArrowLeft size={14} />
+        {me.role === 'president' ? 'Cabinet turnover' : 'Workspace'}
+      </Link>
       <PageHeading title="Role reference" />
       <section className="handover-reference" aria-label="Role reference sources">
         <header className="page-heading">
@@ -39,7 +65,11 @@ export default function Handover() {
             <h2>Approved knowledge</h2>
           </div>
           <div className="compact-actions">
-            <button className="button" onClick={exportGuide} disabled={!guide.value}>
+            <button
+              className="button"
+              onClick={exportGuide}
+              disabled={!guide.value || interviews.loading || Boolean(interviews.error)}
+            >
               <Download size={13} /> Download text
             </button>
             <button className="button" onClick={() => window.print()} disabled={!guide.value}>
@@ -50,7 +80,7 @@ export default function Handover() {
         <div className="turnover-reference-role">
           <label className="field">
             <span>Guide for</span>
-            <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            <select value={role} onChange={(e) => setSearch({ role: e.target.value })}>
               {roles
                 .filter((r) => r !== 'adviser')
                 .map((role) => (
@@ -64,7 +94,7 @@ export default function Handover() {
         <Resource loading={guide.loading} error={guide.error} retry={guide.reload}>
           {guide.value && (
             <>
-              <div className="handover-guide">
+              <div className="handover-guide handover-guide--reference">
                 <div>
                   {guide.value.sections.map((section, i) => (
                     <section className="panel guide-section" key={section.title}>
@@ -89,30 +119,41 @@ export default function Handover() {
                     </section>
                   ))}
                 </div>
-                <aside>
-                  <section className="panel guide-gaps">
-                    <h2>Questions for the outgoing cabinet</h2>
-                    <p>These are gaps to ask the outgoing cabinet about.</p>
-                    {guide.value.gaps.map((gap) => (
-                      <div key={gap.topic}>
-                        <h3>{gap.topic}</h3>
-                        <NotSure
-                          ask={{ who: gap.ask }}
-                          lookIn={gap.look_in}
-                          explanation={gap.question}
-                        />
-                      </div>
-                    ))}
-                    {me.role !== 'adviser' && (
-                      <Link className="button" to="/chat?prepare=1">
-                        Prepare an outgoing note
+                <ErrorNotice
+                  message={
+                    interviews.error
+                      ? 'The open handover questions could not be loaded. Your approved reference is still here.'
+                      : undefined
+                  }
+                  retry={interviews.reload}
+                />
+                {interview?.status === 'questions' &&
+                  interview.outgoing.member_id === me.user.member_id && (
+                    <p className="handover-answer-entry">
+                      <Link className="button primary" to={`/handover/interview/${role}`}>
+                        Continue your handover
                       </Link>
-                    )}
-                    <Link className="button" to={`/chat?role=${role}`}>
-                      Ask about this role <ArrowRight size={13} />
-                    </Link>
+                    </p>
+                  )}
+                {openQuestions.length > 0 && (
+                  <section
+                    className="panel handover-open"
+                    aria-label="Still open from the handover"
+                  >
+                    <h2>Still open from the handover</h2>
+                    <p>
+                      These questions were left for the next officer. They are not approved facts.
+                    </p>
+                    <ul>
+                      {openQuestions.map((q) => (
+                        <li key={q.id}>
+                          <p>{q.text}</p>
+                          <span>From {q.officer}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </section>
-                </aside>
+                )}
               </div>
             </>
           )}

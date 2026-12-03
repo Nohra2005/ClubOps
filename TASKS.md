@@ -837,6 +837,15 @@ Reference documents:
 - What: Five-hour bounded practice campaign aligned with C-53/T-64; predeclare contract expectations, preserve original failures, fix frontend issues, publish counts and key-free replay. Provider budget at most $5; no held-out inputs or production writes.
 - Done when: Attempted-case denominators, failures/retests, sanitized state evidence, owner bug reports, reproduction commands and CI/deployment state are published; human acceptance and independent review stay explicit dependencies.
 
+### C-55 Handover interview and useful role references
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- Progress (2026-12-03): Implemented the focused example flow and safe live reference/Turnover cleanup; 24 desktop/phone preview/reference cases, 195 units, 43 tooling tests and four real-local-API cases pass. HTTP boundary retest and full CI/deployment pending. New interview HTTP integration is owner-blocked in #321; no live interview or notification is claimed.
+- What: Implement the frontend from Tatiana's 3 Dec handover-interview spec: one outgoing-officer entry, one optional-answer form and Send, in-place follow-ups, retained drafts/recovery and plain unanswered questions. Remove the raw gap/NotSure box. Work against synthetic mock data until the owner publishes the interview HTTP response, permissions and recovery contract; do not invent live endpoints or model output.
+- Done when: Desktop/phone and keyboard/accessibility acceptance pass; failed reads/submissions retain work; actual HTTP integration is verified when its owner contract exists; PR, green checks and deployment state are published honestly.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
