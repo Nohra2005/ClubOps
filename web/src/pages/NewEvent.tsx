@@ -1,17 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { unfilledFields } from '../api/types';
 import { useApp } from '../AppContext';
 import type { AgentRun, EventFields } from '../api/types';
 import { storage } from '../api';
-import { isUnconfirmedMutation } from '../api/errors';
+import { isTimeout, isUnconfirmedMutation } from '../api/errors';
 import { AgentSteps } from '../components/AgentSteps';
 import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
 import { PageHeading, ErrorNotice, Modal } from '../components/ui';
 import { AiActivity } from '../components/AiActivity';
 import { useAction } from '../hooks';
 import { LimitedTextarea } from '../components/LimitedTextarea';
+
+const FOLLOW_MS = 180_000; // how long the page follows a plan after its own wait ran out
 
 export default function NewEvent() {
   const { api, me, hasFeature, notify, refresh } = useApp();
@@ -33,6 +35,10 @@ export default function NewEvent() {
   const [fields, setFields] = useState<EventFields>();
   const [pollRevision, setPollRevision] = useState(0);
   const [pollError, setPollError] = useState('');
+  // After an answer whose wait ran out, the page keeps following the plan until it moves on (or a few minutes pass)
+  // instead of showing an error: the server was most likely still working on it.
+  const [following, setFollowing] = useState(false);
+  const follow = useRef<{ from: number; since: number } | undefined>(undefined);
   const [formError, setFormError] = useState('');
   const [checked, setChecked] = useState(false);
   const action = useAction();
@@ -48,6 +54,18 @@ export default function NewEvent() {
         setRun(next);
         setUnconfirmedAction(undefined);
         setPollError('');
+        if (follow.current) {
+          const waiting =
+            next.status === 'waiting_for_user' && next.steps_used <= follow.current.from;
+          if (waiting && Date.now() - follow.current.since < FOLLOW_MS)
+            timer = setTimeout(poll, 2000);
+          else {
+            const gaveUp = waiting;
+            follow.current = undefined;
+            setFollowing(false);
+            if (gaveUp) setUnconfirmedAction('answer');
+          }
+        }
         if (next.question?.kind === 'details' && next.details)
           setFields((current) => current ?? next.details);
         if (next.status === 'done' && next.event_id) {
@@ -115,11 +133,16 @@ export default function NewEvent() {
       try {
         return await api.answerRun(runId, text);
       } catch (error) {
+        if (isTimeout(error)) return null;
         if (isUnconfirmedMutation(error)) setUnconfirmedAction('answer');
         throw error;
       }
     });
-    if (result.ok) {
+    if (result.ok && result.value === null) {
+      follow.current = { from: run?.steps_used ?? 0, since: Date.now() };
+      setFollowing(true);
+      setPollRevision((n) => n + 1);
+    } else if (result.ok && result.value) {
       setRun(result.value);
       setPollRevision((n) => n + 1);
     }
@@ -272,7 +295,7 @@ export default function NewEvent() {
           {run && (
             <AgentSteps
               run={run}
-              pending={action.pending}
+              pending={action.pending || following}
               unconfirmedAction={unconfirmedAction}
               connectionPaused={Boolean(pollError)}
               onCheckStatus={() => {

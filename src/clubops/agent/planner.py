@@ -263,6 +263,19 @@ class NextStep(Contract):
         return self
 
 
+def _skip_fault(skip: dict[str, str], named: dict[str, str]) -> str | None:
+    """Two different faults get two different messages: a live run was refused three times for steps it had named
+    correctly but left without a reason, because the one message said "not a step ... or no reason" (F-673)."""
+    if unknown := [k for k in skip if k not in named]:
+        return f"Not a step of a chosen habit: {', '.join(unknown)[:120]}. Use the step ids listed"
+    if no_reason := [k for k, why in skip.items() if not why]:
+        return (
+            f"These steps are named correctly but have no reason: {', '.join(no_reason)[:120]}. "
+            "Give each skipped step a short reason, or put it in keep_steps"
+        )
+    return None
+
+
 class HabitChoice(Contract):
     """The club habits and habit steps a plan kept and left out, with the facts that decide them (F-657)."""
 
@@ -389,6 +402,9 @@ DISAGREE = "The rules and the recorded facts disagree:"
 NO_SDGS = "No SDG chosen for the OSA proposal."
 BEIRUT = ZoneInfo("Asia/Beirut")
 
+HABIT_SHOWN = (
+    "Checking which club habit steps fit this event"  # the steps panel line; the ids stay a note for the model
+)
 MAX_HABITS = 10  # club habits shown to the planner; more are left to search-memory
 MAX_SAME_REFUSALS = 3  # the same refusal this often: stop paying for retries (F-597)
 MAX_QUESTIONS = 4  # grouped questions per plan (D-276); what is still open is a plan note, never guessed (F-594)
@@ -1101,24 +1117,24 @@ class Planner:
             for s in h.details.steps
         }
         skip = {k: redact(why).text.strip()[:120] for k, why in (step.skip_steps or {}).items()}
-        wrong = [k for k, why in skip.items() if k not in named or not why]
-        if wrong:
-            raise Refused(
-                f"Not a step of a chosen habit, or no reason: {', '.join(wrong)[:120]}. Use the step ids listed"
-            )
+        if fault := _skip_fault(skip, named):
+            raise Refused(fault, shown=HABIT_SHOWN)
         # A habit was written for the club's past events; its steps became tasks unless a recorded fact ruled one out,
         # so a race habit gave stations and campus offices to a race the club only joined (F-651). The model now
         # judges every step against this event; code checks only that each step got exactly one answer.
         keep = set(step.keep_steps or [])
         if stray := sorted(keep - set(named)):
-            raise Refused(f"Not a step of a chosen habit: {', '.join(stray)[:120]}. Use the step ids listed")
+            raise Refused(
+                f"Not a step of a chosen habit: {', '.join(stray)[:120]}. Use the step ids listed", shown=HABIT_SHOWN
+            )
         both = sorted(keep & set(skip))
         unjudged = sorted(set(named) - keep - set(skip))
         if both or unjudged:
             raise Refused(
                 "Judge every step of the chosen habits once: put each in keep_steps or in skip_steps with a reason. "
                 + (f"In both: {', '.join(both)[:120]}. " if both else "")
-                + (f"Not judged: {', '.join(unjudged)[:160]}" if unjudged else "")
+                + (f"Not judged: {', '.join(unjudged)[:160]}" if unjudged else ""),
+                shown=HABIT_SHOWN,
             )
         # The model judges which kept steps feed the OSA proposal; code checks the ids and sets the dates exactly
         # (F-644). With a proposal to file and habit steps kept, it must say, even if only [], so none is forgotten.
@@ -1126,12 +1142,15 @@ class Planner:
         feeds = list(dict.fromkeys(step.proposal_steps or []))
         bad = [k for k in feeds if k not in kept]
         if bad:
-            raise Refused(f"Not a kept step of a chosen habit: {', '.join(bad)[:120]}. Use the step ids listed")
+            raise Refused(
+                f"Not a kept step of a chosen habit: {', '.join(bad)[:120]}. Use the step ids listed", shown=HABIT_SHOWN
+            )
         has_proposal = any(t.task_id in PROPOSAL_DEADLINES for t in outcome.data.tasks)
         if has_proposal and kept and step.proposal_steps is None:
             raise Refused(
                 'The event needs an OSA proposal: give "proposal_steps", the kept habit steps whose result goes '
-                "into it, or [] if none does"
+                "into it, or [] if none does",
+                shown=HABIT_SHOWN,
             )
         steps = event_steps(spec, chosen, state.today, frozenset(skip))
         task_of = {
