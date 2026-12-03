@@ -39,6 +39,7 @@ from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
 from clubops.api import views
+from clubops.api.branding import LogoStore, logo_router
 from clubops.api.handover import guide_view
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
@@ -377,6 +378,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     roles.migrate()  # J-25: additive and idempotent; every club with members gets its roles
     club_requests = ClubRequests(config.data_dir, members, roles)
     setup_service = SetupService(config.data_dir)
+    logos = LogoStore(config.data_dir)
     calendar_service = CalendarService(
         config.data_dir,
         config.calendar or CalendarSettings({}),
@@ -508,6 +510,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(403, "Only an operator of this ClubOps host can do this.")
         return member
 
+    app.include_router(logo_router(logos, signed_in, president))
+
     plan_events = requires(perms.PLAN_EVENTS)
     approve_plans = requires(perms.APPROVE_PLANS)
     tasks_feature = requires(perms.TASKS)
@@ -603,6 +607,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "id": member.club_id,
                 "name": name,
                 "initials": "".join(w[0] for w in name.split())[:3].upper(),
+                "logo": logos.view(member.club_id),
                 "setup_complete": member.club_id in SET_UP_BEFORE_C21 or setup_service.complete(member.club_id),
             },
             "counts": {
