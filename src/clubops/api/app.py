@@ -446,8 +446,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         session_secret=config.session_secret,
     )
     starting: dict[str, str] = {}  # run_id -> club, between "plan" and the agent's first saved step
-    working: set[str] = set()  # runs this process is stepping now; a saved "running" run outside it was cut off (F-679)
-    crashed: dict[str, str] = {}  # run_id -> club, for a run that failed before saving any step (F-679)
+    working: set[str] = set()  # runs this process is stepping now; a saved "running" run outside it was cut off (F-697)
+    crashed: dict[str, str] = {}  # run_id -> club, for a run that failed before saving any step (F-697)
 
     def today() -> date:
         return clock().astimezone(views.BEIRUT).date()
@@ -796,7 +796,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 finish(state, runs, api)
             except CapabilityError:
                 pass  # the run's own steps say what failed
-            except Exception:  # any other fault must end the run, not leave it "running" forever: F-679)
+            except Exception:  # any other fault must end the run, not leave it "running" forever: F-697)
                 logging.getLogger(__name__).exception("planning run %s stopped on an unexpected error", run_id)
                 if runs.get(run_id) is None:
                     crashed[run_id] = club_id
@@ -871,14 +871,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         with club(member.club_id) as (_, _, runs, _):
             state = runs.get(run_id)
             if state is not None and state.run.status is RunStatus.RUNNING and run_id not in working:
-                state = cut_off(state)  # an error or a server restart stopped it mid-step (F-679)
+                state = cut_off(state)  # an error or a server restart stopped it mid-step (F-697)
                 runs.save(state)
         if state is None or state.run.club_id != member.club_id:
             raise HTTPException(404, "No such run.")
         return state
 
     def cut_off(state: RunState) -> RunState:
-        """A run nothing is working on any more: failed, so the page stops waiting and offers a new run (F-679)."""
+        """A run nothing is working on any more: failed, so the page stops waiting and offers a new run (F-697)."""
         note = "ClubOps stopped while planning (a server error or restart). Nothing was approved. Start the plan again."
         steps = state.run.steps
         if steps:

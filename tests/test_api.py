@@ -1371,7 +1371,7 @@ def test_approving_with_weekly_repeats_puts_each_week_on_the_calendar(client: Te
     )
 
 
-# -------------------------------------------------------------- runs cut off mid-step (F-679)
+# -------------------------------------------------------------- runs cut off mid-step (F-697)
 
 
 class _Fails(Script):
