@@ -942,7 +942,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v28"
+    assert PROMPT_VERSION == "planner-v29"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1578,9 +1578,18 @@ def test_a_plan_with_no_title_anywhere_still_finishes_after_one_reminder(
     assert sum(n.startswith("refused finish: Approve needs") for n in state.notes) == 1
 
 
+def _files_a_proposal(memory: KnowHowStore) -> None:
+    """A verified rule that puts the OSA proposal (task "osa-proposal") in the plan."""
+    form = Requirement(
+        requirement_id="osa-proposal", kind=RequirementKind.FORM, name="OSA event proposal", lead_time_days=10
+    )
+    memory.backend.append(verified(rule("kh-rule-proposal", form)))
+
+
 def test_a_plan_is_asked_once_to_choose_the_sdgs_before_it_finishes(memory: KnowHowStore, directory: Directory) -> None:
     """F-637 (live 3 Dec, 0 of 17 events): SDGs are the model's judgement, not a fact the words state, so the
     fact-recording step never chose them. The finish is refused once, naming them; the model chooses and finishes."""
+    _files_a_proposal(memory)
     plain = FACTS.model_copy(update={"sdgs": None})
     chosen = EventFacts(sdgs=["SDG 3: Good Health and Well-Being"], quotes={"sdgs": "Fun run"})
     script = Script(
@@ -1600,6 +1609,7 @@ def test_a_plan_is_asked_once_to_choose_the_sdgs_before_it_finishes(memory: Know
 
 def test_a_plan_where_no_sdg_fits_still_finishes_after_one_reminder(memory: KnowHowStore, directory: Directory) -> None:
     """F-637: the reminder comes once, so a model that finds no SDG can't loop; the Proposal tab keeps Q12 to type."""
+    _files_a_proposal(memory)
     plain = FACTS.model_copy(update={"sdgs": None})
     script = Script(
         step(Tool.UPDATE_EVENT, facts=plain),
@@ -1611,3 +1621,20 @@ def test_a_plan_where_no_sdg_fits_still_finishes_after_one_reminder(memory: Know
     state = planner(memory, directory, script).start(request(), "run-no-sdg")
     assert state.run.status is RunStatus.DONE and state.spec.sdgs == []
     assert sum(n.startswith("refused finish: No SDG chosen") for n in state.notes) == 1
+
+
+def test_a_plan_with_no_osa_proposal_is_not_pressed_to_choose_sdgs(memory: KnowHowStore, directory: Directory) -> None:
+    """F-649 (live batch 3 Dec, L01 and A05): an internal meeting was pressed at finish to choose SDGs and came back
+    with "SDG 16". The SDGs are only for the OSA proposal (Q12), so with no proposal task in the plan the finish is
+    not refused for them; the prompt says what decides (what the activity gives the people it reaches)."""
+    from clubops.agent.planner import SYSTEM
+
+    plain = FACTS.model_copy(update={"sdgs": None})
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=plain), step(Tool.CHECK_RULES), step(Tool.PLAN_TASKS), step(Tool.FINISH)
+    )
+    state = planner(memory, directory, script).start(request(), "run-no-proposal-sdg")
+    assert state.run.status is RunStatus.DONE and state.plan is not None
+    assert not any(t.task_id == "osa-proposal" for t in state.plan.tasks)
+    assert not any(n.startswith("refused finish: No SDG chosen") for n in state.notes)
+    assert "only manages the club itself" in " ".join(SYSTEM.split())
