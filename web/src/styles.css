@@ -1490,7 +1490,10 @@ kbd {
   color: var(--muted);
 }
 .agent-steps .step-question {
-  color: var(--red);
+  color: var(--green);
+}
+.step-awaiting {
+  font-weight: 500;
 }
 .ai-activity {
   display: flex;
@@ -1554,9 +1557,7 @@ kbd {
   }
 }
 .agent-question {
-  display: flex;
-  align-items: end;
-  flex-wrap: wrap;
+  display: grid;
   gap: 12px;
   background: var(--surface-soft);
   padding: 16px;
@@ -1564,8 +1565,7 @@ kbd {
   margin-top: 15px;
 }
 .agent-question .field {
-  flex: 1;
-  min-width: 150px;
+  min-width: 0;
 }
 .agent-question .field > span,
 .agent-steps li > div {
@@ -1575,7 +1575,48 @@ kbd {
   min-width: 0;
 }
 .question-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.question-line + .question-line {
+  margin-top: 4px;
+}
+.question-line > span {
+  min-width: 0;
+}
+.question-mark {
+  flex: none;
+  margin-top: 0.22em;
+  color: var(--green);
+}
+.question-line:not(.asks) {
+  color: var(--muted);
+}
+.agent-question .question-text {
   display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.question-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.question-progress strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.question-actions {
+  justify-content: flex-end;
+  margin: 0;
 }
 .agent-question textarea {
   width: 100%;
@@ -1671,8 +1712,9 @@ kbd {
   .event-reminders-list {
     padding-left: 18px;
   }
-  .agent-question .field {
-    flex-basis: 100%;
+  .question-actions .button {
+    flex: 1 1 0;
+    justify-content: center;
   }
 }
 .limit-note {

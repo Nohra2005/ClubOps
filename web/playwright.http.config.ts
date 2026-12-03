@@ -17,6 +17,7 @@ export default defineConfig({
     'session-http.spec.ts',
     'inbox-actions.spec.ts',
     'restore-http.spec.ts',
+    'planner-questions.spec.ts',
   ],
   use: { ...base.use, baseURL: 'http://127.0.0.1:5174', serviceWorkers: 'block' },
   webServer: {
