@@ -1,0 +1,150 @@
+/* Top bar polish for the dock layout: one rhythm for search, bell, divider and account.
+   Selectors are prefixed with .app-shell.app-shell--dock so they win over the older
+   shell rules in styles.css, glass.css and bottom-dock.css without !important. */
+
+.app-shell.app-shell--dock .topbar {
+  align-items: center;
+  min-width: 0;
+}
+
+/* Search: the key hint is gone and the field gives up width before the actions do. */
+.app-shell.app-shell--dock .top-search {
+  flex: 0 1 300px;
+  width: auto;
+  min-width: 140px;
+  max-width: 300px;
+  margin-left: auto;
+}
+
+/* Actions: bell, divider and account share one 10px gap and stay centred on the bar. */
+.app-shell.app-shell--dock .topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: 0;
+}
+
+.app-shell.app-shell--dock .topbar-divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 24px;
+  background: var(--line);
+}
+
+/* Bell: a plain round icon button. Transparent at rest, a soft tint on hover only. */
+.app-shell.app-shell--dock .topbar-actions > .popover > .icon-button {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 160ms ease;
+}
+
+.app-shell.app-shell--dock .topbar-actions > .popover > .icon-button:hover {
+  background: var(--control-hover);
+}
+
+/* Unread dot sits on the bell icon's top-right corner, not on the button's corner. */
+.app-shell.app-shell--dock .notification-dot {
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  background: var(--green);
+  border: 2px solid var(--paper);
+}
+
+/* Account: avatar, then name and role that truncate inside the bar. */
+.app-shell.app-shell--dock .user-menu {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 230px;
+}
+
+.app-shell.app-shell--dock .user-menu > summary {
+  min-width: 0;
+  max-width: 100%;
+  gap: 9px;
+}
+
+.app-shell.app-shell--dock .user-menu .avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.app-shell.app-shell--dock .user-menu .user-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.app-shell.app-shell--dock .user-menu .user-name small {
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell.app-shell--dock .user-menu > summary > svg {
+  flex-shrink: 0;
+}
+
+/* Narrow screens: the account is the avatar alone. The name stays for screen readers. */
+@media (max-width: 760px) {
+  .app-shell.app-shell--dock .topbar-actions {
+    gap: 8px;
+  }
+
+  .app-shell.app-shell--dock .user-menu {
+    max-width: none;
+    flex: 0 0 auto;
+  }
+
+  .app-shell.app-shell--dock .user-menu > summary {
+    gap: 0;
+  }
+
+  .app-shell.app-shell--dock .user-menu .user-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .app-shell.app-shell--dock .user-menu > summary > svg {
+    display: none;
+  }
+}
+
+@media (max-width: 500px) {
+  .app-shell.app-shell--dock .topbar-actions {
+    gap: 6px;
+  }
+
+  .app-shell.app-shell--dock .topbar-actions > .popover > .icon-button {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+}
+
+@media (pointer: coarse) {
+  .app-shell.app-shell--dock .topbar-actions > .popover > .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
