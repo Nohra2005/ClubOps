@@ -582,11 +582,12 @@ def test_facts_and_rules_are_asked_in_one_question_and_never_again(memory: KnowH
         ),
         step(Tool.ASK_USER, question="Will people from outside AUB be there?", question_keys=["audience"]),
         step(Tool.ASK_USER, question="Is OSA approval needed for guests?", question_keys=["guest-approval"]),
+        step(Tool.CHECK_RULES),  # sent back once to read the answer (F-679)
         step(Tool.CHECK_RULES),  # the declined repeats used no step, so the plan still finishes (F-609)
         step(Tool.PLAN_TASKS),
         step(Tool.FINISH),
     )
-    agent = planner(memory, directory, script, step_limit=7)
+    agent = planner(memory, directory, script, step_limit=8)
     state = agent.start(request("Fun run on Green Field on 25 Oct"), "run-grouped")
     assert state.run.status is RunStatus.WAITING_FOR_USER
     assert state.question_keys == ["audience", "guest-approval"]
@@ -653,6 +654,7 @@ def test_a_partial_answer_does_not_leave_the_planner_re_asking_until_the_step_li
         again.model_copy(update={"question": "Is it a sport event, and how many will come?"}),
         again.model_copy(update={"question": "Which type of event, and what attendance?"}),
         again.model_copy(update={"question": "Type of event and attendance, please?"}),  # no longer asked at all
+        step(Tool.CHECK_RULES),  # sent back once to read the answer (F-679)
         step(Tool.CHECK_RULES),
         step(Tool.PLAN_TASKS),
         step(Tool.FINISH),
@@ -1010,11 +1012,12 @@ def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(
         *full_plan()[:4],
         step(Tool.ASK_USER, question="Is the total event budget over $1,000?"),
         step(Tool.FINISH),  # refused: the answer made a new revision
+        step(Tool.CHECK_RULES),  # sent back once to read the answer (F-679)
         step(Tool.CHECK_RULES),
         step(Tool.PLAN_TASKS),
         step(Tool.FINISH),
     )
-    p = planner(memory, directory, script, step_limit=16)
+    p = planner(memory, directory, script, step_limit=17)
     state = p.answer(p.start(request(), "run-f530"), "no")
     assert state.run.status is RunStatus.DONE
     assert [(a.question, a.answer) for a in state.spec.answers] == [("Is the total event budget over $1,000?", "no")]
@@ -1805,6 +1808,47 @@ def test_a_ticket_price_said_before_the_entry_is_known_does_not_fail_the_update(
     state = planner(memory, directory, script, step_limit=1).start(request("Day hike, each pays 12 dollars"), "r-price")
     assert state.run.steps[0].state is StepState.DONE
     assert state.spec.title == "Day hike" and state.spec.ticket_price is None and state.spec.admission is None
+
+
+def test_an_answer_is_read_for_new_facts_before_the_rules_are_checked(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-679 (live O05, 3 Dec, a hike): the cabinet answered "each person pays the club 12 dollars", and the model went
+    straight from the answer to check-rules, so the price was never recorded. Once per answer the planner is sent back
+    to record what the answer says; code fixes only the order, the model reads the answer."""
+    ask = step(Tool.ASK_USER, question="Is it free or by ticket?", question_keys=["admission"])
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=FACTS.model_copy(update={"admission": None})),
+        ask,
+        step(Tool.CHECK_RULES),  # sent back: the answer has not been read for facts yet
+        step(
+            Tool.UPDATE_EVENT,
+            facts=EventFacts(
+                admission=Admission.TICKET,
+                ticket_price=Money(amount=Decimal("12.00")),
+                quotes={"admission": "pays the club 12 dollars", "ticket_price": "pays the club 12 dollars"},
+            ),
+        ),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+    )
+    p = planner(memory, directory, script, step_limit=12)
+    state = p.answer(p.start(request("Hike, each pays 12 dollars"), "run-f679"), "Each person pays the club 12 dollars")
+    assert state.spec.ticket_price == Money(amount=Decimal("12.00")) and state.spec.admission is Admission.TICKET
+    assert any(s.text == "Reading the cabinet's answer for new facts first" for s in state.run.steps)
+    assert state.run.status is RunStatus.DONE
+
+
+def test_a_price_left_out_for_unknown_entry_is_named_in_the_notes(memory: KnowHowStore, directory: Directory) -> None:
+    """F-679: the dropped price (F-656) was invisible to the model, which never recorded it again."""
+    facts = EventFacts(
+        ticket_price=Money(amount=Decimal("12.00")), quotes={"ticket_price": "each pays 12 dollars"}, title="Hike"
+    )
+    state = planner(memory, directory, Script(step(Tool.UPDATE_EVENT, facts=facts)), step_limit=1).start(
+        request("Hike, each pays 12 dollars"), "r-note"
+    )
+    assert any("ticket_price not recorded" in n for n in state.notes)
 
 
 def test_the_expense_trigger_reads_a_recorded_budget_of_zero() -> None:

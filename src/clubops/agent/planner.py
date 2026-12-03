@@ -325,6 +325,9 @@ class RunState(Contract):
         default=None, description="what the judge read and decided for the plan this run re-plans (F-598)"
     )
     habit_choice: HabitChoice | None = Field(default=None, description="the habit steps this run's plan kept")
+    answer_unread: bool = Field(
+        default=False, description="the cabinet answered and no update-event has looked at the answer yet (F-679)"
+    )
     earlier_habits: HabitChoice | None = Field(
         default=None, description="the habit steps the plan this run re-plans kept (F-657)"
     )
@@ -499,6 +502,18 @@ def _consistent(merged: dict[str, Any]) -> dict[str, Any]:
         # (F-656). The price is dropped, not guessed into a ticket; the cabinet is asked how people get in.
         merged["ticket_price"] = None
     return merged
+
+
+def _update_note(changes: dict[str, Any], new: EventSpec, pinned: str | None, unquoted: list[str]) -> str:
+    """What an update-event recorded and what it left out, in the words the model reads next step."""
+    note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
+    if pinned:
+        note += f"; activities not recorded: it names '{pinned}' (no date, time, place or number)"
+    if unquoted:
+        note += f"; not recorded without a quote: {', '.join(unquoted)}"
+    if new.ticket_price is None and changes.get("ticket_price") is not None:  # the model must see it (F-679)
+        note += "; ticket_price not recorded: entry is not known to be by ticket (record admission with it)"
+    return note
 
 
 class ModelDecider:
@@ -849,6 +864,7 @@ class Planner:
             "run": run,
             "question_keys": [],
             "spec": spec,
+            "answer_unread": True,
             "refusals": {},
         }
         state = state.model_copy(update=update)
@@ -963,12 +979,23 @@ class Planner:
         spec, club = state.spec, state.run.club_id
         match step.tool:
             case Tool.UPDATE_EVENT:
-                return self._update_event(state, step)
+                state, note = self._update_event(state, step)
+                return state.model_copy(update={"answer_unread": False}), note  # the answer was read (F-679)
 
             case Tool.SEARCH_MEMORY:
                 return state, self._search(spec, step.query or "")
 
             case Tool.CHECK_RULES:
+                if state.answer_unread:
+                    # An answer's facts were left unrecorded when the model went straight to the rules: a price, a
+                    # place, how people pay (F-679). Once per answer the model is sent back to record them or say
+                    # it has none; code only fixes the order, the model reads the answer.
+                    raise SelfCheck(
+                        "The cabinet just answered. Record every fact its words give with update-event (quote the "
+                        "words; leave out what it does not say), then check the rules. If it gives no new fact, "
+                        "check the rules now",
+                        shown="Reading the cabinet's answer for new facts first",
+                    )
                 if not _facts_recorded(state):
                     # Facts first (D-185): rules read before the description's facts are recorded turn every
                     # unknown fact into an open rule (F-361).
@@ -1086,11 +1113,7 @@ class Planner:
         except ValidationError as err:
             # Name the field and the reason: "1 validation error for EventSpec" left the model retrying blind (F-597).
             raise Refused(f"Those facts don't fit together: {explain(err)}") from None
-        note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
-        if pinned:
-            note += f"; activities not recorded: it names '{pinned}' (no date, time, place or number)"
-        if unquoted:
-            note += f"; not recorded without a quote: {', '.join(unquoted)}"
+        note = _update_note(changes, new, pinned, unquoted)
         return state.model_copy(update={"spec": new}), note
 
     def _plan_tasks(self, state: RunState, step: NextStep) -> tuple[RunState, str]:
@@ -1265,6 +1288,8 @@ class Planner:
 
         Returns the state with the note added, and the stopped run when the agent must not go on."""
         key = f"{tool}: {why}"[:300]
+        if tool in (Tool.UPDATE_EVENT, Tool.CHECK_RULES):  # a held-back or refused try has read the answer (F-679)
+            state = state.model_copy(update={"answer_unread": False})
         seen = state.refusals.get(key, 0) + 1
         if seen > 1:
             note += f" (refused {seen} times: do not repeat it; change it or choose another step)"
