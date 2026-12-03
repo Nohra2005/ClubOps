@@ -1428,7 +1428,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             event = api.event(event_id)
         if event is None or event.spec.club_id != member.club_id:
             raise HTTPException(404, "No such event.")
-        facts = {k: v for k, v in views.fields(event.spec).items() if v}
+        facts = views.draft_facts(event.spec)
         if event.spec.activities:  # what happens, from the current facts; never names a date (F-624, F-640)
             facts["what_happens"] = event.spec.activities
         habits = [t.title for t in (event.plan.tasks if event.plan else []) if t.from_item]

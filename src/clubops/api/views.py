@@ -140,6 +140,24 @@ def fields(spec: EventSpec) -> dict[str, str]:
 
 
 NO_PARTNERS = "None"
+
+
+def _day(moment: datetime) -> str:
+    return f"{moment.strftime('%A')} {moment.day} {moment.strftime('%B %Y')}"  # as the proposal writes it
+
+
+def draft_facts(spec: EventSpec) -> dict[str, str]:
+    """The known details as a draft gets them. The box's date is a storage format (2026-12-08) and drafts copied it
+    as it was, so code writes the day out exactly, weekday included; the model never works one out (F-646)."""
+    facts = {k: v for k, v in fields(spec).items() if v}
+    start, end = _local(spec.start), _local(spec.end)
+    if start:
+        facts["date"] = _day(start)
+        if end and end.date() != start.date():
+            facts["end_date"] = _day(end)
+    return facts
+
+
 FIELD_NAMES = {"end": "end_time", "has_catering": "catering"}
 
 
