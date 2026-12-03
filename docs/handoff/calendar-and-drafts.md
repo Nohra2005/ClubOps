@@ -588,3 +588,31 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Checks:** Web check passed. Initial full root run: 1366 passed, 1 skipped, seven Windows /usr/bin/env deployment failures plus one introduced failure-matrix reference missing its test function. Corrected F-413 to name the exact regression; targeted matrix/Gmail rerun follows in PR #296. Root lint, format, mypy, task and schema checks passed.
 
 **CI follow-up:** All four required checks passed on 4d0482e. HTTP and live browser suites also passed; optional demo suite was still running when inspected. No review comments or unresolved threads. The exact-reference correction passed all 20 focused Gmail/matrix tests. Added the challenge-log entry required by the updated session instructions; CI will validate that documentation commit. Independent review and deployed fetch acceptance remain pending.
+
+## 2026-12-03 - Joey: J-30 live-round batch-1 reconciliation
+
+**Did:** Compared the supplied live-round-batch1-2026-12-01.md (including its 2 Dec batch-2 update) against merged GitHub PRs and main fb62137. All eleven numbered patterns have merged implementations. No remaining implementation defect was reproduced in this audit. The report's suggested fixes are evaluated against the actual merged design; an unknown cabinet fact is not silently converted into a sourced negative.
+
+| Pattern | Merged fixes | Current regression evidence |
+|---|---|---|
+| 1. Repeated rule questions | #257; loop follow-ups #273, #277, #279, #291 | test_planner_agent.py: test_facts_and_rules_are_asked_in_one_question_and_never_again, test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail |
+| 2. Cabinet facts routed to OSA | #257; clearer evidence reading #282 | test_rulebook.py: test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked; planner answer retention tests |
+| 3. Date-only edits change unrelated verdicts | #259 | test_planner_agent.py: test_a_date_only_edit_keeps_the_earlier_rule_verdicts; positive controls allow a new date or removed evidence to change a verdict |
+| 4. Guest/speaker approval on AUB-only events | #257, #267 | test_rulebook.py: test_an_ask_never_reopens_a_rule_the_recorded_facts_settle |
+| 5. Poster approval without posters | #257, #267; judge clarification #282 | test_rulebook.py: test_poster_approval_is_not_for_every_event; facts must be read and unknowns remain explicit |
+| 6. Past deadlines as plain dates | #257, #262, #281 | test_api.py: test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date; test_late_tasks.py; test_calendar_sync.py: test_a_task_whose_date_passed_goes_to_the_calendar_today |
+| 7. Unhelpful validation and repeated refusal loop | #258; missing-day/long-question follow-ups #277, #279, #291 | test_planner_agent.py: test_a_refused_edit_names_the_field_and_three_identical_refusals_ask_the_cabinet; test_three_identical_refusals_of_another_step_stop_the_run |
+| 8. Irrelevant publicity gotchas everywhere | #267 | test_rulebook.py: test_a_limit_is_a_warning_only_when_the_event_triggers_it_and_says_why; relevant sponsor warning retained, other limits deduplicated in Tips |
+| 9. Empty gotcha reason | #267 | Same warning test explicitly supplies empty reasons and verifies they are absent from warnings |
+| 10. Taught-rule approval returns 422 | #264; separate protection against rule/habit replacement #294 | test_learning.py: test_a_rule_taught_in_chat_gets_its_scope_label_and_approves; test_a_new_version_of_a_labelled_rule_keeps_its_label_without_a_model_call |
+| 11. Teach usage shows zero | #266 | test_learning.py: test_teaching_counts_in_ai_cost; test_a_failed_teach_still_counts_what_it_paid |
+
+PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are under tests/. Regression checks use synthetic data and scripted models.
+
+**State:** Implementation audit complete. Regression result recorded below. No new production logic, model calls, deploys or real user data changes.
+
+**Next:** On the deployed submission candidate, rerun L02/L06/L08/O01 with the corrected rule-answer script, the L03 date-only edit, S03 validation recovery, K01/K02 teaching and usage, and O07/O09/S05 short-notice cases. Check persisted event/plan/Calendar state and the visible warning/tip text. Include a relevant speaker/poster/sponsor case so filtering does not hide legitimate requirements.
+
+**Open questions / blockers:** Merged and regression-tested does not establish live resolution. The supplied recheck supports pattern 1 after #257, while many later failure rows explicitly lack live verification. Batch 2 used a script that left rule questions unanswered. The source report's implementation queue is superseded by the merged PRs above; paid final/live acceptance remains a separate run.
+
+**Regression result:** 502 passed, 1 skipped (optional MLflow), one dependency deprecation warning. Command: uv run pytest -o addopts= -q tests/test_planner_agent.py tests/test_rulebook.py tests/test_plan.py tests/test_calendar_deadlines.py tests/test_calendar_sync.py tests/test_late_tasks.py tests/test_learning.py tests/test_api.py tests/test_tracking.py tests/test_usage_reports.py. Task validation and git diff --check passed. Full make check and web checks were not rerun for this documentation-only reconciliation; the inspected main derives from PR #296's all-green checks.
