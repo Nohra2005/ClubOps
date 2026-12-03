@@ -444,9 +444,11 @@ export function createMockTransport(
           : type === 'expense'
             ? `Expense draft · ${event.title}\nEstimated budget: ${event.fields.budget || 'to confirm'} USD\nItems and totals: add verified amounts before submitting.\nThis text does not replace the official Expense Form.`
             : `${event.title}\n${event.fields.date} · ${event.fields.time}\n${event.venue}\n\n${event.fields.description}\n\n${body.instruction ? `Requested change: ${String(body.instruction).slice(0, 500)}` : 'Check all details before sharing.'}`;
+      const tone = body.tone === 'casual' || body.tone === 'formal' ? body.tone : 'usual';
       const draft: Draft = {
         type,
-        text,
+        text: tone === 'casual' ? `${text} 🏃` : text,
+        tone,
         updated_at: now(),
         ...(type === 'sponsor_email'
           ? { recipient: 'sponsor@example.com', subject: `${event.title} · partnership enquiry` }

@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.13.0 \u00b7 capability draft 0.1.0 \u00b7 generated",
+  "$comment": "clubops 0.14.0 \u00b7 capability draft 0.2.0 \u00b7 generated",
   "$defs": {
     "Draft": {
       "additionalProperties": false,
@@ -51,6 +51,11 @@
           "maxLength": 40,
           "title": "Template Version",
           "type": "string"
+        },
+        "tone": {
+          "$ref": "#/$defs/Tone",
+          "default": "usual",
+          "description": "the tone it was written in; a rewrite keeps it"
         }
       },
       "required": [
@@ -226,6 +231,16 @@
         "failed"
       ],
       "title": "Status",
+      "type": "string"
+    },
+    "Tone": {
+      "description": "How a draft sounds (D-336). Only the wording changes; the facts in it never do.",
+      "enum": [
+        "usual",
+        "casual",
+        "formal"
+      ],
+      "title": "Tone",
       "type": "string"
     },
     "TraceMeta": {

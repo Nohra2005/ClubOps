@@ -47,6 +47,10 @@ so the model never chose any (0 of 17 live events, F-637). A judgement needs its
 Lesson from quotes (F-625): "every fact needs its words" was checked as one unbroken run of text, but people give a
 day in one sentence and the time in the next. The rule stayed; the check now takes several exact pieces.
 
+Lesson from draft tone (F-639): style is a judgement, so the model gets it as a fixed choice (usual, casual,
+formal) and code checks only that the choice is one of the three. Whether a fact was dropped cannot be checked
+exactly, because a draft may rightly leave one out, so that stays a rule in the prompt and a draft a person reads.
+
 ## 2. The planner gets stuck in question loops
 
 The planner chooses its own steps, so it can also choose the same step again and again.

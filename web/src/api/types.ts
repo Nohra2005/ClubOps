@@ -191,9 +191,17 @@ export interface ProposalAnswer {
   /** A file the person attaches on the OSA form; ClubOps cannot upload files. */
   file?: boolean;
 }
+/** How a draft sounds (D-336). Only the wording changes; names, numbers and links stay. */
+export type DraftTone = 'usual' | 'casual' | 'formal';
+export const toneLabels: Record<DraftTone, string> = {
+  usual: 'Usual',
+  casual: 'Casual, with emoji',
+  formal: 'Formal',
+};
 export interface Draft {
   type: DraftType;
   text: string;
+  tone?: DraftTone;
   recipient?: string;
   subject?: string;
   updated_at?: string;

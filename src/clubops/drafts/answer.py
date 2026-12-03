@@ -15,12 +15,30 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from clubops.capabilities.runner import CapabilityError, Usage
 from clubops.contracts.common import ErrorCode
-from clubops.contracts.drafts import EMAIL_TYPES, Draft, DraftRequest
+from clubops.contracts.drafts import EMAIL_TYPES, Draft, DraftRequest, Tone
 from clubops.model import Budget, ModelRequest
 
 # A draft answer is short, but a thinking model spends part of the answer limit before it writes (F-608):
 # 800 tokens cut real drafts off. 2000 output tokens stay far below the $0.05 cap at the deployed prices.
 DRAFT_TOKENS = 2000
+
+
+# The model judges the tone; the facts rule is the same in every tone (D-336): names, numbers, links and contacts
+# are the useful part of a draft and must not be lost to a "friendlier" or "more formal" rewording.
+KEEP_FACTS = (
+    "Tone changes the wording only: copy every name, date, time, number, link, e-mail and phone you use "
+    "from the facts exactly, and never drop one because of the tone."
+)
+_TONES = {
+    Tone.USUAL: "",
+    Tone.CASUAL: "Tone: casual and friendly, like a message between students; a few fitting emoji are welcome. ",
+    Tone.FORMAL: "Tone: formal and polite, as to staff or a company; no emoji, no slang. ",
+}
+
+
+def tone_rule(tone: Tone) -> str:
+    """The system-prompt sentence for the chosen tone, followed by the facts rule."""
+    return f"{_TONES[tone]}{KEEP_FACTS} "
 
 
 class DraftText(BaseModel):
@@ -66,4 +84,5 @@ def write_draft_text(
         template_version=prompt.prompt_version,
         subject=subject,
         body=body[:5000],
+        tone=request.tone,
     )

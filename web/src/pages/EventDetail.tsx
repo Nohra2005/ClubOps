@@ -402,8 +402,8 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
             type="impact_report"
             draft={event.drafts.impact_report}
             canEdit={hasFeature('drafts')}
-            onGenerate={async (instruction) => {
-              await api.draft(event.event_id, 'impact_report', instruction);
+            onGenerate={async (instruction, tone) => {
+              await api.draft(event.event_id, 'impact_report', instruction, tone);
               onSaved();
             }}
             onSave={async (text) => {
@@ -899,8 +899,8 @@ export default function EventDetail() {
                       type={type}
                       draft={data.drafts[type]}
                       canEdit={hasFeature('drafts')}
-                      onGenerate={async (instruction) => {
-                        await api.draft(id, type, instruction);
+                      onGenerate={async (instruction, tone) => {
+                        await api.draft(id, type, instruction, tone);
                         event.reload();
                       }}
                       onSave={async (text) => {

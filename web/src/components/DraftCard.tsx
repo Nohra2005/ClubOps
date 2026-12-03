@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Copy, Mail, PenLine, RefreshCw } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { draftLabels, type Draft, type DraftType } from '../api/types';
+import { draftLabels, toneLabels, type Draft, type DraftTone, type DraftType } from '../api/types';
 import { useAction } from '../hooks';
 import { copyText } from '../lib';
 import { ErrorNotice, Modal } from './ui';
@@ -18,7 +18,7 @@ export function DraftCard({
   type: DraftType;
   draft?: Draft;
   canEdit: boolean;
-  onGenerate: (instruction?: string) => Promise<unknown>;
+  onGenerate: (instruction: string | undefined, tone: DraftTone) => Promise<unknown>;
   onSave: (text: string) => Promise<unknown>;
 }) {
   const { notify } = useApp();
@@ -27,12 +27,39 @@ export function DraftCard({
   const [rewrite, setRewrite] = useState(false);
   const [instruction, setInstruction] = useState('');
   const [writing, setWriting] = useState(false);
+  // A rewrite keeps the tone the draft was written in unless the person picks another (D-336).
+  const [tone, setTone] = useState<DraftTone>(draft?.tone ?? 'usual');
   useEffect(() => {
     setText(draft?.text ?? '');
   }, [draft?.text]);
+  useEffect(() => {
+    setTone(draft?.tone ?? 'usual');
+  }, [draft?.tone]);
+  const closeRewrite = () => {
+    setRewrite(false);
+    setTone(draft?.tone ?? 'usual');
+  };
+  const toneChanged = tone !== (draft?.tone ?? 'usual');
+  const tonePicker = (
+    <label className="field">
+      <span>Tone</span>
+      <select
+        aria-label={`${draftLabels[type]} tone`}
+        value={tone}
+        onChange={(e) => setTone(e.target.value as DraftTone)}
+        disabled={action.pending}
+      >
+        {(Object.keys(toneLabels) as DraftTone[]).map((value) => (
+          <option key={value} value={value}>
+            {toneLabels[value]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   const generate = async (instruction?: string) => {
     setWriting(true);
-    const result = await action.run(() => onGenerate(instruction));
+    const result = await action.run(() => onGenerate(instruction, tone));
     setWriting(false);
     if (result.ok) {
       setRewrite(false);
@@ -110,6 +137,7 @@ export function DraftCard({
             <br />
             Nothing is generated automatically.
           </p>
+          {canEdit && tonePicker}
           {canEdit && (
             <button className="button small" disabled={action.pending} onClick={() => generate()}>
               <PenLine size={13} />
@@ -123,14 +151,15 @@ export function DraftCard({
       <Modal
         open={rewrite}
         title={`Rewrite ${draftLabels[type].toLowerCase()}`}
-        onClose={() => setRewrite(false)}
+        onClose={closeRewrite}
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (instruction.trim()) generate(instruction);
+            if (instruction.trim() || toneChanged) generate(instruction.trim() || undefined);
           }}
         >
+          {rewrite && tonePicker}
           <label className="field">
             <span>What should change?</span>
             <LimitedTextarea
@@ -138,19 +167,23 @@ export function DraftCard({
               rows={4}
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
-              required
+              required={!toneChanged}
               maxLength={1000}
               placeholder="Make it shorter, or add a detail…"
             />
           </label>
           <p className="inline-note">
             This uses AI when you click Rewrite. Your current draft stays until a new one is ready.
+            The tone changes the wording only: names, numbers and links stay as they are.
           </p>
           <div className="form-actions">
-            <button className="button primary" disabled={action.pending || !instruction.trim()}>
+            <button
+              className="button primary"
+              disabled={action.pending || (!instruction.trim() && !toneChanged)}
+            >
               {action.pending ? 'Rewriting…' : 'Rewrite'}
             </button>
-            <button type="button" className="button" onClick={() => setRewrite(false)}>
+            <button type="button" className="button" onClick={closeRewrite}>
               Cancel
             </button>
           </div>

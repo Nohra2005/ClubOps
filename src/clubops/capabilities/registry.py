@@ -213,7 +213,7 @@ CAPABILITIES: tuple[CapabilitySpec, ...] = (
     ),
     CapabilitySpec(
         name="draft",
-        version="0.1.0",
+        version="0.2.0",
         control=Control.AGENTIC,
         stability=Stability.PROVISIONAL,
         request=drafts.DraftRequest,
