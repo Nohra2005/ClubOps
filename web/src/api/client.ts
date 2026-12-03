@@ -381,6 +381,12 @@ export class ApiClient {
       throw new ApiError('The handover start was not confirmed. Check its saved status.', 502);
     return interview;
   }
+  /** The president takes back an unanswered handover, and its calendar note with it. */
+  async cancelHandover(role: Role, interviewId: string) {
+    if (this.mode !== 'http')
+      throw new ApiError('Cancelling is only available in the live app.', 501);
+    await this.post<unknown>(`/handover-interviews/${role}/cancel`, { interview_id: interviewId });
+  }
   async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
     const value =
       this.mode === 'demo'

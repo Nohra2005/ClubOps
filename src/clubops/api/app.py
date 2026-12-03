@@ -222,6 +222,10 @@ class StartInterviewBody(BaseModel):
     due: date | None = None  # the day the officer should have answered; the calendar note lands on it
 
 
+class CancelInterviewBody(BaseModel):
+    interview_id: str = Field(min_length=1, max_length=100)
+
+
 class InterviewAnswer(BaseModel):
     question_id: str = Field(min_length=1, max_length=100)
     text: str = Field(max_length=1500)
@@ -1627,6 +1631,29 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 if calendar_service.enqueue_approved([note]):
                     background.add_task(calendar_service.drain, member.club_id)
             return interviews.view(member.club_id, row)
+
+    @app.post("/api/handover-interviews/{role}/cancel", status_code=204)
+    def cancel_interview(
+        role: Role,
+        body: CancelInterviewBody,
+        background: BackgroundTasks,
+        member: Member = Depends(president),  # noqa: B008
+    ) -> None:
+        """Take back a handover that has not been answered, with its calendar note. An answered one stays as history."""
+        with club(member.club_id) as (_, _, _, api):
+            row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
+            if row is None or row["role"] != role.value:
+                raise HTTPException(404, "This handover has not started.")
+            if row["status"] != "questions":
+                raise HTTPException(409, "This handover was already answered, so it can't be cancelled.")
+            api.delete_interview(row["interview_id"])
+            note = interviews.calendar_note(member.club_id, row, today())
+            sent = [i for i in api.calendar() if i.item_id == note.item_id]
+            if sent:
+                gone = cancel_items(sent)
+                api.put_calendar(gone)
+                if calendar_service.enqueue_approved(gone):
+                    background.add_task(calendar_service.drain, member.club_id)
 
     # One server process is assumed, as for planner runs: which interview is being read is held in memory.
     reading: set[tuple[str, str]] = set()

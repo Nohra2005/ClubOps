@@ -364,13 +364,30 @@ function StartInterview({ member }: { member: Member }) {
   );
   const page = `/handover/interview/${member.role}?member=${encodeURIComponent(member.member_id)}`;
   if (found.loading || found.error) return null;
-  if (found.value)
+  if (found.value) {
+    const open = found.value;
     return (
-      <Link className="button" to={page}>
-        {found.value.status === 'done' ? 'See answers sent' : 'Open handover'}
-        <span className="sr-only"> for {member.name}</span>
-      </Link>
+      <>
+        <Link className="button" to={page}>
+          {open.status === 'done' ? 'See answers sent' : 'Open handover'}
+          <span className="sr-only"> for {member.name}</span>
+        </Link>
+        {open.status === 'questions' && api.mode === 'http' && (
+          <button
+            className="button"
+            disabled={action.pending}
+            onClick={async () => {
+              const result = await action.run(() => api.cancelHandover(member.role, open.id));
+              if (result.ok) found.reload();
+            }}
+          >
+            Cancel handover<span className="sr-only"> for {member.name}</span>
+          </button>
+        )}
+        <ErrorNotice message={action.error} />
+      </>
     );
+  }
   return (
     <>
       <label>
