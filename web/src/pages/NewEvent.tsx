@@ -22,7 +22,7 @@ export default function NewEvent() {
   const startRecoveryKey = `${descriptionKey}.unconfirmed-start`;
   const [description, setDescription] = useState(() => storage.getItem(descriptionKey) ?? '');
   const [startUnconfirmed, setStartUnconfirmed] = useState(
-    () => storage.getItem(startRecoveryKey) === 'yes',
+    () => api.mode === 'http' && storage.getItem(startRecoveryKey) === 'yes',
   );
   const [separateRun, setSeparateRun] = useState(false);
   const [runId, setRunId] = useState(search.get('run') ?? '');
@@ -95,7 +95,8 @@ export default function NewEvent() {
       try {
         return await api.plan(description);
       } catch (error) {
-        const unconfirmed = isUnconfirmedMutation(error);
+        // Demo fault injection rejects before making any write; only HTTP can lose an acknowledgement.
+        const unconfirmed = api.mode === 'http' && isUnconfirmedMutation(error);
         setStartUnconfirmed(unconfirmed);
         if (!unconfirmed) storage.setItem(startRecoveryKey, '');
         throw error;

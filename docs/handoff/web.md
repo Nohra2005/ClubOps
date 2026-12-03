@@ -1431,3 +1431,11 @@ unrelated local service on 8001 without stopping it.
 
 **Next:** Pass final combined CI for #313, merge and deploy exact green revision.
 The overnight goal was paused; this is Chris's separately authorized merge task.
+
+
+**C-54 final CI follow-up:** CI 47059167195 passed HTTP/live, backend, quality,
+audit and container gates, but the two demo AI-failure cases expected ordinary
+retry. The demo injects a definite rejection before any local write. Scoped
+start uncertainty to real HTTP, retained the original demo retry, and added an
+assertion proving zero demo runs were saved. Both targeted demo cases pass;
+fresh full CI is required. The original failed CI run remains linked on #313.
