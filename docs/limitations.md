@@ -87,6 +87,10 @@ claimed fixed until it is merged and deployed.
     and the plan's step note says which and why. It may still keep a step that does not fit. A habit task cannot
     be marked not needed, so a wrongly kept or left-out step is fixed by correcting the facts in Edit details and
     rebuilding the plan.
+17. **Which habit steps feed the OSA proposal is the model's judgement** (F-644, D-340). Those it names are due
+    the working day before the proposal deadline; one it misses keeps its usual date (the day before the event
+    when the habit gives no lead time). The plan's step note lists what moved. Due dates cannot be edited by
+    hand, so a missed one is caught by reading the task list before approving and rebuilding the plan.
 
 ## Evaluation
 
