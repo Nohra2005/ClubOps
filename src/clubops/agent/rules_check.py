@@ -47,8 +47,10 @@ def _budget_over(limit: int) -> _Test:
 def _expenses(s: EventSpec) -> bool | None:
     if _club_pays_nothing(s):
         return False
-    if Funding.CLUB_ACCOUNT in s.funding or (s.estimated_budget is not None and s.estimated_budget.amount > 0):
+    if Funding.CLUB_ACCOUNT in s.funding:
         return True
+    if s.estimated_budget is not None:  # the club says what it spends; zero (a sponsor pays) means no expenses (F-658)
+        return s.estimated_budget.amount > 0
     return None
 
 
