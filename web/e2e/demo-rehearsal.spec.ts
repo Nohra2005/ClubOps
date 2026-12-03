@@ -154,7 +154,7 @@ test('rehearses the five-minute demo with explicit fixture provenance', async ({
     '02:45–03:40 · Fixture supplies a warning; UI keeps it out of bulk approval.',
     55,
     async () => {
-      await go('/settings');
+      await go('/chat');
       await page.getByLabel('Upload source document').setInputFiles({
         name: FILE_NAME,
         mimeType: 'text/plain',
