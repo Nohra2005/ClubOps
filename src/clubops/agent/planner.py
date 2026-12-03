@@ -341,6 +341,7 @@ Tools:
   If only the day is known, record start as that day at 00:00+03:00 and ask for the start time (the OSA
   proposal needs it). Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
+  When the answer names two or more types, record the first one it names.
   An event that goes from one place to another is a venue of kind route named "start to end"; its start is
   a meeting point, not a booked facility. "organizer" says who organizes the event: other_organization when the club's
   members join an event another organization organizes (they sign up with it), club when the club organizes it.
@@ -354,7 +355,10 @@ Tools:
   the club's past events, so judge EVERY step of each chosen habit against this event: put it in "keep_steps" if this
   event needs it, or in "skip_steps" with a short reason if the event shows it does not fit (a sponsor step with no
   sponsors, a prize step with no prizes, a campus office or facility step for an event off campus, a step about
-  organizing the event when another organization organizes it and the club's members only take part). A step whose
+  organizing the event when another organization organizes it and the club's members only take part: then the club
+  does not organize the event, so keep only steps where the club tells its members about it, and skip every step
+  that organizes the event itself, such as a poll of who attends, a meeting point, a route, or a list of
+  participants; the organization does those). A step whose
   fact is not known yet is kept. Kept steps become tasks.
   In "proposal_steps", list each kept step whose result goes INTO the OSA proposal (a sponsor's signature or
   document, a speaker's name and CV, a caterer's menu and price, the materials count); give [] when none does.

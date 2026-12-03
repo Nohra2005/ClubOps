@@ -104,6 +104,13 @@ claimed fixed until it is merged and deployed.
     at each sentence-ending question mark and asks the parts one at a time, then sends one numbered answer. Two
     questions joined in one sentence ("What time, and will there be posters?") stay one question, and the model
     reads which number answers which part. Asking one question per turn is a planner change not made yet.
+19. **Some answered facts are asked again, and rule questions for a known place remain** (F-659, live re-test
+    3 Dec). A long first answer is recorded only for the points the planner asked; it can ask the title or "free or
+    ticket" in a second round. Rule questions about Hostler, WebReserve or SAU approval can still be asked for a
+    place that is already known (club room, lounge, cafe, off-campus trail), which costs one more answer round. The
+    model judges; a model can also keep a club-habit step that does not fit an event another organization runs. The
+    cabinet marks such a task not needed (F-652). The external-organization row can appear for a business that
+    sponsors an event.
 
 ## Evaluation
 

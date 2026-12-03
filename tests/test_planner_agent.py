@@ -1867,3 +1867,13 @@ def test_a_grouped_question_is_stored_whole_so_old_runs_and_answers_still_match(
     assert loaded.run.steps[-1].text == grouped
     state = agent.answer(loaded, "Not sure yet")
     assert [(a.question, a.answer, a.keys) for a in state.spec.answers] == [(grouped, "Not sure yet", ["audience"])]
+
+
+def test_the_planner_is_told_to_keep_only_announcing_steps_for_an_event_another_organization_runs() -> None:
+    """F-659: W01 kept 10 run habit steps (poll, meeting point, route, participant list) on a race the club only
+    joined, with "organizer: other_organization" recorded. The prompt now says what the club still does."""
+    from clubops.agent.planner import SYSTEM
+
+    flat = " ".join(SYSTEM.split())
+    assert "the club does not organize the event" in flat and "tells its members about it" in flat
+    assert "record the first one it names" in flat
