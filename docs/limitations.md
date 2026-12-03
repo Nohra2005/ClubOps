@@ -30,8 +30,10 @@ claimed fixed until it is merged and deployed.
    No source we can read says whether an internal meeting (cabinet training, handover, adviser meeting) needs
    the OSA proposal and the adviser's approval; for such a meeting the plan has no task for it and a plan note
    says "Check with OSA" and what no source settles (F-627, F-638). The impact report is the exception: its
-   standard task stays, the note says so, and the cabinet marks it not needed if OSA says so (F-641). The cabinet must ask OSA itself. The model decides what is internal, by who attends and why (F-636); if it reads a cabinet training
-   as an event, the proposal tasks show, and the cabinet can lift them by answering what OSA said (F-540).
+   standard task stays, the note says so, and the cabinet marks it not needed if OSA says so (F-641). The cabinet must ask OSA itself. What is internal is who attends: "Only the club's cabinet" in Edit details (F-647). The planner fills it from
+   the cabinet's words and the cabinet confirms it before approving; if it was left as "AUB students only", the model
+   reads the words instead and may treat the meeting as an event, and the cabinet can pick the right value or lift
+   the tasks by answering what OSA said (F-540).
 
 ## Planning and knowledge
 

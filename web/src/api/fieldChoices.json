@@ -1,5 +1,5 @@
 {
-  "audience": ["AUB students only", "AUB and outside guests"],
+  "audience": ["AUB students only", "AUB and outside guests", "Only the club's cabinet"],
   "sponsors": ["yes", "no"],
   "has_prizes": ["yes", "no"],
   "catering": ["yes", "no"]

@@ -47,6 +47,9 @@ class EventType(StrEnum):  # form Q10
 class Audience(StrEnum):  # form Q22
     AUB_ONLY = "aub_students_only"
     AUB_AND_GUESTS = "aub_and_non_aub_students"
+    # Only the club's own cabinet (and its adviser), gathered to run the club: a cabinet meeting, training or
+    # handover. Not a form choice (the form says "AUB students only"); it tells the rule check who attends (F-647).
+    CABINET_ONLY = "club_cabinet_only"
 
 
 class Admission(StrEnum):  # form Q25

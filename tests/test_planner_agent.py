@@ -620,7 +620,10 @@ def test_a_fact_is_recorded_only_with_its_words_or_as_not_needed_with_a_reason(
 
     notes = plan_notes(spec, [])
     assert "Tables, chairs or other materials: not needed (a classroom meeting needs no tables or tents)" in notes
-    assert "Not confirmed: Is it for AUB students only, or are outside guests welcome?" in notes
+    assert (
+        "Not confirmed: Is it for AUB students only, are outside guests welcome, or is it only the club's cabinet?"
+        in notes
+    )
 
 
 def test_a_partial_answer_does_not_leave_the_planner_re_asking_until_the_step_limit(
@@ -939,7 +942,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v27"
+    assert PROMPT_VERSION == "planner-v28"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
