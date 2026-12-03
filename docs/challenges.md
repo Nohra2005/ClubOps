@@ -55,6 +55,9 @@ Lesson from moved dates (F-640): the typed description is history, but it reache
 fact" next to the new date, so the model saw two truths and hedged. Code cannot rewrite free text exactly, so it
 now only separates the sources and names which one wins; the model judges what in the words is out of date.
 
+Lesson from the impact-report note (F-641): a fixed sentence claimed "the plan has no task" without looking at
+the plan. Any sentence code writes about the plan must be built from the plan; here it is an exact id check.
+
 ## 2. The planner gets stuck in question loops
 
 The planner chooses its own steps, so it can also choose the same step again and again.

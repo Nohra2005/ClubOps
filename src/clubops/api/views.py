@@ -205,6 +205,7 @@ def approvals(
     if event.rules is None:
         return []
     due = {t.task_id: t.due.isoformat() for t in (event.plan.tasks if event.plan else [])}
+    tasked = {t.requirement_id for t in (event.plan.tasks if event.plan else []) if t.requirement_id}
     reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
     verdicts = {v.item_id: v for v in event.rules.verdicts}
     out = []
@@ -224,6 +225,7 @@ def approvals(
             "deadline": "" if d.uncertain else due.get(req.requirement_id, ""),
             "status": status,
             "uncertain": d.uncertain,
+            "has_task": req.requirement_id in tasked,  # e.g. the standard impact-report step (F-641)
             "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
         if today and row["deadline"] and row["deadline"] < today.isoformat() and status == "needed":
@@ -243,10 +245,16 @@ def plan_notes(spec: EventSpec, approval_rows: list[dict[str, Any]]) -> list[str
         if row.get("passed"):
             notes.append(f"Too late: {row['name']} was due {row['deadline']}. Ask OSA for an exception.")
         elif row["uncertain"] and row["status"] == "ask_osa":  # a plain remark that says what is unknown (F-638)
-            why = f" Detail: {row['why']}." if row.get("why") else ""
+            # the note says what the plan really holds (F-641); a reason already ending a sentence gets no 2nd stop
+            why = (row.get("why") or "").strip()
+            why = f" Detail: {why}{'' if why.endswith(('.', '!', '?')) else '.'}" if why else ""
+            plan_part = (
+                ". The plan keeps its task: mark it not needed if OSA says so."
+                if row.get("has_task")
+                else ", so the plan has no task for it."
+            )
             notes.append(
-                f"Check with OSA: no source settles whether {row['name']} is needed for this event, so the plan has "
-                f"no task for it.{why}"
+                f"Check with OSA: no source settles whether {row['name']} is needed for this event{plan_part}{why}"
             )
         elif row["uncertain"] and row["status"] == "needed":
             notes.append(f"Not confirmed: {row.get('question') or 'does this apply?'} ({row['name']})")
