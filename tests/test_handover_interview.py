@@ -267,3 +267,33 @@ def test_the_president_can_cancel_an_unanswered_handover_but_not_an_answered_one
     c.post("/api/handover-interviews/events/answers", json=submission(fresh, "s1", BLK), headers=HEADERS)
     sign_in(c, "tp01@mail.aub.edu")
     assert c.post(url, json={"interview_id": fresh["id"]}, headers=HEADERS).status_code == 409
+
+
+def test_audit_handover_note_is_available_without_google(app_client: tuple[TestClient, Provider, str]) -> None:
+    c, _, officer = app_client
+    interview = start(c, officer)
+    month = (NOW.date() + timedelta(days=7)).strftime("%Y-%m")
+    notes = c.get(f"/api/calendar?month={month}").json()["items"]
+    note = next(i for i in notes if i.get("link", "").startswith("/handover/interview/"))
+    assert note["status"] == "open"
+    assert (
+        c.post(
+            "/api/handover-interviews/events/cancel", json={"interview_id": interview["id"]}, headers=HEADERS
+        ).status_code
+        == 204
+    )
+    notes = c.get(f"/api/calendar?month={month}").json()["items"]
+    assert next(i for i in notes if i["item_id"] == note["item_id"])["status"] == "cancelled"
+
+
+def test_audit_answering_handover_completes_its_calendar_note(app_client: tuple[TestClient, Provider, str]) -> None:
+    c, _, officer = app_client
+    interview = start(c, officer)
+    sign_in(c, "te02@mail.aub.edu")
+    response = c.post(
+        "/api/handover-interviews/events/answers", json=submission(interview, "audit-send", ""), headers=HEADERS
+    )
+    assert response.status_code == 200, response.text
+    month = (NOW.date() + timedelta(days=7)).strftime("%Y-%m")
+    notes = c.get(f"/api/calendar?month={month}").json()["items"]
+    assert next(i for i in notes if i.get("link", "").startswith("/handover/interview/"))["status"] == "done"

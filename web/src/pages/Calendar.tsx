@@ -1,3 +1,4 @@
+import { calendarTitle } from '../calendarTitle';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -159,8 +160,8 @@ export default function Calendar() {
                               className={`calendar-item calendar-${item.kind}${item.status === 'done' ? ' calendar-done' : ''}`}
                               key={item.item_id}
                               onClick={() => setSelected(item)}
-                              aria-label={`${item.title}, ${formatDate(item.date)}`}
-                              title={item.title}
+                              aria-label={`${calendarTitle(item)}, ${formatDate(item.date)}`}
+                              title={calendarTitle(item)}
                             >
                               {item.kind === 'task' &&
                                 (item.status === 'done' ? (
@@ -168,7 +169,7 @@ export default function Calendar() {
                                 ) : (
                                   <Circle size={6} fill="currentColor" />
                                 ))}
-                              <span>{item.title}</span>
+                              <span>{calendarTitle(item)}</span>
                             </button>
                           ))}
                       </div>
@@ -189,10 +190,10 @@ export default function Calendar() {
                   key={item.item_id}
                   className={`calendar-agenda-item calendar-${item.kind}${item.status === 'done' ? ' calendar-done' : ''}`}
                   onClick={() => setSelected(item)}
-                  aria-label={`${item.title}, ${formatDate(item.date)}`}
+                  aria-label={`${calendarTitle(item)}, ${formatDate(item.date)}`}
                 >
                   <span>{formatDate(item.date)}</span>
-                  <strong>{item.title}</strong>
+                  <strong>{calendarTitle(item)}</strong>
                   <span>{item.kind === 'task' ? 'Task' : 'Event'}</span>
                 </button>
               ))}
@@ -239,34 +240,42 @@ export default function Calendar() {
               )}
             </div>
             <div className="form-actions">
+              {!selected.event_id && selected.link?.startsWith('/handover/interview/') && (
+                <Link className="button primary" to={selected.link}>
+                  Open handover questions
+                </Link>
+              )}
               {selected.event_id && (
                 <Link className="button" to={`/events/${encodeURIComponent(selected.event_id)}`}>
                   Open event <ArrowUpRight size={14} />
                 </Link>
               )}
-              {selected.kind === 'task' && canEdit && (
-                <button
-                  className="button primary"
-                  disabled={action.pending}
-                  onClick={async () => {
-                    const result = await action.run(() =>
-                      api.task(selected.task_id ?? selected.item_id, {
-                        state: selected.status === 'done' ? 'todo' : 'done',
-                      }),
-                    );
-                    if (result.ok) {
-                      setSelected({
-                        ...selected,
-                        status: selected.status === 'done' ? 'open' : 'done',
-                      });
-                      data.reload();
-                      refresh();
-                    }
-                  }}
-                >
-                  {selected.status === 'done' ? 'Mark not done' : 'Mark done'}
-                </button>
-              )}
+              {selected.kind === 'task' &&
+                (selected.event_id ||
+                  (api.mode === 'demo' && !selected.link?.startsWith('/handover/interview/'))) &&
+                canEdit && (
+                  <button
+                    className="button primary"
+                    disabled={action.pending}
+                    onClick={async () => {
+                      const result = await action.run(() =>
+                        api.task(selected.task_id ?? selected.item_id, {
+                          state: selected.status === 'done' ? 'todo' : 'done',
+                        }),
+                      );
+                      if (result.ok) {
+                        setSelected({
+                          ...selected,
+                          status: selected.status === 'done' ? 'open' : 'done',
+                        });
+                        data.reload();
+                        refresh();
+                      }
+                    }}
+                  >
+                    {selected.status === 'done' ? 'Mark not done' : 'Mark done'}
+                  </button>
+                )}
             </div>
             <ErrorNotice message={action.error} />
           </>

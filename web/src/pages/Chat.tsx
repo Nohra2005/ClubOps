@@ -547,7 +547,7 @@ function ChatPanel({
           )}
         </div>
         {composer}
-        {empty && canEdit && (
+        {empty && canEdit && mode === 'ask' && (
           <div className="suggestions">
             {suggestions.map((question) => (
               <button

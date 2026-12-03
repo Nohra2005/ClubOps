@@ -190,3 +190,7 @@ without losing the file. Existing discarded uploads still need re-uploading.
 ## C-56 club identity
 
 A logo must persist for every member without letting one club view or change another club's image. C-56 stores sanitized images by authenticated club, retains the previous image on failed validation, and tests permissions, cross-club reads, recovery and desktop/phone layouts. The demo remains a preview rather than a substitute for shared storage.
+
+### C-63 audit follow-through across active work
+
+The audit predates several merged changes. Reconciled it against main in a separate worktree rather than changing the active C-62 chat-link branch. PR #364 also touches Calendar and Settings; C-63 keeps its session/forwarding work separate and changes different controls. User explicitly authorized the backend/calendar ownership crossing. No contract schema changes, paid calls, real club data, production writes or deployment are part of verification. D/F number allocation remains pending (#298/#321), with task-labelled evidence used instead of taking another owner's range.

@@ -58,7 +58,8 @@ const navigation = [
 ];
 
 function Shell() {
-  const { me, api, switchDemo, signOut, signingOut, signedOut, offline, isPresident } = useApp();
+  const { me, api, switchDemo, signOut, signingOut, signedOut, offline, isPresident, hasFeature } =
+    useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -98,7 +99,11 @@ function Shell() {
       </a>
       {!inInterview && (
         <BottomDock
-          items={navigation.filter((item) => item.to !== '/settings' || isPresident)}
+          items={navigation.filter(
+            (item) =>
+              (item.to !== '/settings' || isPresident) &&
+              (item.to !== '/inbox' || hasFeature('inbox')),
+          )}
           pathname={location.pathname}
           reviewCount={me.counts.review}
           overdueCount={me.counts.overdue_events}

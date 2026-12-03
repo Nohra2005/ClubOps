@@ -280,7 +280,7 @@ export default function Settings() {
               ) : (
                 <EmptyState
                   title="No documents yet."
-                  description="Add an authorized document from Chat with the + button."
+                  description="Add an authorized document with Upload in Knowledge, or the + button in Chat."
                 />
               )}
             </Resource>

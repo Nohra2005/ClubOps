@@ -1570,6 +1570,34 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Next:** green CI, merge and deploy the tested revision.
 
+## 2026-12-03 - C-63 Tatiana day-to-day UX audit
+
+**Owner:** Christophe; user explicitly authorized cross-owner backend/calendar audit fixes. Isolated branch `fix/c63-ux-audit` in `output/c63-ux-audit`, based on origin/main 75b896a5. C-62 / #365 remains untouched in the main checkout; #364 session/forwarding work remains separate.
+
+**Audit disposition:** #1 corrected FastAPI JSON body binding; #2 task/calendar completion and impact-report alias repaired; handover notes open questions instead of an invalid task mutation, complete after answers; #3 own pending interview visible on Events and local note stored without Google; #4 activation warning names unanswered officers; #5 demo notice conditional; #6 null scope describes existing every-event behavior; #7 task-first month/agenda labels retain event context without ID; #8 Inbox nav uses feature grant; #9 raw historical approver ID replaced by unavailable-name fallback (lost names cannot be reconstructed); #10 note explains Edit details / Request changes; #11 occurrence dates distinguish copies, series-wide edits remain a documented limit.
+
+**Small polish:** Teach chips hidden; gotcha reads Lesson learned; Show anyway saved per user/event/browser; Cancelled has its own event group; planning step 2 checkmark; Knowledge Upload mentioned; Social Media naming aligned; task completion requires current approval. Existing contracts unchanged.
+
+**State / checks:** local verification in progress; see PR for final results. Synthetic HTTP and scripted-provider tests only. Not deployed. No external email or Google writes.
+
+**Next:** teammate review and final CI; merge #364 and C-62 independently, then deploy via the established release thread. Confirm Google task reminder cleanup with a configured provider after deployment if needed. D/F ranges exhausted; allocation pending #298/#321.
+
+**Final verification:** web check passes (261 units, 43 tooling tests, lint/format/types/build). New HTTP audit checks pass on desktop and phone (6); existing HTTP/contract checks pass across the original run and isolated trace-output retry (78); demo handover/turnover checks pass across the run and the dated-link assertion retry (32). API/manual-task/handover/calendar focused suite passes. Full Python run reached 92.73% coverage; seven native-Windows deployment shell tests failed, and three old manual-task expectations were corrected for the audited behavior and pass in the focused rerun. Equivalent lint, formatting, strict types, schemas and task checks pass; make/uv are absent locally, so Linux CI remains the full-check gate. New task-scoped failure/decision entries avoid exhausted IDs.
+
+**Overlap check:** read active threads and open PRs; merged C-62/main with both logs retained. The source code from #364 and #366 merges cleanly in a non-mutating merge-tree check. #364 merges cleanly including documents. #366 already conflicts with main at the C-62 append points in design-log/failure-matrix; C-63 adds no additional conflicting files. Placed C-63 additions away from their append points; backend handoff is in event-packet.md rather than duplicating Joey's actively edited log. No changes were made to their checkouts or PRs.
+
+
+## 2026-12-03 - C-63 PR #367 browser CI follow-up
+
+**Did:** synced main without conflicts, preserving Joey's tracing/security work. CI found two demo regressions: newly approved plans stored an approver name where the UI expects a member ID, and the live-only calendar completion guard also hid supported demo club reminders. Demo approvals now store the ID (legacy saved demo names still resolve against cabinet members); club-wide completion stays available in demo except handover notes, whose answers must use the interview form. The manual-task fixture starts from an approved plan; the strict session/rehearsal fixtures register the new read-only own-handover lookup rather than treating it as an unexpected action.
+
+**Verification:** all affected desktop/phone browser tests pass: demo calendar/manual tasks/planning 8/8; HTTP rehearsal/session 16/16. Full web check passes (261 units, 43 tooling tests, lint, formatting, type checks and build). No backend behavior or contracts changed in this follow-up, no paid calls or production writes.
+
+**Next:** new CI on #367, teammate review, then the established release workflow. Not merged or deployed.
+
+
+**User review preference (3 Dec):** Christophe explicitly waived teammate review for his current and future assistant tasks. Recorded the scoped override in AGENTS.md and CONTRIBUTING.md; other contributors' own review rules, ownership, PRs and CI are retained. #367 may merge once CI passes, without waiting for a teammate approval.
+
 ## 2026-12-03 - C-65 stable chat viewport
 
 **Owner:** Christophe. **Status:** implementation complete; PR/release pending. Chat scrolls inside its message list; reply updates cannot scroll the page. The shell allocates remaining height to conversation/library, keeping the composer anchored. Textarea resizing occurs before paint. Reading older messages suspends follow-to-bottom; a new user send restores it. Empty-state suggestions are hidden in short windows to keep input reachable.

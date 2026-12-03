@@ -166,7 +166,8 @@ export default function NewEvent() {
           <span>{runId ? <Check size={12} /> : '1'}</span>Describe it
         </li>
         <li className={run?.question?.kind === 'details' ? 'current' : runId ? 'complete' : ''}>
-          <span>2</span>Check the details
+          <span>{runId && run?.question?.kind !== 'details' ? <Check size={12} /> : '2'}</span>Check
+          the details
         </li>
         <li className={runId && run?.question?.kind !== 'details' ? 'current' : ''}>
           <span>3</span>Build the plan

@@ -98,5 +98,5 @@ def calendar_note(club_id: str, row: Mapping[str, Any], due: date) -> CalendarIt
         date=due,
         owner_role=Role(row["role"]),
         reminders=[Reminder(on_day_at=time(9))],
-        link=f"/handover/interview/{row['role']}",
+        link=f"/handover/interview/{row['role']}?member={row['outgoing_id']}",
     )

@@ -31,7 +31,9 @@ function WorkToCarry({
         <ul className="turnover-work">
           {open?.map((event) => (
             <li key={event.event_id}>
-              <Link to={`/events/${encodeURIComponent(event.event_id)}`}>{event.title}</Link>
+              <Link to={`/events/${encodeURIComponent(event.event_id)}`}>
+                {event.title} · {event.start ? formatDate(event.start) : 'Day not set'}
+              </Link>
               <span>
                 {Math.max(0, event.task_count - event.tasks_done)} unfinished tasks
                 {event.overdue_tasks > 0 ? `, ${event.overdue_tasks} overdue` : ''}
@@ -49,6 +51,32 @@ function WorkToCarry({
         <Link to="/handover">Read the role references</Link>.
       </p>
     </section>
+  );
+}
+
+function ActivationHandoverWarning() {
+  const { api } = useApp();
+  const interviews = useResource(() => api.handoverInterviews(), [api]);
+  const pending = interviews.value?.filter((item) => item.status === 'questions');
+  return (
+    <div className="notice warning" role="status">
+      <div>
+        <strong>Check outgoing handovers before activating.</strong>
+        <p>Officers who leave lose access immediately and cannot finish their handovers.</p>
+        {interviews.loading ? (
+          <p>Checking unanswered handovers?</p>
+        ) : interviews.error ? (
+          <p>
+            Unanswered handovers could not be checked. Close this dialog and check them before
+            activating.
+          </p>
+        ) : pending?.length ? (
+          <p>Still waiting for: {pending.map((item) => item.outgoing.name).join(', ')}.</p>
+        ) : (
+          <p>No unanswered handovers found.</p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -296,6 +324,7 @@ function TurnoverFlow() {
       >
         {confirm === 'activate' ? (
           <>
+            <ActivationHandoverWarning />
             {live ? (
               <p>
                 ClubOps will switch to the incoming cabinet for <strong>{draft?.label}</strong> at
