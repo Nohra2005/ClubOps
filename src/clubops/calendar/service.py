@@ -27,7 +27,7 @@ from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway
 from clubops.contracts.calendar import CalendarItem, DeadlineTask, DeadlineTasksRequest
 from clubops.contracts.common import CABINET_ROLES, Role
 
-TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint, not a secret
+TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint, not a secret  # nosec B105
 QUEUE_FILE = "calendar-sync.db"  # private host data, never in the repository
 RENEW_HINT = (
     "The Calendar key expired or was revoked. In Testing mode Google cancels it every 7 days: "

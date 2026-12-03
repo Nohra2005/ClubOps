@@ -26,7 +26,7 @@ from clubops.inbox.gmail import GmailGateway
 from clubops.inbox.guards import InboxLedger
 from clubops.inbox_intake import InboxNotes, intake, parse_osa_senders
 
-TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint, not a secret
+TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint, not a secret  # nosec B105
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 PROFILE_URL = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
 SCOPE = "https://www.googleapis.com/auth/gmail.readonly"

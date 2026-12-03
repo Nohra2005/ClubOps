@@ -1,9 +1,9 @@
-.PHONY: setup check lint fmt types test schemas tasks tasks-check
+.PHONY: setup check lint fmt types test schemas tasks tasks-check security
 
 setup:            ## install dependencies from the lockfile
 	uv sync --locked
 
-check: lint types test schemas-check tasks-check   ## everything CI runs
+check: lint types test schemas-check tasks-check security   ## the Python checks CI runs
 
 lint:
 	uv run ruff check src tests scripts
@@ -24,6 +24,9 @@ schemas:          ## regenerate schemas/ and docs/capabilities.md after a contra
 
 schemas-check:
 	uv run python scripts/export_schemas.py --check
+
+security:         ## Bandit security lint (also run in CI; gitleaks runs in CI only)
+	uv run bandit -r src scripts -c pyproject.toml
 
 tasks:            ## show open tasks; WHO=tatiana|christophe|joey for one person
 	uv run python scripts/tasks.py $(if $(WHO),--who $(WHO),)

@@ -38,6 +38,6 @@ Kept current in every PR that changes what a row points to. The plan for coverin
 | Evaluation in CI with regression gates | `make eval` in CI | planned (C-22) |
 | Prompt and model versioning | `TraceMeta.prompt_version`, capability versions, prompt versions in every agent call | in place |
 | Frontend checks in CI | web lint, types, tests, build | planned (C-23) |
-| Secret scanning and security linting | gitleaks + security linter in CI | planned (J-16) |
+| Secret scanning and security linting | gitleaks over the full history (`secrets` job) and Bandit (`check` job, `make security`) in `.github/workflows/ci.yml`; exceptions explained in [.gitleaks.toml](../.gitleaks.toml) and `pyproject.toml` | in place (J-16) |
 | OpenTelemetry traces | one trace per agent run (Jaeger / Langfuse) | planned (C-25) |
 | Docker Compose | `docker-compose.yml` | planned (C-24) |

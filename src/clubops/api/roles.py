@@ -429,7 +429,7 @@ class ClubRequests:
     def _many(self, where: str, params: tuple[str, ...]) -> list[ClubRequest]:
         with self._lock:
             rows = self._db.execute(
-                f"SELECT {self._COLUMNS} FROM club_requests WHERE {where} ORDER BY created_at",  # noqa: S608 (fixed text)
+                f"SELECT {self._COLUMNS} FROM club_requests WHERE {where} ORDER BY created_at",  # noqa: S608 (fixed text)  # nosec B608
                 params,
             ).fetchall()
         return [ClubRequest(*row) for row in rows]
@@ -482,7 +482,7 @@ class ClubRequests:
             )
             with self._db:
                 self._db.execute(
-                    f"INSERT INTO club_requests ({self._COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",  # noqa: S608
+                    f"INSERT INTO club_requests ({self._COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",  # noqa: S608 - fixed column list, values are bound  # nosec B608
                     (
                         request.request_id,
                         request.email,
