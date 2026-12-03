@@ -100,6 +100,15 @@ export interface Me {
     end_date: string;
     acknowledged: boolean;
   };
+  /** HTTP (C-39): the club's active term; `officer` is true when this session's member is one of its officers. */
+  term?: {
+    id: string;
+    label: string;
+    start_date: string;
+    end_date: string;
+    officer: boolean;
+    acknowledged: boolean;
+  } | null;
 }
 export interface Source {
   original_id?: string;

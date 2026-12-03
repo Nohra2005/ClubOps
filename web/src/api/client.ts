@@ -1,5 +1,6 @@
 import { readRoles, type RoleInput } from '../roles/model';
 import type { TurnoverAction, TurnoverState } from '../turnover/model';
+import { readMeTerm, readTurnover, turnoverRequest } from '../turnover/http';
 import {
   readInterview,
   type HandoverInterview,
@@ -84,13 +85,32 @@ export class ApiClient {
       );
     return this.post<T>(`/__ui/${action}`, body);
   }
-  turnover(): Promise<TurnoverState> {
-    if (this.mode !== 'demo')
-      return Promise.reject(new ApiError('Term activation is not available yet.', 501));
-    return this.request<TurnoverState>('/__ui/turnover');
+  /** C-39: the server's term, draft, history and permissions (HTTP), or the synthetic demo lifecycle. */
+  async turnover(): Promise<TurnoverState> {
+    if (this.mode !== 'http') return this.request<TurnoverState>('/__ui/turnover');
+    return readTurnover(await this.request<unknown>('/turnover'));
   }
-  changeTurnover(action: TurnoverAction): Promise<TurnoverState> {
-    return this.extension<TurnoverState>('turnover', action);
+  async changeTurnover(action: TurnoverAction): Promise<TurnoverState> {
+    if (this.mode !== 'http') return this.extension<TurnoverState>('turnover', action);
+    if (action.kind === 'acknowledge')
+      throw new ApiError('Acknowledge from your workspace introduction.', 422);
+    const { method, path, body } = turnoverRequest(action);
+    return readTurnover(
+      await this.request<unknown>(path, { method, body, publicErrorDetail: 'plain' }),
+    );
+  }
+  /** One officer's acknowledgment of their active term, scoped by the server to the signed-in session. */
+  async acknowledgeTerm(id: string) {
+    if (this.mode !== 'http') {
+      await this.extension<TurnoverState>('turnover', { kind: 'acknowledge', id });
+      return;
+    }
+    const { path, body } = turnoverRequest({ kind: 'acknowledge', id });
+    const term = readMeTerm(
+      await this.request<unknown>(path, { method: 'POST', body, publicErrorDetail: 'plain' }),
+    );
+    if (!term?.acknowledged || term.id !== id)
+      throw new ApiError('Your acknowledgment was not confirmed. Try again.', 502);
   }
   async me() {
     const value = await this.request<unknown>('/me');

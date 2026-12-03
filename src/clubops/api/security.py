@@ -84,8 +84,11 @@ def _unb64(text: str) -> bytes:
 
 
 def sign_session(secret: str, member_id: str, club_id: str, now: float | None = None) -> str:
+    """``i`` is when the session was issued, in milliseconds: a cabinet turnover refuses sessions issued before it
+    for the people whose place in the cabinet changed (C-39, D-213)."""
+    at = now or time.time()
     payload = _b64(
-        json.dumps({"m": member_id, "c": club_id, "e": int((now or time.time()) + SESSION_SECONDS)}).encode()
+        json.dumps({"m": member_id, "c": club_id, "e": int(at + SESSION_SECONDS), "i": int(at * 1000)}).encode()
     )
     mac = _b64(hmac.new(secret.encode(), payload.encode(), hashlib.sha256).digest())
     return f"{payload}.{mac}"
@@ -93,6 +96,13 @@ def sign_session(secret: str, member_id: str, club_id: str, now: float | None = 
 
 def read_session(secret: str, token: str | None, now: float | None = None) -> tuple[str, str] | None:
     """(member_id, club_id) if the cookie is ours and not expired."""
+    found = read_session_issued(secret, token, now)
+    return None if found is None else (found[0], found[1])
+
+
+def read_session_issued(secret: str, token: str | None, now: float | None = None) -> tuple[str, str, int] | None:
+    """(member_id, club_id, issued_ms) if the cookie is ours and not expired. A cookie from before C-39 has no
+    issue time; it is taken as issued a full session length before it expires (never later than it really was)."""
     if not token or token.count(".") != 1:
         return None
     payload, mac = token.split(".")
@@ -103,9 +113,12 @@ def read_session(secret: str, token: str | None, now: float | None = None) -> tu
         data = json.loads(_unb64(payload))
     except ValueError:
         return None
-    if int(data.get("e", 0)) < (now or time.time()):
+    expires = int(data.get("e", 0))
+    if expires < (now or time.time()):
         return None
-    return str(data["m"]), str(data["c"])
+    issued = data.get("i")
+    issued_ms = int(issued) if isinstance(issued, int) else (expires - SESSION_SECONDS) * 1000
+    return str(data["m"]), str(data["c"]), issued_ms
 
 
 # ----------------------------------------------------------------- members
@@ -137,6 +150,11 @@ class MemberStore:
                     (key, old.value),
                 )
             self._db.execute("UPDATE members SET role_key = role WHERE role_key IS NULL OR role_key = ''")
+            # C-39 (D-213): a turnover ends the sessions of everyone whose place in the cabinet changed. A session
+            # issued before ``not_before_ms`` for that member id is refused; the person signs in again.
+            self._db.execute(
+                "CREATE TABLE IF NOT EXISTS session_floors (member_id TEXT PRIMARY KEY, not_before_ms INTEGER NOT NULL)"
+            )
 
     def close(self) -> None:
         with self._lock:
@@ -155,6 +173,11 @@ class MemberStore:
         return None if row is None else Member(row[0], row[1], row[2], row[3], Role(row[4]), row[5] or "")
 
     _COLUMNS = "SELECT member_id, club_id, name, email, role, role_key FROM members"
+
+    def session_floor(self, member_id: str) -> int:
+        """Sessions for this member id issued at or before this time (ms) are no longer valid (C-39); 0 if none."""
+        row = self._one("SELECT not_before_ms FROM session_floors WHERE member_id = ?", (member_id,))
+        return int(row[0]) if row else 0
 
     def get(self, member_id: str) -> Member | None:
         return self._row(self._one(f"{self._COLUMNS} WHERE member_id = ?", (member_id,)))
