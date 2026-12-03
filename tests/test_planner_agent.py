@@ -4,6 +4,7 @@ is free and gives the same result each time. Synthetic data only."""
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -521,6 +522,11 @@ def test_self_check_asks_before_finishing_when_a_rule_is_unsure_and_a_fact_is_mi
     refused = next(n for n in state.notes if n.startswith("refused finish: Before finishing:"))
     # a missing fact and the open rule are both listed with their keys, so either can be asked in the chat (F-592)
     assert "audience: " in refused and "AUB students only" in refused and "guest-approval: " in refused
+    # F-430: the check is deliberate, so the steps panel gets a completed step saying what it found, not a failure
+    check = state.run.steps[-2]
+    assert (check.tool, check.state) == ("finish", StepState.DONE)
+    assert re.fullmatch(r"Checked before finishing: \d+ open points? found", check.text)
+    assert state.run.steps[-1].state is StepState.QUESTION
 
 
 def test_self_check_runs_twice_so_the_agent_can_still_finish(memory: KnowHowStore, directory: Directory) -> None:
@@ -1437,6 +1443,7 @@ def test_a_speaker_the_rules_quote_but_the_facts_lack_is_recorded_before_finishi
     skip = Script(*full_plan(), step(Tool.FINISH, say="No speaker to record"))
     state = planner(memory, directory, skip, rules=judge).start(request(words), "run-f635b")
     assert state.run.status is RunStatus.DONE and state.spec.speakers == []
+    _shown_as_check(state, "Checked the facts against the rules: one point to look at again")  # F-430
 
 
 def test_what_happens_is_recorded_with_a_quote_and_without_dates(memory: KnowHowStore, directory: Directory) -> None:
@@ -1585,6 +1592,7 @@ def test_a_plan_does_not_finish_without_the_title_approve_needs_when_the_answer_
     state = p.answer(p.start(request(), "run-title"), "Title: Night talk for members.")
     assert state.run.status is RunStatus.DONE and state.spec.title == "Night talk for members"
     assert any(n.startswith("refused finish: Approve needs the event's title.") for n in state.notes)
+    _shown_as_check(state, "Checked the title Approve needs: none recorded yet")
 
 
 def test_a_plan_with_no_title_anywhere_still_finishes_after_one_reminder(
@@ -1604,6 +1612,12 @@ def test_a_plan_with_no_title_anywhere_still_finishes_after_one_reminder(
     state = p.answer(p.start(request(), "run-no-title"), "We have not picked one yet.")
     assert state.run.status is RunStatus.DONE and state.spec.title is None
     assert sum(n.startswith("refused finish: Approve needs") for n in state.notes) == 1
+
+
+def _shown_as_check(state: RunState, text: str) -> None:
+    """F-430: a deliberate self-check is one completed step in the panel; nothing in the run reads as failed."""
+    assert [s.state for s in state.run.steps if s.text == text] == [StepState.DONE]
+    assert not any(s.state is StepState.FAILED for s in state.run.steps)
 
 
 def _files_a_proposal(memory: KnowHowStore) -> None:
@@ -1633,6 +1647,7 @@ def test_a_plan_is_asked_once_to_choose_the_sdgs_before_it_finishes(memory: Know
     state = planner(memory, directory, script, step_limit=12).start(request(), "run-sdgs")
     assert state.run.status is RunStatus.DONE and state.spec.sdgs == [3]
     assert sum(n.startswith("refused finish: No SDG chosen") for n in state.notes) == 1
+    _shown_as_check(state, "Checked the OSA proposal: no SDG chosen yet")
 
 
 def test_a_plan_where_no_sdg_fits_still_finishes_after_one_reminder(memory: KnowHowStore, directory: Directory) -> None:

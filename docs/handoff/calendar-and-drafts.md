@@ -638,3 +638,13 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Next:** Independent review. After deployment, check one add and one restore on a synthetic event against a real Google calendar.
 
 **Open questions / blockers:** Tatiana to confirm the title format in `docs/calendar-contract.md`. Limits found are in `docs/limitations.md`, including late notes removed by a full calendar rewrite.
+
+## 2026-12-03 - Joey: J-34 planner self-checks are not failures (fix/planner-selfcheck-not-failed)
+
+**Did:** The four deliberate hold-backs before finishing are saved as completed steps with a plain line (D-212, F-430). The red question in the report was from a build older than C-59; added a guard test (F-431). Traced "Sending your answer…": no hang, no change.
+
+**State:** In review. Changes the planner (Tatiana's folder) and one web test (Christophe's), at the user's request. No contract, prompt or model-note change; synthetic tests only.
+
+**Next:** Review, merge, deploy.
+
+**Open questions / blockers:** Should other held-back steps also stop reading as "Failed"?
