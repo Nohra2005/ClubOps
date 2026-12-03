@@ -28,8 +28,8 @@ claimed fixed until it is merged and deployed.
    rule it read, but who approves, whether a request is accepted, and how money is paid or reimbursed are
    OSA's decisions. When ClubOps does not know a rule, it says who to ask; it does not invent one.
    No source we can read says whether an internal meeting (cabinet training, handover, adviser meeting) needs
-   the OSA proposal and the adviser's approval; for such a meeting the plan shows "Ask OSA" instead of a task
-   (F-627). The model decides what is internal, by who attends and why (F-636); if it reads a cabinet training
+   the OSA proposal and the adviser's approval; for such a meeting the plan has no task for it and a plan note
+   says "Check with OSA" and what no source settles (F-627, F-638). The cabinet must ask OSA itself. The model decides what is internal, by who attends and why (F-636); if it reads a cabinet training
    as an event, the proposal tasks show, and the cabinet can lift them by answering what OSA said (F-540).
 
 ## Planning and knowledge
