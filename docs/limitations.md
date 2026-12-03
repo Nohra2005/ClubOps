@@ -111,6 +111,13 @@ claimed fixed until it is merged and deployed.
     model judges; a model can also keep a club-habit step that does not fit an event another organization runs. The
     cabinet marks such a task not needed (F-652). The external-organization row can appear for a business that
     sponsors an event.
+20. **Club-habit steps for a run still reach events that are not runs** (F-659, live re-test 3 Dec, last run).
+    The first C05 run (a breakfast at a cafe after a run) had no habit tasks; the rerun kept 15 run-habit steps
+    (poll, meeting point, route, lists of organizers and sponsors). W01 (a race another organization runs) fell
+    from 10 to 4 steps, all about telling members. The planner prompt asks the model to keep only fitting steps; the
+    model's choice varies from run to run and code does not check it (no word lists). The cabinet marks such tasks
+    not needed (F-652). The rule "conference, gala or over $1,000" and the expense-form rule can stay "not
+    confirmed" after the cabinet said the club spends nothing.
 
 15. **The handover overview is a snapshot, not a transfer.** `GET /api/handover-overview` lists each cabinet role's open
     tasks, pending approvals, events and thin or soon-expiring knowledge. It does not move any task to a new owner
