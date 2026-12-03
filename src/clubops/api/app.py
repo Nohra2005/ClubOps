@@ -50,6 +50,7 @@ from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.branding import LogoStore, logo_router
 from clubops.api.handover import guide_view
+from clubops.api.handover_overview import overview as handover_overview
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
@@ -1492,6 +1493,19 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         with club(member.club_id) as (store, _, _, _):
             request = HandoverRequest(club_id=member.club_id, role=role, outgoing=member.member_id, as_of=today())
             return dict(guide_view(build_handover(store, request), store.current(member.club_id, today())))
+
+    @app.get("/api/handover-overview")
+    def handover_summary(member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
+        """Per cabinet role: open work that moves to the next officer, and how thin its knowledge is (read-only)."""
+        events, tasks = event_rows(member.club_id)
+        held: dict[Role, str] = {}
+        for m in members.of_club(member.club_id):
+            if m.is_cabinet:
+                held.setdefault(m.role, roles.name_of(m))
+        with club(member.club_id) as (store, _, _, _):
+            items = store.visible(member.club_id)
+        order = list(Role)
+        return handover_overview(sorted(held.items(), key=lambda kv: order.index(kv[0])), events, tasks, items, today())
 
     # --------------------------------------------------------------- usage
 

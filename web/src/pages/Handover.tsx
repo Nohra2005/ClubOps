@@ -22,6 +22,8 @@ export default function Handover() {
     () => (me.role === 'adviser' ? Promise.resolve([]) : api.handoverInterviews()),
     [api, me.role],
   );
+  const overview = useResource(() => api.handoverOverview(), [api]);
+  const mine = overview.value?.roles.find((r) => r.role === role);
   const interview = interviews.value?.find((i) => i.role === role);
   const openQuestions = [
     ...(interview?.open_questions ?? []),
@@ -132,6 +134,39 @@ export default function Handover() {
                   }
                   retry={interviews.reload}
                 />
+                {mine && (
+                  <section className="panel handover-open" aria-label="Moving to the next officer">
+                    <h2>Moving to the next officer</h2>
+                    <ul>
+                      {[...mine.approvals, ...mine.tasks].map((t) => (
+                        <li key={t.task_id}>
+                          <p>{t.title}</p>
+                          <span>
+                            {t.event} · due {t.due}
+                          </span>
+                        </li>
+                      ))}
+                      {mine.events.map((e) => (
+                        <li key={e.event_id}>
+                          <p>{e.title}</p>
+                          <span>Event · {e.start.slice(0, 10) || 'no date'}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {!mine.tasks.length && !mine.approvals.length && !mine.events.length && (
+                      <p className="inline-note">No open work is assigned to this role.</p>
+                    )}
+                    {mine.needs_interview && (
+                      <p className="inline-note">
+                        {mine.knowledge.count} approved facts for this role
+                        {mine.knowledge.expiring.length
+                          ? `, ${mine.knowledge.expiring.length} expiring within 30 days`
+                          : ''}
+                        . Interview the outgoing officer.
+                      </p>
+                    )}
+                  </section>
+                )}
                 {interview?.status === 'questions' &&
                   interview.outgoing.member_id === me.user.member_id && (
                     <p className="handover-answer-entry">
