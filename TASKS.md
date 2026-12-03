@@ -926,7 +926,7 @@ Reference documents:
 - Owner: christophe
 - Status: doing
 - Needs: none
-- What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62 and #364, fix outstanding web flows and record backend/calendar items requiring owner authorization.
+- What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
 - Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
 
 ## Joey: calendar, reminders, drafts

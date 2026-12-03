@@ -134,8 +134,13 @@ export default function Events() {
     },
     {
       value: 'past',
-      label: 'Past / cancelled',
-      events: list.filter((e) => ['closed', 'cancelled'].includes(e.status)),
+      label: 'Past',
+      events: list.filter((e) => e.status === 'closed'),
+    },
+    {
+      value: 'cancelled',
+      label: 'Cancelled',
+      events: list.filter((e) => e.status === 'cancelled'),
     },
   ];
   return (

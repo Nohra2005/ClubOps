@@ -99,7 +99,7 @@ test('turnover replaces the cabinet once, preserves history and introduces each 
   await expect(
     arrival
       .getByRole('region', { name: 'Inherited work' })
-      .getByRole('link', { name: 'Sunset campus run', exact: true }),
+      .getByRole('link', { name: /^Sunset campus run .+\d/ }),
   ).toBeVisible();
   await expect(
     arrival
