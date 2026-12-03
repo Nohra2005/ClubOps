@@ -159,3 +159,49 @@ test('a single long unbroken question wraps inside the form', async ({ page }) =
   expect(await noSideScroll(page)).toBe(true);
   await expect(send(page)).toBeVisible();
 });
+
+test('many tiny questions still leave an answerable form', async ({ page }) => {
+  const state = await open(page, 'X? '.repeat(60).trim());
+  await expect(next(page)).toHaveCount(0);
+  await box(page).fill('Please clarify which details matter first.');
+  await send(page).click();
+  await expect(page.locator('.agent-question')).toContainText(nextQuestion);
+  expect(state.answerTexts).toEqual(['Please clarify which details matter first.']);
+});
+
+test('pending answers are read-only and a new identical question starts empty', async ({
+  page,
+}) => {
+  const question = 'What time does the synthetic event begin?';
+  await open(page, question);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/runs/*/answer', async (route) => {
+    const runId = new URL(route.request().url()).pathname.split('/')[3];
+    await gate;
+    await route.fulfill({
+      json: {
+        run_id: runId,
+        club_id: 'running-club',
+        event_id: null,
+        status: 'waiting_for_user',
+        steps_used: 2,
+        step_limit: 60,
+        cost_usd: '0.002',
+        cost_limit_usd: '0.05',
+        steps: [
+          { n: 1, tool: 'ask-user', text: `Q: ${question} A: 9am`, state: 'done' },
+          { n: 2, tool: 'ask-user', text: question, state: 'question' },
+        ],
+      },
+    });
+  });
+  await box(page).fill('9am');
+  await send(page).click();
+  await expect(box(page)).toHaveAttribute('readonly', '');
+  release();
+  await expect(box(page)).not.toHaveAttribute('readonly', '');
+  await expect(box(page)).toHaveValue('');
+});

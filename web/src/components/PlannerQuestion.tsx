@@ -25,7 +25,9 @@ export function PlannerQuestion({
   onAnswer: (answer: string) => void;
 }) {
   const found = questionParts(text);
-  const parts = found.length ? found : [[{ text, asks: false }]];
+  // Very large batches must still leave space for a real answer, not just blank placeholders.
+  const fits = joinAnswers([], found.length).length < ANSWER_LIMIT;
+  const parts = found.length ? (fits ? found : [found.flat()]) : [[{ text, asks: false }]];
   const many = parts.length > 1;
   const [draft, setDraft] = useState({ question: text, answers: [] as string[], index: 0 });
   const { answers, index } = draft.question === text ? draft : { answers: [], index: 0 };
@@ -53,6 +55,7 @@ export function PlannerQuestion({
       aria-label={many ? 'Questions from the planner' : 'Question from the planner'}
       onSubmit={(e) => {
         e.preventDefault();
+        if (pending || blocked) return;
         if (!last) go(at + 1);
         else if (answered && !tooLong) onAnswer(sent);
       }}
@@ -71,6 +74,7 @@ export function PlannerQuestion({
         </span>
         <LimitedTextarea
           ref={field}
+          readOnly={pending}
           value={value}
           onChange={(e) => {
             const next = [...answers];

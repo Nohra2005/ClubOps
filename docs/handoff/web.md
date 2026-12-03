@@ -1515,3 +1515,5 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Next:** review and merge, then deploy. Joey's #337 edits `questionLines.ts` and `QuestionText.test.tsx` too; whichever merges second resolves the conflict (keep both sets of tests).
 
 **Open questions / blockers:** the planner still writes grouped questions in one step; asking one question per turn is a backend planner change for Tatiana. A question joined in one sentence ("What time, and will there be posters?") stays one question. The design-log note has no D-number yet (#298/#321).
+
+**Independent Codex review follow-up:** fall back to one answer field when a large group cannot fit its numbered blank placeholders within the limit; freeze edits during a pending send; scope form state by run/question-step identity. Added browser regressions. Merged main's Joey quotation parser (#337), keeping its tests and C-59 helpers.

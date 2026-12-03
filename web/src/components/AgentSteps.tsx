@@ -117,6 +117,7 @@ export function AgentSteps({
           )}
           {asking !== undefined && onAnswer && (
             <PlannerQuestion
+              key={`${run.run_id}:${run.steps.filter((step) => step.state === 'question').at(-1)?.n ?? run.steps_used}`}
               text={asking}
               pending={pending}
               blocked={Boolean(unconfirmedAction)}
