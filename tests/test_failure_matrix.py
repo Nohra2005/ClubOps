@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import itertools
 import re
 from pathlib import Path
 
@@ -35,3 +36,14 @@ def test_covered_rows_point_to_existing_tests() -> None:
         if name not in names:
             missing.append(f"{fid}: {ref}")
     assert not missing, f"failure-matrix rows without a real test: {missing}"
+
+
+def test_every_row_stays_inside_a_table() -> None:
+    """A blank line left by a merge splits the table, so the rows after it render as plain text."""
+    lines = Path("docs/failure-matrix.md").read_text().splitlines()
+    stray = [
+        line.split("|")[1].strip()
+        for before, line in itertools.pairwise(lines)
+        if ROW.match(line.strip()) and not before.startswith("|")
+    ]
+    assert not stray, f"failure-matrix rows cut off from their table by a blank line: {stray}"
