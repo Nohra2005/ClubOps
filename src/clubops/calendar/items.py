@@ -22,7 +22,7 @@ from clubops.contracts.planning import Plan
 
 
 def event_task_title(event_id: str, title: str, event_title: str | None = None) -> str:
-    """``Event title [short id]: task``, so tasks of events running at the same time can be told apart (F-425)."""
+    """``Event title [short id]: task``, so tasks of events running at the same time can be told apart (F-427)."""
     label = f"{event_title[:45].rstrip()} " if event_title else ""
     return f"{label}[{event_id.removeprefix('ev-')[-6:]}]: {title}"[:200]
 

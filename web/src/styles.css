@@ -1574,6 +1574,9 @@ kbd {
   line-height: 1.55;
   min-width: 0;
 }
+.question-line {
+  display: block;
+}
 .agent-question textarea {
   width: 100%;
   min-height: 86px;

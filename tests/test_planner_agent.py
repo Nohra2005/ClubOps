@@ -1848,3 +1848,22 @@ def test_a_rebuild_keeps_the_habit_steps_the_first_plan_kept(memory: KnowHowStor
         request(), "run-r3", other, earlier=earlier_reading(first), earlier_habits=earlier_habits(first)
     )
     assert len([t for t in state.plan.tasks if t.from_item == "kh-fun-run-habit"]) == 2  # type: ignore[union-attr]
+
+
+def test_a_grouped_question_is_stored_whole_so_old_runs_and_answers_still_match(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-422: the web app splits a grouped question into lines only when it shows it. The server keeps one string,
+    so a run saved before the change loads as it was and its answer is kept against that same question."""
+    grouped = "Can outside guests come? How are costs covered (club account, sponsor, or no expenses)?"
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=FACTS.model_copy(update={"audience": None})),
+        step(Tool.ASK_USER, question=grouped, question_keys=["audience"]),
+        step(Tool.CHECK_RULES),
+    )
+    agent = planner(memory, directory, script, step_limit=3)
+    waiting = agent.start(request("Fun run on Green Field on 25 Oct"), "run-stored")
+    loaded = RunState.model_validate_json(waiting.model_dump_json())
+    assert loaded.run.steps[-1].text == grouped
+    state = agent.answer(loaded, "Not sure yet")
+    assert [(a.question, a.answer, a.keys) for a in state.spec.answers] == [(grouped, "Not sure yet", ["audience"])]

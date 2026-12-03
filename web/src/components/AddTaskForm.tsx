@@ -6,7 +6,7 @@ import { useAction } from '../hooks';
 import type { TaskRoleOption } from '../roles/taskRoles';
 import { ErrorNotice } from './ui';
 
-/** A member's own task on an event. The same request id is sent until the task is saved or changed (F-422). */
+/** A member's own task on an event. The same request id is sent until the task is saved or changed (F-424). */
 export function AddTaskForm({
   eventId,
   revision,

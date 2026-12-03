@@ -80,7 +80,7 @@ def manual(c: TestClient, event_id: str) -> list[dict[str, Any]]:
 
 
 def test_repeating_a_request_adds_one_task_and_a_changed_one_is_refused(client: TestClient, scripts: Scripts) -> None:
-    """F-422: a double click or a retry after a lost reply must not add the task twice."""
+    """F-424: a double click or a retry after a lost reply must not add the task twice."""
     event_id = new_event(client, scripts)
     before = detail(client, event_id)["task_count"]
     payload = body(client, event_id, title="  Collect   the banner ")
@@ -126,7 +126,7 @@ def test_nothing_reaches_the_calendar_until_the_plan_is_approved(
 def test_a_task_added_after_approval_is_synced_alone(
     client: TestClient, scripts: Scripts, data_dir: Path, google: FakeGoogle
 ) -> None:
-    """Only the new item is written: a full re-sync would move past tasks and cancel late-task notes (F-424)."""
+    """Only the new item is written: a full re-sync would move past tasks and cancel late-task notes (F-426)."""
     event_id = new_event(client, scripts)
     approve(client, event_id)
     before = items(data_dir)
@@ -146,7 +146,7 @@ def test_a_task_added_after_approval_is_synced_alone(
 def test_manual_tasks_survive_a_rebuild_and_wait_for_the_new_approval(
     client: TestClient, scripts: Scripts, data_dir: Path
 ) -> None:
-    """F-423: the planner replaces its own plan; a member's task keeps its state and owner."""
+    """F-425: the planner replaces its own plan; a member's task keeps its state and owner."""
     event_id = new_event(client, scripts)
     kept = add(client, event_id, body(client, event_id)).json()
     client.patch(f"/api/tasks/{kept['task_id']}", json={"state": "done"}, headers=HEADERS)
@@ -246,7 +246,7 @@ def other_club_role(data_dir: Path) -> None:
 def test_a_role_the_club_does_not_define_is_refused(
     client: TestClient, scripts: Scripts, data_dir: Path, role: str
 ) -> None:
-    """F-421: every cabinet role was offered and accepted, whichever roles the club had."""
+    """F-423: every cabinet role was offered and accepted, whichever roles the club had."""
     other_club_role(data_dir)
     event_id = new_event(client, scripts)
     refused = add(client, event_id, body(client, event_id, owner_role=role))
@@ -278,7 +278,7 @@ def test_who_cannot_add_and_what_is_refused(client: TestClient, scripts: Scripts
     event_id = new_event(client, scripts)
     assert add(client, event_id, body(client, event_id, title="   ")).status_code == 422
     assert add(client, event_id, body(client, event_id, title="x" * 201)).status_code == 422
-    for due in ("9999-12-31", "2000-01-01"):  # a far date would break the calendar's all-day end (F-426)
+    for due in ("9999-12-31", "2000-01-01"):  # a far date would break the calendar's all-day end (F-428)
         assert add(client, event_id, body(client, event_id, due=due)).status_code == 422
     assert add(client, event_id, body(client, event_id, request_id="not-a-uuid")).status_code == 422
     assert add(client, "ev-missing", body(client, event_id)).status_code == 404

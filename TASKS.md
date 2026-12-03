@@ -1163,6 +1163,14 @@ Reference documents:
 - What: Audit all eleven numbered patterns in the supplied 1 Dec report and its 2 Dec update against merged PRs, current implementation and regression tests. Implement only reproduced remaining faults.
 - Done when: Each pattern has a merged PR and current regression evidence or a reproduced open issue; record the implementation/live-verification distinction in Joey's handoff.
 
+### J-33 Show each grouped planner question on its own line
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: The planner's grouped step question is one block of prose. The planning panel shows each question on its own line marked with a question-mark emoji; the stored text and answer matching are unchanged (D-209, F-422).
+- Done when: formatting and stored-run tests pass, `make check` and the web check pass, and the web owner has reviewed the PR.
+
 ### J-32 Club-specific task roles, manual tasks and event-labelled calendar entries
 
 - Owner: joey

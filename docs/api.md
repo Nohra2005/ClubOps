@@ -40,7 +40,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Events | `PATCH /api/events/{id} {fields}` | live for title, date, time, end_time, venue, audience (`AUB students only` / `AUB and outside guests`), has_prizes, catering (`yes`/`no`), description |
 | Events | `POST /api/events/{id}/rebuild` | live (202, background) |
 | Events | `POST /api/events/{id}/approve-plan {revision}` | live |
-| Events | `PATCH /api/tasks/{task_id} {state, owner_role, needed}` | live; `owner_role` must be the task label of one of the club's roles (422 otherwise, F-421); `needed: false` marks the task not needed, `true` restores it with its state and owner |
+| Events | `PATCH /api/tasks/{task_id} {state, owner_role, needed}` | live; `owner_role` must be the task label of one of the club's roles (422 otherwise, F-423); `needed: false` marks the task not needed, `true` restores it with its state and owner |
 | Events | `POST /api/events/{id}/tasks {request_id, revision, title, due, owner_role}` | live (J-32): a member's own task, before or after approval; returns the task (`manual: true`). `request_id` is a client UUID: the same request again returns the same task, a different body 409. A new task on an old `revision` or a cancelled event 409; a role the club lacks or a due date more than a year past or two years ahead 422. Sent to the calendar at once only while the current plan is approved |
 | Events | `GET /api/tasks/late` | live: own club's late tasks `[{task_id, event_id, event, title, owner_role, due, days_late}]`, most late first (D-282) |
 | Events | `POST /api/events/{id}/drafts/{type}` | 501 until J-07 is wired |

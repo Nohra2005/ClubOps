@@ -386,7 +386,7 @@ def test_google_calendar_retries_only_rate_limits(
 
 
 def test_calendar_titles_tell_simultaneous_events_apart() -> None:
-    """F-425: two events running at once had identical task titles, the impact report included."""
+    """F-427: two events running at once had identical task titles, the impact report included."""
     start = datetime.fromisoformat("2026-11-03T18:00:00+02:00")
     task = PlanTask(task_id="book-room", title="Book the room", due=date(2026, 11, 1), state=TaskState.TODO)
     titles = []

@@ -1489,6 +1489,16 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Next:** review and merge, then deploy. A D-number for the design-log row is still pending (#298/#321).
 
+## 2026-12-03 - Joey: J-33 planner question lines (fix/planner-question-lines)
+
+**Did:** The planning panel shows each grouped planner question on its own marked line (`questionLines.ts`, `QuestionText.tsx`). Display only. D-209 / F-422.
+
+**State:** In review. Changes Christophe's `web/` folder, including one assertion in `reliability-c54-http.spec.ts`.
+
+**Next:** Christophe reviews and merges if happy.
+
+**Open questions / blockers:** Two questions joined in one sentence ("What time, and will there be posters?") stay on one line.
+
 ## 2026-12-03 - J-32 event page task controls (Joey, user-authorized in Christophe's folder)
 
 **Did:** Owner dropdowns show the club's own roles by name; "Add a task" form on the event page; a count at the top jumps to dismissed tasks, which show owner, due date and progress. Demo adapter serves `GET /roles` and the add-task call. `web/e2e/manual-tasks.spec.ts` covers desktop and phone.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { taskRoleName, taskRoleOptions } from './taskRoles';
 
-describe('task role choices (J-32, F-421)', () => {
+describe('task role choices (J-32, F-423)', () => {
   const options = taskRoleOptions([
     { name: 'President', task_label: 'president' },
     { name: 'Social Media', task_label: 'communications' },

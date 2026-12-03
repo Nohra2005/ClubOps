@@ -14,6 +14,10 @@ drop extra body fields and keep metadata out of browser storage. Date/forwarder
 labels are documented strings that can be empty; Not supplied is the display for
 missing descriptive values. Adviser sessions do not mount either resource.
 
+Skipped rows show the subject and the web app's own sentence for the `reason` code
+(`src/inbox/skip-reasons.ts`), not the code or the server's `why`. An unknown code
+gets a general sentence with the code as a small detail. Add new server codes there.
+
 Each waiting message has a separate Read this control and cost confirmation.
 Cancel, typing and browsing make no capture request. Confirm sends only the
 encoded message ID to `POST /api/inbox/{id}/capture`, with cookies and CSRF header.

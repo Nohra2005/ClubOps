@@ -67,7 +67,7 @@ def late_notes(
         owner = Role(row["owner_role"])
         owner_id, president_id = note_ids(row)
         days = row["days_late"]
-        title = event_task_title(  # the same event label as the task's own item (F-425)
+        title = event_task_title(  # the same event label as the task's own item (F-427)
             row["event_id"],
             f"Too late: {row['title']}. Ask OSA for an exception."  # F-599
             if row.get("too_late")

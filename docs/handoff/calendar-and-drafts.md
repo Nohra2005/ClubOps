@@ -619,7 +619,7 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 
 ## 2026-12-03 - Joey: J-32 club task roles, members' tasks, event-labelled calendar entries
 
-**Did:** `POST /api/events/{id}/tasks` (idempotent by request id, revision checked); members' tasks stored apart from the plan; owners limited to the club's role labels; calendar task and late-note titles prefixed with the event and a short id; clearer restore of dismissed tasks. D-209, D-210, F-421 to F-427. No contract or schema change.
+**Did:** `POST /api/events/{id}/tasks` (idempotent by request id, revision checked); members' tasks stored apart from the plan; owners limited to the club's role labels; calendar task and late-note titles prefixed with the event and a short id; clearer restore of dismissed tasks. D-210, D-211, F-423 to F-429. No contract or schema change.
 
 **State:** Synthetic tests only; no live calendar, deployment or real club data. Check results are in the PR.
 
