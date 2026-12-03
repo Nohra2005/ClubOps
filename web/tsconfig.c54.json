@@ -5,6 +5,7 @@
     "e2e/reliability-c54-http.spec.ts",
     "e2e/reliability-c54-followup.spec.ts",
     "e2e/reliability-c54-live.spec.ts",
+    "e2e/planner-questions.spec.ts",
     "reliability/c54/reporter.ts",
     "playwright.c54.http.config.ts",
     "playwright.c54.live.config.ts"

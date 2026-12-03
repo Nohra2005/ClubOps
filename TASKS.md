@@ -870,6 +870,14 @@ Reference documents:
 - What: Fix three screens that looked unfinished. Event draft cards: Tone and Write draft side by side, short copy, writing placeholder inside the card, no stretched empty cards (#332). Inbox skipped emails: plain sentences instead of raw reason codes, consistent links, shorter copy (#333). Top bar: removed the ↵ hint, plain round bell, even spacing, truncated name; narrow-phone overflow fixed (#334).
 - Done when: merged with green CI and deployed (main `19dfad1`, 3 Dec).
 
+### C-59 Planner questions: shown once, answered one at a time
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: The planning panel showed the current planner question twice (in red in the step list, then again above the answer box) and asked a grouped question as one long chain with one box. Show it once, in the answer form; the step only points to it in neutral colour; answered questions stay readable in full in the step history. Answer a grouped question one question at a time (own box, Back/Next) and send one numbered answer in a single request: same `POST /api/runs/{id}/answer {text}` contract, no extra model call, whole question and every answer kept. Replace the ❓ emoji with the shared lucide help icon; cleaner spacing on desktop and phone. Web only (F-581).
+- Done when: `npm run check`, the HTTP question/reliability suites and demo suites pass on desktop and phone, and the PR is reviewed. The backend still writes grouped questions; asking one question per turn is a planner change for its owner.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

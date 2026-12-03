@@ -100,6 +100,10 @@ claimed fixed until it is merged and deployed.
     the working day before the proposal deadline; one it misses keeps its usual date (the day before the event
     when the habit gives no lead time). The plan's step note lists what moved. Due dates cannot be edited by
     hand, so a missed one is caught by reading the task list before approving and rebuilding the plan.
+18. **The planner still asks several things in one question** (F-581, C-59). The page splits a grouped question
+    at each sentence-ending question mark and asks the parts one at a time, then sends one numbered answer. Two
+    questions joined in one sentence ("What time, and will there be posters?") stay one question, and the model
+    reads which number answers which part. Asking one question per turn is a planner change not made yet.
 
 ## Evaluation
 

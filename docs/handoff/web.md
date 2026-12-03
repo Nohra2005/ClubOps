@@ -1522,3 +1522,15 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Owner dropdowns show the club's own roles by name; "Add a task" form on the event page; a count at the top jumps to dismissed tasks, which show owner, due date and progress. Demo adapter serves `GET /roles` and the add-task call. `web/e2e/manual-tasks.spec.ts` covers desktop and phone.
 
 **Next:** Christophe to review the layout. Home-page late list and Calendar details still show the generic role label.
+
+## 2026-12-03 - C-59 planner questions shown once, one at a time
+
+**Owner:** Christophe. **Status:** PR open for review (branch `t3/planner-question-layout`). The planning panel no longer repeats the current question: the step list says "Asked you N questions. Answer them below." in neutral colour (it was red, like an error), and the question appears once, in the answer form. A grouped question is answered one question at a time (`PlannerQuestion.tsx`: own box, Back / Next question, "Question 2 of 4 · 1 answered") and sent as one numbered answer in the same single request; empty boxes are sent as "No answer yet." so the numbers still line up. The ❓ emoji is now lucide's `CircleHelp`. A single question keeps the one-box form. Answered questions stay in full in the history; the event page (no answer form) still shows the full question. F-581 (F-579 was already taken by C-57; F-580 is #338's).
+
+**Verification:** `npm run check` passes (232 unit tests, lint, format, types, build). HTTP browser suites with `CI=1` (own server): `planner-questions.spec.ts` (new, 12/12 desktop and phone, axe included), `reliability-c54-http`, `reliability-c54-followup`, `contracts`, `demo-rehearsal`: 146/146. Demo suites `planning`, `accessibility`, `states`, `theme-accessibility`, `motion`: 30/30. `scripts/tasks.py --check` passes; the Python suite was not run locally (no `uv` here), CI runs it. No model calls, synthetic data only.
+
+**Next:** review and merge, then deploy. Joey's #337 edits `questionLines.ts` and `QuestionText.test.tsx` too; whichever merges second resolves the conflict (keep both sets of tests).
+
+**Open questions / blockers:** the planner still writes grouped questions in one step; asking one question per turn is a backend planner change for Tatiana. A question joined in one sentence ("What time, and will there be posters?") stays one question. The design-log note has no D-number yet (#298/#321).
+
+**Independent Codex review follow-up:** fall back to one answer field when a large group cannot fit its numbered blank placeholders within the limit; freeze edits during a pending send; scope form state by run/question-step identity. Added browser regressions. Merged main's Joey quotation parser (#337), keeping its tests and C-59 helpers.
