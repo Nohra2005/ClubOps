@@ -1146,3 +1146,11 @@ Reference documents:
 - Needs: none
 - What: User authorized taking over the Gmail script fix across Tatiana's shared service and script ownership. Reuse the app fetch path and give an actionable reconnect message.
 - Done when: Stored-key precedence, host-key fallback, revoked-key recovery and transient failure regressions pass; safe CLI output, docs and handoff updated; root and web checks recorded in a PR.
+
+### J-32 Show each grouped planner question on its own line
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: The planner's grouped step question is one block of prose. The planning panel shows each question on its own line marked with a question-mark emoji; the stored text and answer matching are unchanged (D-209, F-421).
+- Done when: formatting and stored-run tests pass, `make check` and the web check pass, and the web owner has reviewed the PR.

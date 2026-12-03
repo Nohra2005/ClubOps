@@ -1480,3 +1480,13 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** 12 logo API tests and real local API desktop/phone flows pass; accessibility, cross-club isolation, reload, two sessions, error recovery, print CSS and initials fallback are covered. Full frontend check passed before final focused accessibility/test adjustments; Python full run reached 94.26% coverage with seven native-Windows bash failures, one temporary-directory placement error and the permissions-map guard subsequently corrected. Rerun CI on Linux.
 
 **Next:** finish full checks, publish PR, merge and deploy when green; verify current main has not advanced before deployment. Decision number block requested in #298/#321.
+
+## 2026-12-03 - Joey: J-32 planner question lines (fix/planner-question-lines)
+
+**Did:** The planning panel shows each grouped planner question on its own marked line (`questionLines.ts`, `QuestionText.tsx`). Display only. D-209 / F-421.
+
+**State:** In review. Changes Christophe's `web/` folder, including one assertion in `reliability-c54-http.spec.ts`.
+
+**Next:** Christophe reviews and merges if happy.
+
+**Open questions / blockers:** Two questions joined in one sentence ("What time, and will there be posters?") stay on one line.
