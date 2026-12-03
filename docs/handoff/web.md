@@ -1594,3 +1594,6 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** all affected desktop/phone browser tests pass: demo calendar/manual tasks/planning 8/8; HTTP rehearsal/session 16/16. Full web check passes (261 units, 43 tooling tests, lint, formatting, type checks and build). No backend behavior or contracts changed in this follow-up, no paid calls or production writes.
 
 **Next:** new CI on #367, teammate review, then the established release workflow. Not merged or deployed.
+
+
+**User review preference (3 Dec):** Christophe explicitly waived teammate review for his current and future assistant tasks. Recorded the scoped override in AGENTS.md and CONTRIBUTING.md; other contributors' own review rules, ownership, PRs and CI are retained. #367 may merge once CI passes, without waiting for a teammate approval.
