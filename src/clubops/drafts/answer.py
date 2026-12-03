@@ -36,6 +36,24 @@ _TONES = {
 }
 
 
+# The cabinet's typed words keep the date they were written with; an edit on the event page moves only the fields.
+# Given side by side as facts, a draft printed both dates or called the date unconfirmed (F-640). The words go apart,
+# and the model is told which source wins; code cannot rewrite free text exactly, so it only separates them.
+WORDS = "cabinet_words"
+WORDS_RULE = (
+    f"{WORDS} are the cabinet's own words, written before any later edit of the event: use them for what happens, "
+    "names, links and contacts. The date, times, place and head count come only from verified_event_facts: if "
+    f"{WORDS} name another date, time or place, it is out of date, so never mention it, never give two dates and "
+    "never call the date unconfirmed because of it."
+)
+
+
+def split_words(facts: dict[str, str]) -> tuple[dict[str, str], str | None]:
+    """The event fields without the typed description, and the description on its own (F-640)."""
+    rest = {k: v for k, v in facts.items() if k != "description"}
+    return rest, facts.get("description") or None
+
+
 def tone_rule(tone: Tone) -> str:
     """The system-prompt sentence for the chosen tone, followed by the facts rule."""
     return f"{_TONES[tone]}{KEEP_FACTS} "

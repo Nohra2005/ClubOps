@@ -51,6 +51,10 @@ Lesson from draft tone (F-639): style is a judgement, so the model gets it as a 
 formal) and code checks only that the choice is one of the three. Whether a fact was dropped cannot be checked
 exactly, because a draft may rightly leave one out, so that stays a rule in the prompt and a draft a person reads.
 
+Lesson from moved dates (F-640): the typed description is history, but it reached drafts labelled a "verified
+fact" next to the new date, so the model saw two truths and hedged. Code cannot rewrite free text exactly, so it
+now only separates the sources and names which one wins; the model judges what in the words is out of date.
+
 ## 2. The planner gets stuck in question loops
 
 The planner chooses its own steps, so it can also choose the same step again and again.

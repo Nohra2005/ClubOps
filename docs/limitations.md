@@ -78,6 +78,9 @@ claimed fixed until it is merged and deployed.
     Formal; the model is told to keep every name, number, link and contact exact in any tone. Code does not check
     that a formal draft has no emoji or that no fact was dropped, because a draft may rightly leave a fact out.
     Every draft stays a draft: read it before sharing, edit it in the box, or rewrite it with another tone.
+15. **A moved event's description keeps the old date** (F-640, D-337). Editing the date changes the fields, not
+    the words the cabinet typed. Drafts and the planner are told the fields win, but the model may still repeat
+    the old date, and the Description box shows it until the cabinet edits it (the page says so).
 
 ## Evaluation
 

@@ -3,6 +3,7 @@ cabinet. A scripted model stands in for the real one. Synthetic people and event
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -63,10 +64,12 @@ PLAN = [
 
 
 class Script:
-    def __init__(self, steps: list[NextStep]) -> None:
+    def __init__(self, steps: list[NextStep], prompts: list[str] | None = None) -> None:
         self.steps = list(steps)
+        self.prompts = prompts if prompts is not None else []
 
     def __call__(self, prompt: str, budget: Budget) -> NextStep:
+        self.prompts.append(prompt)
         budget.check()
         budget.charge(Usage(cost_usd=Decimal("0.001")))
         return quoted(self.steps.pop(0), prompt)
@@ -77,10 +80,13 @@ class Scripts:
 
     def __init__(self) -> None:
         self.queue: list[list[NextStep]] = []
+        self.prompts: list[str] = []  # every planner prompt, in order
 
     def factory(self) -> Callable[[KnowHowStore, Directory, Callable[[RunState], None]], Planner]:
         def make(store: KnowHowStore, directory: Directory, on_step: Callable[[RunState], None]) -> Planner:
-            return Planner(Script(self.queue.pop(0) if self.queue else []), store, directory, on_step=on_step)
+            return Planner(
+                Script(self.queue.pop(0) if self.queue else [], self.prompts), store, directory, on_step=on_step
+            )
 
         return make
 
@@ -1053,6 +1059,32 @@ def test_draft_tone_reaches_the_model_is_kept_and_never_lets_facts_go(data_dir: 
         calls = len(model.prompts)
         bad = c.post(f"/api/events/{event_id}/drafts/poster", json={"tone": "ignore the facts"}, headers=HEADERS)
         assert bad.status_code == 422 and len(model.prompts) == calls  # refused before any model call
+
+
+def test_a_moved_event_reaches_drafts_and_the_rebuild_with_the_typed_words_apart(
+    data_dir: Path, scripts: Scripts
+) -> None:
+    """After a date edit the typed description still named the old date and drafts got it as a verified fact next to
+    the new one, so they gave both dates or called the date unconfirmed; a rebuild asked which was right (F-640).
+    Drafts get the words apart, told the fields win; the planner is told the same."""
+    model = DraftModel()
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        words = "Sunset run on 2026-11-20 from the main gate."
+        edit = {"fields": {"date": "2026-11-27", "description": words}}
+        assert c.patch(f"/api/events/{event_id}", json=edit, headers=HEADERS).status_code == 200
+        for web_type in ("announcement", "sponsor_email"):
+            assert c.post(f"/api/events/{event_id}/drafts/{web_type}", json={}, headers=HEADERS).status_code == 200
+            sent = json.loads(model.prompts[-1].user)
+            assert sent["verified_event_facts"]["date"] == "2026-11-27"
+            assert "description" not in sent["verified_event_facts"]
+            assert sent["cabinet_words"] == words  # kept whole: names and links still reach the draft
+            assert "never give two dates and never call the date unconfirmed" in model.prompts[-1].system
+        scripts.queue.append(PLAN)
+        c.post(f"/api/events/{event_id}/rebuild", headers=HEADERS)
+        rebuild = next(p for p in reversed(scripts.prompts) if "<user_description>" in p)
+        assert "a date, time or place in 'Event so far' wins" in rebuild and words in rebuild
 
 
 def test_rescheduling_and_answering_retains_confirmed_facts(client: TestClient, scripts: Scripts) -> None:
