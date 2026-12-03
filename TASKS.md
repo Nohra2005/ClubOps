@@ -854,6 +854,14 @@ Reference documents:
 - What: Add a clean Club identity settings card and proportion-preserving club mark in the app and appropriate printable material. Preserve plain-text draft behavior; poster feature currently generates words only. Shared upload/storage/auth endpoints need an explicit backend scope exception or owner integration, not a browser-only production logo.
 - Done when: Authorized end-to-end save/replace/remove persists per club, image and permission validation passes, fallback and print layouts are accessible on phone/desktop, and green PR/deployment evidence is published with actual limits.
 
+### C-57 Open chat layout and document upload from the chat's +
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Redesign the chat as an open, centred conversation like mainstream chat apps: right-aligned user bubbles, readable 15px assistant text, one rounded composer with a + menu (upload a document, paste text), the Ask/Teach switch and a round send button, greeting and suggestion chips centred when empty. Move document upload out of Settings into the chat's +; Settings keeps the read-only document list and points to Chat. Same upload endpoint, permission (`upload`) and Review-first rule.
+- Done when: `npm run check`, demo and HTTP browser suites pass on desktop and phone (accessibility included), and the PR is reviewed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

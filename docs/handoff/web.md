@@ -1480,3 +1480,12 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** 12 logo API tests and real local API desktop/phone flows pass; accessibility, cross-club isolation, reload, two sessions, error recovery, print CSS and initials fallback are covered. Full frontend check passed before final focused accessibility/test adjustments; Python full run reached 94.26% coverage with seven native-Windows bash failures, one temporary-directory placement error and the permissions-map guard subsequently corrected. Rerun CI on Linux.
 
 **Next:** finish full checks, publish PR, merge and deploy when green; verify current main has not advanced before deployment. Decision number block requested in #298/#321.
+
+## 2026-12-03 - C-57 chat redesign and upload in the chat
+
+**Owner:** Christophe. **Status:** PR open for review. Chat is now an open, centred conversation: user bubbles on the right, ClubOps answers as plain readable text with sources as rounded chips, a typing indicator, and one rounded composer holding a + menu (Upload a document, Paste text), the Ask / Teach the club switch and a round send button. When a conversation is empty, the greeting, composer and suggestion chips are centred together. Styles are in `web/src/theme/chat.css`, loaded last. Upload moved from Settings to the chat's +: same endpoint, same `upload` permission, and the file shows as a card followed by links to the document and Review. Settings keeps the document list and points to Chat; Knowledge's "Upload a document" now opens Chat.
+
+**Verification:** `npm run check` passes; demo browser suite 102/102 and HTTP suite 198/198 on desktop and phone (axe accessibility included); demo rehearsal 4/4. Tests that uploaded from Settings now upload from Chat. No model calls, no real data.
+
+**Next:** review and merge, then deploy. A D-number for the design-log row is still pending (#298/#321).
+

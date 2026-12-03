@@ -309,6 +309,8 @@ export interface ChatMessage {
   text: string;
   reply?: ChatReply;
   feedback?: 'up' | 'down';
+  /** A document added from the chat's + menu; `item_id` is set once the server has accepted it. */
+  attachment?: { title: string; item_id?: string };
 }
 export type ReviewType = 'fact' | 'merge' | 'document' | 'plan' | 'rule';
 /** The Review screen shows one list ('all'); the other filters stay for API callers. */

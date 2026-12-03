@@ -30,7 +30,7 @@ C-01 through C-12 are implemented against the demo API:
 - Five knowledge categories, search, source excerpts, edit proposals and retirement.
 - Sourced role references, gaps, text export and browser print/PDF. Cabinet turnover
   is a separate Settings flow; its live activation awaits the backend contract.
-- Cabinet/settings, document upload, email paste, usage report and skippable ASME setup.
+- Chat with a + menu for document upload and pasted text; cabinet settings, email paste, usage report and skippable ASME setup.
 - Loading, empty, error, offline, fallback and run-limit states. No model is called by this demo.
 
 Every fixture is synthetic. Fictional policies are marked as examples, and private Running Club fixtures are never used as ASME knowledge. Demo data is stored under `clubops.*` browser-storage keys. If storage is blocked, changes remain in the current tab and a notice explains the limitation.
