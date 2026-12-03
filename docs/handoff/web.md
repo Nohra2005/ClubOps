@@ -1597,3 +1597,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 
 **User review preference (3 Dec):** Christophe explicitly waived teammate review for his current and future assistant tasks. Recorded the scoped override in AGENTS.md and CONTRIBUTING.md; other contributors' own review rules, ownership, PRs and CI are retained. #367 may merge once CI passes, without waiting for a teammate approval.
+
+## 2026-12-03 - C-65 stable chat viewport
+
+**Owner:** Christophe. **Status:** implementation complete; PR/release pending. Chat scrolls inside its message list; reply updates cannot scroll the page. The shell allocates remaining height to conversation/library, keeping the composer anchored. Textarea resizing occurs before paint. Reading older messages suspends follow-to-bottom; a new user send restores it. Empty-state suggestions are hidden in short windows to keep input reachable.
+
+**Verification:** frontend check passed (259 units, 43 tools, types/lint/format/build). Two desktop/phone HTTP regressions cover waiting/reply stability, document height/scrollY, long transcript scrolling, manual reading position and a 480px window. Demo chat, event-chat and dock checks: 23 passed, five mouse-only phone skips. No production data or model calls. F-585.
+
+**Next:** green CI, merge and verify deployment.

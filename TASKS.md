@@ -929,6 +929,14 @@ Reference documents:
 - What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
 - Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
 
+### C-65 Stable chat viewport and scrolling
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Stop chat auto-scroll from moving the whole document and keep the composer inside the available viewport.
+- Done when: waiting/reply transitions do not move the outer page; messages scroll internally; short desktop and phone layouts keep the composer accessible.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
