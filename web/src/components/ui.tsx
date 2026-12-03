@@ -1,3 +1,4 @@
+import { Linkified } from './Linkified';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { originalUrl } from '../api/client';
 import { flushSync } from 'react-dom';
@@ -98,24 +99,30 @@ export function NotSure({
   ask,
   lookIn,
   explanation,
+  compactLinks = false,
 }: {
   ask: { who: string; role?: string | null };
   lookIn?: string | null;
   explanation?: string;
+  compactLinks?: boolean;
 }) {
   return (
     <div className="not-sure">
       <CircleHelp size={21} />
       <div>
         <strong>I don't know this yet.</strong>
-        {explanation && explanation !== "I don't know this yet." && <p>{explanation}</p>}
+        {explanation && explanation !== "I don't know this yet." && (
+          <p>
+            <Linkified text={explanation} compact={compactLinks} />
+          </p>
+        )}
         <p>
           <span>Ask</span> {ask.who}
           {ask.role && <small> · {ask.role}</small>}
         </p>
         {lookIn && (
           <p>
-            <span>Look in</span> {lookIn}
+            <span>Look in</span> <Linkified text={lookIn} compact={compactLinks} />
           </p>
         )}
       </div>
