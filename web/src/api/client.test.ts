@@ -74,6 +74,24 @@ describe('real API boundary', () => {
       expect(new Headers(request.headers).get('X-Requested-With')).toBe('ClubOps');
     }
   });
+  it('an ended session asks the app to sign in again, but a failed sign-in does not (F-698)', async () => {
+    const ended = vi.fn();
+    vi.stubGlobal('window', new EventTarget());
+    window.addEventListener('clubops-signed-out', ended);
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(() => Promise.resolve(new Response('', { status: 401 }))),
+      );
+      const api = new ApiClient(httpTransport(), 'http');
+      await expect(api.me()).rejects.toMatchObject({ status: 401 });
+      expect(ended).toHaveBeenCalledTimes(1);
+      await expect(api.signInGoogle('bad-credential')).rejects.toMatchObject({ status: 401 });
+      expect(ended).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('clubops-signed-out', ended);
+    }
+  });
   it('explains unimplemented server features without claiming a successful save', async () => {
     vi.stubGlobal(
       'fetch',
