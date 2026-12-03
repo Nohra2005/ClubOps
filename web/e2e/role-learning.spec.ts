@@ -89,6 +89,36 @@ async function fixture(page: Page, role: Role = 'president', member = 'm-role-te
     if (['/api/events', '/api/tasks/late', '/api/knowledge', '/api/review'].includes(path))
       return route.fulfill({ json: [] });
     if (path === '/api/cabinet') return route.fulfill({ json: workspace.members });
+    if (path === '/api/turnover')
+      return route.fulfill({
+        json: {
+          revision: 0,
+          today: '2026-10-01',
+          can_manage: role === 'president',
+          draft: null,
+          active: null,
+          history: [],
+          advisers: [],
+        },
+      });
+    if (path === '/api/roles')
+      return route.fulfill({
+        json: {
+          roles: [
+            {
+              key: 'president',
+              name: 'President',
+              task_label: 'president',
+              features: [],
+              base: true,
+              editable: false,
+              holders: 1,
+            },
+          ],
+          features: [],
+          task_labels: [],
+        },
+      });
     if (path === '/api/handover-interviews') return route.fulfill({ json: [] });
     if (path.startsWith('/api/handover-interviews/'))
       return route.fulfill({ body: 'null', contentType: 'application/json' });
@@ -144,7 +174,7 @@ test('F-508: old role preferences and query strings cannot rewrite Ask or Teach'
   expect(unexpected).toEqual([]);
 });
 
-test('F-506: real turnover cannot activate through a URL, local draft or preview role', async ({
+test('F-506: real turnover reads the server, never a URL, local draft or preview role', async ({
   page,
 }) => {
   const { writes, unexpected } = await fixture(page);
@@ -156,9 +186,9 @@ test('F-506: real turnover cannot activate through a URL, local draft or preview
   );
   await page.goto('/settings/turnover?activate=1&role=president');
   await expect(page.getByRole('heading', { name: 'Cabinet turnover', exact: true })).toBeVisible();
-  await expect(
-    page.getByText('Term activation is not available yet. Your current cabinet remains active.'),
-  ).toBeVisible();
+  await expect(page.getByText('Saved on the server.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prepare the next term' })).toBeVisible();
+  await expect(page.getByText('Forged term')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Activate|Confirm activation/ })).toHaveCount(0);
   expect(writes).toEqual([]);
   expect(unexpected).toEqual([]);

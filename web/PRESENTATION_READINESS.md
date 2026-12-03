@@ -31,7 +31,7 @@ screenshot, detailed model metrics and outbound email alerts remain unavailable.
 | C-29      | Owned report/setup sections prepared                  | Joey's successful fresh setup and Tatiana's report incorporation             |
 | C-30      | Rubric evidence guide prepared                        | Final evaluation/report and independent final assessment                     |
 | C-31      | Board reconciler and four Monday iterations recorded  | Team verification of actual weekly review evidence                           |
-| C-39      | Synthetic lifecycle and live boundary shipped         | Atomic term/cabinet/session API in issue #169                                |
+| C-39      | Synthetic lifecycle shipped; live API in J-35 review  | Merge and deploy J-35; invitations and term-aware chat stay out of scope     |
 | C-41      | Event/General conversation preview in #183            | Server conversation history and event context API in issue #184              |
 
 ## Recommended live demonstration sequence

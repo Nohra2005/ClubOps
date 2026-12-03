@@ -648,3 +648,21 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Next:** Review, merge, deploy.
 
 **Open questions / blockers:** Should other held-back steps also stop reading as "Failed"?
+
+## 2026-12-03 - Joey: J-35 live cabinet turnover (feat/c39-live-turnover)
+
+**Did:** Published the #169 turnover contract in `docs/api.md` and built it: `src/clubops/api/turnover.py` (draft, review, cancel, idempotent atomic activation, acknowledgment, `/api/me.term`), session issue times and per-member session floors in `security.py`, wiring in `app.py`. Wired Christophe's Turnover screen and incoming brief to it in HTTP mode (`web/src/turnover/http.ts`); the demo lifecycle is unchanged. D-213, F-432 to F-435. No contract or schema change. Cross-owner (Tatiana's backend, Christophe's web) at the user's request.
+
+**State:** In review. Synthetic tests only (`tests/test_turnover.py`, `web/src/turnover/http.test.ts`, `web/e2e/turnover-live.spec.ts`); nothing deployed, no real club data, no e-mail or model call.
+
+**Next:** Tatiana and Christophe review; after merge, merge main into the C-55 handover-interview branch (both touch `app.py` and the Turnover page). After deployment, one synthetic turnover on the host.
+
+**Open questions / blockers:** Invitations and term-aware chat (#169's last points) are not built. Should the screen let the president drop an adviser (`keep_advisers`)?
+
+## 2026-12-03 - Joey: J-35 review fixes (feat/c39-live-turnover)
+
+**Did:** A failed COMMIT now rolls back instead of leaving `general.db` locked (F-436). A removed member's id is never given to someone new, also through Cabinet remove and add, and their old cookie stays refused (F-437). Recorded the open-interview limit in `docs/limitations.md`.
+
+**State:** Synthetic tests only; nothing deployed.
+
+**Next:** C-55 owner: let a new interview replace one left open by a departed officer.

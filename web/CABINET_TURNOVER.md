@@ -26,11 +26,20 @@ It updates the synthetic cabinet in the same save as the term. Demo role switchi
 previews the new officer; it is not authentication. Browser storage is only a demo
 store, with the existing tab-only fallback if persistence is unavailable.
 
-HTTP mode removes the old tour and prompt machinery but cannot activate terms.
-The published API has a read-only handover guide and individual cabinet edits,
-not an atomic term transfer. No new HTTP route or role claim is guessed. The UI
-does not transfer real permissions by sequential member requests or localStorage.
-The proposed server contract below needs Tatiana's agreement before wiring.
+HTTP mode uses the server contract published for #169 (J-35, `docs/api.md`,
+"Cabinet turnover (C-39)"): `GET /api/turnover`, `PUT /api/turnover/draft`,
+`POST /api/turnover/draft/review`, `POST /api/turnover/draft/cancel`,
+`POST /api/turnover/activate` (with a request id reused on retry) and
+`POST /api/turnover/acknowledge`; `/api/me.term` drives the incoming brief. The
+server decides who may act, which date it is and whether a review is current;
+activation is one transaction that also ends affected sessions. The UI never
+transfers permissions by sequential member requests or localStorage. Role choices
+come from the club's own roles (`/api/roles`). Adviser selection exists in the API
+(`keep_advisers`) but the screen keeps every current adviser.
+
+The section below is Christophe's original request, kept for history; the
+published contract answers it except for invitations and term-aware chat (see
+`docs/limitations.md`).
 
 ## Contract request for Tatiana (proposal, not callable endpoints)
 
@@ -69,6 +78,8 @@ server-confirmed term context. Cross-owner files are unchanged in this PR.
 
 Lifecycle unit/transport tests cover permission checks, validation, stale review,
 double activation, two terms, history, unchanged work/knowledge and per-officer
-acknowledgment. Browser tests exercise the synthetic full flow on desktop/phone
-and the HTTP no-write boundary. None prove live identity transfer, invitations,
-server durability, Google permissions or model tutoring quality.
+acknowledgment. Browser tests exercise the synthetic full flow on desktop/phone.
+Server tests (`tests/test_turnover.py`) and the real-local-API browser test
+(`e2e/turnover-live.spec.ts`) cover the live path with synthetic accounts and
+the local dev sign-in. None prove Google sign-in of incoming officers, invitations,
+Google calendar permissions or model tutoring quality.

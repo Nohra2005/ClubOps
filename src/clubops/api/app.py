@@ -64,12 +64,13 @@ from clubops.api.security import (
     MemberStore,
     google_email,
     legacy_key,
-    read_session,
+    read_session_issued,
     sign_session,
 )
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
+from clubops.api.turnover import AccessChange, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError, explain
@@ -420,6 +421,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     roles = ClubRoles(config.data_dir, members)
     roles.migrate()  # J-25: additive and idempotent; every club with members gets its roles
     club_requests = ClubRequests(config.data_dir, members, roles)
+    turnover = TurnoverStore(config.data_dir, members, roles)
     setup_service = SetupService(config.data_dir)
     logos = LogoStore(config.data_dir)
     calendar_service = CalendarService(
@@ -509,10 +511,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     # ----------------------------------------------------------- who is it
 
     def signed_in(request: Request) -> Member:
-        found = read_session(config.session_secret, request.cookies.get(SESSION_COOKIE))
+        found = read_session_issued(config.session_secret, request.cookies.get(SESSION_COOKIE))
         member = members.get(found[0]) if found else None
         if member is None or member.club_id != found[1]:  # type: ignore[index]
             raise HTTPException(401, "Please sign in to continue.")
+        if found[2] <= members.session_floor(member.member_id):  # type: ignore[index]
+            # A cabinet turnover changed this person's place after the session began (C-39, D-213).
+            raise HTTPException(401, "Your cabinet changed. Please sign in again.")
         return member
 
     def cabinet(member: Member = Depends(signed_in)) -> Member:  # noqa: B008
@@ -554,6 +559,26 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return member
 
     app.include_router(logo_router(logos, signed_in, president))
+
+    def turnover_access(club_id: str, change: AccessChange, background: BackgroundTasks) -> None:
+        """Calendar reader access follows the new cabinet, through the queue /api/cabinet uses (J-21)."""
+        for email in change.grant:
+            calendar_service.share_with(club_id, email, grant=True)
+        for email in change.revoke:
+            calendar_service.share_with(club_id, email, grant=False)
+        background.add_task(calendar_service.drain, club_id)
+
+    app.include_router(
+        turnover_router(
+            turnover,
+            signed_in=signed_in,
+            cabinet=cabinet,
+            president=president,
+            clock=clock,
+            today=today,
+            on_access=turnover_access,
+        )
+    )
 
     plan_events = requires(perms.PLAN_EVENTS)
     approve_plans = requires(perms.APPROVE_PLANS)
@@ -654,6 +679,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "logo": logos.view(member.club_id),
                 "setup_complete": member.club_id in SET_UP_BEFORE_C21 or setup_service.complete(member.club_id),
             },
+            "term": turnover.term_of(member),
             "counts": {
                 "overdue_events": sum(e["overdue_tasks"] > 0 for e in events),
                 "review": pending,

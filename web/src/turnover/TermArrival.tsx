@@ -14,7 +14,8 @@ interface EventResource {
 
 export default function TermArrival({ events }: { events: EventResource }) {
   const { api, me } = useApp();
-  const term = api.mode === 'demo' ? me.demo_term : undefined;
+  // HTTP: only the server's active term for this session's own member; never a browser-stored term (F-506).
+  const term = api.mode === 'demo' ? me.demo_term : me.term?.officer ? me.term : undefined;
   if (!term || term.acknowledged || me.role === 'adviser') return null;
   return <IncomingBrief term={term} events={events} />;
 }
@@ -23,7 +24,7 @@ function IncomingBrief({
   term,
   events,
 }: {
-  term: NonNullable<Me['demo_term']>;
+  term: Pick<NonNullable<Me['demo_term']>, 'id' | 'label' | 'start_date' | 'end_date'>;
   events: EventResource;
 }) {
   const { api, me, refresh } = useApp();
@@ -42,7 +43,7 @@ function IncomingBrief({
     <section className="panel term-arrival" aria-label="Your new cabinet term">
       <h2>{term.label} handover</h2>
       <p className="inline-note">
-        {roleLabels[me.role]} · {formatDate(term.start_date, true)} –{' '}
+        {me.role_name ?? roleLabels[me.role]} · {formatDate(term.start_date, true)} –{' '}
         {formatDate(term.end_date, true)}
       </p>
       <div className="incoming-brief-grid">
@@ -65,7 +66,7 @@ function IncomingBrief({
           </Resource>
         </section>
         <section aria-label="Approved role references">
-          <h3>{roleLabels[me.role]} reference</h3>
+          <h3>{me.role_name ?? roleLabels[me.role]} reference</h3>
           <Resource loading={guide.loading} error={guide.error} retry={guide.reload}>
             {references.length ? (
               references.map(({ title, entry }, index) => (
@@ -98,9 +99,7 @@ function IncomingBrief({
           className="button primary"
           disabled={action.pending}
           onClick={async () => {
-            const result = await action.run(() =>
-              api.changeTurnover({ kind: 'acknowledge', id: term.id }),
-            );
+            const result = await action.run(() => api.acknowledgeTerm(term.id));
             if (result.ok) refresh();
           }}
         >

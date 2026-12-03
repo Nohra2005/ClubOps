@@ -713,6 +713,7 @@ Reference documents:
 ### C-39 Cabinet turnover by term
 - Owner: christophe
 - Status: blocked
+- Progress (2026-12-03, J-35): the server contract for #169 is published in `docs/api.md` ("Cabinet turnover (C-39)") and implemented with the HTTP wiring of this screen in Joey's J-35 PR; in review, not merged or deployed.
 - Progress (2026-11-30): The frontend and synthetic lifecycle are merged. Issue #169 still has no published atomic term/membership/session API. Real activation cannot be completed by frontend changes alone.
 - Progress (2026-11-26 follow-up): #170 previously passed all five CI checks; server contract #169 is still awaiting the owner. Improving the incoming brief with existing open work and sourced role references, preserving later access in Knowledge and explicit failed-read/acknowledgment states (D-254/F-509). Verified 949 Python tests (93.76% coverage), 158 frontend units/42 board tools, 14 targeted demo/reference cases and 6 HTTP boundary cases on desktop/phone; fresh PR CI is required after these updates.
 - Progress (2026-11-26): demo lifecycle and president Settings entry implemented; recurring tours, raw question prefixes and reference sign-off removed. Persistent real activation is waiting on Tatiana's contract request #169; HTTP cannot infer term authority from local state. Verified 949 Python tests, 158 web units/42 board tools, 58 demo, 116 HTTP and 8 real local API cases; desktop/phone captures reviewed. Frontend ready for review; C-39 stays doing until the persistent live transition is integrated.
@@ -1202,6 +1203,14 @@ Reference documents:
 - Needs: none
 - What: Audit all eleven numbered patterns in the supplied 1 Dec report and its 2 Dec update against merged PRs, current implementation and regression tests. Implement only reproduced remaining faults.
 - Done when: Each pattern has a merged PR and current regression evidence or a reproduced open issue; record the implementation/live-verification distinction in Joey's handoff.
+
+### J-35 Live cabinet turnover by term (server side of C-39)
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: User authorized implementing the backend Tatiana owns for issue #169 and wiring Christophe's C-39 frontend. Publish the turnover HTTP contract in `docs/api.md`; add `src/clubops/api/turnover.py` (president-only draft, review fingerprint, idempotent atomic activation in one SQLite transaction, per-officer acknowledgment, `/api/me` term) and session floors that end outgoing and reassigned officers' sessions (D-213, F-432 to F-435). HTTP mode of the Turnover screen and the incoming-officer brief use the live API; the demo lifecycle is unchanged. No contract in `src/clubops/contracts/` changes.
+- Done when: lifecycle, stale/double activation, idempotency, isolation, authorization, session and rollback tests pass; web units, HTTP and real-local-API browser checks pass; `make check` and the web check pass; issue #169 has a link to the PR; reviewed by Tatiana and Christophe.
 
 ### J-34 Planner self-checks must not read as failures
 

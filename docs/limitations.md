@@ -208,3 +208,13 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Runs saved before J-34 keep their old "Failed" self-check lines.
 - "Sending your answer…" stays up while the server plans the next steps, because the answer request returns only when the planner stops; the page waits at most 65 seconds, then offers "Check plan status".
 - If the server stops or crashes in the middle of a run (for example a restart during a deploy), the saved run stays "working" and the page keeps saying "Working on your plan…" (found in J-34, not changed by it).
+
+## Cabinet turnover (C-39, J-35)
+
+- No invitation is sent and nobody accepts before activation. Incoming officers sign in with Google after the president activates the term; until then they have no account. Their acknowledgment of the introduction is not proof of training.
+- A term is activated only by the president, only within its dates, and only when it starts after the active term ends. Nothing is scheduled, and terms cannot overlap.
+- The president who activates and then leaves or changes role is signed out at once; the new president must sign in to continue.
+- Choosing which advisers stay is in the API (`keep_advisers`) but not on the screen: the screen keeps every current adviser.
+- Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).
+- A session issued in the same millisecond as an activation, for someone whose place changed, is refused too; that person signs in again.
+- A handover interview (C-55) the outgoing officer did not send before activation stays open: they can no longer sign in to answer it, and starting one for that role again returns the old one. Send handovers before activating. Removing a member from Cabinet has the same effect.

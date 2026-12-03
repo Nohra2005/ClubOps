@@ -208,14 +208,18 @@ describe('demo transport and production boundary', () => {
       },
     } satisfies StorageLike;
   }
-  it('F-506: HTTP never sends an invented turnover route or trusts local term metadata', async () => {
-    const transport = vi.fn();
+  it('F-506: HTTP sends only the published turnover routes and never local term metadata', async () => {
+    const transport = vi.fn().mockResolvedValue({ revision: 'forged' });
     const api = new ApiClient(transport, 'http');
-    await expect(api.turnover()).rejects.toMatchObject({ status: 501 });
+    await expect(api.turnover()).rejects.toMatchObject({ status: 502 });
+    expect(transport).toHaveBeenCalledWith('/turnover', undefined);
     await expect(
-      api.changeTurnover({ kind: 'save', revision: 0, input: input() }),
-    ).rejects.toMatchObject({ status: 501 });
-    expect(transport).not.toHaveBeenCalled();
+      api.changeTurnover({ kind: 'activate', revision: 1, id: 'term-x' }),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(api.changeTurnover({ kind: 'acknowledge', id: 'term-x' })).rejects.toMatchObject({
+      status: 422,
+    });
+    expect(transport).toHaveBeenCalledTimes(1);
   });
   it('F-507: activation persists as one workspace save, preserving work, knowledge and charges', async () => {
     const storage = store();

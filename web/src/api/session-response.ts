@@ -1,6 +1,7 @@
 /** Published /api/me view validation; server cookies/roles remain the authorization boundary. */
 import { ApiError } from './errors';
 import { readClubLogo } from './branding';
+import { readMeTerm } from '../turnover/http';
 import { clubFeatures, roles, type ClubFeature, type Me, type Role } from './types';
 
 function incompatible(): never {
@@ -41,6 +42,14 @@ function features(value: unknown): ClubFeature[] {
   return clubFeatures.filter((feature) => value.includes(feature));
 }
 
+function readTerm(value: unknown): Me['term'] {
+  try {
+    return readMeTerm(value);
+  } catch {
+    return incompatible();
+  }
+}
+
 export function readMe(value: unknown): Me {
   const data = object(value);
   const user = object(data.user);
@@ -70,5 +79,6 @@ export function readMe(value: unknown): Me {
       reminders: count(counts.reminders),
     },
     ...(data.demo === undefined ? {} : { demo: flag(data.demo) }),
+    ...(data.term === undefined ? {} : { term: readTerm(data.term) }),
   };
 }
