@@ -402,7 +402,11 @@ export function createMockTransport(
             { origin: fields[k as keyof EventFields] ? 'stated' : 'missing' },
           ]),
         );
-      } else event.fields.has_prizes = text;
+      } else {
+        // stored as the box's own choice, as the server does (F-643), so the box shows the answer (F-645)
+        const said = text.trim().toLowerCase();
+        event.fields.has_prizes = ['yes', 'no'].includes(said) ? said : '';
+      }
       run.status = 'working';
       run.phase = 'planning';
       run.polls = 0;
