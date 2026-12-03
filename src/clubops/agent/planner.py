@@ -77,7 +77,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v28"
+PROMPT_VERSION = "planner-v29"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -171,7 +171,8 @@ class EventFacts(Contract):
         default=None,
         max_length=5,
         description="your reading of the OSA form's SDGs the event works toward (a health run: "
-        '"SDG 3: Good Health and Well-Being"); quote the words that show it in quotes["sdgs"]; empty when none fits',
+        '"SDG 3: Good Health and Well-Being"); quote the words that show it in quotes["sdgs"]; empty when none fits, '
+        "and when the gathering only manages the club itself (F-649)",
     )
     speakers: list[Speaker] | None = Field(
         default=None,
@@ -286,7 +287,9 @@ Tools:
   person) and materials (how many tables, chairs, boards...): record what the words give, each with its quote;
   leave the rest unknown. "sdgs" is different: it is YOUR reading of which of the form's SDGs the event works
   toward (a sports event or health talk: good health; a workshop or lecture: quality education), quoting the words
-  that show it. Choose them in your first update-event; leave them empty only when no SDG fits.
+  that show it. What decides is what the activity itself gives the people it reaches; a gathering that only manages
+  the club itself (its own business, budget or roles) gives none, so leave sdgs empty: the question is optional.
+  Choose them in your first update-event; leave them empty when no SDG fits.
   If only the day is known, record start as that day at 00:00+03:00 and ask for the start time (the OSA
   proposal needs it). Money: funding says how the club
   covers costs (participants_pay when each person pays for themselves, no_expenses when nothing costs money).
@@ -1064,13 +1067,16 @@ class Planner:
             )
         # SDGs are the model's judgement, not a fact the words state, so a fact-recording step never chose them: 0 of 17
         # live events (F-637). Once per run the model is asked to choose; if none fits it finishes, and the Proposal
-        # tab keeps Q12 for the cabinet to type.
-        if not spec.sdgs and not any(n.startswith(f"refused finish: {NO_SDGS}") for n in state.notes):
+        # tab keeps Q12 for the cabinet to type. Only when the plan files an OSA proposal (exact task ids): Q12 exists
+        # for nothing else, and pressing an internal meeting to choose drew "SDG 16" on L01 and A05 (F-649).
+        files_proposal = state.plan is not None and any(t.task_id in PROPOSAL_DEADLINES for t in state.plan.tasks)
+        asked = any(n.startswith(f"refused finish: {NO_SDGS}") for n in state.notes)
+        if files_proposal and not spec.sdgs and not asked:
             raise Refused(
                 f"{NO_SDGS} Choose with update-event the form's SDGs this event works toward (your reading of what "
-                'it does: a sports event or health talk is "SDG 3: Good Health and Well-Being", a workshop or lecture '
-                '"SDG 4: Quality Education"), quoting the words that show it in quotes["sdgs"], then finish. If '
-                "none fits, finish",
+                'the activity gives the people it reaches: a sports event or health talk is "SDG 3: Good Health and '
+                'Well-Being", a workshop or lecture "SDG 4: Quality Education"), quoting the words that show it in '
+                'quotes["sdgs"], then finish. If none fits, or the gathering only manages the club itself, finish',
                 shown="Choosing the SDGs for the OSA proposal",
             )
         # The judge quoted something the facts say is absent (a speaker on L06/L08, F-635): once per run, the model
