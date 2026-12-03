@@ -828,6 +828,44 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(409, "The event changed. Reload it before saving details.")
         return event_detail(member.club_id, event_id, member.member_id)
 
+    def put_on_calendar(club_id: str, event: PlannedEvent, api: ApiStore, background: BackgroundTasks) -> None:
+        """The calendar items of an approved plan, without the tasks marked not needed; whatever the plan no longer
+        has is removed. Run on approval and whenever a task of the approved plan is marked not needed or restored,
+        so the calendar never reminds of a dismissed task (F-528, F-652)."""
+        spec, plan, event_id = event.spec, event.plan, event.spec.event_id
+        assert plan is not None and spec.start and spec.end  # noqa: S101 (checked by the caller)
+        owners, changes = owners_of(club_id, event), api.task_changes()
+        statuses = api.approval_statuses(event_id)
+        plan = plan.model_copy(
+            update={"tasks": [t for t in plan.tasks if statuses.get(views.dismiss_key(t)) != "not_needed"]}
+        )
+        for t in plan.tasks:  # approval fixes the owners: a later change of cabinet does not move them
+            taken = changes.get(f"{event_id}/{t.task_id}", (None, None))[1]
+            if taken is None:
+                api.change_task(f"{event_id}/{t.task_id}", None, owners[t.task_id].value)
+            else:
+                owners[t.task_id] = Role(taken)
+        owned = plan.model_copy(
+            update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
+        )
+        # the impact report keeps its own calendar item, reminded until done; the plan's task only names its owner
+        report = owners.get("impact-report", Role.PRESIDENT)
+        calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
+        items = event_items(spec, calendar_plan, approved=True, today=today())
+        if statuses.get("impact-report") != "not_needed":  # marked not needed: no report reminders either (F-652)
+            items.append(impact_form_item(spec.club_id, event_id, spec.end, report))
+        kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
+        items += cancel_items(
+            [
+                i
+                for i in api.calendar()
+                if i.event_id == event_id and i.item_id not in kept and i.status is not CalendarStatus.CANCELLED
+            ]
+        )
+        api.put_calendar(items)
+        if calendar_service.enqueue_approved(items):
+            background.add_task(calendar_service.drain)  # after the reply; a failure leaves the items queued
+
     @app.post("/api/events/{event_id}/approve-plan")
     def approve_plan(
         event_id: str,
@@ -851,36 +889,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if missing := views.unfilled(spec):  # the proposal needs every detail (F-645)
                 names = ", ".join(k.removeprefix("has_").replace("_", " ") for k in missing)
                 raise HTTPException(422, f"Fill every event detail before approving. Still open: {names}.")
-            owners, changes = owners_of(member.club_id, event), api.task_changes()
-            dismissed = {k for k, v in api.approval_statuses(event_id).items() if v == "not_needed"}
-            plan = plan.model_copy(update={"tasks": [t for t in plan.tasks if t.requirement_id not in dismissed]})
-            for t in plan.tasks:  # approval fixes the owners: a later change of cabinet does not move them
-                taken = changes.get(f"{event_id}/{t.task_id}", (None, None))[1]
-                if taken is None:
-                    api.change_task(f"{event_id}/{t.task_id}", None, owners[t.task_id].value)
-                else:
-                    owners[t.task_id] = Role(taken)
-            owned = plan.model_copy(
-                update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
-            )
-            # the impact report keeps its own calendar item, reminded until done; the plan's task only names its owner
-            report = owners.get("impact-report", Role.PRESIDENT)
-            calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
-            items = [
-                *event_items(spec, calendar_plan, approved=True, today=today()),
-                impact_form_item(spec.club_id, event_id, spec.end, report),
-            ]
-            kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
-            items += cancel_items(
-                [
-                    i
-                    for i in api.calendar()
-                    if i.event_id == event_id and i.item_id not in kept and i.status is not CalendarStatus.CANCELLED
-                ]
-            )
-            api.put_calendar(items)
-            if calendar_service.enqueue_approved(items):
-                background.add_task(calendar_service.drain)  # after the reply; a failure leaves the items queued
+            put_on_calendar(member.club_id, event, api, background)
             event.approved_by, event.approved_at = member.member_id, clock().isoformat()
             event.approved_revision = spec.revision
             api.save_event(event)
@@ -927,17 +936,31 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 directory.delete_event(event_id)
 
     @app.patch("/api/tasks/{task_id:path}")
-    def change_task(task_id: str, body: TaskBody, member: Member = Depends(tasks_feature)) -> dict[str, Any]:  # noqa: B008
+    def change_task(
+        task_id: str,
+        body: TaskBody,
+        background: BackgroundTasks,
+        member: Member = Depends(tasks_feature),  # noqa: B008
+    ) -> dict[str, Any]:
         event_id = task_id.split("/", 1)[0]
         detail = event_detail(member.club_id, event_id, member.member_id)
         task = next((t for t in detail["tasks"] + detail["dismissed_tasks"] if t["task_id"] == task_id), None)
         if task is None:
             raise HTTPException(404, "No such task.")
-        if body.needed is not None and "requirement_id" not in task:
-            raise HTTPException(422, "Only a task that comes from a rule can be marked not needed.")
-        with club(member.club_id) as (_, _, _, api):
-            if body.needed is not None:  # a rule's approval is its task: dismissing it dismisses the approval (D-304)
-                api.set_approval(event_id, task["requirement_id"], "needed" if body.needed else "not_needed")
+        with club(member.club_id) as (_, directory, _, api):
+            if body.needed is not None:  # any task can be marked not needed, and restored (D-304, F-652)
+                event = api.event(event_id)
+                assert event is not None and event.plan is not None  # noqa: S101 (the task was found on its plan)
+                planned = next(t for t in event.plan.tasks if f"{event_id}/{t.task_id}" == task_id)
+                api.set_approval(event_id, views.dismiss_key(planned), "needed" if body.needed else "not_needed")
+                record = directory.event(event_id)
+                if (
+                    record is not None
+                    and record.status is EventStatus.APPROVED
+                    and not event.plan_outdated
+                    and event.approved_revision == event.spec.revision
+                ):  # the approved plan's calendar follows at once; an outdated plan waits for its re-approval
+                    put_on_calendar(member.club_id, event, api, background)
             if body.state is not None or body.owner_role is not None:
                 api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
         after = event_detail(member.club_id, event_id, member.member_id)
@@ -1426,12 +1449,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         kind = draft_kind(draft_type)
         with club(member.club_id) as (_, _, _, api):
             event = api.event(event_id)
+            statuses = api.approval_statuses(event_id)
         if event is None or event.spec.club_id != member.club_id:
             raise HTTPException(404, "No such event.")
         facts = views.draft_facts(event.spec)
         if event.spec.activities:  # what happens, from the current facts; never names a date (F-624, F-640)
             facts["what_happens"] = event.spec.activities
-        habits = [t.title for t in (event.plan.tasks if event.plan else []) if t.from_item]
+        habits = [  # a step marked not needed is not something people are told to do (F-652)
+            t.title
+            for t in (event.plan.tasks if event.plan else [])
+            if t.from_item and statuses.get(views.dismiss_key(t)) != "not_needed"
+        ]
         if habits:  # e.g. the reminder tells people to bring what the club always asks for (D-280)
             facts["club_habits"] = "; ".join(habits)[:1000]
         if not facts.get("title"):

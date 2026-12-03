@@ -843,7 +843,7 @@ export default function EventDetail() {
                             ) : (
                               <span className="role-label">{roleLabels[task.owner_role]}</span>
                             )}
-                            {hasFeature('tasks') && task.requirement_id && (
+                            {hasFeature('tasks') && (
                               <button
                                 type="button"
                                 className="task-dismiss"

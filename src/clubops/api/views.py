@@ -28,7 +28,7 @@ from clubops.contracts.knowhow import (
     RuleDetails,
     Scope,
 )
-from clubops.contracts.planning import TaskState
+from clubops.contracts.planning import PlanTask, TaskState
 from clubops.contracts.rules import Applicability, DerivedRequirement, RuleVerdict
 from clubops.knowhow.store import AUTO_MEMBER
 
@@ -196,9 +196,9 @@ def tasks(
     statuses: dict[str, str] | None = None,
     dismissed: bool = False,
 ) -> list[dict[str, Any]]:
-    """The event's tasks. A rule's approval is its task: it carries the rule's source, is ticked done like any task
-    and can be dismissed as not needed (D-180). ``dismissed=True`` returns only the dismissed ones, so the event page
-    can list them for restoring; they never count as open work (D-304, F-607)."""
+    """The event's tasks. A rule's approval is its task: it carries the rule's source, is ticked done like any task.
+    Every task can be dismissed as not needed (D-180, F-652). ``dismissed=True`` returns only the dismissed ones, so
+    the event page can list them for restoring; they never count as open work (D-304, F-607)."""
     if event.plan is None:
         return []
     by_req = {}
@@ -208,7 +208,7 @@ def tasks(
     out = []
     for t in event.plan.tasks:
         status = (statuses or {}).get(t.requirement_id or "")
-        if (status == "not_needed") != dismissed:  # the president dismissed it (D-180)
+        if ((statuses or {}).get(dismiss_key(t)) == "not_needed") != dismissed:  # marked not needed (D-180, F-652)
             continue
         task_id = f"{event.spec.event_id}/{t.task_id}"
         state, owner = changes.get(task_id, (None, None))
@@ -241,6 +241,12 @@ def tasks(
             row["not_needed"] = True
         out.append(row)
     return out
+
+
+def dismiss_key(task: PlanTask) -> str:
+    """Where a task's "not needed" mark is kept: a rule's task under its rule, so the mark is the approval's own
+    (D-304); any other task (a club habit step, a standard step) under its own id, which a rebuild keeps (F-652)."""
+    return task.requirement_id or f"task:{task.task_id}"
 
 
 def _restriction(d: DerivedRequirement) -> bool:

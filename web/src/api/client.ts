@@ -228,7 +228,7 @@ export class ApiClient {
     if (value !== undefined)
       throw new ApiError('Delete was not confirmed. Reload the list before trying again.', 502);
   }
-  /** `needed: false` dismisses a rule's task as not needed for this event; `true` restores it (D-304). */
+  /** `needed: false` dismisses a task as not needed for this event; `true` restores it (D-304, F-652). */
   task(id: string, fields: Partial<Pick<Task, 'state' | 'owner_role'>> & { needed?: boolean }) {
     return this.request<Task>(`/tasks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
