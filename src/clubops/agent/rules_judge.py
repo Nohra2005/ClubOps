@@ -211,13 +211,21 @@ def _plain(text: str) -> str:
 def quote_found(quote: str | None, spec: EventSpec, facts: str = "") -> bool:
     """The only check code makes on the model's reading: is the quote really in the event (words, facts, answers)
     or in the club facts it was given?"""
-    if not quote or len(_plain(quote)) < 3:
+    if not quote or not _plain(quote):
         return False
-    where = "|".join(map(_plain, [spec.description or "", json.dumps(_facts(spec)), answers_text(spec), facts]))
+    sources = [spec.description or "", json.dumps(_facts(spec)), answers_text(spec), facts]
+    where = "|".join(map(_plain, sources))
+    # A short quote ("50", "8") would be found inside any longer number or word, so it must be a whole word of the
+    # sources; it was refused outright, so a bare answer such as "50" people could never be recorded (F-650).
+    words = {w for text in sources for w in re.findall(r"[a-z0-9]+", text.lower())}
+
+    def found(piece: str) -> bool:
+        return piece in words if len(piece) < 3 else piece in where
+
     # A fact the user gave in two places (the day in one sentence, the time in the next) is quoted as exact pieces
     # joined with "..." (or as whole sentences one after the other): every piece must be the user's words (F-625).
     pieces = [_plain(p) for p in _PIECES.split(quote)]
-    return _plain(quote) in where or all(len(p) >= 3 and p in where for p in pieces if p)
+    return found(_plain(quote)) or all(found(p) for p in pieces if p)
 
 
 def _open(base: RuleVerdict, rule: KnowHowItem, reason: str, question: str | None, ask: str | None) -> RuleVerdict:
