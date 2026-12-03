@@ -16,6 +16,7 @@ export default defineConfig({
     'live-api.spec.ts',
     'local-login.spec.ts',
     'setup-live.spec.ts',
+    'handover-interview-live.spec.ts',
     'reliability-c54-live.spec.ts',
   ],
   // One test at a time: both browsers share this temporary, synthetic API store.

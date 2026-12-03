@@ -1203,6 +1203,14 @@ Reference documents:
 - What: Audit all eleven numbered patterns in the supplied 1 Dec report and its 2 Dec update against merged PRs, current implementation and regression tests. Implement only reproduced remaining faults.
 - Done when: Each pattern has a merged PR and current regression evidence or a reproduced open issue; record the implementation/live-verification distinction in Joey's handoff.
 
+### J-36 Make the live handover interview (C-55) safe to use
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: Follow-up fixes to the interview merged in #345: two officers sharing a task role, a paid double send, AUB rules asked as questions after a year, a false "couldn't prepare" notice and an answer box longer than the server accepts (D-220, F-450 to F-454), with a real-local-API browser test. Cross-owner change in Tatiana's backend and Christophe's web app, requested by Joey.
+- Done when: backend and real-local-API browser tests pass, `make check` and the web check pass, and the backend and web owners have reviewed the PR.
+
 ### J-34 Planner self-checks must not read as failures
 
 - Owner: joey

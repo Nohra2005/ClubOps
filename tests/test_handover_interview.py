@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from scripts.load_rulebook import load
 
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
@@ -107,3 +110,76 @@ def test_a_stale_revision_is_refused_and_blank_answers_cost_nothing(
     assert c.get("/api/handover-interviews/events").json()["id"] == interview["id"]
     sign_in(c, "tp01@mail.aub.edu")
     assert [i["id"] for i in c.get("/api/handover-interviews").json()] == [interview["id"]]
+
+
+def test_two_officers_who_share_a_task_role_each_get_their_own_interview(
+    app_client: tuple[TestClient, Provider, str], tmp_path: Path
+) -> None:
+    c, _, officer = app_client
+    people = MemberStore(tmp_path)
+    second = people.add(CLUB, "Test Logistics", "tl03@mail.aub.edu", Role.EVENTS).member_id
+    people.close()
+    first = start(c, officer)
+    other = start(c, second)
+    assert other["id"] != first["id"] and other["outgoing"]["member_id"] == second  # type: ignore[index]
+    assert start(c, officer)["id"] == first["id"]
+    url = "/api/handover-interviews/events"
+    assert c.get(f"{url}?member_id={officer}").json()["id"] == first["id"]
+    sign_in(c, "tl03@mail.aub.edu")
+    assert c.get(url).json()["id"] == other["id"]
+    assert c.get(f"{url}?member_id={officer}").json()["id"] == other["id"]  # an officer only ever reads their own
+    sign_in(c, "te02@mail.aub.edu")
+    assert c.get(url).json()["id"] == first["id"]
+
+
+def test_a_second_send_while_the_first_is_being_read_is_refused_and_not_paid_for(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    sign_in(c, "te02@mail.aub.edu")
+    url = "/api/handover-interviews/events/answers"
+    body = submission(interview, "sub-slow", BLK)
+    reading, release = threading.Event(), threading.Event()
+
+    class Held(list[object]):
+        def append(self, item: object) -> None:  # the transport records the prompt: hold the first call there
+            super().append(item)
+            if len(self) == 1:
+                reading.set()
+                release.wait(20)
+
+    provider.prompts = Held()  # type: ignore[assignment]
+    results: list[int] = []
+    first = threading.Thread(target=lambda: results.append(c.post(url, json=body, headers=HEADERS).status_code))
+    first.start()
+    try:
+        assert reading.wait(20)
+        again = c.post(url, json=body, headers=HEADERS)
+        assert again.status_code == 409 and "still being read" in again.json()["detail"]
+    finally:
+        release.set()
+        first.join(30)
+    assert results == [200] and len(provider.prompts) == 1
+    assert c.post(url, json=body, headers=HEADERS).json()["status"] == "done"
+    assert len(provider.prompts) == 1
+
+
+def test_university_rules_are_never_asked_of_the_officer_even_when_old(tmp_path: Path) -> None:
+    load(tmp_path, None)
+    people = MemberStore(tmp_path)
+    people.add(CLUB, "Test President", "tp01@mail.aub.edu", Role.PRESIDENT)
+    officer = people.add(CLUB, "Test Events", "te02@mail.aub.edu", Role.EVENTS).member_id
+    people.close()
+    later = NOW + timedelta(days=500)
+    config = ApiConfig(data_dir=tmp_path, session_secret="t", dev_login=True, cookie_secure=False)  # noqa: S106
+    with TestClient(create_app(config, clock=lambda: later)) as c:
+        ids = [q["id"] for q in start(c, officer)["questions"]]  # type: ignore[attr-defined]
+    assert ids == ["std-contacts", "std-went-wrong", "std-in-flight"]
+
+
+def test_the_fixed_questions_are_not_reported_as_a_failed_preparation(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    c, _, officer = app_client
+    assert start(c, officer)["preparation"] == "full"

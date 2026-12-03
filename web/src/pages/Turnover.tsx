@@ -296,13 +296,14 @@ function StartInterview({ member }: { member: Member }) {
   const navigate = useNavigate();
   const action = useAction();
   const found = useResource(
-    () => api.handoverInterview(member.role, me.club.id),
-    [api, member.role],
+    () => api.handoverInterview(member.role, me.club.id, member.member_id),
+    [api, member.role, member.member_id],
   );
+  const page = `/handover/interview/${member.role}?member=${encodeURIComponent(member.member_id)}`;
   if (found.loading || found.error) return null;
   if (found.value)
     return (
-      <Link className="button" to={`/handover/interview/${member.role}`}>
+      <Link className="button" to={page}>
         {found.value.status === 'done' ? 'See answers sent' : 'Open handover'}
         <span className="sr-only"> for {member.name}</span>
       </Link>
@@ -315,7 +316,7 @@ function StartInterview({ member }: { member: Member }) {
         const result = await action.run(() =>
           api.startHandover(member.role, member.member_id, me.club.id),
         );
-        if (result.ok) navigate(`/handover/interview/${member.role}`);
+        if (result.ok) navigate(page);
       }}
     >
       {action.pending ? 'Preparing…' : 'Start handover'}
