@@ -666,3 +666,13 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **State:** Synthetic tests only; nothing deployed.
 
 **Next:** C-55 owner: let a new interview replace one left open by a departed officer.
+
+## 2026-12-03 - Joey: J-37 per-call model traces (feat/j37-per-call-traces)
+
+**Did:** `ModelClient.complete` writes one metadata-only line per call to the club's `reports/<club>/traces.jsonl` (new `model/trace.py`, `ModelRequest.capability`, club bound in `app.py` and `scripts/seed_club.py`). A damaged trace file no longer breaks `/api/usage`. Grafana overview got a cost-per-successful-plan panel; the figure itself already existed. Rubric map, API notes and limitations updated. D-221, D-222, F-455 to F-460. No contract or schema change. Cross-owner (Tatiana's backend, Christophe's reports and dashboard), requested by Joey.
+
+**State:** In review. Synthetic tests with a fake provider only; no live model call, nothing deployed. Check results are in the PR.
+
+**Next:** Tatiana and Christophe review; after a deploy, make one chat question and check that Settings shows `ask` model metrics and the exporter reports `clubops_detailed_model_metrics_available 1`. The new Grafana panel needs the monitoring files re-installed.
+
+**Open questions / blockers:** `Budget` does not count an answer cut off at the length limit (see limitations): fix it with the planner owner?

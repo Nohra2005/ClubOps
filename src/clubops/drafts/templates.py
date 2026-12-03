@@ -79,6 +79,7 @@ def draft_template(
         ),
         user=json.dumps(payload, ensure_ascii=False),
         max_tokens=DRAFT_TOKENS,
+        capability="draft",
     )
     budget = budget or Budget(max_usd=Decimal("0.05"), max_steps=2)
     return write_draft_text(request, prompt, model, budget, title=facts["title"])

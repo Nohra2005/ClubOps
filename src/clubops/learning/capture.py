@@ -624,6 +624,7 @@ class Learner:
                         # a chat does, and an answer cut off here loses the whole piece (F-168).
                         max_tokens=8000,
                         schema_in_prompt=True,
+                        capability="capture",
                     ),
                     Extraction,
                     budget,
@@ -910,7 +911,13 @@ class Learner:
         if similar and self.client is not None:
             try:
                 answer, _ = self.client.complete(
-                    ModelRequest(MATCH_VERSION, MATCH_SYSTEM, self._match_prompt(candidates, similar), max_tokens=800),
+                    ModelRequest(
+                        MATCH_VERSION,
+                        MATCH_SYSTEM,
+                        self._match_prompt(candidates, similar),
+                        max_tokens=800,
+                        capability="capture",
+                    ),
                     Matching,
                     budget,
                 )

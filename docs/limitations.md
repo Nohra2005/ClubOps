@@ -226,3 +226,13 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).
 - A session issued in the same millisecond as an activation, for someone whose place changed, is refused too; that person signs in again.
 - A handover interview (C-55) the outgoing officer did not send before activation stays open, because they can no longer sign in to answer it. The president can cancel it from Cabinet turnover and start a new one for whoever holds the role now. Nothing stops activation while a handover is open.
+
+## Model call traces and cost per successful plan (J-37)
+
+- Traces start when J-37 is deployed. Earlier calls cannot be recovered, and no measured live figures are published yet.
+- A line is one `ModelClient.complete` call. The client's own HTTP retries (and its plain-JSON second request) are inside that one line; an attempt the provider billed but never answered shows no tokens.
+- Only model calls are written. Planner tools are timed in the saved run (`tool_ms`), and a line has no run id, so the calls of one plan cannot be grouped from the trace file. The optional OpenTelemetry exporter (C-25) is still not connected to the app.
+- `latency_ms` in the reports is a monthly sum per capability, not a median or percentile.
+- Nothing rotates or deletes `traces.jsonl`. The monitoring exporter refuses a report file over 16 MiB (roughly 40,000 calls for one club) and then shows no monthly figures for any club. One damaged line has the same effect there, and hides that club's model metrics in Settings until the line is removed by hand.
+- Cost per successful plan counts planning runs only (planner and rule judge), not drafts, chat or learning. A "successful plan" is a run that reached `done`: a rebuild counts again, a run saved without a day (F-626) counts, and approval is not required. It is not the evaluation's "successful packet".
+- A planner answer cut off at the length limit is counted in the trace line's cost but not in the run's cost or the plan's money limit (an older gap in `Budget`, seen during J-37, not changed), so cost per successful plan can be slightly low.

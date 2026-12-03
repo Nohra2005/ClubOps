@@ -13,9 +13,9 @@ Kept current in every PR that changes what a row points to. The plan for coverin
 | Baselines, metrics, held-out data, adversarial tests | [eval/README.md](../eval/README.md) | protocol in place; data planned (Phase 1–4) |
 | Failures turned into regression tests | [failure-matrix.md](failure-matrix.md), checked by `tests/test_failure_matrix.py` | in place |
 | **3. AgentOps & observability (15%)** | | |
-| Traces across model and tool calls | `capabilities/runner.py` + `tracing.py` (one record per call, metadata only) | in place |
-| Latency, tokens, cost, retries, failures, task success | `TraceMeta`; metrics report in `results/` | in place (`reports/`, Settings usage); final numbers with T-26 |
-| Cost per successful task | definition in [eval/README.md](../eval/README.md) | planned (Phase 2) |
+| Traces across model and tool calls | `src/clubops/model/client.py` + `model/trace.py`: one metadata-only line per model call, in the club's `reports/<club>/traces.jsonl` (`tests/test_model_traces.py`). Tool steps: the saved run keeps each step's tool, state, `model_ms` and `tool_ms` | model calls in place (J-37, from its deployment on); tool steps are timed in the run, not written as trace lines, and calls are not linked into one trace per run (C-25) |
+| Latency, tokens, cost, retries, failures, task success | `TraceMeta` lines and run records, read by `src/clubops/reports/` (Settings usage, monitoring metrics) | in place; no live measurements are published in `results/` yet (T-26) |
+| Cost per successful task | `reports/runs.py`: planning cost / completed plans (`/api/usage`, `clubops_month_cost_per_successful_plan_usd`). The stricter "successful packet" is defined in [eval/README.md](../eval/README.md) | live figure in place for completed plans (D-222); the evaluation's successful-packet figure is not measured (T-26) |
 | **4. Reliability, QA & security (15%)** | | |
 | Retries, timeouts, fallbacks, schema validation, graceful degradation | `capabilities/registry.py` (policy per capability), `runner.py` | in place |
 | Authorization, least privilege | `Actor`, club scoping, cabinet-only capabilities, approval gate | in place |

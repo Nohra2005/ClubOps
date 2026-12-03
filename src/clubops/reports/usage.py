@@ -9,14 +9,17 @@ from clubops.reports.traces import summarize_traces, trace_path
 
 def usage_details(data_dir: Path, club_id: str, month: str) -> dict[str, Any]:
     runs = read_runs(run_path(data_dir, club_id))
-    traces = summarize_traces(trace_path(data_dir, club_id), month)
+    note = "Run outcomes cover recorded planning activity. Detailed model metrics appear when traces are recorded."
+    try:
+        traces = summarize_traces(trace_path(data_dir, club_id), month)
+    except (OSError, ValueError):  # a torn or damaged line must not take the whole usage screen down (F-458)
+        traces = []
+        note = "Detailed model metrics could not be read: this club's trace file is damaged."
     return {
         "run_metrics": summarize_runs(runs, month),
         "trace_metrics": traces,
         "trace_metrics_available": bool(traces),
-        "metrics_note": (
-            "Run outcomes cover recorded planning activity. Detailed model metrics appear when traces are recorded."
-        ),
+        "metrics_note": note,
     }
 
 

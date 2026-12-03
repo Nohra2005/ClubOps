@@ -126,11 +126,17 @@ answers, each also listed in `by_feature` (F-601, D-301).
 
 `run_metrics` includes recorded run, successful-plan and failure counts, planner steps,
 cost, and cost per successful plan (including failed spend). Without a successful plan,
-the last metric is null, not zero. Recorded metrics use Asia/Beirut months. Producers
-with known club context can call `clubops.reports.traces.record_trace` for metadata-only
-token, latency, retry and failure metrics; reports never consume the unscoped global
-trace file. No trace rows means `trace_metrics_available: false`. Trace cost and run
-cost overlap and must not be added together.
+the last metric is null, not zero. Recorded metrics use Asia/Beirut months. A
+"successful plan" is a run that reached `done` (D-222).
+
+Every model call writes one metadata-only line (`TraceMeta` plus `status` and `error`) to
+`<data-dir>/reports/<club>/traces.jsonl` (J-37, D-221): capability and version, prompt
+version, model, start time, latency, tokens, cost, retries and `replayed`; never request
+or answer text. `trace_metrics` groups the month's lines by capability (`plan-event`,
+`apply-rules`, `ask`, `capture`, `draft`); `latency_ms` is a sum. Calls made with no club
+(evaluation scripts) go to `CLUBOPS_TRACE_PATH`, which reports never read. No trace rows,
+or a damaged file (`metrics_note` says so), means `trace_metrics_available: false`.
+Trace cost and run cost overlap and must not be added together.
 
 ```sh
 python -m clubops.reports --data-dir data/app --club running-club --month 2026-10 --output results/tmp/usage.json

@@ -443,6 +443,7 @@ class RuleJudge:
                     max_tokens=ANSWER_TOKENS,
                     temperature=self.temperature,
                     schema_in_prompt=True,
+                    capability="apply-rules",
                 ),
                 JudgeAnswer,
             )
