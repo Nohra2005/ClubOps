@@ -28,7 +28,7 @@ export default class CampaignReporter implements Reporter {
   onTestEnd(test: TestCase, result: TestResult) {
     const receipt = result.attachments.find((a) => a.name === 'c54-receipt');
     this.rows.push({
-      case_id: test.title.match(/[PRV]\d{2}/)?.[0],
+      case_id: test.title.match(/[IPRV]\d{2}/)?.[0],
       title: test.title,
       project: test.parent.project()?.name,
       repeat: test.repeatEachIndex + 1,

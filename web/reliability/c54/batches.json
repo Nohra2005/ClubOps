@@ -84,6 +84,18 @@
       "file": "followup-r02-repaired.json",
       "expected_attempts": 6,
       "classification": "R02 safe-message assertion corrected"
+    },
+    {
+      "id": "integration-before",
+      "file": "integration-before.json",
+      "expected_attempts": 2,
+      "classification": "merged F-645 entry point before C-54 guard extension"
+    },
+    {
+      "id": "integration-after",
+      "file": "integration-after.json",
+      "expected_attempts": 4,
+      "classification": "merged save/rebuild recovery after guard extension"
     }
   ],
   "controlled_phases": {
@@ -129,6 +141,23 @@
       },
       {
         "batch": "followup-r02-repaired"
+      }
+    ],
+    "merge_rebuild_before": [
+      {
+        "batch": "integration-before"
+      }
+    ],
+    "merge_rebuild_after": [
+      {
+        "batch": "integration-after",
+        "include": ["I01"]
+      }
+    ],
+    "merge_save_followup": [
+      {
+        "batch": "integration-after",
+        "include": ["I02"]
       }
     ]
   }

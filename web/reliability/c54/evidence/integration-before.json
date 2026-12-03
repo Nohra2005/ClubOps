@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-03T07:29:11.752Z",
+  "finished_at_utc": "2026-12-03T07:29:21.396Z",
+  "source_sha": "77f8cc66a5ab207a13d30ecc917aa4437e977c3d",
+  "source_dirty": true,
+  "source_file_sha256": {
+    "api/client.ts": "fc328e7488f0505c091734e0cef624a0712f1ed419c3d7fcf74bc79c0dc3274e",
+    "api/contract-responses.ts": "efa02f21f7fca8337b9dba6597c0d2e288c02c557e472b754b52f0066af1ed62",
+    "pages/NewEvent.tsx": "60142747b79e32c968a4c8a28eb38155423628c86460ec4482bf2e382dbc443b",
+    "pages/EventDetail.tsx": "c19e492001dc77cb3529e0c9d055fdb9e52344f2b8776d0c1f10952a6c255c82",
+    "components/AgentSteps.tsx": "f9e42994bd2e3487aed7a004f5ff2c059fe979654e6cf789cece12944f48d5bb",
+    "AppContext.tsx": "5a1937d0e9728eb71a89bafe95e5bdbf8139caecf32af5944215cb54db2d8fe8"
+  },
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "failed",
+  "rows": [
+    {
+      "case_id": "I01",
+      "title": "I01 merged approval dialog reconciles an unconfirmed rebuild",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6908,
+      "errors": [
+        "Error: expect(locator).toBeDisabled() failed\n\nLocator:  getByRole('dialog', { name: 'Fill in every detail to approve' }).getByRole('button', { name: 'Save and approve', exact: true })\nExpected: disabled\nReceived: enabled\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeDisabled\" getByRole('dialog', { name: 'Fill in every detail to approve' }).getByRole('button', { name: 'Save and approve', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Fill in every detail to approve' }).getByRole('button', { name: 'Save and approve', exact: true })\n    14 × locator resolved to <button class=\"button primary\">Save and approve</button>\n       - unexpected value \"enabled\"\n"
+      ],
+      "receipt": {
+        "case_id": "I01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "saves": 1,
+        "rebuilds": 1,
+        "reads": 2,
+        "requests": {
+          "GET /me": 2,
+          "GET /cabinet": 2
+        }
+      }
+    },
+    {
+      "case_id": "I01",
+      "title": "I01 merged approval dialog reconciles an unconfirmed rebuild",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6889,
+      "errors": [
+        "Error: expect(locator).toBeDisabled() failed\n\nLocator:  getByRole('dialog', { name: 'Fill in every detail to approve' }).getByRole('button', { name: 'Save and approve', exact: true })\nExpected: disabled\nReceived: enabled\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeDisabled\" getByRole('dialog', { name: 'Fill in every detail to approve' }).getByRole('button', { name: 'Save and approve', exact: true }) with timeout 5000ms\n  - waiting for getByRole('dialog', { name: 'Fill in every detail to approve' }).getByRole('button', { name: 'Save and approve', exact: true })\n    14 × locator resolved to <button class=\"button primary\">Save and approve</button>\n       - unexpected value \"enabled\"\n"
+      ],
+      "receipt": {
+        "case_id": "I01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "saves": 1,
+        "rebuilds": 1,
+        "reads": 2,
+        "requests": {
+          "GET /me": 2,
+          "GET /cabinet": 2
+        }
+      }
+    }
+  ]
+}

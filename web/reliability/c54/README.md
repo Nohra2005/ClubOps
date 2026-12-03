@@ -82,3 +82,8 @@ The summarizer refuses changed denominators, duplicate attempt identities,
 automatic retries and mismatched before/after case sets. Historical evidence
 is not overwritten by a new reproduction run. Compare counters/state, not exact
 local elapsed times. The report records all harness corrections and limitations.
+
+If another local service owns port 8001, choose a free synthetic API port without
+stopping that service: set `CLUBOPS_TEST_API_PORT=18001` in POSIX, or
+`$env:CLUBOPS_TEST_API_PORT='18001'` in PowerShell. The fixture and Vite proxy use
+the same port; production settings are unaffected.

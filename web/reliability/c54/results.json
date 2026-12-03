@@ -1,7 +1,7 @@
 {
   "version": 1,
   "unit": "one synthetic case x browser size x repeat; repetitions are not independent events",
-  "raw_reported_attempts": 485,
+  "raw_reported_attempts": 491,
   "provider_spend_ledger": {
     "budget_usd": 5,
     "spent_usd": 0,
@@ -802,6 +802,62 @@
       "classification": "R02 safe-message assertion corrected",
       "source_sha": "963fbab7c0a28e5109978bfa5cf250af7ccd724b",
       "source_dirty": true
+    },
+    "integration-before": {
+      "attempted": 2,
+      "statuses": {
+        "failed": 2
+      },
+      "passed": 0,
+      "not_passed": 2,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 6889,
+        "p95_nearest_rank": 6908,
+        "max": 6908
+      },
+      "by_case": {
+        "I01": {
+          "attempted": 2,
+          "statuses": {
+            "failed": 2
+          }
+        }
+      },
+      "file": "integration-before.json",
+      "classification": "merged F-645 entry point before C-54 guard extension",
+      "source_sha": "77f8cc66a5ab207a13d30ecc917aa4437e977c3d",
+      "source_dirty": true
+    },
+    "integration-after": {
+      "attempted": 4,
+      "statuses": {
+        "passed": 4
+      },
+      "passed": 4,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1883,
+        "p95_nearest_rank": 1960,
+        "max": 1960
+      },
+      "by_case": {
+        "I01": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        },
+        "I02": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        }
+      },
+      "file": "integration-after.json",
+      "classification": "merged save/rebuild recovery after guard extension",
+      "source_sha": "77f8cc66a5ab207a13d30ecc917aa4437e977c3d",
+      "source_dirty": true
     }
   },
   "controlled_phases": {
@@ -1285,6 +1341,69 @@
           "attempted": 6,
           "statuses": {
             "passed": 6
+          }
+        }
+      }
+    },
+    "merge_rebuild_before": {
+      "attempted": 2,
+      "statuses": {
+        "failed": 2
+      },
+      "passed": 0,
+      "not_passed": 2,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 6889,
+        "p95_nearest_rank": 6908,
+        "max": 6908
+      },
+      "by_case": {
+        "I01": {
+          "attempted": 2,
+          "statuses": {
+            "failed": 2
+          }
+        }
+      }
+    },
+    "merge_rebuild_after": {
+      "attempted": 2,
+      "statuses": {
+        "passed": 2
+      },
+      "passed": 2,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1883,
+        "p95_nearest_rank": 1960,
+        "max": 1960
+      },
+      "by_case": {
+        "I01": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
+          }
+        }
+      }
+    },
+    "merge_save_followup": {
+      "attempted": 2,
+      "statuses": {
+        "passed": 2
+      },
+      "passed": 2,
+      "not_passed": 0,
+      "local_test_wall_ms": {
+        "p50_nearest_rank": 1833,
+        "p95_nearest_rank": 1886,
+        "max": 1886
+      },
+      "by_case": {
+        "I02": {
+          "attempted": 2,
+          "statuses": {
+            "passed": 2
           }
         }
       }

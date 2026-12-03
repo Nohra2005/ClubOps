@@ -1417,3 +1417,17 @@ launch failures, coverage 94.09%. Fresh combined browser/CI gates are pending.
 campaign until 02:59:13 UTC. Independent C-53 reproduction, T-64 officer/semantic
 results and J-28 Google delivery proof remain explicit owner dependencies. #298
 requests server recovery semantics and a new Christophe decision-ID allocation.
+
+
+## 2026-12-03 - Christophe (C-54 merge integration)
+
+**Did:** Synced Tatiana's merged planning fixes and #319, retaining complete-field
+approval and proposal missing-state behavior. Resolved EventDetail/NewEvent
+conflicts by combining readiness and uncertain-write guards. A focused regression
+found Save and approve's new rebuild entry point needed the same guard; initial
+I01 failed 2/2, fixed I01 passed 2/2, fresh uncertain-save I02 passed 2/2. Preserved
+all integration receipts. Added configurable synthetic API port to avoid an
+unrelated local service on 8001 without stopping it.
+
+**Next:** Pass final combined CI for #313, merge and deploy exact green revision.
+The overnight goal was paused; this is Chris's separately authorized merge task.

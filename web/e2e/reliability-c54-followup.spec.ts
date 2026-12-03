@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { fixture, start, receipt, description } from './c54-fixture';
+import { eventFor } from '../src/api/fixtures';
 
 const ids = Array.from({ length: 12 }, (_, i) => `R${String(i + 1).padStart(2, '0')}`);
 for (const id of ids)
@@ -177,5 +178,70 @@ for (const id of ids)
       }
     } finally {
       await receipt(info, id, state);
+    }
+  });
+
+for (const integrationId of ['I01', 'I02'])
+  test(`${integrationId} merged approval dialog reconciles an unconfirmed write`, async ({
+    page,
+  }, info) => {
+    const { state } = await fixture(page, integrationId);
+    const event = eventFor(
+      'ev-c54-integration',
+      'Synthetic integration practice',
+      '2026-12-20',
+      'planned',
+    );
+    event.fields.sponsors = '';
+    let saves = 0;
+    let rebuilds = 0;
+    let reads = 0;
+    await page.route('**/api/events/ev-c54-integration', async (route) => {
+      if (route.request().method() === 'PATCH') {
+        saves++;
+        if (integrationId === 'I02') {
+          await route.fulfill({ status: 503, json: { detail: 'Synthetic unconfirmed save.' } });
+          return;
+        }
+        event.fields = route.request().postDataJSON().fields;
+        event.revision++;
+      } else reads++;
+      await route.fulfill({ json: event });
+    });
+    await page.route('**/api/events/ev-c54-integration/rebuild', async (route) => {
+      rebuilds++;
+      await route.fulfill({ status: 503, json: { detail: 'Synthetic unconfirmed rebuild.' } });
+    });
+    try {
+      await page.goto('/events/ev-c54-integration');
+      await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Fill in every detail to approve' });
+      await dialog.getByRole('combobox', { name: /sponsors/ }).selectOption('no');
+      await dialog.getByRole('button', { name: 'Save and approve', exact: true }).click();
+      await expect(dialog.getByRole('alert')).toBeVisible();
+      await expect(
+        dialog.getByRole('button', { name: 'Save and approve', exact: true }),
+      ).toBeDisabled();
+      await expect(dialog.getByRole('combobox', { name: /sponsors/ })).toHaveValue('no');
+      const before = reads;
+      await dialog.getByRole('button', { name: 'Check saved plan', exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect.poll(() => reads).toBeGreaterThan(before);
+      expect(rebuilds).toBe(integrationId === 'I01' ? 1 : 0);
+      expect(saves).toBe(1);
+    } finally {
+      await info.attach('c54-receipt', {
+        contentType: 'application/json',
+        body: JSON.stringify({
+          case_id: integrationId,
+          layer: 'http_fixture',
+          synthetic: true,
+          provider_cost_usd: 0,
+          saves,
+          rebuilds,
+          reads,
+          requests: state.requests,
+        }),
+      });
     }
   });

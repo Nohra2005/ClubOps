@@ -72,11 +72,16 @@ function EditEvent({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { api } = useApp();
+  const { api, me } = useApp();
   const navigate = useNavigate();
   const action = useAction();
   const [fields, setFields] = useState(event.fields);
   const [error, setError] = useState('');
+  const rebuildRecoveryKey = `clubops.unconfirmed-rebuild.${me.club.id}.${me.user.member_id}.${event.event_id}`;
+  const [unconfirmedRebuild, setUnconfirmedRebuild] = useState(
+    () => storage.getItem(rebuildRecoveryKey) === 'yes',
+  );
+  const [unconfirmedSave, setUnconfirmedSave] = useState(false);
   // A field the person changed is theirs; an untouched one keeps the server's tag (Default, Missing…).
   const origins = Object.fromEntries(
     (Object.keys(fields) as (keyof typeof fields)[]).map((key) => [
@@ -95,6 +100,7 @@ function EditEvent({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (unconfirmedRebuild || unconfirmedSave) return;
           const open = approve ? unfilledFields(fields) : [];
           const error = open.length
             ? `Fill in: ${open.map((key) => fieldLabels[key]).join(', ')}.`
@@ -102,8 +108,25 @@ function EditEvent({
           setError(error ?? '');
           if (error) return;
           const result = await action.run(async () => {
-            await api.editEvent(event.event_id, fields);
-            return approve ? (await api.rebuild(event.event_id)).run_id : '';
+            try {
+              await api.editEvent(event.event_id, fields);
+            } catch (error) {
+              if (isUnconfirmedMutation(error)) setUnconfirmedSave(true);
+              throw error;
+            }
+            if (!approve) return '';
+            storage.setItem(rebuildRecoveryKey, 'yes');
+            try {
+              const rebuilt = await api.rebuild(event.event_id);
+              storage.setItem(rebuildRecoveryKey, '');
+              setUnconfirmedRebuild(false);
+              return rebuilt.run_id;
+            } catch (error) {
+              const uncertain = isUnconfirmedMutation(error);
+              setUnconfirmedRebuild(uncertain);
+              if (!uncertain) storage.setItem(rebuildRecoveryKey, '');
+              throw error;
+            }
           });
           if (!result.ok) return;
           // The new details need a rebuilt plan; the planning page approves it once it is ready.
@@ -126,8 +149,28 @@ function EditEvent({
           requireAll={approve}
         />
         <ErrorNotice message={error || action.error} />
+        {(unconfirmedSave || unconfirmedRebuild) && (
+          <div className="notice warning" role="status">
+            <div>
+              <strong>
+                {unconfirmedRebuild
+                  ? 'The rebuild was not confirmed.'
+                  : 'The save was not confirmed.'}
+              </strong>
+              <p>
+                Your request may already have succeeded. Check the saved plan before trying again.
+              </p>
+              <button type="button" className="button" onClick={onSaved}>
+                Check saved plan
+              </button>
+            </div>
+          </div>
+        )}
         <div className="form-actions">
-          <button className="button primary" disabled={action.pending}>
+          <button
+            className="button primary"
+            disabled={action.pending || unconfirmedSave || unconfirmedRebuild}
+          >
             {action.pending ? 'Saving…' : approve ? 'Save and approve' : 'Save details'}
           </button>
           <button type="button" className="button" onClick={onClose}>

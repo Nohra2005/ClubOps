@@ -113,3 +113,17 @@ See [README.md](README.md) for exact key-free commands, expected counts, the
 deliberate broken-interface check and summary regeneration. The campaign cases
 also run once per screen size in the regular HTTP/live browser suites, and their
 strict TypeScript check is part of `npm run check`.
+
+## Merge validation with Tatiana's 3 December fixes
+
+Synced the latest event-field, approval-readiness and proposal fixes, including
+merged PR #319 (361ae1a). Retained its Q21 missing-field behavior, complete-detail
+approval dialog and Save and approve flow. Combined approval blocking includes
+both missing title and uncertain/stale state.
+
+The new Save and approve entry point exposed the same F-570 lost-rebuild risk.
+A separately predeclared I01 regression failed on both screen sizes before the
+guard extension. After extending recovery to this dialog, I01 passed 2/2;
+additional uncertain-save I02 passed 2/2. Both retain input and perform a saved-plan
+read before another write. Original integration failures remain in evidence.
+These integration cases are separate from the historical matched primary campaign.

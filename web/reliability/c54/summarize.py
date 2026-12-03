@@ -83,7 +83,11 @@ def build():
             raise ValueError(f"Duplicate controlled attempt in {phase}")
         phase_rows[phase] = rows
         phases[phase] = summarize(rows)
-    for before, after in [("primary_before", "primary_after"), ("response_loss_before", "response_loss_after")]:
+    for before, after in [
+        ("primary_before", "primary_after"),
+        ("response_loss_before", "response_loss_after"),
+        ("merge_rebuild_before", "merge_rebuild_after"),
+    ]:
         if {attempt_key(r) for r in phase_rows[before]} != {attempt_key(r) for r in phase_rows[after]}:
             raise ValueError(f"Unmatched comparison: {before}, {after}")
     return {
