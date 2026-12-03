@@ -1,0 +1,190 @@
+/* Event draft cards (Drafts tab and the impact report). Scoped under .draft-card so these
+   rules win over the older ones in styles.css without editing that shared file. */
+.draft-intro {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+
+section.draft-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
+  min-width: 0;
+}
+
+.draft-card .draft-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.draft-card .draft-type-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--green);
+}
+.draft-card .draft-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.draft-card .draft-heading h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.draft-card .draft-label {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+/* Empty state: tone and the write button share one row. */
+.draft-card .draft-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+}
+.draft-card .draft-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.draft-card .draft-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.draft-card .draft-controls .field {
+  flex: 1 1 auto;
+  gap: 6px;
+}
+.draft-card .draft-controls .field > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.draft-card .draft-controls select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.draft-card .draft-controls .button {
+  flex: none;
+  min-width: 132px;
+}
+
+/* While writing, a quiet placeholder sits where the text will appear. */
+.draft-card .draft-writing {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.draft-card .draft-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.draft-card .draft-skeleton i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--muted) 14%, transparent) 0%,
+    color-mix(in srgb, var(--muted) 26%, transparent) 50%,
+    color-mix(in srgb, var(--muted) 14%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: draft-shimmer 1.4s ease-in-out infinite;
+}
+.draft-card .draft-skeleton i:nth-child(1) {
+  width: 92%;
+}
+.draft-card .draft-skeleton i:nth-child(2) {
+  width: 78%;
+}
+.draft-card .draft-skeleton i:nth-child(3) {
+  width: 54%;
+}
+.draft-card .draft-writing .ai-activity {
+  min-height: 0;
+  padding: 2px 0 0;
+}
+@keyframes draft-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draft-card .draft-skeleton i {
+    animation: none;
+  }
+}
+
+/* Written draft. */
+.draft-card textarea {
+  width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.draft-card .draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.draft-card > .ai-activity {
+  min-height: 0;
+  padding: 0;
+}
+
+@media (max-width: 520px) {
+  section.draft-card {
+    padding: 16px;
+    gap: 14px;
+  }
+  .draft-card .draft-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .draft-card .draft-controls .button {
+    width: 100%;
+  }
+}
+
+/* Each card keeps its own height, so an unwritten card never stretches into empty space
+   beside a written one. */
+.draft-grid:has(> .draft-card) {
+  align-items: start;
+}

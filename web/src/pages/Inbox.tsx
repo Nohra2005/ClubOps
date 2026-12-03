@@ -6,9 +6,11 @@ import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
 import { AiActivity } from '../components/AiActivity';
 import { PreviewNotice } from '../inbox/ForwardingPanel';
 import { skipReasons } from '../inbox/preview';
+import { describeSkip } from '../inbox/skip-reasons';
 import { useInboxPreview } from '../inbox/useInboxPreview';
 import { useAction, useResource } from '../hooks';
 import type { WaitingEmail } from '../inbox/http-metadata';
+import './inbox-skipped.css';
 
 function HttpInbox() {
   const { api, refresh } = useApp();
@@ -128,41 +130,54 @@ function HttpInbox() {
           </div>
         </Resource>
       </section>
-      <section className="panel" aria-label="Skipped email">
+      <section className="panel skipped-mail" aria-label="Skipped email">
         <div className="panel-header">
-          <h2>Skipped by free checks</h2>
+          <div>
+            <h2>Skipped by free checks</h2>
+            <p>Emails that don’t pass are skipped without using AI.</p>
+          </div>
           <button className="button small" disabled={skipped.loading} onClick={skipped.reload}>
             Refresh skipped email
           </button>
         </div>
-        <p>These messages were refused before a model read. The server supplies each reason.</p>
         <ErrorNotice message={release.error} />
         <Resource loading={skipped.loading} error={skipped.error} retry={skipped.reload}>
-          {skipped.value?.length === 0 && <p>No skipped email.</p>}
-          <div className="inbox-message-list">
-            {skipped.value?.map((message) => (
-              <article className="inbox-message" key={message.id}>
-                <h3>{message.subject || '(No subject)'}</h3>
-                <p>{message.why}</p>
-                <p className="inline-note">Reason: {message.reason}</p>
-                {message.reason === 'original_sender_not_osa' && (
-                  <button
-                    className="button small"
-                    disabled={release.pending}
-                    onClick={() => void readAnyway(message.id)}
-                  >
-                    Read anyway
-                  </button>
-                )}
-              </article>
-            ))}
-          </div>
+          {skipped.value?.length === 0 && <p className="skipped-mail-empty">No skipped email.</p>}
+          {Boolean(skipped.value?.length) && (
+            <div className="skipped-mail-list">
+              {skipped.value?.map((message) => {
+                const { sentence, code } = describeSkip(message.reason);
+                return (
+                  <article className="skipped-mail-item" key={message.id}>
+                    <div>
+                      <h3>{message.subject || '(No subject)'}</h3>
+                      <p>{sentence}</p>
+                      {code && <p className="skipped-mail-code">Code: {code}</p>}
+                    </div>
+                    {message.reason === 'original_sender_not_osa' && (
+                      <button
+                        className="button small"
+                        disabled={release.pending}
+                        onClick={() => void readAnyway(message.id)}
+                      >
+                        Read anyway
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </Resource>
+        <div className="skipped-mail-links">
+          <Link className="text-button" to="/settings#forwarding">
+            Check forwarding setup →
+          </Link>
+          <Link className="text-button" to="/review">
+            Check Review →
+          </Link>
+        </div>
       </section>
-      <Link to="/settings#forwarding">Check forwarding setup →</Link>
-      <Link className="text-button" to="/review">
-        Check Review →
-      </Link>
       <Modal
         open={Boolean(selected)}
         title="Read this email with AI?"
