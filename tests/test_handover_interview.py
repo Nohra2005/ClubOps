@@ -225,3 +225,19 @@ def test_starting_puts_one_note_on_the_officers_calendar_on_the_due_date(tmp_pat
         assert made and all(due in str(n) for n in made)  # the all-day task and its 9:00 reminder, on the due date
         assert c.post(url, json={**body, "due": due}, headers=HEADERS).status_code == 200  # a repeat: no new note
         assert len(notes()) == len(made)
+
+
+def test_a_finished_interview_shows_what_was_sent_to_the_officer_and_president(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    """F-386: after sending, the page could not show the answers again."""
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    assert interview["sent_answers"] == []
+    provider.answers.append({"facts": [LESSON]})
+    sign_in(c, "te02@mail.aub.edu")
+    sent = c.post("/api/handover-interviews/events/answers", json=submission(interview, "s1", BLK), headers=HEADERS)
+    assert sent.status_code == 200, sent.text
+    shown = sent.json()["sent_answers"]
+    assert len(shown) == 1 and shown[0]["answer"] == BLK and shown[0]["question"]
+    assert c.get("/api/handover-interviews/events").json()["sent_answers"] == shown

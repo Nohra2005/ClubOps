@@ -64,6 +64,11 @@ def view(club_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
         "preparation": "full",  # the fixed list is the whole interview; "fallback" tells the officer it failed
         "questions": [] if done else [{**q, "sources": []} for q in row["questions"]],
         "open_questions": open_questions,
+        "sent_answers": [
+            {"question": q["text"], "answer": row["answers"][q["id"]]}
+            for q in row["questions"]
+            if done and row["answers"].get(q["id"])
+        ],
         "answered_count": sum(bool(v) for v in row["answers"].values()),
         "skipped_count": row["skipped"],
         "last_sent_count": row["last_sent"],
