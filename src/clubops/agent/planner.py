@@ -37,6 +37,7 @@ from clubops.agent.readiness import (
     question_identity,
     with_answers,
 )
+from clubops.agent.rules_check import _plain as plain_fact
 from clubops.agent.rules_check import check_rules
 from clubops.agent.rules_judge import keep_earlier, quote_found, settled_by_code
 from clubops.capabilities.plan import event_steps, plan_backward, with_event_steps
@@ -68,7 +69,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v22"
+PROMPT_VERSION = "planner-v23"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -293,6 +294,7 @@ Answer with JSON only:
 
 SELF_CHECK = "Before finishing:"
 NO_TITLE = "Approve needs the event's title."
+DISAGREE = "The rules and the recorded facts disagree:"
 BEIRUT = ZoneInfo("Asia/Beirut")
 
 MAX_HABITS = 10  # club habits shown to the planner; more are left to search-memory
@@ -411,6 +413,26 @@ def _facts_recorded(state: RunState) -> bool:
     if state.spec.revision > 1 or not state.description.content.strip():
         return True
     return any(n.startswith(f"refused {Tool.UPDATE_EVENT}") for n in state.notes)
+
+
+def _disagreements(result: RuleApplication | None, spec: EventSpec, rules: list[KnowHowItem]) -> list[str]:
+    """Rules the model read as applying, quoting the event, while the recorded facts say they don't (F-635): on L06
+    and L08 the judge quoted "A trainer from the Red Cross comes" and "three alumni", but no speaker was recorded, so
+    the CV task came without Q21. Code checks only that the two readings disagree; the model decides which is right."""
+    if result is None or result.spec_revision != spec.revision:
+        return []
+    by_code = {v.item_id: v for v in check_rules(spec, rules).verdicts}
+    titles = {r.item_id: r.title for r in rules}
+    out = []
+    for v in result.verdicts:
+        code = by_code.get(v.item_id)
+        if v.verdict is not Applicability.APPLIES or not v.quote or code is None:
+            continue
+        facts = [f for f in code.facts_used if f != "spec"]  # "spec" alone: settled by its label, not by a fact
+        if code.verdict is Applicability.NOT_APPLICABLE and facts:
+            recorded = ", ".join(plain_fact(f) for f in facts)
+            out.append(f"'{titles[v.item_id]}' applies because of \"{v.quote}\" but the facts record no {recorded}")
+    return out
 
 
 def _open_note(unsure: list[RuleVerdict]) -> str:
@@ -790,6 +812,8 @@ class Planner:
                     note += ". The model's reading of the rules failed: checked from the facts only"
                 if assumed:  # shown in the steps panel: the president can edit the details to change it
                     note += f". Assumed: no {' and no '.join(assumed)} (edit details to change)"
+                if odd := _disagreements(result, spec, rules):
+                    note += f". {DISAGREE} {'; '.join(odd)}. Record what the words give with update-event"
                 return state.model_copy(update={"rules": result}), note
 
             case Tool.PLAN_TASKS:
@@ -950,6 +974,16 @@ class Planner:
                 f"{NO_TITLE} If the description or the cabinet's answers name one, even a plain one, record it with "
                 "update-event and quote its words, then finish. If none does, finish: the cabinet adds it",
                 shown="Checking the event has the title Approve needs",
+            )
+        # The judge quoted something the facts say is absent (a speaker on L06/L08, F-635): once per run, the model
+        # records it from the words or finishes; whatever is left, the Proposal tab still shows Q21 to type.
+        odd = _disagreements(state.rules, spec, self.store.current(state.run.club_id, state.today, kinds=[Kind.RULE]))
+        if odd and not any(n.startswith(f"refused finish: {DISAGREE}") for n in state.notes):
+            why = f"{DISAGREE} {'; '.join(odd)}"[:500]
+            raise Refused(
+                f"{why}. If the description or answers give it, record it with update-event (quote the words, leave "
+                "parts not given empty), then check the rules and plan again; if not, finish",
+                shown="Checking the facts match the rules",
             )
         if not state.defer_record:
             self.directory.put_event(planned_record(spec))

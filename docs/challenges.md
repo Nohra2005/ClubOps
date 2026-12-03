@@ -20,6 +20,11 @@ a bigger model. The cost of that choice:
 Lesson: let the model read and judge, but keep settled answers fixed in code and make every answer carry its
 reason. Changing models would hide the problem, not solve it.
 
+Lesson from L06 and L08 (F-635): the model read the same words twice, once as the rule judge ("a trainer speaks")
+and once as the planner (no speaker recorded), and the plan carried both answers. Code can compare two readings
+exactly without judging either: it names the disagreement once and lets the model settle it, and the Proposal tab
+stays typeable if it doesn't.
+
 Lesson from merging two lists (D-304): a merge can drop what only one list held. Approvals with no notice period had
 no date, so they vanished until F-619 made them tasks too.
 
