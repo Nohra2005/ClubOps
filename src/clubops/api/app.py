@@ -1655,7 +1655,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             return extract_original(member, doc_id, name, data)
         except HTTPException as error:
             current = next(r for r in library.records() if r["id"] == doc_id)
-            library.finish(doc_id, "unsupported", current["facts"], f"Original saved. {error.detail}")
+            # a file ClubOps cannot read (422) stays unsupported; a model or server failure can be retried (F-421)
+            status = "unsupported" if error.status_code == 422 else "failed"
+            library.finish(doc_id, status, current["facts"], f"Original saved. {error.detail}")
             raise HTTPException(error.status_code, f"Original saved in Documents. {error.detail}") from None
         except Exception:
             current = next(r for r in library.records() if r["id"] == doc_id)

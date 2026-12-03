@@ -52,6 +52,19 @@ def test_original_survives_failed_extraction_and_restart(
         assert downloaded.headers["content-disposition"].startswith("attachment;")
 
 
+def test_a_model_failure_leaves_the_original_retryable(app_client: tuple[TestClient, Provider]) -> None:
+    client, provider = app_client
+    provider.answers.extend(["not json"] * 10)
+    response = client.post("/api/documents", files={"file": ("policy.txt", b"Synthetic policy text")}, headers=HEADERS)
+    assert response.status_code == 502
+    row = client.get("/api/knowledge?tab=documents").json()[0]
+    assert row["file_status"] == "failed"
+    provider.answers.clear()
+    retried = client.post(f"/api/documents/{row['item_id']}/extract", headers=HEADERS)
+    assert retried.status_code == 200
+    assert client.get("/api/knowledge?tab=documents").json()[0]["file_status"] == "ready"
+
+
 def test_download_and_logo_are_club_scoped_and_require_approval_to_set(
     app_client: tuple[TestClient, Provider], tmp_path: Path
 ) -> None:
