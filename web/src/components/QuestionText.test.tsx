@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { readAgentRun } from '../api/contract-responses';
@@ -81,6 +82,20 @@ describe('planner question lines (F-422)', () => {
     const html = renderToStaticMarkup(<AgentSteps run={run} />);
     expect(html).not.toContain('❓');
     expect(count(html, 'question-mark"')).toBe(asked.length);
+  });
+
+  it('never colours an open question like an error (F-431)', () => {
+    const styles = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+    const rules = [...styles.matchAll(/([^{}]*(?:step-question|question-)[^{}]*)\{([^}]*)\}/g)];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, , body] of rules) expect(body).not.toContain('--red');
+  });
+
+  it('shows a held-back self-check as a completed step, not a failure (F-430)', () => {
+    const run = storedRun('done', 'done', 'Checked before finishing: 2 open points found');
+    expect(renderToStaticMarkup(<AgentSteps run={run} />)).not.toContain('Failed');
+    const broken = storedRun('done', 'failed', 'Those facts do not fit together');
+    expect(renderToStaticMarkup(<AgentSteps run={broken} />)).toContain('<small>Failed</small>');
   });
 
   it('leaves a declined ask-user line as it is', () => {

@@ -187,3 +187,10 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - A task added after the event was closed with the after-event form stays in ClubOps only.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
 - Marking a planner task not needed, restoring it or approving again rewrites the event's whole calendar, which also removes late-task notes already sent (found during J-32, unchanged by it).
+
+## Planner steps panel (J-34)
+
+- Only the four self-checks before finishing show as completed checks. Other held-back steps (for example a repeated question, or a fact without its words) still read as "Failed".
+- Runs saved before J-34 keep their old "Failed" self-check lines.
+- "Sending your answer…" stays up while the server plans the next steps, because the answer request returns only when the planner stops; the page waits at most 65 seconds, then offers "Check plan status".
+- If the server stops or crashes in the middle of a run (for example a restart during a deploy), the saved run stays "working" and the page keeps saying "Working on your plan…" (found in J-34, not changed by it).

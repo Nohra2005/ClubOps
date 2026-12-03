@@ -1203,6 +1203,14 @@ Reference documents:
 - What: Audit all eleven numbered patterns in the supplied 1 Dec report and its 2 Dec update against merged PRs, current implementation and regression tests. Implement only reproduced remaining faults.
 - Done when: Each pattern has a merged PR and current regression evidence or a reproduced open issue; record the implementation/live-verification distinction in Joey's handoff.
 
+### J-34 Planner self-checks must not read as failures
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: User report from the live planner panel: a deliberate self-check showed as a red "Failed" step, the open question was red, and "Sending your answer…" looked stuck. The four self-checks before finishing are saved as completed steps (D-212, F-430); the red question was already fixed by C-59 and gets a guard test (F-431). Cross-owner change in the planner, requested by the user.
+- Done when: self-check steps show as completed checks while real refusals stay failed; regression tests, `make check` and the web check pass; the PR is reviewed.
+
 ### J-33 Show each grouped planner question on its own line
 
 - Owner: joey

@@ -727,9 +727,18 @@ class Refused(Exception):
     ``shown`` is the plain line for the steps panel; the full text stays a note for the model only (F-337).
     """
 
+    state = StepState.FAILED  # how the steps panel shows it
+
     def __init__(self, message: str, shown: str | None = None) -> None:
         super().__init__(message)
         self.shown = shown or message
+
+
+class SelfCheck(Refused):
+    """A finish held back on purpose so one point is looked at first. The agent goes on as after any refusal, but
+    the steps panel shows a completed check, not a failure (F-430, D-212): ``shown`` says what the check found."""
+
+    state = StepState.DONE
 
 
 class Planner:
@@ -908,7 +917,7 @@ class Planner:
                 state, note = self._run_tool(state, step, budget)
                 state = self._spent(state, budget)
             except Refused as why:
-                state = self._step(state, step.tool, why.shown, StepState.FAILED, model_ms, tool_ms=_ms(started))
+                state = self._step(state, step.tool, why.shown, why.state, model_ms, tool_ms=_ms(started))
                 state, stuck = self._refused(state, step.tool, str(why), f"refused {step.tool}: {why}")
                 if stuck is not None:
                     return stuck
@@ -1184,19 +1193,20 @@ class Planner:
             # One question holds at most 400 characters: a live run asked for all of 6+ points, wrote a longer
             # question three times and failed (F-609). Name a few, most needed first, and say the limit.
             points = "; ".join(f"{t['key']}: {t['question']}" for t in todo[:4])
-            raise Refused(
+            found = f"{len(todo)} open point{'' if len(todo) == 1 else 's'} found"
+            raise SelfCheck(
                 f"{SELF_CHECK} {len(todo)} open. Ask ONE short question (under 400 characters) with their keys, "
                 f"most needed first; or finish if the user can't know ({points})"[:400],
-                shown="Checking for open questions before finishing",
+                shown=f"Checked before finishing: {found}",
             )
         # Approve refuses a plan with no title. Live runs were given one in the answers but never recorded it, and
         # the self-check above skips what was already asked, so the cabinet hit the refusal at Approve (F-633).
         # Once per run: if no words give a title, the plan finishes and the event page asks the cabinet for it.
         if not spec.title and not any(n.startswith(f"refused finish: {NO_TITLE}") for n in state.notes):
-            raise Refused(
+            raise SelfCheck(
                 f"{NO_TITLE} If the description or the cabinet's answers name one, even a plain one, record it with "
                 "update-event and quote its words, then finish. If none does, finish: the cabinet adds it",
-                shown="Checking the event has the title Approve needs",
+                shown="Checked the title Approve needs: none recorded yet",
             )
         # SDGs are the model's judgement, not a fact the words state, so a fact-recording step never chose them: 0 of 17
         # live events (F-637). Once per run the model is asked to choose; if none fits it finishes, and the Proposal
@@ -1205,22 +1215,22 @@ class Planner:
         files_proposal = state.plan is not None and any(t.task_id in PROPOSAL_DEADLINES for t in state.plan.tasks)
         asked = any(n.startswith(f"refused finish: {NO_SDGS}") for n in state.notes)
         if files_proposal and not spec.sdgs and not asked:
-            raise Refused(
+            raise SelfCheck(
                 f"{NO_SDGS} Choose with update-event the form's SDGs this event works toward (your reading of what "
                 'the activity gives the people it reaches: a sports event or health talk is "SDG 3: Good Health and '
                 'Well-Being", a workshop or lecture "SDG 4: Quality Education"), quoting the words that show it in '
                 'quotes["sdgs"], then finish. If none fits, or the gathering only manages the club itself, finish',
-                shown="Choosing the SDGs for the OSA proposal",
+                shown="Checked the OSA proposal: no SDG chosen yet",
             )
         # The judge quoted something the facts say is absent (a speaker on L06/L08, F-635): once per run, the model
         # records it from the words or finishes; whatever is left, the Proposal tab still shows Q21 to type.
         odd = _disagreements(state.rules, spec, self.store.current(state.run.club_id, state.today, kinds=[Kind.RULE]))
         if odd and not any(n.startswith(f"refused finish: {DISAGREE}") for n in state.notes):
             why = f"{DISAGREE} {'; '.join(odd)}"[:500]
-            raise Refused(
+            raise SelfCheck(
                 f"{why}. If the description or answers give it, record it with update-event (quote the words, leave "
                 "parts not given empty), then check the rules and plan again; if not, finish",
-                shown="Checking the facts match the rules",
+                shown="Checked the facts against the rules: one point to look at again",
             )
         if not state.defer_record:
             self.directory.put_event(planned_record(spec))
