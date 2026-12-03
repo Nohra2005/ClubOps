@@ -296,6 +296,8 @@ export function ApproveBar({
   blocked,
   onApprove,
   onChanges,
+  repeatWeeks,
+  onRepeatWeeks,
 }: {
   title: string;
   description: string;
@@ -305,6 +307,9 @@ export function ApproveBar({
   blocked?: boolean;
   onApprove?: () => void;
   onChanges?: () => void;
+  /** A weekly run: how many more weeks to approve with this one (each week becomes its own event). */
+  repeatWeeks?: number;
+  onRepeatWeeks?: (weeks: number) => void;
 }) {
   return (
     <div className={`approve-bar${approvedBy ? ' is-approved' : ''}`}>
@@ -317,6 +322,21 @@ export function ApproveBar({
       </div>
       {!approvedBy && (
         <div className="approve-actions">
+          {onRepeatWeeks && (
+            <select
+              aria-label="Repeat weekly"
+              value={repeatWeeks ?? 0}
+              onChange={(e) => onRepeatWeeks(Number(e.target.value))}
+              disabled={pending}
+            >
+              <option value={0}>This event only</option>
+              {[4, 8, 12].map((weeks) => (
+                <option key={weeks} value={weeks}>
+                  Repeat weekly, {weeks} more weeks
+                </option>
+              ))}
+            </select>
+          )}
           {onChanges && (
             <button className="button" onClick={onChanges} disabled={pending}>
               Request changes

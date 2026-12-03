@@ -207,6 +207,7 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back with reminders.
 - A task added after the event was closed with the after-event form stays in ClubOps only.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
+- Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
 - Marking a planner task not needed, restoring it or approving again rewrites the event's whole calendar, which also removes late-task notes already sent (found during J-32, unchanged by it).
 
 ## Planner steps panel (J-34)
@@ -224,7 +225,7 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Choosing which advisers stay is in the API (`keep_advisers`) but not on the screen: the screen keeps every current adviser.
 - Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).
 - A session issued in the same millisecond as an activation, for someone whose place changed, is refused too; that person signs in again.
-- A handover interview (C-55) the outgoing officer did not send before activation stays open: they can no longer sign in to answer it, and starting one for that role again returns the old one. Send handovers before activating. Removing a member from Cabinet has the same effect.
+- A handover interview (C-55) the outgoing officer did not send before activation stays open, because they can no longer sign in to answer it. The president can cancel it from Cabinet turnover and start a new one for whoever holds the role now. Nothing stops activation while a handover is open.
 
 ## Not done in time (closed 3 December, D-358)
 
