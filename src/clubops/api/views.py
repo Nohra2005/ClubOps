@@ -17,7 +17,7 @@ from clubops.api.store import PlannedEvent, UploadRecord
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
 from clubops.contracts.drafts import Draft, DraftType
-from clubops.contracts.event import Audience, EventRecord, EventSpec
+from clubops.contracts.event import Audience, EventRecord, EventSpec, Funding
 from clubops.contracts.knowhow import (
     ItemStatus,
     Kind,
@@ -89,21 +89,48 @@ def _local(dt: datetime | None) -> datetime | None:
     return dt.astimezone(BEIRUT) if dt else None
 
 
+AUDIENCES = {Audience.AUB_ONLY: "AUB students only", Audience.AUB_AND_GUESTS: "AUB and outside guests"}
+# The values a choice field takes, besides "" (not confirmed yet). The web form offers exactly these (its
+# web/src/api/fieldChoices.json is checked against this in the tests), so a choice never shows blank (F-643).
+CHOICES = {
+    "audience": list(AUDIENCES.values()),
+    "sponsors": ["yes", "no"],
+    "has_prizes": ["yes", "no"],
+    "catering": ["yes", "no"],
+}
+
+
+def _sponsors(spec: EventSpec) -> str:
+    """What the rules read about sponsors (F-642): the cabinet's yes or no, else the funding when it is known."""
+    if spec.has_sponsors is not None:
+        return "yes" if spec.has_sponsors else "no"
+    if not spec.funding:
+        return ""
+    return "yes" if Funding.EXTERNAL_SPONSOR in spec.funding else "no"
+
+
 def fields(spec: EventSpec) -> dict[str, str]:
+    """The event's details as the Edit details box shows them; `apply_fields` reads every one back (F-643)."""
     start, end = _local(spec.start), _local(spec.end)
     yes_no = {True: "yes", False: "no", None: ""}
-    audience = {Audience.AUB_ONLY: "AUB students only", Audience.AUB_AND_GUESTS: "AUB and outside guests", None: ""}
     attendance = spec.expected_attendance
+    people = (
+        ""
+        if attendance is None
+        else str(attendance.low)
+        if attendance.low == attendance.high
+        else f"{attendance.low}-{attendance.high}"
+    )
     return {
         "title": spec.title or "",
         "date": start.date().isoformat() if start else "",
         "time": start.strftime("%H:%M") if start else "",
         "end_time": end.strftime("%H:%M") if end else "",
         "venue": spec.venue.name if spec.venue else "",
-        "audience": audience[spec.audience],
-        "expected_attendance": f"{attendance.low}-{attendance.high}" if attendance else "",
+        "audience": AUDIENCES[spec.audience] if spec.audience else "",
+        "expected_attendance": people,
         "budget": str(spec.estimated_budget.amount) if spec.estimated_budget else "",
-        "sponsors": "",
+        "sponsors": _sponsors(spec),
         "has_prizes": yes_no[spec.has_prizes],
         "catering": yes_no[spec.has_catering],
         "partner_clubs": ", ".join(spec.collaborating_clubs),

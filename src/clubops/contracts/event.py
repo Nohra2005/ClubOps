@@ -188,6 +188,11 @@ class EventSpec(Contract):
     catering_items: list[str] = Field(default_factory=list)
     has_prizes: bool | None = None
     has_sales: bool | None = None
+    has_sponsors: bool | None = Field(
+        default=None,
+        description="the cabinet's yes or no on sponsors (Edit details); a 'no' is kept even when the funding is not "
+        "known yet, so the sponsor rules and the plan drop sponsor work (F-642)",
+    )
     materials: Materials | None = None
     catering: Catering | None = None
     speakers: list[Speaker] = Field(default_factory=list)
@@ -219,6 +224,8 @@ class EventSpec(Contract):
             raise ValueError("sdgs are distinct integers 1..17")
         if Funding.NO_EXPENSES in self.funding and not set(self.funding) <= CLUB_PAYS_NOTHING:
             raise ValueError("'no_expenses' excludes the club's funding sources")
+        if self.has_sponsors is False and Funding.EXTERNAL_SPONSOR in self.funding:
+            raise ValueError("an event with no sponsors has no external sponsor funding")
         if self.activities and (word := pinned_detail(self.activities)):
             raise ValueError(f"activities must not name a date, time, place or number ('{word}')")
         return self

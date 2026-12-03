@@ -273,6 +273,39 @@ def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: 
     assert r.status_code == 409  # the plan is for the old details
 
 
+def test_every_field_the_edit_box_shows_is_read_back(client: TestClient, scripts: Scripts) -> None:
+    """F-643: Edit details showed sponsors, budget, expected people and partner clubs but dropped them on save, so
+    "no sponsors" changed nothing; its choices did not match the stored values, so a "yes" showed blank."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    url = f"/api/events/{event_id}"
+    before = client.get(url).json()["fields"]
+    assert before["expected_attendance"] == "20-40" and before["sponsors"] == "no"  # funding: no expenses
+    edits = {
+        "expected_attendance": "45",
+        "budget": "120.50",
+        "sponsors": "yes",
+        "partner_clubs": "Hiking Club",
+        "audience": "AUB students only",
+        "has_prizes": "yes",
+        "catering": "yes",
+    }
+    covered = {"title", "date", "time", "end_time", "venue", "description"}  # read back by the older tests
+    assert set(before) == set(edits) | covered  # a new box field must be read back too
+    after = client.patch(url, json={"fields": edits}, headers=HEADERS).json()["fields"]
+    assert {k: after[k] for k in edits} == edits | {"partner_clubs": "hiking-club"}
+    no = client.patch(url, json={"fields": {"sponsors": "no"}}, headers=HEADERS).json()
+    assert no["fields"]["sponsors"] == "no" and no["fields"]["budget"] == "120.50"
+    for bad in ({"audience": "Club members"}, {"sponsors": "maybe"}, {"expected_attendance": "lots"}):
+        assert client.patch(url, json={"fields": bad}, headers=HEADERS).status_code == 422, bad
+
+
+def test_the_web_form_offers_exactly_the_stored_choices() -> None:
+    """F-643: the form offered "Yes" and "Club members" while the server stores "yes" and has no such audience."""
+    web = json.loads((Path(__file__).parents[1] / "web/src/api/fieldChoices.json").read_text())
+    assert web == views.CHOICES
+
+
 def test_a_task_can_be_marked_done(client: TestClient, scripts: Scripts) -> None:
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]

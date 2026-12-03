@@ -939,7 +939,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v25"
+    assert PROMPT_VERSION == "planner-v26"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1066,6 +1066,70 @@ def test_an_approved_club_habit_becomes_tasks_on_the_events_it_fits(memory: Know
     task = next(t for t in state.plan.tasks if t.from_item == "kh-speakers-each-run")
     assert task.title.startswith("Remind participants to bring speakers")
     assert task.due == date(2026, 10, 24)  # no lead time given: the day before
+
+
+def test_a_habit_step_the_facts_rule_out_is_left_out(memory: KnowHowStore, directory: Directory) -> None:
+    """F-642: a club habit's steps all became tasks, so a fun run with no sponsors still got "get sponsor
+    signatures". The model sees each step and leaves out the ones the facts rule out; code checks only that the id
+    is a step of a chosen habit and has a reason."""
+    habit = verified(
+        item(
+            "kh-fun-run-habit",
+            title="Fun run checklist",
+            statement="For each fun run, book the route and get sponsor signatures.",
+            details={
+                "kind": "procedure",
+                "goal": "A smooth fun run",
+                "steps": [
+                    {"order": 1, "action": "Walk the route with the cabinet"},
+                    {"order": 2, "action": "Talk to sponsors and get their signatures"},
+                ],
+                "applies_when": ["each fun run"],
+            },
+        )
+    )
+    memory.backend.append(habit)
+    steps = full_plan()
+    plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
+    steps[plan_at:plan_at] = [  # a made-up step id and a step with no reason are refused, then retried
+        step(Tool.PLAN_TASKS, habits=["kh-fun-run-habit"], skip_steps={"kh-fun-run-habit#9": "no sponsors"}),
+        step(Tool.PLAN_TASKS, habits=["kh-fun-run-habit"], skip_steps={"kh-fun-run-habit#2": " "}),
+    ]
+    steps[plan_at + 2] = step(
+        Tool.PLAN_TASKS, habits=["kh-fun-run-habit"], skip_steps={"kh-fun-run-habit#2": "the event has no sponsors"}
+    )
+    script = Script(*steps)
+    state = planner(memory, directory, script).start(request(), "run-h2")
+
+    assert state.run.status is RunStatus.DONE and state.plan is not None
+    assert "kh-fun-run-habit#2: Talk to sponsors and get their signatures" in script.prompts[0]
+    assert sum(s.tool == "plan-tasks" and s.state is StepState.FAILED for s in state.run.steps) == 2
+    titles = [t.title for t in state.plan.tasks if t.from_item == "kh-fun-run-habit"]
+    assert titles == ["Walk the route with the cabinet"]
+    assert any("left out: Talk to sponsors" in n and "no sponsors" in n for n in state.notes)
+
+
+def test_the_cabinets_no_on_sponsors_wins_over_a_reading_of_the_words() -> None:
+    """F-642: "no sponsors" from Edit details settles the sponsor rules even with funding unknown, and a rebuild
+    that reads a sponsor in the old words cannot put it back."""
+    from clubops.agent.rules_check import TRIGGERS
+
+    test = TRIGGERS["external_sponsor"][1]
+    base = EventSpec(event_id="ev-xmas", club_id=CLUB, revision=1)
+    assert test(base) is None
+    assert test(base.model_copy(update={"has_sponsors": False})) is False
+    assert test(base.model_copy(update={"has_sponsors": True})) is True
+    with pytest.raises(ValueError, match="no sponsors"):
+        EventSpec.model_validate({**base.model_dump(), "has_sponsors": False, "funding": ["external_sponsor"]})
+
+
+def test_a_rebuild_cannot_put_back_a_sponsor_the_cabinet_said_no_to(memory: KnowHowStore, directory: Directory) -> None:
+    """F-642: the old words name a sponsor; after "no sponsors" in Edit details the rebuild's funding drops it."""
+    spec = EventSpec(event_id="ev-xmas", club_id=CLUB, revision=2, has_sponsors=False)
+    facts = FACTS.model_copy(update={"funding": [Funding.EXTERNAL_SPONSOR, Funding.CLUB_ACCOUNT]})
+    script = Script(step(Tool.UPDATE_EVENT, facts=facts), *full_plan()[1:])
+    state = planner(memory, directory, script).start(request("Fun run, Cedar Coffee sponsors water"), "run-s1", spec)
+    assert state.spec.funding == [Funding.CLUB_ACCOUNT] and state.spec.has_sponsors is False
 
 
 def test_a_plan_without_habits_still_has_the_standard_steps_and_no_late_step_breaks_it() -> None:

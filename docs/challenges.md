@@ -99,7 +99,11 @@ A rule taught in chat never got its event/club label, so approving it failed (#2
 silently dropped a rule from plans until a person picks one at Review. Lesson: a label the code depends on is
 set by a person, never by a default. Later a taught club habit was matched as a "newer version" of an AUB rule
 and, once approved, turned the rule into a procedure, so plans lost both (F-628). Lesson: what kind a fact is
-decides where it reaches a plan, so an update may never change it.
+decides where it reaches a plan, so an update may never change it. A club habit was matched whole, so every step became a task even when the
+event's facts ruled one out (sponsor signatures for a run with no sponsors), and the Edit details box dropped
+four of its fields on save, so saying "no sponsors" changed nothing (F-642, F-643). Lessons: a field a person
+can edit must be read back, with one list of choices for the form and the server, checked by a test; and the
+model judges which parts of a habit fit, while code only checks the ids it names.
 
 ## 6. Deploying is manual and fragile
 

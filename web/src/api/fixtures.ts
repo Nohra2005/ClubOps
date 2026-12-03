@@ -94,7 +94,7 @@ export function proposalFor(fields: EventFields, clubName: string): ProposalAnsw
     23: fields.expected_attendance,
     25: 'Free entry',
     27: fields.budget === '0' ? 'No expenses' : 'To confirm',
-    28: fields.catering === 'No' ? 'Not applicable' : fields.sponsors,
+    28: fields.catering === 'no' ? 'Not applicable' : fields.sponsors,
     32: 'Robin Taylor',
   };
   return proposalLabels.map((label, i) => ({
@@ -149,12 +149,12 @@ export function eventFor(
     time: '17:00',
     end_time: '18:30',
     venue: 'Campus meeting point',
-    audience: 'Club members',
+    audience: 'AUB students only',
     expected_attendance: '30–40',
     budget: '0',
-    sponsors: clubName === 'Running Club' ? 'Cedar Coffee (not confirmed)' : '',
-    has_prizes: 'No',
-    catering: 'No',
+    sponsors: clubName === 'Running Club' ? 'yes' : '',
+    has_prizes: 'no',
+    catering: 'no',
     partner_clubs: '',
     description:
       'An easy-paced, welcoming run around campus. Meet the cabinet, find your pace group, and stay for a chat afterward.',
