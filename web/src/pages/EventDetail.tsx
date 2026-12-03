@@ -1032,7 +1032,9 @@ export default function EventDetail() {
                         : 'Approving adds the plan’s tasks to your club calendar.'
                 }
                 pending={action.pending}
-                blocked={staleApproval || unconfirmedApproval || event.loading || !data.fields.title}
+                blocked={
+                  staleApproval || unconfirmedApproval || event.loading || !data.fields.title
+                }
                 onChanges={() => setEditing('edit')}
                 onApprove={async () => {
                   // The proposal needs every detail: an open one opens the box instead (F-645).
