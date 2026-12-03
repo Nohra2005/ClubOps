@@ -193,7 +193,7 @@ class RestoreBody(BaseModel):
     valid_to: date | None = None
 
 
-class AfterEventBody(BaseModel):  # module level: a class inside create_app is read as a query param (F-679)
+class AfterEventBody(BaseModel):  # module level: a class inside create_app is read as a query param (F-680)
     answers: dict[str, str]
 
 

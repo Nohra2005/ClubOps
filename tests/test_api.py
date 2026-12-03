@@ -1372,7 +1372,7 @@ def test_approving_with_weekly_repeats_puts_each_week_on_the_calendar(client: Te
 
 
 def test_the_after_event_form_is_read_from_the_body(data_dir: Path, scripts: Scripts) -> None:
-    """F-679: the after-event answers arrive as JSON. The body model was defined inside create_app, so FastAPI read
+    """F-680: the after-event answers arrive as JSON. The body model was defined inside create_app, so FastAPI read
     `body` as a query parameter and every send was refused with 422 "The body is missing"."""
     from clubops.learning.capture import ExtractedFact, Extraction, FlatDetails
     from tests.test_chat_ask import FakeModel
