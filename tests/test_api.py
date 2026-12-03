@@ -753,6 +753,27 @@ def test_the_proposal_tab_shows_speaker_details_and_lets_a_person_correct_them(t
     assert {r["field_id"]: r["value"] for r in typed}["q21"] == "Sam Synthetic, French, Recovery"
 
 
+def test_the_proposal_tab_counts_a_speaker_with_a_part_not_given_as_still_to_fill(template: Any) -> None:
+    """F-648 (live L08, T07): Q21 with "name not given" showed as stated, so the tab counted it as answered. It is
+    marked missing with its words kept to edit; once a person types the answer it is theirs."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import proposal_rows
+    from clubops.contracts.common import Role
+    from clubops.contracts.event import Speaker
+    from tests.test_proposal_draft import request
+
+    who = Speaker(first_name="", last_name="", nationality="Lebanese", topic="Injury care")
+    spec = request(template).spec.model_copy(update={"speakers": [who]})
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@aub.edu.lb")
+    rows = {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
+    assert rows["q21"]["value"] == "name not given, Lebanese, Injury care"
+    assert rows["q21"]["origin"] == "missing" and "not given" in rows["q21"]["note"]
+    typed = proposal_rows(spec, [boss], "m-president", date(2026, 12, 1), {"q21": "Rana Example, Lebanese, Injury"})
+    assert {r["field_id"]: r["origin"] for r in typed}["q21"] == "stated"
+
+
 def test_the_proposal_tab_keeps_the_sdg_question_to_type_when_none_was_chosen(template: Any) -> None:
     """F-637: an empty optional row was hidden, so with no SDG chosen Q12 vanished and nobody could add one. It now
     shows empty with a note and keeps a typed answer; chosen SDGs show as ClubOps's guess to check."""

@@ -144,8 +144,10 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
   const action = useAction();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(answer.value);
+  // Words with a part not given still need a person (F-648).
+  const open = !answer.value || answer.origin === 'missing';
   return (
-    <div className={`proposal-row${!answer.value ? ' is-missing' : ''}`}>
+    <div className={`proposal-row${open ? ' is-missing' : ''}`}>
       <span className="question-number">{answer.field_id.toUpperCase()}</span>
       <div>
         <div className="proposal-label">
@@ -193,9 +195,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
                 {answer.value || 'Needs your input'}
               </p>
             )}
-            {answer.note && (
-              <p className={!answer.value ? 'missing-value' : 'source-note'}>{answer.note}</p>
-            )}
+            {answer.note && <p className={open ? 'missing-value' : 'source-note'}>{answer.note}</p>}
             {answer.source ? (
               <SourceChip source={answer.source} />
             ) : (

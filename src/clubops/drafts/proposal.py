@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from clubops.contracts.common import Origin, SourceKind, SourceRef
-from clubops.contracts.event import CLUB_PAYS_NOTHING, Admission, Audience, EventSpec, Funding
+from clubops.contracts.event import CLUB_PAYS_NOTHING, Admission, Audience, EventSpec, Funding, Speaker
 from clubops.contracts.forms import (
     AttachmentKind,
     AttachmentNeed,
@@ -59,7 +59,10 @@ def _description(spec: EventSpec) -> str | None:
         spec.activities.rstrip(".") + "." if spec.activities else None,
         f"{', '.join(crowd)}.".capitalize().replace("aub", "AUB") if crowd else None,
         entry,
-        "Speakers: " + "; ".join(f"{s.first_name} {s.last_name}".strip() + f" ({s.topic})" for s in spec.speakers) + "."
+        # A part not given is named, never shown as "()" (F-648).
+        "Speakers: "
+        + "; ".join(_name(s) + (f" ({s.topic.strip()})" if s.topic.strip() else "") for s in spec.speakers)
+        + "."
         if spec.speakers
         else None,
         f"Food and drinks: {', '.join(spec.catering_items)}." if spec.catering_items else None,
@@ -184,14 +187,25 @@ _ATTACHMENTS = {
 }
 
 
+def _name(s: Speaker) -> str:
+    return f"{s.first_name.strip()} {s.last_name.strip()}".strip() or "name not given"
+
+
 def _speakers(spec: EventSpec) -> str | None:
     """Q21 asks for each speaker's name, nationality and subject as well as a CV: the words go on the tab, every
     part kept, a missing part named so a person fills it (F-623)."""
     rows = []
     for s in spec.speakers:
-        name = f"{s.first_name} {s.last_name}".strip() or "name not given"
-        rows.append(f"{name}, {s.nationality or 'nationality not given'}, {s.topic or 'subject not given'}")
+        rows.append(
+            f"{_name(s)}, {s.nationality.strip() or 'nationality not given'}, {s.topic.strip() or 'subject not given'}"
+        )
     return "; ".join(rows) or None
+
+
+def _speakers_open(spec: EventSpec) -> bool:
+    """A recorded speaker misses a part Q21 asks for, exactly the parts `_speakers` names as not given: the row is
+    not answered yet, so it must not count as filled (F-648)."""
+    return any(_name(s) == "name not given" or not s.nationality.strip() or not s.topic.strip() for s in spec.speakers)
 
 
 def _never_asked(spec: EventSpec, name: str) -> tuple[str | None, str] | None:
@@ -214,10 +228,15 @@ NEVER_STORED_NOTE = "ClubOps never stores student IDs or phone numbers. Type it 
 MISSING_NOTE = "ClubOps does not know this yet. Type it here, or add it with Edit details and rebuild the plan."
 GUESSED_NOTE = "Chosen by ClubOps from the event's words: check or change"
 CV_NOTE = "Attach each speaker's CV on the OSA form: ClubOps cannot upload files."
+SPEAKER_GAP_NOTE = (
+    'Not finished: replace each "not given" with the speaker\'s real detail (edit this answer). ' + CV_NOTE
+)
 
 
 # A file question that also asks for words: the words the app knows, beside the file a person attaches.
 FILE_WITH_TEXT = {"attachment.speaker_cv": _speakers}
+# Whether those words still miss a part the question asks for: the row then counts as one to fill (F-648).
+FILE_TEXT_OPEN = {"attachment.speaker_cv": _speakers_open}
 
 
 def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
@@ -234,7 +253,8 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             text = words(spec) if words else None
             if text is not None:
                 said = _source(SourceKind.USER_INPUT, spec.event_id, "event.speakers")
-                answers[field.field_id] = FieldAnswer(value=text, origin=Origin.STATED, sources=[said], note=CV_NOTE)
+                told = SPEAKER_GAP_NOTE if FILE_TEXT_OPEN[field.source](spec) else CV_NOTE
+                answers[field.field_id] = FieldAnswer(value=text, origin=Origin.STATED, sources=[said], note=told)
             continue
         note: str | None = None
         if field.source.startswith("event."):

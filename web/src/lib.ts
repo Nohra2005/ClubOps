@@ -51,7 +51,8 @@ export function proposalLine(a: ProposalAnswer) {
 
 /** What the person still has to do, counted from the rows (F-632). */
 export function proposalSummary(rows: ProposalAnswer[]) {
-  const missing = rows.filter((a) => !a.value && !a.file).length;
+  // A row with words but a part not given is marked missing by the server and still counts (F-648).
+  const missing = rows.filter((a) => (!a.value || a.origin === 'missing') && !a.file).length;
   const check = rows.filter(
     (a) => a.value && (a.origin === 'inferred' || a.origin === 'default'),
   ).length;
