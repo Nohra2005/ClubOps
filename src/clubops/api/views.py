@@ -17,7 +17,7 @@ from clubops.api.store import PlannedEvent, UploadRecord
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
 from clubops.contracts.drafts import Draft, DraftType
-from clubops.contracts.event import Audience, EventRecord, EventSpec, Funding, Organizer
+from clubops.contracts.event import CLUB_PAYS_NOTHING, Audience, EventRecord, EventSpec, Funding, Organizer
 from clubops.contracts.knowhow import (
     ItemStatus,
     Kind,
@@ -443,6 +443,24 @@ WEB_DRAFT: dict[DraftType, str] = {
 }
 
 
+def hidden_drafts(spec: EventSpec, written: set[DraftType] | None = None) -> list[dict[str, str]]:
+    """Drafts this event does not need, with why (F-660). Code reads only values the event records; an unknown value
+    never hides a draft, and a draft already written stays visible. Recomputed on every read, so an edit that changes
+    a fact brings the draft back or hides it."""
+    out: dict[DraftType, str] = {}
+    if _sponsors(spec) == "no":
+        out[DraftType.SPONSOR_EMAIL] = "No sponsors for this event."
+    if spec.funding and set(spec.funding) <= CLUB_PAYS_NOTHING:
+        out[DraftType.EXPENSE_FORM] = "The club pays nothing for this event, so there is no expense form."
+    if spec.audience is Audience.CABINET_ONLY:
+        for kind in (DraftType.POSTER_TEXT, DraftType.INSTAGRAM_CAPTION):
+            out[kind] = "Only the cabinet attends; nothing to promote."
+    elif spec.organizer is Organizer.OTHER:
+        for kind in (DraftType.POSTER_TEXT, DraftType.INSTAGRAM_CAPTION):
+            out[kind] = "Another organization runs this event."
+    return [{"type": WEB_DRAFT[kind], "why": why} for kind, why in out.items() if kind not in (written or set())]
+
+
 def draft(d: Draft) -> dict[str, Any]:
     out: dict[str, Any] = {
         "type": WEB_DRAFT[d.draft_type],
@@ -487,6 +505,7 @@ def detail(
             "dismissed_tasks": dismissed or [],
             "proposal": proposal or [],
             "drafts": {WEB_DRAFT[d.draft_type]: draft(d) for d in drafts or []},
+            "hidden_drafts": hidden_drafts(event.spec, {d.draft_type for d in drafts or []}),
             "tips": tips(event, rules),
             "leaders": [],
             "route": "",
