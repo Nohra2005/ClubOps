@@ -605,7 +605,7 @@ test('HTTP calendar omits cancelled items and handles nullable times and member 
   await expect(page.getByRole('dialog')).toContainText('A club-wide reminder.');
 });
 
-test('event source returns to the event and a rule task marked not needed stays restorable', async ({
+test('event source returns to the event and any task marked not needed stays restorable', async ({
   page,
 }) => {
   const workspace = createWorkspace('running-club');
@@ -648,6 +648,11 @@ test('event source returns to the event and a rule task marked not needed stays 
   await removed.getByRole('button', { name: `Restore ${row.title}` }).click();
   await expect(
     page.getByRole('button', { name: `Not needed for this event: ${row.title}` }),
+  ).toBeVisible();
+  // F-652: a task with no rule behind it (a club habit, a standard step) can be marked not needed too
+  const plain = event.tasks.find((task) => !task.requirement_id)!;
+  await expect(
+    page.getByRole('button', { name: `Not needed for this event: ${plain.title}` }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Proposal', exact: true }).click();
   await expect(

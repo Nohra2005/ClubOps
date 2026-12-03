@@ -939,14 +939,57 @@ def test_a_rule_task_can_be_marked_not_needed_and_restored_from_the_task_list(
     assert done["state"] == "done" and done["source"] == task["source"]
 
 
-def test_only_a_rule_task_can_be_marked_not_needed(client: TestClient, scripts: Scripts) -> None:
-    """F-607: a task with no rule behind it (a draft, a club habit) is done or not, never dismissed as an approval."""
+def test_any_task_can_be_marked_not_needed_and_the_approved_calendar_follows(
+    client: TestClient, scripts: Scripts, data_dir: Path
+) -> None:
+    """F-652: a task with no rule behind it (a club habit, a standard step) is marked not needed and restored like a
+    rule's task. On an approved plan its calendar item is removed at once and comes back on restore."""
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
-    tasks = client.get(f"/api/events/{event_id}").json()["tasks"]
-    plain = next(t for t in tasks if "requirement_id" not in t)
-    r = client.patch(f"/api/tasks/{plain['task_id']}", json={"needed": False}, headers=HEADERS)
-    assert r.status_code == 422
+    detail = client.get(f"/api/events/{event_id}").json()
+    plain = next(t for t in detail["tasks"] if "requirement_id" not in t)
+    url = f"/api/tasks/{plain['task_id']}"
+    approved = client.post(
+        f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
+    )
+    assert approved.status_code == 200
+
+    def item_status() -> str:
+        store = ApiStore(data_dir, "running-club")
+        try:
+            return next(str(i.status) for i in store.calendar() if i.item_id == plain["task_id"])
+        finally:
+            store.close()
+
+    assert item_status() == "open"
+    gone = client.patch(url, json={"needed": False}, headers=HEADERS)
+    assert gone.status_code == 200 and gone.json()["not_needed"] is True
+    after = client.get(f"/api/events/{event_id}").json()
+    assert plain["task_id"] not in {t["task_id"] for t in after["tasks"]}
+    assert [t["task_id"] for t in after["dismissed_tasks"]] == [plain["task_id"]]
+    assert after["task_count"] == detail["task_count"] - 1
+    assert item_status() == "cancelled"
+
+    back = client.patch(url, json={"needed": True}, headers=HEADERS)
+    assert back.status_code == 200 and "not_needed" not in back.json()
+    assert plain["task_id"] in {t["task_id"] for t in client.get(f"/api/events/{event_id}").json()["tasks"]}
+    assert item_status() == "open"
+
+
+def test_a_dismissed_impact_report_drops_its_report_reminder(
+    client: TestClient, scripts: Scripts, data_dir: Path
+) -> None:
+    """F-652: the impact report's reminder is a calendar item of its own; marking the task not needed removes it."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    assert client.patch(f"/api/tasks/{event_id}/impact-report", json={"needed": False}, headers=HEADERS).is_success
+    client.post(f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS)
+    store = ApiStore(data_dir, "running-club")
+    try:
+        assert f"{event_id}/impact-form" not in {i.item_id for i in store.calendar()}
+    finally:
+        store.close()
 
 
 def test_a_rule_ticked_on_the_old_approvals_list_shows_as_a_done_task(
