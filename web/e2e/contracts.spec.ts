@@ -1060,8 +1060,9 @@ test('HTTP inbox renders metadata and skip reasons without bodies, automatic wri
   await page.goto('/inbox');
   await expect(page.getByText(subject, { exact: true })).toBeVisible();
   await expect(
-    page.getByText('ClubOps only reads e-mails forwarded from OSA staff', { exact: true }),
+    page.getByText('The original sender isn’t on the OSA staff list.', { exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('not_osa');
   await expect(page.getByText('Received: Not supplied', { exact: true })).toBeVisible();
   await expect(page.getByRole('main')).not.toContainText('PRIVATE_BODY_CANARY');
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
@@ -1118,7 +1119,7 @@ test('HTTP inbox preserves independent results and refreshes a failed list only 
   await page.goto('/inbox');
   const waiting = page.getByRole('region', { name: 'Waiting email', exact: true });
   await expect(waiting.getByRole('alert')).toBeVisible();
-  await expect(page.getByText('Synthetic free-check refusal', { exact: true })).toBeVisible();
+  await expect(page.getByText('Synthetic skipped', { exact: true })).toBeVisible();
   await expect(waiting).not.toContainText('No waiting email.');
   // React development checks can mount twice; every initial request must fail.
   expect(waitingCalls).toBeGreaterThan(0);
