@@ -108,6 +108,7 @@ FACTS = EventFacts(
     admission=Admission.FREE,
     funding=[Funding.NO_EXPENSES],
     needs_materials=False,
+    sdgs=["SDG 3: Good Health and Well-Being"],  # chosen, so the SDG check at finish does not ask (F-637)
 )
 
 
@@ -938,7 +939,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v23"
+    assert PROMPT_VERSION == "planner-v24"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1449,3 +1450,38 @@ def test_a_plan_with_no_title_anywhere_still_finishes_after_one_reminder(
     state = p.answer(p.start(request(), "run-no-title"), "We have not picked one yet.")
     assert state.run.status is RunStatus.DONE and state.spec.title is None
     assert sum(n.startswith("refused finish: Approve needs") for n in state.notes) == 1
+
+
+def test_a_plan_is_asked_once_to_choose_the_sdgs_before_it_finishes(memory: KnowHowStore, directory: Directory) -> None:
+    """F-637 (live 3 Dec, 0 of 17 events): SDGs are the model's judgement, not a fact the words state, so the
+    fact-recording step never chose them. The finish is refused once, naming them; the model chooses and finishes."""
+    plain = FACTS.model_copy(update={"sdgs": None})
+    chosen = EventFacts(sdgs=["SDG 3: Good Health and Well-Being"], quotes={"sdgs": "Fun run"})
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=plain),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),  # refused: no SDG chosen
+        step(Tool.UPDATE_EVENT, facts=chosen),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+    )
+    state = planner(memory, directory, script, step_limit=12).start(request(), "run-sdgs")
+    assert state.run.status is RunStatus.DONE and state.spec.sdgs == [3]
+    assert sum(n.startswith("refused finish: No SDG chosen") for n in state.notes) == 1
+
+
+def test_a_plan_where_no_sdg_fits_still_finishes_after_one_reminder(memory: KnowHowStore, directory: Directory) -> None:
+    """F-637: the reminder comes once, so a model that finds no SDG can't loop; the Proposal tab keeps Q12 to type."""
+    plain = FACTS.model_copy(update={"sdgs": None})
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=plain),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+        step(Tool.FINISH, say="No SDG fits this event"),
+    )
+    state = planner(memory, directory, script).start(request(), "run-no-sdg")
+    assert state.run.status is RunStatus.DONE and state.spec.sdgs == []
+    assert sum(n.startswith("refused finish: No SDG chosen") for n in state.notes) == 1

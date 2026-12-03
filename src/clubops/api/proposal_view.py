@@ -39,6 +39,7 @@ def _speaker_note(quote: str) -> str:
     )
 
 
+NO_SDG_NOTE = "ClubOps chose no SDG for this event. Type the ones it works toward, or leave it empty (optional)."
 NOT_AUB_NOTE = "The sign-in address is not an AUB e-mail. Type the AUB e-mail here."
 
 
@@ -143,7 +144,11 @@ def proposal_rows(
         if typed:
             value = saved[field.field_id].strip() or None
             note = None if value is not None else MISSING_NOTE
-        if cond is None and value is None and not field.required and not typed and not speakerless:
+        # Q12 stays when ClubOps chose no SDG, so the cabinet can add them (F-637); other optional empty rows go.
+        no_sdg = field.source == "event.sdgs" and value is None and not typed
+        if no_sdg:
+            note = NO_SDG_NOTE
+        if cond is None and value is None and not field.required and not typed and not speakerless and not no_sdg:
             continue  # optional and empty
         row = {
             "field_id": field.field_id,

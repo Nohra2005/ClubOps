@@ -64,7 +64,8 @@ claimed fixed until it is merged and deployed.
     quoting the words the rules found (F-635). The other files the form asks for (poster, expense form, funding confirmation,
     guest list) show as files to attach; ClubOps cannot upload files.
 12. **SDGs are ClubOps's guess, and some catering answers stay for a person** (F-629). The planner picks SDGs only
-    from the form's own list, with the event's words as its reason; they show as "Guessed · check this". Catering
+    from the form's own list, with the event's words as its reason; they show as "Guessed · check this". If it
+    finds none that fits (it is asked once per plan, F-637), Q12 stays on the tab, empty, to type. Catering
     counts, caterer and material counts fill only from what the cabinet said; ClubOps never asks about a second catering
     option (Q48-Q51) or a shared catering cost (Q52): with at most one caterer and no partner club recorded,
     both show "No" as "Default · check this" (D-329); otherwise the row stays empty and says why. Every empty
