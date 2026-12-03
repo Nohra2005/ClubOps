@@ -135,6 +135,28 @@ recordings are not in the repo, because they hold real club data; their file has
 
 The free fetch command uses the same Gmail service as the app. Run it with the same data directory, CLUBOPS_SESSION_SECRET and optional CLUBOPS_CALENDAR_TOKEN_KEY as the app so it can open the encrypted connection. A saved in-app key takes precedence over the legacy host refresh token. Once that key is revoked, an operator opens Inbox and chooses Reconnect Gmail inbox; the script never silently switches to the host key. If only an old pasted host key exists and it ends, the message also points to Reconnect, not to an `.env` edit (F-630). Temporary network failures return a retry message and retain the connection. Fetching queues mail; it does not run paid learning or prove notification delivery.
 
+## Original files and club logos (J-31)
+
+New originals are retained privately in the club's library, up to 10 MB per file. Uploads made before this
+feature have metadata and extracted quotes only; re-upload their originals. Checked attachments from
+previously accepted mail can be backfilled while the message remains in Gmail. Refused messages and
+remote image URLs are excluded. Oversized email attachments have an unavailable record with size/hash
+and an explanation, without file bytes.
+
+Text-bearing PDF, TXT, MD, CSV, EML and XLSX use the existing reader. Image-only PDFs and other unsupported
+formats remain downloadable but cannot be read for facts; OCR is not implemented. Named attachments and
+embedded MIME images are kept; an officer selects the logo explicitly. Preview supports PNG/JPEG/WebP.
+Saving a file does not approve its extracted facts. A retry can incur model cost; completed batches are
+checkpointed, and an interrupted lease can be reclaimed after 15 minutes.
+
+Retention has no automatic expiry or individual-file deletion UI. Originals are SQLite BLOBs without
+application-layer encryption, so host storage and backups require private access. The existing recursive
+.db backup includes originals; a synthetic SQLite restore is tested. Real deployed restoration, source
+consent, malware scanning and production storage capacity remain operational checks. The logo is stored
+and displayed in Settings for download; this feature does not submit documents or attach files to OSA forms.
+
+Nested attached-message MIME containers are not retained as separate downloadable files by this reader; download them from Gmail and upload the .eml if needed.
+
 ## Club identity
 
 A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 pixels per side and 8 megapixels). ClubOps places the logo in the workspace and printable role references. Poster drafts currently provide words only, and existing uploaded documents are not altered. The preview workspace does not save a shared logo; shared storage is available when signed in to a deployed club.

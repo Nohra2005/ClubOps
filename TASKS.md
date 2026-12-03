@@ -1163,6 +1163,14 @@ Reference documents:
 - What: User authorized taking over the Gmail script fix across Tatiana's shared service and script ownership. Reuse the app fetch path and give an actionable reconnect message.
 - Done when: Stored-key precedence, host-key fallback, revoked-key recovery and transient failure regressions pass; safe CLI output, docs and handoff updated; root and web checks recorded in a PR.
 
+### J-31 Preserve original documents, email attachments and club logos
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: User explicitly authorized implementation across backend, inbox and web ownership. Keep private originals, link exact source versions, provide authenticated downloads and extraction recovery, retain checked email attachments and let the president make a retained image the shared C-56 club logo.
+- Done when: Upload/download bytes match; failed extraction preserves the original; repeated fetches do not duplicate attachments; same-name uploads have distinct source IDs; cross-club access fails; logo selection and browser document actions work; checks, API docs and handoffs updated.
+
 ### J-30 Reconcile the live-round batch-1 bug report with merged fixes
 
 - Owner: joey

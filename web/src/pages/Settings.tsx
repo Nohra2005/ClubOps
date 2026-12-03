@@ -1,5 +1,6 @@
 import RoleSettings from '../roles/RoleSettings';
 import ClubIdentity from '../components/ClubIdentity';
+import DocumentActions from '../components/DocumentActions';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -268,6 +269,8 @@ export default function Settings() {
                     <div>
                       <Link to={`/knowledge/${document.item_id}`}>{document.title}</Link>
                       <small>{document.year ?? 'Year not recorded'}</small>
+                      <p>{document.statement}</p>
+                      <DocumentActions item={document} reload={documents.reload} />
                     </div>
                     <StatusBadge status={document.status} />
                   </div>

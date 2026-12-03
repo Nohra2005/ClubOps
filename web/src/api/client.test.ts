@@ -44,20 +44,19 @@ describe('real API boundary', () => {
       publicErrorDetail: 'plain',
     });
   });
-  it('rejects unsupported and oversized documents before transport, while accepting XLSX', async () => {
+  it('accepts PDF originals and XLSX while rejecting files over the storage limit', async () => {
     const transport = vi.fn().mockResolvedValue({ item_id: 'kh-synthetic-document' });
     const api = new ApiClient(transport, 'http');
-    await expect(api.upload(new File(['%PDF'], 'example.pdf'))).rejects.toMatchObject({
-      status: 422,
-    });
     await expect(
-      api.upload(new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'large.txt')),
+      api.upload(new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'large.txt')),
     ).rejects.toMatchObject({ status: 413 });
     expect(transport).not.toHaveBeenCalled();
     await api.upload(new File(['synthetic spreadsheet'], 'expense.XLSX'));
     expect(transport).toHaveBeenCalledTimes(1);
     expect(transport.mock.calls[0][0]).toBe('/documents');
     expect(transport.mock.calls[0][1].body.get('file').name).toBe('expense.XLSX');
+    await api.upload(new File(['%PDF'], 'example.pdf'));
+    expect(transport.mock.calls[1][1].body.get('file').name).toBe('example.pdf');
   });
   it('exchanges a Google credential and logs out using the protected cookie-session endpoints', async () => {
     const fetcher = vi.fn().mockImplementation(async () => new Response(null, { status: 204 }));

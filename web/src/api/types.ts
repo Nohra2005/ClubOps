@@ -102,6 +102,7 @@ export interface Me {
   };
 }
 export interface Source {
+  original_id?: string;
   item_id: string;
   label: string;
   quote?: string;
@@ -386,6 +387,15 @@ export interface CalendarData {
   synced_at?: string;
 }
 export interface KnowledgeItem {
+  file_status?:
+    'saved' | 'extracting' | 'failed' | 'unsupported' | 'ready' | 'legacy' | 'unavailable';
+  mime_type?: string;
+  size_bytes?: number;
+  sha256?: string;
+  origin?: 'upload' | 'email';
+  purpose?: string;
+  note?: string;
+  download_url?: string | null;
   item_id: string;
   title: string;
   statement: string;

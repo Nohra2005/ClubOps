@@ -8,7 +8,7 @@ click with only the cleaned text; skipped mail is noted with its reason. No mode
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -55,6 +55,20 @@ class InboxNotes:
             )
             if "unlisted" not in {row[1] for row in db.execute("PRAGMA table_info(accepted)")}:
                 db.execute("ALTER TABLE accepted ADD COLUMN unlisted INTEGER NOT NULL DEFAULT 0")
+            db.execute("CREATE TABLE IF NOT EXISTS retained_originals (message_id TEXT PRIMARY KEY)")
+
+    def originals_pending(self, message_id: str) -> tuple[str, str, bool] | None:
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute(
+                "SELECT club_id, fingerprint, unlisted FROM accepted WHERE message_id=? "
+                "AND message_id NOT IN (SELECT message_id FROM retained_originals)",
+                (message_id,),
+            ).fetchone()
+        return (str(row[0]), str(row[1]), bool(row[2])) if row else None
+
+    def originals_retained(self, message_id: str) -> None:
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT OR IGNORE INTO retained_originals VALUES (?)", (message_id,))
 
     def seen(self, message_id: str) -> bool:
         with closing(sqlite3.connect(self.path)) as db:
@@ -167,6 +181,29 @@ def _cleaned(request: CaptureRequest, content: str) -> CaptureRequest:
     )
 
 
+def _backfill_originals(
+    gateway: MailGateway,
+    notes: InboxNotes,
+    ledger: InboxLedger,
+    *,
+    senders: Mapping[str, set[str]],
+    osa_senders: Collection[str],
+    retain: Callable[[str, str, bytes], None],
+    message_id: str,
+) -> None:
+    original = notes.originals_pending(message_id)
+    if original is None:
+        return
+    club_id, fingerprint, unlisted = original
+    if club_id not in senders:
+        return
+    raw = gateway.get_raw(message_id)
+    checked = check_forward(raw, club_id, senders[club_id], osa_senders, ledger, allow_unlisted_sender=unlisted)
+    if checked.reason in (None, "already_read") and checked.fingerprint == fingerprint:
+        retain(club_id, message_id, raw)
+        notes.originals_retained(message_id)
+
+
 def intake(
     gateway: MailGateway,
     queue: PendingInbox,
@@ -176,6 +213,7 @@ def intake(
     cabinet: Mapping[str, set[str]],
     osa_senders: Collection[str],
     received_at: datetime,
+    retain_attachments: Callable[[str, str, bytes], None] | None = None,
 ) -> dict[str, int]:
     """Queue only mail that passed every free check; note the reason for everything else."""
     senders = {club: set(addresses) | ledger.verified_senders(club) for club, addresses in cabinet.items()}
@@ -183,6 +221,16 @@ def intake(
     waiting = {message_id for club in cabinet for message_id, _ in queue.pending(club)}
     for message_id in gateway.list_ids():
         if notes.seen(message_id):
+            if retain_attachments is not None:
+                _backfill_originals(
+                    gateway,
+                    notes,
+                    ledger,
+                    senders=senders,
+                    osa_senders=osa_senders,
+                    retain=retain_attachments,
+                    message_id=message_id,
+                )
             unheld = notes.unheld_unlisted(message_id)
             if unheld is not None:  # skipped before "read anyway" existed: keep its cleaned text now (free)
                 raw = gateway.get_raw(message_id)
@@ -232,6 +280,9 @@ def intake(
                     )
             counts["skipped"] += 1
             continue
+        if retain_attachments is not None:
+            retain_attachments(request.club_id, message_id, raw)
+            notes.originals_retained(message_id)
         if queue.enqueue(message_id, _cleaned(request, checked.content)):
             notes.accept(message_id, request.club_id, checked.fingerprint, checked.audience)
             counts["queued"] += 1

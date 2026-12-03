@@ -82,3 +82,16 @@ It checks progress and access controls; it does not establish consent, learned-f
 accuracy, source approval, provider cost or a completed real second-club demo.
 Source review, explicit approval and deployed acceptance remain necessary; see
 [CLUB_SETUP.md](../web/CLUB_SETUP.md).
+
+## Retained originals (J-31)
+
+Retaining an authorized upload or checked MIME attachment preserves source evidence; it does not make
+the content trusted. Original bytes and identifying metadata remain private runtime data. Each upload has
+a stable version ID and content hash; repeated filenames do not merge sources. Email originals are
+associated with checked message/part identity and source fingerprint revalidation. Remote images are
+not fetched. Existing Review and trusted-mail fact controls remain applicable to their respective paths.
+
+Include originals/*.db in private SQLite backups. File bytes are not encrypted by this application layer;
+operator storage protections and source retention/deletion obligations remain necessary. No automatic
+purge, antivirus certification or completed production restore is claimed. Synthetic tests verify
+byte-for-byte download, cross-club denial and SQLite backup/restore.

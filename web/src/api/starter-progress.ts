@@ -37,10 +37,10 @@ export function saveStarter(storage: StorageLike, key: string, progress: Starter
 }
 
 export function checkStarterFile(file: File) {
-  if (!/\.(txt|md|csv|eml|xlsx)$/i.test(file.name))
-    throw new Error('Choose TXT, MD, CSV, EML or XLSX. Export a text version of a PDF first.');
-  if (!file.size || file.size > 2 * 1024 * 1024)
-    throw new Error('Choose a nonempty document no larger than 2 MB.');
+  if (!/\.(pdf|txt|md|csv|eml|xlsx|docx|png|jpg|jpeg|webp)$/i.test(file.name))
+    throw new Error('Choose a source document or PNG, JPEG or WebP image.');
+  if (!file.size || file.size > 10 * 1024 * 1024)
+    throw new Error('Choose a nonempty source file no larger than 10 MB.');
 }
 
 export function checkStarterUpload(value: unknown) {
