@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useApp } from '../AppContext';
-import { roleLabels, roles, type EventSummary } from '../api/types';
+import { roleLabels, roles, type EventSummary, type Member } from '../api/types';
 import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
 import { useAction, useResource } from '../hooks';
 import { formatDate } from '../lib';
@@ -290,6 +290,40 @@ function DemoTurnover() {
   );
 }
 
+/** Opens an officer's handover questions, or prepares them (no model call, no notification). */
+function StartInterview({ member }: { member: Member }) {
+  const { api, me } = useApp();
+  const navigate = useNavigate();
+  const action = useAction();
+  const found = useResource(
+    () => api.handoverInterview(member.role, me.club.id),
+    [api, member.role],
+  );
+  if (found.loading || found.error) return null;
+  if (found.value)
+    return (
+      <Link className="button" to={`/handover/interview/${member.role}`}>
+        {found.value.status === 'done' ? 'See answers sent' : 'Open handover'}
+        <span className="sr-only"> for {member.name}</span>
+      </Link>
+    );
+  return (
+    <button
+      className="button primary"
+      disabled={action.pending}
+      onClick={async () => {
+        const result = await action.run(() =>
+          api.startHandover(member.role, member.member_id, me.club.id),
+        );
+        if (result.ok) navigate(`/handover/interview/${member.role}`);
+      }}
+    >
+      {action.pending ? 'Preparing…' : 'Start handover'}
+      <span className="sr-only"> for {member.name}</span>
+    </button>
+  );
+}
+
 function CurrentCabinetHandover() {
   const { api } = useApp();
   const members = useResource(() => api.cabinet(), [api]);
@@ -311,9 +345,12 @@ function CurrentCabinetHandover() {
                       <span>{m.role_name ?? roleLabels[m.role]}</span>
                     </strong>
                   </div>
-                  <Link className="button" to={`/handover?role=${m.role}`}>
-                    Read role reference<span className="sr-only"> for {m.name}</span>
-                  </Link>
+                  <div className="compact-actions">
+                    <Link className="button" to={`/handover?role=${m.role}`}>
+                      Read role reference<span className="sr-only"> for {m.name}</span>
+                    </Link>
+                    <StartInterview member={m} />
+                  </div>
                 </li>
               ))}
           </ul>
