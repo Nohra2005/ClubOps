@@ -1,18 +1,35 @@
 import { useState, type FormEvent } from 'react';
 import { roleLabels, roles, type Role } from '../api/types';
-import type { TurnoverInput } from './model';
+import type { TurnoverInput, TurnoverOfficer } from './model';
 const cabinetRoles = roles.filter((role) => role !== 'adviser');
-const blankOfficer = (role: Role) => ({ name: '', email: '', role });
+
+/** A club role (J-25) an incoming officer can hold; HTTP mode only. */
+export interface RoleChoice {
+  key: string;
+  name: string;
+  role: Role;
+}
 
 export default function PrepareTerm({
   initial,
   pending,
   save,
+  roleChoices,
 }: {
   initial?: TurnoverInput;
   pending: boolean;
   save: (input: TurnoverInput) => void;
+  roleChoices?: RoleChoice[];
 }) {
+  const blankOfficer = (key: string): TurnoverOfficer => {
+    const choice = roleChoices?.find((role) => role.key === key);
+    return choice
+      ? { name: '', email: '', role: choice.role, role_key: choice.key }
+      : { name: '', email: '', role: key as Role };
+  };
+  const nextRole = roleChoices
+    ? (roleChoices.find((role) => role.key !== 'president')?.key ?? 'president')
+    : 'events';
   const [input, setInput] = useState<TurnoverInput>(
     () =>
       initial ?? {
@@ -25,9 +42,14 @@ export default function PrepareTerm({
   const changeOfficer = (index: number, field: 'name' | 'email' | 'role', value: string) =>
     setInput({
       ...input,
-      officers: input.officers.map((officer, i) =>
-        i === index ? { ...officer, [field]: value } : officer,
-      ),
+      officers: input.officers.map((officer, i) => {
+        if (i !== index) return officer;
+        if (field !== 'role') return { ...officer, [field]: value };
+        const choice = roleChoices?.find((role) => role.key === value);
+        return choice
+          ? { ...officer, role: choice.role, role_key: choice.key, role_name: choice.name }
+          : { ...officer, role: value as Role };
+      }),
     });
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -93,14 +115,20 @@ export default function PrepareTerm({
           <label className="field">
             <span>Role</span>
             <select
-              value={officer.role}
+              value={roleChoices ? (officer.role_key ?? '') : officer.role}
               onChange={(event) => changeOfficer(index, 'role', event.target.value)}
             >
-              {cabinetRoles.map((role) => (
-                <option key={role} value={role}>
-                  {roleLabels[role]}
-                </option>
-              ))}
+              {roleChoices
+                ? roleChoices.map((role) => (
+                    <option key={role.key} value={role.key}>
+                      {role.name}
+                    </option>
+                  ))
+                : cabinetRoles.map((role) => (
+                    <option key={role} value={role}>
+                      {roleLabels[role]}
+                    </option>
+                  ))}
             </select>
           </label>
           {input.officers.length > 1 && (
@@ -122,7 +150,7 @@ export default function PrepareTerm({
           className="button"
           disabled={pending || input.officers.length >= 20}
           onClick={() =>
-            setInput({ ...input, officers: [...input.officers, blankOfficer('events')] })
+            setInput({ ...input, officers: [...input.officers, blankOfficer(nextRole)] })
           }
         >
           Add officer

@@ -1,21 +1,37 @@
-/** Synthetic turnover lifecycle. Never used as production authorization. */
+/** Synthetic turnover lifecycle. Never used as production authorization; the server decides in HTTP mode. */
 import type { Member, Role } from '../api/types';
 import { roles } from '../api/types';
 import { ApiError } from '../api/errors';
 
+export interface TurnoverOfficer {
+  name: string;
+  email: string;
+  role: Role;
+  /** HTTP: the club role (J-25) the server checks; the demo uses `role` only. */
+  role_key?: string;
+  role_name?: string;
+  /** HTTP: the existing member with this e-mail, who keeps their id; null for a new person. */
+  member_id?: string | null;
+}
 export interface TurnoverInput {
   label: string;
   start_date: string;
   end_date: string;
-  officers: { name: string; email: string; role: Role }[];
+  officers: TurnoverOfficer[];
 }
 export interface TurnoverDraft extends TurnoverInput {
   id: string;
   phase: 'draft' | 'ready';
   reviewed_context?: string;
+  /** HTTP: reviewed, but the cabinet or its roles changed since; review again. */
+  review_outdated?: boolean;
+  /** HTTP: the server's date is inside the term's dates. */
+  activation_open?: boolean;
+  keep_advisers?: string[] | null;
 }
-export interface CabinetTerm extends TurnoverInput {
+export interface CabinetTerm extends Omit<TurnoverInput, 'officers'> {
   id: string;
+  officers?: TurnoverOfficer[];
   activated_at: string;
   previous_members: Member[];
   members: Member[];
@@ -26,10 +42,17 @@ export interface TurnoverState {
   draft: TurnoverDraft | null;
   active: CabinetTerm | null;
   history: CabinetTerm[];
+  /** HTTP only: the server's date, whether this session may manage turnover, and current advisers. */
+  today?: string;
+  can_manage?: boolean;
+  advisers?: { member_id: string; name: string; email: string }[];
+  /** HTTP activation result: the caller's own place changed, so their session ended. */
+  session_ended?: boolean;
 }
 export type TurnoverAction =
-  | { kind: 'save'; revision: number; input: TurnoverInput }
-  | { kind: 'review' | 'activate' | 'cancel'; revision: number; id: string }
+  | { kind: 'save'; revision: number; input: TurnoverInput; id?: string }
+  | { kind: 'review' | 'cancel'; revision: number; id: string }
+  | { kind: 'activate'; revision: number; id: string; request_id?: string }
   | { kind: 'acknowledge'; id: string };
 
 export function localDate(date = new Date()) {

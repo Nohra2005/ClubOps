@@ -21,6 +21,7 @@ export default defineConfig({
     'original-documents.spec.ts',
     'local-login.spec.ts',
     'setup-live.spec.ts',
+    'turnover-live.spec.ts',
     'routing.spec.ts',
     'demo-rehearsal.spec.ts',
     'planner-questions.spec.ts',

@@ -188,7 +188,7 @@ Before marking C-30 complete:
    them. This guide is not that review, and cannot certify its own completeness.
 
 The last verified hosted candidate is `6749fb0`, distinct from merged main
-`4722838`. PR #168, merged on 27 November, contains its label fixes and receipt. Open #170's cabinet
-turnover remains a synthetic prototype pending the server contract in #169; it is
-not a live deployment or an evaluated handover benefit. Recheck PR/deployment state
+`4722838`. PR #168, merged on 27 November, contains its label fixes and receipt. Cabinet
+turnover (#170) has a server contract and implementation for #169 in J-35 (in review);
+it is not a verified deployment or an evaluated handover benefit. Recheck PR/deployment state
 before the final presentation.

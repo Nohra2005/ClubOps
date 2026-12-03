@@ -3,7 +3,7 @@ import { roleLabels, type Member } from '../api/types';
 export default function Roster({
   members,
 }: {
-  members: Pick<Member, 'name' | 'email' | 'role'>[];
+  members: Pick<Member, 'name' | 'email' | 'role' | 'role_name'>[];
 }) {
   return (
     <ul className="turnover-roster">
@@ -13,7 +13,7 @@ export default function Roster({
             <strong>{member.name}</strong>
             <span>{member.email}</span>
           </div>
-          <span>{roleLabels[member.role]}</span>
+          <span>{member.role_name ?? roleLabels[member.role]}</span>
         </li>
       ))}
     </ul>

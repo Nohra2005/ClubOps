@@ -3,7 +3,9 @@
 Only launched explicitly by web/playwright.live.config.ts. Never included in the deployment image.
 """
 
+import sqlite3
 import tempfile
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -13,6 +15,7 @@ from scripts.load_rulebook import load
 
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
+from clubops.api.setup import QUESTIONS
 from clubops.capabilities.runner import Usage
 from clubops.config import ModelMode, load_settings
 from clubops.contracts.common import Role
@@ -47,6 +50,17 @@ class ScriptedHandover(ModelClient):
         return super().complete(request, output, budget)
 
 
+def _setup_done(data_dir: Path, club: str) -> None:
+    """Mark the club's setup interview finished, so the browser opens its workspace instead of setup."""
+    (data_dir / "setup").mkdir(exist_ok=True)
+    with closing(sqlite3.connect(data_dir / "setup" / f"{club}.sqlite3")) as db, db:
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS progress (singleton INTEGER PRIMARY KEY CHECK(singleton = 1), "
+            "position INTEGER NOT NULL, digest TEXT, pending TEXT)"
+        )
+        db.execute("INSERT OR REPLACE INTO progress(singleton, position) VALUES (1, ?)", (len(QUESTIONS),))
+
+
 def build() -> FastAPI:
     output = Path("output")
     output.mkdir(exist_ok=True)
@@ -65,6 +79,12 @@ def build() -> FastAPI:
         library = DocumentLibrary(data_dir, f"documents-{browser}")
         original = library.save("synthetic-retry.txt", b" ", NOW, "Synthetic Officer")
         library.finish(original, "failed", 0, "Synthetic interrupted read. Original saved.")
+        # C-39: a set-up club whose cabinet turns over (web/e2e/turnover-live.spec.ts).
+        club = f"turnover-{browser}"
+        members.add(club, "Synthetic Turnover President", f"{club}@example.com", Role.PRESIDENT)
+        members.add(club, "Synthetic Outgoing Treasurer", f"{club}-treasurer@example.com", Role.TREASURER)
+        members.add(club, "Synthetic Turnover Adviser", f"{club}-adviser@example.com", Role.ADVISER)
+        _setup_done(data_dir, club)
     # One club per browser project: a handover is saved per officer.
     for browser in ("desktop", "phone"):
         club = f"handover-{browser}"
