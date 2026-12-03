@@ -57,7 +57,7 @@ function StarterUpload({
             </span>
             <input
               type="file"
-              accept=".pdf,.txt,.md,.csv,.eml,.xlsx"
+              accept=".pdf,.txt,.md,.csv,.eml,.xlsx,.docx,.png,.jpg,.jpeg,.webp"
               disabled={action.pending}
               onChange={(event) => {
                 setFile(event.target.files?.[0]);
@@ -66,7 +66,7 @@ function StarterUpload({
             />
           </label>
           <p className="inline-note">
-            TXT, MD, CSV, EML or XLSX · nonempty, up to 2 MB. Export a text version of a PDF first.
+            Source files up to 10 MB. PDF reading requires text; images are retained as originals.
           </p>
           <button className="button small" type="submit" disabled={!file || action.pending}>
             {action.pending

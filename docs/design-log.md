@@ -361,6 +361,9 @@ remain contract-owner work under #298. This is a client safeguard, not an
 exactly-once provider guarantee. The next decision-ID allocation was requested
 in #298; no identifier outside Christophe's range was taken.
 
+| D-207 | 2026-12-03 | J-31 retains original bytes and metadata together in a private SQLite library per club, under originals/*.db. Authenticated routes download exact bytes; IDs and source references identify versions independently of filenames. | Files on disk with separate metadata commits; text-only retention | Atomic file/metadata writes avoid orphan records, and the existing recursive .db backup includes the library. Existing metadata-only records remain visible. Cost: more disk and backup space; no automatic purge. | decided |
+| D-208 | 2026-12-03 | Checked email MIME attachments are retained and deduplicated without AI. Older accepted mail is backfilled once after source/fingerprint revalidation. Reading attachments and selecting a raster club logo each require an explicit authorized action. Failed extraction retains the original and checkpoints completed batches; an interrupted lease expires after 15 minutes. | Automatically learn every attachment or select a signature image as the logo | Retention preserves evidence without granting authority or buying background model reads. PNG/JPEG/WebP can be previewed; other files are downloads. | decided |
+
 
 ### C-55 handover interaction (3 Dec; decision allocation pending #298/#321)
 

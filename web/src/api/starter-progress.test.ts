@@ -63,12 +63,13 @@ describe('starter checklist metadata and upload boundaries', () => {
 
   it('refuses empty, unsupported and oversized files before any transport call', () => {
     for (const file of [
-      new File(['pdf'], 'sample.pdf'),
+      new File(['unsupported'], 'sample.exe'),
       new File([], 'empty.txt'),
-      new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.txt'),
+      new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'big.txt'),
     ])
       expect(() => checkStarterFile(file)).toThrow();
     expect(() => checkStarterFile(new File(['Synthetic rules'], 'sample.MD'))).not.toThrow();
+    expect(() => checkStarterFile(new File(['Synthetic PDF'], 'sample.pdf'))).not.toThrow();
   });
 
   it('does not treat a successful HTTP status or an error envelope as upload acceptance', () => {

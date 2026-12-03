@@ -77,6 +77,9 @@ def source(item: KnowHowItem, ref: SourceRef | None = None) -> dict[str, Any]:
     }
     if ref.quote:
         out["quote"] = ref.quote
+    original_id = ref.source_id.removeprefix("upload/").split("#", 1)[0]
+    if ref.source_id.startswith("upload/doc-") and len(original_id) == 36 and original_id[4:].isalnum():
+        out["original_id"] = original_id
     if ref.kind in _AUTHORITY:
         out["authority"] = _AUTHORITY[ref.kind]
     return out
