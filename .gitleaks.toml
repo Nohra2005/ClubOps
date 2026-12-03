@@ -1,0 +1,24 @@
+# gitleaks configuration for the CI secret scan (J-16). The default rules stay on.
+# Allowlist only verified false positives, each narrowed to one rule, one place and one value shape,
+# with the reason. Never allowlist a real secret: revoke it and report it instead.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+# Recorded model replies are looked up by the SHA-256 of the request, stored as "key" and
+# repeated in the file name. It is a hash, not a credential.
+description = "Replay recording lookup hash"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^tests/fixtures/learning-recordings/[0-9a-f]{2}/[0-9a-f]{64}\.json$''']
+regexTarget = "line"
+regexes = ['''"key":\s*"[0-9a-f]{64}"''']
+
+[[allowlists]]
+# The made-up access token that the fake Google transport returns in the Gmail test.
+description = "Synthetic Gmail test token"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^tests/test_gmail_access\.py$''']
+regexes = ['''^ya29\.synthetic$''']

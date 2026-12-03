@@ -153,7 +153,7 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
     if not secret:
         if not dev:
             raise RuntimeError("CLUBOPS_SESSION_SECRET is required")
-        secret = "dev-only-secret"  # noqa: S105 (local dev sign-in only)
+        secret = "dev-only-secret"  # noqa: S105 (local dev sign-in only)  # nosec B105
     return ApiConfig(
         data_dir=Path(values.get("CLUBOPS_DATA_DIR") or "data/app"),
         session_secret=secret,

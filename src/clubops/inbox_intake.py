@@ -73,7 +73,7 @@ class InboxNotes:
     def seen(self, message_id: str) -> bool:
         with closing(sqlite3.connect(self.path)) as db:
             return any(
-                db.execute(f"SELECT 1 FROM {table} WHERE message_id=?", (message_id,)).fetchone()  # noqa: S608
+                db.execute(f"SELECT 1 FROM {table} WHERE message_id=?", (message_id,)).fetchone()  # noqa: S608 - fixed table names  # nosec B608
                 for table in ("accepted", "skipped")
             )
 
