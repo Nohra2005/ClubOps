@@ -55,7 +55,7 @@ export default function Settings() {
       {!isPresident && (
         <div className="notice warning">
           Ask your president to change members, documents or connections.
-          {canEdit
+          {canEdit && api.mode === 'demo'
             ? ' You can practice verifying your own forwarding address below.'
             : ' Your view is read only.'}
         </div>
@@ -74,7 +74,7 @@ export default function Settings() {
             <Link2 size={14} />
             Google Calendar
           </a>
-          <a href="#forwarding">
+          <a href={api.mode === 'demo' ? '#forwarding' : '#inbox'}>
             <Mail size={14} />
             OSA email inbox
           </a>
@@ -198,9 +198,11 @@ export default function Settings() {
                         : 'Connect the shared club calendar to deliver reminders.'}
                     </p>
                   </div>
-                  <a className="text-button" href="#forwarding">
-                    Check connection setup →
-                  </a>
+                  {api.mode === 'demo' && (
+                    <a className="text-button" href="#forwarding">
+                      Check connection setup →
+                    </a>
+                  )}
                 </div>
                 <Link className="text-button" to="/calendar">
                   View club calendar <ArrowUpRight size={12} />
@@ -208,7 +210,7 @@ export default function Settings() {
               </Resource>
             )}
           </section>
-          <ForwardingPanel />
+          {api.mode === 'demo' && <ForwardingPanel />}
           <section className="panel" id="inbox">
             <div className="panel-header">
               <div>

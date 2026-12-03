@@ -174,6 +174,8 @@ recordings are not in the repo, because they hold real club data; their file has
 
 The free fetch command uses the same Gmail service as the app. Run it with the same data directory, CLUBOPS_SESSION_SECRET and optional CLUBOPS_CALENDAR_TOKEN_KEY as the app so it can open the encrypted connection. A saved in-app key takes precedence over the legacy host refresh token. Once that key is revoked, an operator opens Inbox and chooses Reconnect Gmail inbox; the script never silently switches to the host key. If only an old pasted host key exists and it ends, the message also points to Reconnect, not to an `.env` edit (F-630). Temporary network failures return a retry message and retain the connection. Fetching queues mail; it does not run paid learning or prove notification delivery.
 
+Verifying each officer's forwarding address exists only in the demo (F-680). On the live app, OSA mail reaches ClubOps through the connected Gmail inbox or a pasted Manual email note; there is no per-officer forwarding check.
+
 ## Original files and club logos (J-31)
 
 New originals are retained privately in the club's library, up to 10 MB per file. Uploads made before this
