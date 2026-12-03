@@ -28,6 +28,9 @@ stays typeable if it doesn't.
 Lesson from A04 (F-636): an example in a prompt is read as a rule. "A workshop held for members is an event" sent a
 cabinet training (recorded as a Workshop, and titled "for members" by our own test script) to "applies". Say what
 decides (who attends and why), not which names fall on which side, and check the test script adds no facts.
+That still failed 1 in 3 (F-647): the stored audience could only say "AUB students only", and a prompt alone can't
+make a model's reading stable. What made it stable was a recorded fact the cabinet confirms (who attends: "Only the
+club's cabinet") that code checks exactly, so the model answers an easier question once, in the open.
 
 Lesson from C03 (F-646): the model copies what it is given. Drafts got the date and head count in the form the
 database stores them ("2026-12-08", "50-50") and printed them as they were. Give the model facts already in the

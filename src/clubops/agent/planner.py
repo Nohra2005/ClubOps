@@ -77,7 +77,7 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v27"
+PROMPT_VERSION = "planner-v28"
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -136,7 +136,11 @@ class EventFacts(Contract):
     start: datetime | None = None
     end: datetime | None = None
     venue: Venue | None = None
-    audience: Audience | None = None
+    audience: Audience | None = Field(
+        default=None,
+        description="club_cabinet_only when only the club's own cabinet (and its adviser) attend, to run the club: "
+        "a cabinet meeting, training or handover; a gathering members or students come to take part in is not",
+    )
     expected_attendance: AttendanceRange | None = None
     admission: Admission | None = None
     funding: list[Funding] | None = Field(

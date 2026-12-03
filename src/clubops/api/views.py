@@ -89,7 +89,11 @@ def _local(dt: datetime | None) -> datetime | None:
     return dt.astimezone(BEIRUT) if dt else None
 
 
-AUDIENCES = {Audience.AUB_ONLY: "AUB students only", Audience.AUB_AND_GUESTS: "AUB and outside guests"}
+AUDIENCES = {
+    Audience.AUB_ONLY: "AUB students only",
+    Audience.AUB_AND_GUESTS: "AUB and outside guests",
+    Audience.CABINET_ONLY: "Only the club's cabinet",
+}
 # The values a choice field takes, besides "" (not confirmed yet). The web form offers exactly these (its
 # web/src/api/fieldChoices.json is checked against this in the tests), so a choice never shows blank (F-643).
 CHOICES = {

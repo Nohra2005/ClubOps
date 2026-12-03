@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v12" in j.version
+    assert "rules-judge-v13" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -565,6 +565,53 @@ def test_an_internal_meeting_leaves_every_event_rules_to_osa_never_applied_or_dr
     )
     plan = plan_backward(PlanRequest(spec=meeting, rules=result, today=date(2026, 12, 2))).data
     assert plan is not None and "osa-proposal" not in {t.task_id for t in plan.tasks}
+
+
+def test_a_recorded_cabinet_only_gathering_leaves_every_event_rules_to_osa_whatever_the_model_reads(
+    tmp_path: Path,
+) -> None:
+    """F-647: a cabinet training still got the OSA proposal in 1 of 3 live samples after F-636: who attends could
+    only be stored as "AUB students only", and the model's reading of the words varied. Who attends is now a field
+    ("Only the club's cabinet", confirmed in Edit details); with it code leaves every-event rules to OSA on every
+    plan and the model is not asked, so even an "applies" answer changes nothing. Other rules are still read."""
+    training = spec(
+        description="Cabinet training session, 4pm, club room, 8 people. Handover to the new treasurer.",
+        audience=Audience.CABINET_ONLY,
+        funding=[Funding.NO_EXPENSES],
+        start=datetime(2026, 12, 15, 12, tzinfo=UTC),
+    )
+    applies = {"verdict": "applies", "reason": "every event", "quote": "Cabinet training session"}
+    j, seen = judge(tmp_path, answer(**{"kh-aub-proposal": applies, "kh-aub-adviser": applies}))
+    result = j(training, verified_rules())
+    sent = json.loads(seen[0].content)["messages"][1]["content"] if seen else ""
+    assert "[every event]" not in sent
+    v = {x.item_id: x for x in result.verdicts}
+    for item in ("kh-aub-proposal", "kh-aub-adviser", "kh-aub-impact-report"):
+        assert v[item].verdict is Applicability.UNCERTAIN and v[item].ask == "OSA" and not v[item].question
+        assert "only the club's cabinet attends" in v[item].reason
+    plan = plan_backward(PlanRequest(spec=training, rules=result, today=date(2026, 12, 2))).data
+    assert plan is not None and "osa-proposal" not in {t.task_id for t in plan.tasks}
+    # Recorded as open to AUB students, the same words stay the model's call: "applies" keeps the rule.
+    open_to_students = training.model_copy(update={"audience": Audience.AUB_ONLY})
+    j, _ = judge(tmp_path / "b", answer(**{"kh-aub-proposal": applies}))
+    assert {x.item_id: x for x in j(open_to_students, verified_rules()).verdicts}[
+        "kh-aub-proposal"
+    ].verdict is Applicability.APPLIES
+
+
+def test_the_cabinet_only_audience_is_a_choice_and_the_form_says_aub_students_only() -> None:
+    """F-647: the third audience is offered in Edit details and read back; the OSA form (Q22) has no narrower
+    choice, so the proposal answers "AUB students only"."""
+    from clubops.agent.readiness import answer_fact
+    from clubops.api.views import CHOICES, fields
+    from clubops.drafts.proposal import _FORM_WORDING
+
+    assert "Only the club's cabinet" in CHOICES["audience"]
+    assert fields(spec(audience=Audience.CABINET_ONLY))["audience"] == "Only the club's cabinet"
+    assert _FORM_WORDING[Audience.CABINET_ONLY] == "AUB students only"
+    q = "Is it for AUB students only, are outside guests welcome, or is it only the club's cabinet?"
+    assert answer_fact(spec(), "audience", q, "Only the cabinet").audience is Audience.CABINET_ONLY
+    assert answer_fact(spec(), "audience", q, "AUB students only").audience is Audience.AUB_ONLY
 
 
 def test_a_check_with_osa_note_agrees_with_the_plans_tasks(tmp_path: Path) -> None:

@@ -41,7 +41,12 @@ def _description(spec: EventSpec) -> str | None:
         head.append(f", at {spec.venue.name}" if spec.start else f" at {spec.venue.name}")
     crowd = []
     if spec.audience:
-        crowd.append("for AUB students only" if spec.audience is Audience.AUB_ONLY else "for AUB students and guests")
+        crowd.append(
+            {
+                Audience.AUB_AND_GUESTS: "for AUB students and guests",
+                Audience.CABINET_ONLY: "for the club's cabinet only",
+            }.get(spec.audience, "for AUB students only")
+        )
     if spec.expected_attendance:
         n = spec.expected_attendance
         crowd.append(f"about {n.low if n.low == n.high else f'{n.low}-{n.high}'} people")
@@ -122,6 +127,7 @@ def _funding(value: list[Funding], choices: list[str]) -> list[str] | None:
 # Enum values whose words differ from the OSA form's choice text (F-620).
 _FORM_WORDING: dict[StrEnum, str] = {
     Audience.AUB_AND_GUESTS: "AUB students and Non-AUB students",
+    Audience.CABINET_ONLY: "AUB students only",  # the cabinet are AUB students; the form has no narrower choice
     Funding.FACULTY_AID: "Faculty/Department Aid",
 }
 
