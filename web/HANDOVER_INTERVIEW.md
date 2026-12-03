@@ -77,7 +77,6 @@ Screenshots and intermediate logs are ignored local artifacts under output/.
 Browser checks verify interface behavior; they do not establish interview quality,
 production extraction, notification delivery or independent human acceptance.
 
-
 ## Verification snapshot
 
 Frontend quality passes: 195 unit tests, 43 tooling tests, strict source and
