@@ -285,7 +285,7 @@ function RoundForm({
 }
 
 function InterviewFlow({ initial }: { initial: HandoverInterview }) {
-  const { me } = useApp();
+  const { me, api } = useApp();
   const [record, setRecord] = useState(initial);
   const heading = useRef<HTMLHeadingElement>(null);
   const previousRevision = useRef(record.revision);
@@ -316,10 +316,12 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
         </h1>
         <p>A few questions only you can answer. Leave a box empty to skip it.</p>
       </div>
-      <p className="interview-demo-note">
-        Demo interview: example questions, no AI calls or messages. Answers are stored only in this
-        sample workspace.
-      </p>
+      {api.mode === 'demo' && (
+        <p className="interview-demo-note">
+          Demo interview: example questions, no AI calls or messages. Answers are stored only in
+          this sample workspace.
+        </p>
+      )}
       {record.last_submission_id && (
         <div className="interview-receipt" role="status">
           <Check size={19} />

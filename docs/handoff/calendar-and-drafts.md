@@ -666,3 +666,11 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **State:** Synthetic tests only; nothing deployed.
 
 **Next:** C-55 owner: let a new interview replace one left open by a departed officer.
+
+## 2026-12-03 ? C-63 cross-owner UX audit fixes
+
+**Did:** user authorized Christophe's thread to fix audit items across ownership. Module-level after-event body model accepts JSON. Task edits persist and queue calendar state, including impact-form alias; regenerated items preserve completion. Completing tasks before approval is refused. Handover notes persist without Google and complete when answers arrive; their links select the assigned officer.
+
+**State:** isolated `fix/c63-ux-audit`; local checks in progress, synthetic only, no deployment or live provider writes.
+
+**Next:** review PR and green CI. Existing calendar sync tests cover done-state reminder removal. Web audit disposition is in `docs/handoff/web.md`; D/F allocation pending #298/#321.

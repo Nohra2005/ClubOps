@@ -29,7 +29,7 @@ export const roleLabels: Record<Role, string> = {
   treasurer: 'Treasurer',
   events: 'Events',
   sponsorship: 'Sponsorship',
-  communications: 'Communications',
+  communications: 'Social Media',
   adviser: 'Adviser',
 };
 export type Origin = 'stated' | 'retrieved' | 'computed' | 'inferred' | 'default' | 'missing';

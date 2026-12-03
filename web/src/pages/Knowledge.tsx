@@ -85,8 +85,7 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
             )}
             {item.applies_to !== undefined && (
               <span>
-                <strong>Shows up</strong>{' '}
-                {item.applies_to ? SHOWS_UP[item.applies_to] : 'Not picked yet: edit to pick'}
+                <strong>Shows up</strong> {SHOWS_UP[item.applies_to ?? 'event']}
               </span>
             )}
           </div>

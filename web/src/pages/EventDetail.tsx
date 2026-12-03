@@ -609,7 +609,30 @@ export default function EventDetail() {
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value?.event_id === id ? event.value : undefined;
-  const [shownDrafts, setShownDrafts] = useState<DraftType[]>([]);
+  const draftPreferenceKey = JSON.stringify([
+    'clubops-shown-drafts-v1',
+    api.mode,
+    me.club.id,
+    me.user.member_id,
+    id,
+  ]);
+  const [draftPreferences, setDraftPreferences] = useState<Record<string, DraftType[]>>({});
+  let savedDrafts: DraftType[] = [];
+  try {
+    const value: unknown = JSON.parse(storage.getItem(draftPreferenceKey) ?? '[]');
+    if (Array.isArray(value))
+      savedDrafts = value.filter(
+        (item): item is DraftType => typeof item === 'string' && item in draftLabels,
+      );
+  } catch {
+    /* Ignore damaged display preferences. */
+  }
+  const shownDrafts = draftPreferences[draftPreferenceKey] ?? savedDrafts;
+  const showDraft = (type: DraftType) => {
+    const next = [...shownDrafts, type];
+    storage.setItem(draftPreferenceKey, JSON.stringify(next));
+    setDraftPreferences((current) => ({ ...current, [draftPreferenceKey]: next }));
+  };
   const hiddenDrafts = (data?.hidden_drafts ?? []).filter((h) => !shownDrafts.includes(h.type));
   const reloaded = () => {
     event.reload();
@@ -721,6 +744,12 @@ export default function EventDetail() {
                     <li key={note}>{note}</li>
                   ))}
                 </ul>
+                {canEdit && (
+                  <p>
+                    To answer an unconfirmed point, use Edit details or Request changes, then review
+                    the updated plan.
+                  </p>
+                )}
               </section>
             )}
             <FilterTabs
@@ -787,7 +816,18 @@ export default function EventDetail() {
                               type="checkbox"
                               aria-label={`Mark ${task.title} done`}
                               checked={task.state === 'done'}
-                              disabled={action.pending}
+                              disabled={
+                                action.pending ||
+                                !['approved', 'done', 'closed'].includes(data.status) ||
+                                data.plan_outdated
+                              }
+                              title={
+                                data.status === 'planned' ||
+                                data.status === 'draft' ||
+                                data.plan_outdated
+                                  ? 'Approve the current plan before completing tasks.'
+                                  : undefined
+                              }
                               onChange={async (e) => {
                                 const result = await action.run(() =>
                                   api.task(task.task_id, {
@@ -1069,7 +1109,7 @@ export default function EventDetail() {
                           type="button"
                           className="link-button"
                           aria-label={`Show the ${draftLabels[h.type].toLowerCase()} anyway`}
-                          onClick={() => setShownDrafts((s) => [...s, h.type])}
+                          onClick={() => showDraft(h.type)}
                         >
                           Show anyway
                         </button>
@@ -1224,7 +1264,7 @@ export default function EventDetail() {
                 description={`${formatDate(data.approved_at, true)} · this revision is approved.`}
                 approvedBy={
                   members.value?.find((member) => member.member_id === data.approved_by)?.name ??
-                  data.approved_by
+                  (data.approved_by ? 'a cabinet approver (name unavailable)' : undefined)
                 }
               />
             )}

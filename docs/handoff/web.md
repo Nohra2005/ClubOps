@@ -1561,3 +1561,15 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Next:** backend owner review. Then decide whether #321's remaining asks are wanted: model-written follow-up rounds, resumable sends, a cost-limit state, Review progress on the page and showing saved answers.
 
 **Open questions / blockers:** none for these fixes.
+
+## 2026-12-03 ? C-63 Tatiana day-to-day UX audit
+
+**Owner:** Christophe; user explicitly authorized cross-owner backend/calendar audit fixes. Isolated branch `fix/c63-ux-audit` in `output/c63-ux-audit`, based on origin/main 75b896a5. C-62 / #365 remains untouched in the main checkout; #364 session/forwarding work remains separate.
+
+**Audit disposition:** #1 corrected FastAPI JSON body binding; #2 task/calendar completion and impact-report alias repaired; handover notes open questions instead of an invalid task mutation, complete after answers; #3 own pending interview visible on Events and local note stored without Google; #4 activation warning names unanswered officers; #5 demo notice conditional; #6 null scope describes existing every-event behavior; #7 task-first month/agenda labels retain event context without ID; #8 Inbox nav uses feature grant; #9 raw historical approver ID replaced by unavailable-name fallback (lost names cannot be reconstructed); #10 note explains Edit details / Request changes; #11 occurrence dates distinguish copies, series-wide edits remain a documented limit.
+
+**Small polish:** Teach chips hidden; gotcha reads Lesson learned; Show anyway saved per user/event/browser; Past label includes cancelled; planning step 2 checkmark; Knowledge Upload mentioned; Social Media naming aligned; task completion requires current approval. Existing contracts unchanged.
+
+**State / checks:** local verification in progress; see PR for final results. Synthetic HTTP and scripted-provider tests only. Not deployed. No external email or Google writes.
+
+**Next:** teammate review and final CI; merge #364 and C-62 independently, then deploy via the established release thread. Confirm Google task reminder cleanup with a configured provider after deployment if needed. D/F ranges exhausted; allocation pending #298/#321.

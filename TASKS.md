@@ -913,6 +913,14 @@ Reference documents:
 - What: Remove the technical revision number above an event's date, time and venue.
 - Done when: Event headers omit the revision label and the production frontend builds; approval concurrency still uses the stored revision internally.
 
+### C-63 Address the 3 December day-to-day UX audit
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62 and #364, fix outstanding web flows and record backend/calendar items requiring owner authorization.
+- Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

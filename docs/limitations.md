@@ -238,3 +238,7 @@ These tasks were closed without being done. They needed real people or dates we 
 - **No volunteer handover test (T-33).** The blind test with 8 volunteers (`eval/handover-test.md`) was not run, so we have no measured claim that ClubOps makes a handover faster.
 - **Drafts not checked by the cabinet (J-07, J-08).** All eight draft writers are tested on synthetic data, but no cabinet member confirmed a draft could be sent without edits.
 - **No measured new-club learning curve (J-20).** The staged runner exists; onboarding ASME as the second club takes its place.
+
+### 3 December day-to-day UX audit (C-63)
+
+Weekly repeats remain independent events: edit/cancel each occurrence separately. Handover and welcome lists now include dates. Historical approvals whose member was deleted have no recoverable name in the event record; the web UI says the name is unavailable rather than displaying the internal ID. Plan notes direct the cabinet to Edit details or Request changes and a fresh plan; they have no inline yes/no mutation. Showing a hidden draft is a local display preference per browser, mode, club, member and event. Activation warns about unanswered handovers and immediate access loss, but a president may intentionally proceed. Google delivery still requires a configured connection; local handover discovery and notes do not.

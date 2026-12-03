@@ -48,7 +48,7 @@ export default function Handover() {
   const exportGuide = () => {
     if (!guide.value) return;
     const text = [
-      `${me.club.name} · ${roleLabels[role]} handover`,
+      `${me.club.name} · ${role === me.role ? (me.role_name ?? roleLabels[role]) : roleLabels[role]} handover`,
       ...guide.value.sections.flatMap((section) => [
         `\n${section.title.toUpperCase()}`,
         ...section.entries.map(
@@ -102,7 +102,7 @@ export default function Handover() {
                 .filter((r) => r !== 'adviser')
                 .map((role) => (
                   <option key={role} value={role}>
-                    {roleLabels[role]}
+                    {role === me.role ? (me.role_name ?? roleLabels[role]) : roleLabels[role]}
                   </option>
                 ))}
             </select>

@@ -48,6 +48,7 @@ async function ready(page: Page) {
 async function confirm(page: Page, label = 'Example next term') {
   await page.getByRole('button', { name: 'Activate demo term', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Activate this cabinet?' });
+  await expect(dialog).toContainText('Officers who leave lose access immediately');
   await dialog.getByLabel('Type the term name to confirm').fill(label);
   await dialog.getByRole('button', { name: 'Confirm activation', exact: true }).click();
 }
@@ -78,6 +79,7 @@ test('turnover replaces the cabinet once, preserves history and introduces each 
   expect(axe.violations).toEqual([]);
   await page.getByRole('button', { name: 'Activate demo term' }).click();
   const dialog = page.getByRole('dialog', { name: 'Activate this cabinet?' });
+  await expect(dialog).toContainText('Officers who leave lose access immediately');
   await expect(dialog.getByRole('button', { name: 'Confirm activation' })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Keep working' }).click();
   await expect(page.getByRole('heading', { name: /^Active term:/ })).toHaveCount(0);
