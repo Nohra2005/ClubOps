@@ -60,6 +60,23 @@ def _strip_fences(text: str) -> str:
     return match.group(1) if match else text.strip()
 
 
+def _json_object(text: str) -> Any:
+    """The answer as JSON. The model sometimes wrote a stray tag before or text after an otherwise valid object
+    (``<invoke-tool>{...}``); the first complete object is read, nothing else is changed (F-680). Code checks only
+    the shape here; the contract still validates every field."""
+    body = _strip_fences(text)
+    try:
+        return json.loads(body)
+    except json.JSONDecodeError:
+        start = body.find("{")
+        if start < 0:
+            raise
+        value, _end = json.JSONDecoder().raw_decode(body[start:])
+        if not isinstance(value, dict):
+            raise
+        return value
+
+
 _SCHEMA_REFUSED = re.compile(r"schema|grammar", re.IGNORECASE)
 
 
@@ -312,7 +329,7 @@ class ModelClient:
     @staticmethod
     def _parse(text: str, output: type[T], usage: Usage) -> T:
         try:
-            return output.model_validate(json.loads(_strip_fences(text)))
+            return output.model_validate(_json_object(text))
         except json.JSONDecodeError as exc:
             raise CapabilityError(
                 ErrorCode.MALFORMED_MODEL_OUTPUT, f"model answer did not match {output.__name__}: not JSON", usage=usage

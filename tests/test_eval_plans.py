@@ -297,7 +297,9 @@ def test_in_short_start_the_agent_gets_its_answer_from_the_row(tmp_path: Path) -
 
     def make(store: KnowHowStore, directory: Directory, _: object) -> Planner:
         first, *rest = full_plan()
-        scripts.append(Script(first, step(Tool.ASK_USER, question="Can outside guests come?"), *rest))
+        scripts.append(
+            Script(first, step(Tool.ASK_USER, question="Can outside guests come?"), step(Tool.CHECK_RULES), *rest)
+        )
         return Planner(scripts[0], store, directory)
 
     system = ClubOpsSystem(
