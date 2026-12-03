@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, Check } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { ApiError } from '../api/errors';
@@ -68,7 +68,7 @@ function RoundForm({
     setBusy('check');
     setNote('');
     const result = await action.run(async () => {
-      const next = await api.handoverInterview(record.role, me.club.id);
+      const next = await api.handoverInterview(record.role, me.club.id, record.outgoing.member_id);
       if (!next || next.id !== record.id)
         throw new ApiError(
           'This saved handover could not be confirmed. Keep your answers here.',
@@ -197,7 +197,7 @@ function RoundForm({
                   aria-label={question.text}
                   aria-describedby={`optional-${question.id}`}
                   rows={4}
-                  maxLength={5000}
+                  maxLength={1500} // the server's limit for one answer
                   value={draft.answers[question.id]?.text ?? ''}
                   disabled={action.pending || Boolean(draft.pending)}
                   placeholder="What would you like the next officer to know?"
@@ -374,9 +374,11 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
 
 function LoadInterview({ role }: { role: Role }) {
   const { api, me } = useApp();
+  const [search] = useSearchParams();
+  const member = search.get('member') ?? undefined;
   const interview = useResource(
-    () => api.handoverInterview(role, me.club.id),
-    [api, me.club.id, role],
+    () => api.handoverInterview(role, me.club.id, member),
+    [api, me.club.id, role, member],
   );
   return (
     <Resource loading={interview.loading} error={interview.error} retry={interview.reload}>

@@ -1570,9 +1570,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return [v for v in found if v is not None]
 
     @app.get("/api/handover-interviews/{role}")
-    def get_interview(role: Role, member: Member = Depends(signed_in)) -> dict[str, Any] | None:  # noqa: B008
+    def get_interview(
+        role: Role,
+        member_id: str | None = None,
+        member: Member = Depends(signed_in),  # noqa: B008
+    ) -> dict[str, Any] | None:
+        wanted = member_id if member.role is Role.PRESIDENT else member.member_id
         with club(member.club_id) as (_, _, _, api):
-            return own_interview(member, api.interview(role.value))
+            return own_interview(member, api.interview(role.value, wanted))
 
     @app.post("/api/handover-interviews/start")
     def start_interview(body: StartInterviewBody, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
@@ -1586,7 +1591,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         ):
             raise HTTPException(404, "No such officer holds that role in your club.")
         with club(member.club_id) as (store, _, _, api):
-            existing = api.interview(body.role.value)
+            existing = api.interview(body.role.value, officer.member_id)
             if existing is not None and existing["status"] == "questions":
                 return interviews.view(member.club_id, existing)
             gaps = deterministic_gaps(store, GapRequest(club_id=member.club_id, role=body.role, as_of=today())).gaps
@@ -1599,7 +1604,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "started_at": clock().isoformat(),
                 "revision": 1,
                 "status": "questions",
-                "questions": interviews.build_questions(gaps),
+                "questions": interviews.build_questions(
+                    gaps, {i.item_id for i in store.current(member.club_id, today()) if i.club_id == member.club_id}
+                ),
                 "answers": {},
                 "skipped": 0,
                 "last_sent": 0,
@@ -1609,12 +1616,30 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             api.save_interview(row)
             return interviews.view(member.club_id, row)
 
+    # One server process is assumed, as for planner runs: which interview is being read is held in memory.
+    reading: set[tuple[str, str]] = set()
+    reading_lock = threading.Lock()
+
     @app.post("/api/handover-interviews/{role}/answers")
     def send_interview(role: Role, body: InterviewSubmission, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
-        """The assigned officer sends optional answers once; facts wait in Review. A repeated id changes nothing."""
+        """The assigned officer sends optional answers once; facts wait in Review. A repeated id changes nothing,
+        and a second send while the first is still being read is refused before it can pay for the same answers."""
+        key = (member.club_id, body.interview_id)
+        with reading_lock:
+            if key in reading:
+                raise HTTPException(409, "Your answers are still being read. Check the saved status in a moment.")
+            reading.add(key)
+        try:
+            return receive_answers(role, body, member)
+        finally:
+            with reading_lock:
+                reading.discard(key)
+
+    def receive_answers(role: Role, body: InterviewSubmission, member: Member) -> dict[str, Any]:
         with club(member.club_id) as (_, _, _, api):
-            row = api.interview(role.value)
-        if row is None or row["interview_id"] != body.interview_id:
+            found = (r for r in api.interviews() if r["interview_id"] == body.interview_id and r["role"] == role.value)
+            row = next(found, None)
+        if row is None:
             raise HTTPException(404, "This handover has not started.")
         if row["outgoing_id"] != member.member_id:
             raise HTTPException(403, "Only the officer this handover is for can send answers.")

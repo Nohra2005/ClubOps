@@ -49,3 +49,13 @@ See `docs/handoff/TEMPLATE.md` for the entry format. Append new entries at the b
 **Next:** Review contract #326 with Tatiana and Christophe, then review the implementation and merge it into the contract branch first. Verify deployed upload/download, intended Gmail attachment backfill and logo selection after an explicitly approved deployment.
 
 **Open questions / blockers:** Existing discarded upload bytes cannot be recovered from extracted text; re-upload them. Attachments can be backfilled only while their checked email remains in Gmail. No OCR, malware certification, automatic retention purge or individual-file removal UI. Originals have no application-layer encryption. Store and back up the runtime directory privately. The selected logo is displayed in Settings and downloadable; OSA form submission remains manual.
+
+## 2026-12-03 — Joey, with Claude (`feat/c55-live-handover-interview`, J-36)
+
+**Did:** fixed five problems in the live handover interview from #345 (D-220, F-450 to F-454) without changing its design, and added `web/e2e/handover-interview-live.spec.ts`, which runs the flow against the real local API.
+
+**State:** committed and pushed, PR open for review. Not merged, not deployed. Synthetic people and a scripted model only.
+
+**Next:** backend owner review. Then decide whether #321's remaining asks are wanted: model-written follow-up rounds, resumable sends, a cost-limit state, Review progress on the page and showing saved answers.
+
+**Open questions / blockers:** none for these fixes.

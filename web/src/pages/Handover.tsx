@@ -30,17 +30,21 @@ export default function Handover() {
   const mine = Array.isArray(overview.value?.roles)
     ? overview.value.roles.find((r) => r.role === role)
     : undefined;
-  const interview = interviews.value?.find((i) => i.role === role);
-  const openQuestions = [
-    ...(interview?.open_questions ?? []),
-    ...(interview?.status === 'questions'
+  // Two officers can share one task role, so a role may have more than one interview.
+  const ofRole = interviews.value?.filter((i) => i.role === role) ?? [];
+  const own = ofRole.find(
+    (i) => i.status === 'questions' && i.outgoing.member_id === me.user.member_id,
+  );
+  const openQuestions = ofRole.flatMap((interview) => [
+    ...interview.open_questions,
+    ...(interview.status === 'questions'
       ? interview.questions.map((q) => ({
           id: q.id,
           text: q.text,
           officer: interview.outgoing.name,
         }))
       : []),
-  ];
+  ]);
   const exportGuide = () => {
     if (!guide.value) return;
     const text = [
@@ -171,14 +175,16 @@ export default function Handover() {
                     )}
                   </section>
                 )}
-                {interview?.status === 'questions' &&
-                  interview.outgoing.member_id === me.user.member_id && (
-                    <p className="handover-answer-entry">
-                      <Link className="button primary" to={`/handover/interview/${role}`}>
-                        Continue your handover
-                      </Link>
-                    </p>
-                  )}
+                {own && (
+                  <p className="handover-answer-entry">
+                    <Link
+                      className="button primary"
+                      to={`/handover/interview/${role}?member=${encodeURIComponent(me.user.member_id)}`}
+                    >
+                      Continue your handover
+                    </Link>
+                  </p>
+                )}
                 {openQuestions.length > 0 && (
                   <section
                     className="panel handover-open"
@@ -190,7 +196,7 @@ export default function Handover() {
                     </p>
                     <ul>
                       {openQuestions.map((q) => (
-                        <li key={q.id}>
+                        <li key={`${q.officer}:${q.id}`}>
                           <p>{q.text}</p>
                           <span>From {q.officer}</span>
                         </li>

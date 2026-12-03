@@ -360,9 +360,13 @@ export class ApiClient {
     if (this.mode === 'demo') return this.request<HandoverInterview[]>('/__ui/handover-interviews');
     return this.request<HandoverInterview[]>('/handover-interviews');
   }
-  async handoverInterview(role: Role, club: string) {
+  /** `member` picks one officer when two share a task role; the server gives an officer only their own. */
+  async handoverInterview(role: Role, club: string, member?: string) {
+    const query = member ? `?member_id=${encodeURIComponent(member)}` : '';
     const value = await this.request<unknown>(
-      this.mode === 'demo' ? `/__ui/handover-interviews/${role}` : `/handover-interviews/${role}`,
+      this.mode === 'demo'
+        ? `/__ui/handover-interviews/${role}`
+        : `/handover-interviews/${role}${query}`,
     );
     return readInterview(value ?? null, club, role);
   }
