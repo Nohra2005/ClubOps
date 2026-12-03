@@ -92,7 +92,9 @@ class VenueKind(StrEnum):
 class Venue(Contract):
     kind: VenueKind = Field(
         description="route: a run or walk from a start point to an end point; name it 'start to end'. Its start is "
-        "a meeting point, not a booked facility"
+        "a meeting point, not a booked facility. off_campus: any place outside AUB's campus (a cafe, restaurant, "
+        "street or shop), even a short walk away. other_on_campus: a place inside the campus that is none of the "
+        "other kinds"
     )
     name: str = Field(max_length=120)
 

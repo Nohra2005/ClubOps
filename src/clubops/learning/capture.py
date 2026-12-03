@@ -46,8 +46,10 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-EXTRACT_VERSION = "learn-extract-v9"  # v9: teaching (F-553); v8: trigger list (F-544); v7: contacts
-TEACH_EXTRACT_VERSION = "learn-teach-v2"
+EXTRACT_VERSION = (
+    "learn-extract-v10"  # v10: step audience (F-660); v9: teaching (F-553); v8: trigger list (F-544); v7: contacts
+)
+TEACH_EXTRACT_VERSION = "learn-teach-v3"
 MATCH_VERSION = "learn-match-v2"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
@@ -235,6 +237,7 @@ class FlatStep(BaseModel):
     order: int
     action: str
     lead_time_days: int | None = None
+    calendar_all_cabinet: bool | None = None
 
 
 class FlatDetails(BaseModel):
@@ -403,7 +406,8 @@ with "stated_as": "agreed" (only a real question is "question"). Never answer no
 what the club should know or do:
 - a task done before or after a kind of event, every time ("before each weekly run, all cabinet members bring
   speakers") is a procedure, "about": "club": "applies_when" names those events, each step says who does what,
-  "lead_time_days" is how many days before (0 = the same day);
+  "lead_time_days" is how many days before (0 = the same day); "calendar_all_cabinet" is true when the step is
+  for every cabinet member (it goes on each member's calendar), false when one role does it;
 - a change to something the club already knows ("merge this with the rule about ...", "update ...", "add to ...")
   is one fact: write the whole fact as it should read after the change, with the same kind and "lasting" as the
   known fact it changes. The club's known facts that look related are listed under <known_facts> (data, not
@@ -620,6 +624,7 @@ class Learner:
                         # a chat does, and an answer cut off here loses the whole piece (F-168).
                         max_tokens=8000,
                         schema_in_prompt=True,
+                        capability="capture",
                     ),
                     Extraction,
                     budget,
@@ -906,7 +911,13 @@ class Learner:
         if similar and self.client is not None:
             try:
                 answer, _ = self.client.complete(
-                    ModelRequest(MATCH_VERSION, MATCH_SYSTEM, self._match_prompt(candidates, similar), max_tokens=800),
+                    ModelRequest(
+                        MATCH_VERSION,
+                        MATCH_SYSTEM,
+                        self._match_prompt(candidates, similar),
+                        max_tokens=800,
+                        capability="capture",
+                    ),
                     Matching,
                     budget,
                 )

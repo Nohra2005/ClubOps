@@ -155,8 +155,9 @@ class EventFacts(Contract):
     admission: Admission | None = None
     funding: list[Funding] | None = Field(
         default=None,
-        description="how the club covers the costs; participants_pay when each person pays for themselves, "
-        "no_expenses when nothing costs money",
+        description="how the club covers the costs; participants_pay only when each person pays the provider "
+        "directly and the club handles no money; when people pay the club and the club pays the costs, record "
+        "club_account; no_expenses when nothing costs money",
     )
     has_catering: bool | None = Field(
         default=None,
@@ -263,6 +264,19 @@ class NextStep(Contract):
         return self
 
 
+def _skip_fault(skip: dict[str, str], named: dict[str, str]) -> str | None:
+    """Two different faults get two different messages: a live run was refused three times for steps it had named
+    correctly but left without a reason, because the one message said "not a step ... or no reason" (F-673)."""
+    if unknown := [k for k in skip if k not in named]:
+        return f"Not a step of a chosen habit: {', '.join(unknown)[:120]}. Use the step ids listed"
+    if no_reason := [k for k, why in skip.items() if not why]:
+        return (
+            f"These steps are named correctly but have no reason: {', '.join(no_reason)[:120]}. "
+            "Give each skipped step a short reason, or put it in keep_steps"
+        )
+    return None
+
+
 class HabitChoice(Contract):
     """The club habits and habit steps a plan kept and left out, with the facts that decide them (F-657)."""
 
@@ -311,6 +325,9 @@ class RunState(Contract):
         default=None, description="what the judge read and decided for the plan this run re-plans (F-598)"
     )
     habit_choice: HabitChoice | None = Field(default=None, description="the habit steps this run's plan kept")
+    answer_unread: bool = Field(
+        default=False, description="the cabinet answered and no update-event has looked at the answer yet (F-679)"
+    )
     earlier_habits: HabitChoice | None = Field(
         default=None, description="the habit steps the plan this run re-plans kept (F-657)"
     )
@@ -389,6 +406,9 @@ DISAGREE = "The rules and the recorded facts disagree:"
 NO_SDGS = "No SDG chosen for the OSA proposal."
 BEIRUT = ZoneInfo("Asia/Beirut")
 
+HABIT_SHOWN = (
+    "Checking which club habit steps fit this event"  # the steps panel line; the ids stay a note for the model
+)
 MAX_HABITS = 10  # club habits shown to the planner; more are left to search-memory
 MAX_SAME_REFUSALS = 3  # the same refusal this often: stop paying for retries (F-597)
 MAX_QUESTIONS = 4  # grouped questions per plan (D-276); what is still open is a plan note, never guessed (F-594)
@@ -484,6 +504,18 @@ def _consistent(merged: dict[str, Any]) -> dict[str, Any]:
     return merged
 
 
+def _update_note(changes: dict[str, Any], new: EventSpec, pinned: str | None, unquoted: list[str]) -> str:
+    """What an update-event recorded and what it left out, in the words the model reads next step."""
+    note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
+    if pinned:
+        note += f"; activities not recorded: it names '{pinned}' (no date, time, place or number)"
+    if unquoted:
+        note += f"; not recorded without a quote: {', '.join(unquoted)}"
+    if new.ticket_price is None and changes.get("ticket_price") is not None:  # the model must see it (F-679)
+        note += "; ticket_price not recorded: entry is not known to be by ticket (record admission with it)"
+    return note
+
+
 class ModelDecider:
     """The real decider: one model call per step, checked against ``NextStep``."""
 
@@ -504,6 +536,7 @@ class ModelDecider:
                 # The facts inside NextStep grew (F-344): a strict schema this size made the provider hang
                 # until timeout, not refuse. Plain JSON with the shape in the instructions answers in seconds.
                 schema_in_prompt=True,
+                capability="plan-event",
             ),
             NextStep,
             budget,
@@ -832,6 +865,7 @@ class Planner:
             "run": run,
             "question_keys": [],
             "spec": spec,
+            "answer_unread": True,
             "refusals": {},
         }
         state = state.model_copy(update=update)
@@ -946,12 +980,23 @@ class Planner:
         spec, club = state.spec, state.run.club_id
         match step.tool:
             case Tool.UPDATE_EVENT:
-                return self._update_event(state, step)
+                state, note = self._update_event(state, step)
+                return state.model_copy(update={"answer_unread": False}), note  # the answer was read (F-679)
 
             case Tool.SEARCH_MEMORY:
                 return state, self._search(spec, step.query or "")
 
             case Tool.CHECK_RULES:
+                if state.answer_unread:
+                    # An answer's facts were left unrecorded when the model went straight to the rules: a price, a
+                    # place, how people pay (F-679). Once per answer the model is sent back to record them or say
+                    # it has none; code only fixes the order, the model reads the answer.
+                    raise SelfCheck(
+                        "The cabinet just answered. Record every fact its words give with update-event (quote the "
+                        "words; leave out what it does not say), then check the rules. If it gives no new fact, "
+                        "check the rules now",
+                        shown="Reading the cabinet's answer for new facts first",
+                    )
                 if not _facts_recorded(state):
                     # Facts first (D-185): rules read before the description's facts are recorded turn every
                     # unknown fact into an open rule (F-361).
@@ -1069,11 +1114,7 @@ class Planner:
         except ValidationError as err:
             # Name the field and the reason: "1 validation error for EventSpec" left the model retrying blind (F-597).
             raise Refused(f"Those facts don't fit together: {explain(err)}") from None
-        note = f"event updated: {', '.join(sorted(set(changes) - {'assumed'}))}"
-        if pinned:
-            note += f"; activities not recorded: it names '{pinned}' (no date, time, place or number)"
-        if unquoted:
-            note += f"; not recorded without a quote: {', '.join(unquoted)}"
+        note = _update_note(changes, new, pinned, unquoted)
         return state.model_copy(update={"spec": new}), note
 
     def _plan_tasks(self, state: RunState, step: NextStep) -> tuple[RunState, str]:
@@ -1101,24 +1142,24 @@ class Planner:
             for s in h.details.steps
         }
         skip = {k: redact(why).text.strip()[:120] for k, why in (step.skip_steps or {}).items()}
-        wrong = [k for k, why in skip.items() if k not in named or not why]
-        if wrong:
-            raise Refused(
-                f"Not a step of a chosen habit, or no reason: {', '.join(wrong)[:120]}. Use the step ids listed"
-            )
+        if fault := _skip_fault(skip, named):
+            raise Refused(fault, shown=HABIT_SHOWN)
         # A habit was written for the club's past events; its steps became tasks unless a recorded fact ruled one out,
         # so a race habit gave stations and campus offices to a race the club only joined (F-651). The model now
         # judges every step against this event; code checks only that each step got exactly one answer.
         keep = set(step.keep_steps or [])
         if stray := sorted(keep - set(named)):
-            raise Refused(f"Not a step of a chosen habit: {', '.join(stray)[:120]}. Use the step ids listed")
+            raise Refused(
+                f"Not a step of a chosen habit: {', '.join(stray)[:120]}. Use the step ids listed", shown=HABIT_SHOWN
+            )
         both = sorted(keep & set(skip))
         unjudged = sorted(set(named) - keep - set(skip))
         if both or unjudged:
             raise Refused(
                 "Judge every step of the chosen habits once: put each in keep_steps or in skip_steps with a reason. "
                 + (f"In both: {', '.join(both)[:120]}. " if both else "")
-                + (f"Not judged: {', '.join(unjudged)[:160]}" if unjudged else "")
+                + (f"Not judged: {', '.join(unjudged)[:160]}" if unjudged else ""),
+                shown=HABIT_SHOWN,
             )
         # The model judges which kept steps feed the OSA proposal; code checks the ids and sets the dates exactly
         # (F-644). With a proposal to file and habit steps kept, it must say, even if only [], so none is forgotten.
@@ -1126,12 +1167,15 @@ class Planner:
         feeds = list(dict.fromkeys(step.proposal_steps or []))
         bad = [k for k in feeds if k not in kept]
         if bad:
-            raise Refused(f"Not a kept step of a chosen habit: {', '.join(bad)[:120]}. Use the step ids listed")
+            raise Refused(
+                f"Not a kept step of a chosen habit: {', '.join(bad)[:120]}. Use the step ids listed", shown=HABIT_SHOWN
+            )
         has_proposal = any(t.task_id in PROPOSAL_DEADLINES for t in outcome.data.tasks)
         if has_proposal and kept and step.proposal_steps is None:
             raise Refused(
                 'The event needs an OSA proposal: give "proposal_steps", the kept habit steps whose result goes '
-                "into it, or [] if none does"
+                "into it, or [] if none does",
+                shown=HABIT_SHOWN,
             )
         steps = event_steps(spec, chosen, state.today, frozenset(skip))
         task_of = {
@@ -1245,6 +1289,8 @@ class Planner:
 
         Returns the state with the note added, and the stopped run when the agent must not go on."""
         key = f"{tool}: {why}"[:300]
+        if tool in (Tool.UPDATE_EVENT, Tool.CHECK_RULES):  # a held-back or refused try has read the answer (F-679)
+            state = state.model_copy(update={"answer_unread": False})
         seen = state.refusals.get(key, 0) + 1
         if seen > 1:
             note += f" (refused {seen} times: do not repeat it; change it or choose another step)"

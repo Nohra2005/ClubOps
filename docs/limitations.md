@@ -106,8 +106,10 @@ claimed fixed until it is merged and deployed.
     reads which number answers which part. Asking one question per turn is a planner change not made yet.
 19. **Some answered facts are asked again, and rule questions for a known place remain** (F-659, live re-test
     3 Dec). A long first answer is recorded only for the points the planner asked; it can ask the title or "free or
-    ticket" in a second round. Rule questions about Hostler, WebReserve or SAU approval can still be asked for a
-    place that is already known (club room, lounge, cafe, off-campus trail), which costs one more answer round. The
+    ticket" in a second round. The money rules ($200, $1,000, expense form) now wait on one question about the club's own spending (F-676);
+    Hostler, WebReserve or SAU questions can still be asked for a place the model recorded as on campus or left
+    unrecorded, which costs one more answer round. After an answer the planner is made to read it for new facts before the rules are checked (F-679), but a fact the model
+    still does not propose is shown as not confirmed. The
     model judges; a model can also keep a club-habit step that does not fit an event another organization runs. The
     cabinet marks such a task not needed (F-652). The external-organization row can appear for a business that
     sponsors an event.
@@ -120,6 +122,26 @@ claimed fixed until it is merged and deployed.
     cabinet said the club spends nothing, the rules "conference, gala or over $1,000", "WebReserve room" and "SAU
     approval" can still be asked or stay "not confirmed", and a step can fail on a malformed habit step id before it
     recovers. A run can show "This took too long" while the server finishes; Check plan status shows the result.
+
+15. **The handover overview is a snapshot, not a transfer.** `GET /api/handover-overview` lists each cabinet role's open
+    tasks, pending approvals, events and thin or soon-expiring knowledge. It does not move any task to a new owner
+    (that is still done on the event page), and a role counts as "needs an interview" by a simple rule (fewer than
+    3 role-specific approved facts, or one expiring within 30 days), not by judging how good the facts are. Demo mode
+    has no overview panel; it shows in the live app only.
+
+16. **The handover interview is one round, with fixed questions.** The questions are three standard ones plus the
+    role's deterministic gaps (no model writes them), so there are no model-written follow-ups. The president
+    starts each interview by hand from Cabinet turnover and picks a due date; the officer gets one calendar note on that
+    day (only if the club's calendar is connected; no email is sent), so tell them if it is not. Answers become Review cards only after one paid read; if that call fails nothing is saved and the
+    officer can send again. A crash between that read and the save could leave cards in Review without the
+    interview marked done; a resend is then caught by Review's own duplicate check, not by the submission id.
+    Each answer is at most 1500 characters. A repeat send is held back only within one server process. The sent
+    answers show read-only on the finished handover page. The live browser test uses a scripted
+    model; no officer or real model has tried the flow.
+    Term preparation and activation are still not built.
+
+- Which drafts show is decided only from recorded facts (sponsors, funding, audience, organizer). A fact nobody recorded hides nothing, and a draft the cabinet needs that a fact hides (a poster for an outside race) is one click away under "Show" (F-390).
+- The expense sheet download fills only the club, event and date. Items, quantities, prices, retailers and sponsor names are not recorded anywhere, so the cabinet types them into the sheet (F-391).
 
 ## Evaluation
 
@@ -143,6 +165,9 @@ claimed fixed until it is merged and deployed.
 14. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
     only the normal traces and error messages; reproducing it needs the debug log switched on and the run
     repeated.
+15. **A planning run cut off by a restart is not resumed** (F-697, D-376). If the server restarts mid-plan, the run is shown as
+    failed and the cabinet starts it again. This check assumes one API worker; with several workers a run being
+    planned by another worker would look cut off.
 
 ## Hidden navigation
 
@@ -161,6 +186,8 @@ recordings are not in the repo, because they hold real club data; their file has
 ## Inbox fetch recovery
 
 The free fetch command uses the same Gmail service as the app. Run it with the same data directory, CLUBOPS_SESSION_SECRET and optional CLUBOPS_CALENDAR_TOKEN_KEY as the app so it can open the encrypted connection. A saved in-app key takes precedence over the legacy host refresh token. Once that key is revoked, an operator opens Inbox and chooses Reconnect Gmail inbox; the script never silently switches to the host key. If only an old pasted host key exists and it ends, the message also points to Reconnect, not to an `.env` edit (F-630). Temporary network failures return a retry message and retain the connection. Fetching queues mail; it does not run paid learning or prove notification delivery.
+
+Verifying each officer's forwarding address exists only in the demo (F-698). On the live app, OSA mail reaches ClubOps through the connected Gmail inbox or a pasted Manual email note; there is no per-officer forwarding check.
 
 ## Original files and club logos (J-31)
 
@@ -195,6 +222,7 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back with reminders.
 - A task added after the event was closed with the after-event form stays in ClubOps only.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
+- Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
 - Marking a planner task not needed, restoring it or approving again rewrites the event's whole calendar, which also removes late-task notes already sent (found during J-32, unchanged by it).
 
 ## Planner steps panel (J-34)
@@ -203,3 +231,31 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Runs saved before J-34 keep their old "Failed" self-check lines.
 - "Sending your answer…" stays up while the server plans the next steps, because the answer request returns only when the planner stops; the page waits at most 65 seconds, then offers "Check plan status".
 - If the server stops or crashes in the middle of a run (for example a restart during a deploy), the saved run stays "working" and the page keeps saying "Working on your plan…" (found in J-34, not changed by it).
+
+## Cabinet turnover (C-39, J-35)
+
+- No invitation is sent and nobody accepts before activation. Incoming officers sign in with Google after the president activates the term; until then they have no account. Their acknowledgment of the introduction is not proof of training.
+- A term is activated only by the president, only within its dates, and only when it starts after the active term ends. Nothing is scheduled, and terms cannot overlap.
+- The president who activates and then leaves or changes role is signed out at once; the new president must sign in to continue.
+- Choosing which advisers stay is in the API (`keep_advisers`) but not on the screen: the screen keeps every current adviser.
+- Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).
+- A session issued in the same millisecond as an activation, for someone whose place changed, is refused too; that person signs in again.
+- A handover interview (C-55) the outgoing officer did not send before activation stays open, because they can no longer sign in to answer it. The president can cancel it from Cabinet turnover and start a new one for whoever holds the role now. Nothing stops activation while a handover is open.
+
+## Not done in time (closed 3 December, D-375)
+
+These tasks were closed without being done. They needed real people or dates we no longer have:
+- **No real pilot event (T-32).** ClubOps was not used to plan a real Running Club event from start to finish. Our evidence comes from synthetic and past events only.
+- **No volunteer handover test (T-33).** The blind test with 8 volunteers (`eval/handover-test.md`) was not run, so we have no measured claim that ClubOps makes a handover faster.
+- **Drafts not checked by the cabinet (J-07, J-08).** All eight draft writers are tested on synthetic data, but no cabinet member confirmed a draft could be sent without edits.
+- **No measured new-club learning curve (J-20).** The staged runner exists; onboarding ASME as the second club takes its place.
+
+## Model call traces and cost per successful plan (J-37)
+
+- Traces start when J-37 is deployed. Earlier calls cannot be recovered, and no measured live figures are published yet.
+- A line is one `ModelClient.complete` call. The client's own HTTP retries (and its plain-JSON second request) are inside that one line; an attempt the provider billed but never answered shows no tokens.
+- Only model calls are written. Planner tools are timed in the saved run (`tool_ms`), and a line has no run id, so the calls of one plan cannot be grouped from the trace file. The optional OpenTelemetry exporter (C-25) is still not connected to the app.
+- `latency_ms` in the reports is a monthly sum per capability, not a median or percentile.
+- Nothing rotates or deletes `traces.jsonl`. The monitoring exporter refuses a report file over 16 MiB (roughly 40,000 calls for one club) and then shows no monthly figures for any club. One damaged line has the same effect there, and hides that club's model metrics in Settings until the line is removed by hand.
+- Cost per successful plan counts planning runs only (planner and rule judge), not drafts, chat or learning. A "successful plan" is a run that reached `done`: a rebuild counts again, a run saved without a day (F-626) counts, and approval is not required. It is not the evaluation's "successful packet".
+- A planner answer cut off at the length limit is counted in the trace line's cost but not in the run's cost or the plan's money limit (an older gap in `Budget`, seen during J-37, not changed), so cost per successful plan can be slightly low.

@@ -1,5 +1,6 @@
 import { readRoles, type RoleInput } from '../roles/model';
 import type { TurnoverAction, TurnoverState } from '../turnover/model';
+import { readMeTerm, readTurnover, turnoverRequest } from '../turnover/http';
 import {
   readInterview,
   type HandoverInterview,
@@ -65,6 +66,10 @@ export function originalUrl(id: string, image = false) {
   const base = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
   return `${base}/documents/${encodeURIComponent(id)}/${image ? 'image' : 'download'}`;
 }
+export function expenseSheetUrl(eventId: string) {
+  const base = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+  return `${base}/events/${encodeURIComponent(eventId)}/expense-form.xlsx`;
+}
 export type Transport = (path: string, options?: RequestOptions) => Promise<unknown>;
 
 export class ApiClient {
@@ -85,13 +90,32 @@ export class ApiClient {
       );
     return this.post<T>(`/__ui/${action}`, body);
   }
-  turnover(): Promise<TurnoverState> {
-    if (this.mode !== 'demo')
-      return Promise.reject(new ApiError('Term activation is not available yet.', 501));
-    return this.request<TurnoverState>('/__ui/turnover');
+  /** C-39: the server's term, draft, history and permissions (HTTP), or the synthetic demo lifecycle. */
+  async turnover(): Promise<TurnoverState> {
+    if (this.mode !== 'http') return this.request<TurnoverState>('/__ui/turnover');
+    return readTurnover(await this.request<unknown>('/turnover'));
   }
-  changeTurnover(action: TurnoverAction): Promise<TurnoverState> {
-    return this.extension<TurnoverState>('turnover', action);
+  async changeTurnover(action: TurnoverAction): Promise<TurnoverState> {
+    if (this.mode !== 'http') return this.extension<TurnoverState>('turnover', action);
+    if (action.kind === 'acknowledge')
+      throw new ApiError('Acknowledge from your workspace introduction.', 422);
+    const { method, path, body } = turnoverRequest(action);
+    return readTurnover(
+      await this.request<unknown>(path, { method, body, publicErrorDetail: 'plain' }),
+    );
+  }
+  /** One officer's acknowledgment of their active term, scoped by the server to the signed-in session. */
+  async acknowledgeTerm(id: string) {
+    if (this.mode !== 'http') {
+      await this.extension<TurnoverState>('turnover', { kind: 'acknowledge', id });
+      return;
+    }
+    const { path, body } = turnoverRequest({ kind: 'acknowledge', id });
+    const term = readMeTerm(
+      await this.request<unknown>(path, { method: 'POST', body, publicErrorDetail: 'plain' }),
+    );
+    if (!term?.acknowledged || term.id !== id)
+      throw new ApiError('Your acknowledgment was not confirmed. Try again.', 502);
   }
   async me() {
     const value = await this.request<unknown>('/me');
@@ -248,8 +272,11 @@ export class ApiClient {
     const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/rebuild`);
     return this.mode === 'http' ? readRunStart(value) : (value as { run_id: string });
   }
-  approvePlan(id: string, revision: number) {
-    return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, { revision });
+  approvePlan(id: string, revision: number, repeatWeeks = 0) {
+    return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, {
+      revision,
+      ...(repeatWeeks > 0 ? { repeat_weeks: repeatWeeks } : {}),
+    });
   }
   cancelEvent(id: string) {
     return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/cancel`);
@@ -340,14 +367,18 @@ export class ApiClient {
     if (this.mode === 'demo') return this.request<HandoverInterview[]>('/__ui/handover-interviews');
     return this.request<HandoverInterview[]>('/handover-interviews');
   }
-  async handoverInterview(role: Role, club: string) {
+  /** `member` picks one officer when two share a task role; the server gives an officer only their own. */
+  async handoverInterview(role: Role, club: string, member?: string) {
+    const query = member ? `?member_id=${encodeURIComponent(member)}` : '';
     const value = await this.request<unknown>(
-      this.mode === 'demo' ? `/__ui/handover-interviews/${role}` : `/handover-interviews/${role}`,
+      this.mode === 'demo'
+        ? `/__ui/handover-interviews/${role}`
+        : `/handover-interviews/${role}${query}`,
     );
     return readInterview(value ?? null, club, role);
   }
-  async startHandover(role: Role, member_id: string, club: string, retry = false) {
-    const body = { role, member_id, retry };
+  async startHandover(role: Role, member_id: string, club: string, retry = false, due?: string) {
+    const body = { role, member_id, retry, ...(due ? { due } : {}) };
     const value =
       this.mode === 'demo'
         ? await this.extension<unknown>('handover-interviews/start', body)
@@ -356,6 +387,12 @@ export class ApiClient {
     if (!interview)
       throw new ApiError('The handover start was not confirmed. Check its saved status.', 502);
     return interview;
+  }
+  /** The president takes back an unanswered handover, and its calendar note with it. */
+  async cancelHandover(role: Role, interviewId: string) {
+    if (this.mode !== 'http')
+      throw new ApiError('Cancelling is only available in the live app.', 501);
+    await this.post<unknown>(`/handover-interviews/${role}/cancel`, { interview_id: interviewId });
   }
   async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
     const value =
@@ -553,6 +590,9 @@ export function httpTransport(base = '/api'): Transport {
             /* Keep the ordinary status message for unreadable errors. */
           }
         }
+        // A session that ended (turnover, expiry) sends the person to sign in, not to inline errors (F-698).
+        if (response.status === 401 && !path.startsWith('/auth/') && typeof window !== 'undefined')
+          window.dispatchEvent(new Event('clubops-signed-out'));
         throw new ApiError(
           explanation ??
             (response.status === 401
@@ -578,6 +618,8 @@ export function httpTransport(base = '/api'): Transport {
         controller.signal.aborted
           ? 'This took too long. Your edits are still here. Try again.'
           : "Can't reach ClubOps. Your edits are kept on this page.",
+        0,
+        controller.signal.aborted,
       );
     } finally {
       clearTimeout(timeout);

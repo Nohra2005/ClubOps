@@ -240,17 +240,24 @@ class ApiStore:
 
     # ------------------------------------------------------ handover interviews
 
-    def interview(self, role: str) -> dict[str, Any] | None:
-        """The role's open interview, else its latest finished one (a done one is read-only history)."""
+    def interview(self, role: str, member_id: str | None = None) -> dict[str, Any] | None:
+        """The role's open interview, else its latest finished one (a done one is read-only history). Two officers
+        can share a task role, so ``member_id`` picks the one addressed to that person."""
         rows = self._db.execute(
-            "SELECT body FROM api_handover_interviews WHERE role = ? ORDER BY status = 'questions' DESC, rowid DESC",
-            (role,),
+            "SELECT body FROM api_handover_interviews WHERE role = ?1 "
+            "AND (?2 IS NULL OR json_extract(body, '$.outgoing_id') = ?2) "
+            "ORDER BY status = 'questions' DESC, rowid DESC",
+            (role, member_id),
         ).fetchall()
         return json.loads(rows[0][0]) if rows else None
 
     def interviews(self) -> list[dict[str, Any]]:
         rows = self._db.execute("SELECT body FROM api_handover_interviews ORDER BY rowid").fetchall()
         return [json.loads(r[0]) for r in rows]
+
+    def delete_interview(self, interview_id: str) -> None:
+        with self._db:
+            self._db.execute("DELETE FROM api_handover_interviews WHERE interview_id = ?", (interview_id,))
 
     def save_interview(self, row: dict[str, Any], *, expected_revision: int | None = None) -> bool:
         """Insert (``expected_revision`` None) or replace one interview, only if its revision is still the one read."""

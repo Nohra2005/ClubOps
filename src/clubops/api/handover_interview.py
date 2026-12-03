@@ -1,16 +1,20 @@
 """Handover interview: a few questions for the outgoing officer, whose answers go to Review.
 
-No model call to ask: the questions are three standard ones plus the deterministic gaps of the role (stale facts,
-unowned duties, contacts without a channel). One paid call reads the answers, through the same learner as chat
-teaching, so every fact is quote-checked and waits in Review. A repeated submission id changes nothing.
+No model call to ask: the questions are three standard ones plus the deterministic gaps of the role in the club's own
+knowledge (stale facts, unowned duties, contacts without a channel), never the shared AUB rules. One paid call reads
+the answers, through the same learner as chat teaching, so every fact is quote-checked and waits in Review. A repeated
+submission id changes nothing.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
+from datetime import date, time
 from typing import Any
 
+from clubops.contracts.calendar import CalendarItem, ItemKind, Reminder
+from clubops.contracts.common import Role
 from clubops.contracts.knowhow import Gap
 
 MAX_QUESTIONS = 12
@@ -29,11 +33,12 @@ STANDARD: tuple[tuple[str, str, str], ...] = (
 )
 
 
-def build_questions(gaps: Sequence[Gap]) -> list[dict[str, str]]:
-    """Standard questions first, then role gaps. Gaps that are really Review work for the president are left out."""
+def build_questions(gaps: Sequence[Gap], own: Collection[str]) -> list[dict[str, str]]:
+    """Standard questions first, then role gaps about ``own``, the club's own items: a shared AUB rule is not the
+    officer's to confirm (F-571). Gaps that are really Review work for the president are left out."""
     questions = [{"id": i, "text": t, "why": w} for i, t, w in STANDARD]
     for gap in gaps:
-        if gap.gap_id.startswith("pending-") or len(questions) >= MAX_QUESTIONS:
+        if gap.gap_id.startswith("pending-") or gap.about not in own or len(questions) >= MAX_QUESTIONS:
             continue
         questions.append({"id": gap.gap_id, "text": gap.question[:400], "why": f"Open gap: {gap.topic}"[:300]})
     return questions
@@ -56,9 +61,14 @@ def view(club_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
         "round": 1,
         "revision": row["revision"],
         "status": row["status"],
-        "preparation": "fallback",  # questions are not model-written
+        "preparation": "full",  # the fixed list is the whole interview; "fallback" tells the officer it failed
         "questions": [] if done else [{**q, "sources": []} for q in row["questions"]],
         "open_questions": open_questions,
+        "sent_answers": [
+            {"question": q["text"], "answer": row["answers"][q["id"]]}
+            for q in row["questions"]
+            if done and row["answers"].get(q["id"])
+        ],
         "answered_count": sum(bool(v) for v in row["answers"].values()),
         "skipped_count": row["skipped"],
         "last_sent_count": row["last_sent"],
@@ -74,3 +84,19 @@ def source_text(row: Mapping[str, Any], answers: Mapping[str, str]) -> str:
 
 def dump(row: Mapping[str, Any]) -> str:
     return json.dumps(row, sort_keys=True)
+
+
+def calendar_note(club_id: str, row: Mapping[str, Any], due: date) -> CalendarItem:
+    """An all-day note on the outgoing officer's calendar, on the day the answers are due. The id is the
+    interview's, so the same interview never makes two notes."""
+    return CalendarItem(
+        item_id=f"club/{row['interview_id'].replace('_', '-')}",
+        club_id=club_id,
+        event_id=None,
+        kind=ItemKind.TASK,
+        title=f"Answer your handover questions ({row['role'].replace('_', ' ')})",
+        date=due,
+        owner_role=Role(row["role"]),
+        reminders=[Reminder(on_day_at=time(9))],
+        link=f"/handover/interview/{row['role']}",
+    )

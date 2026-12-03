@@ -59,12 +59,13 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Calendar | `POST /api/calendar/share-cabinet` | president only: `{queued}`; gives the current cabinet read-only access. Adding or removing a cabinet member does this by itself. |
 | Knowledge | `GET /api/knowledge?tab=&q=` | live (tabs rules, tips, contacts, sponsors, documents) |
 | Knowledge | `GET /api/knowledge/{item_id}` | live |
-| Handover interviews | `GET /api/handover-interviews`, `GET /api/handover-interviews/{role}` | live (C-55): the president sees every interview, an officer only theirs; `null` when none started |
-| | `POST /api/handover-interviews/start` `{role, member_id, retry}` | president only; three standard questions plus the role's deterministic gaps, no model call; repeating returns the same open interview |
-| | `POST /api/handover-interviews/{role}/answers` `{id, interview_id, round, revision, answers[]}` | the assigned outgoing officer only; optional answers; one learner call puts quote-checked facts in Review; a repeated `id` returns the saved result with no second call; stale revision 409 |
+| Handover interviews | `GET /api/handover-interviews`, `GET /api/handover-interviews/{role}` | live (C-55): the president sees every interview, an officer only theirs; `null` when none started. `?member_id=` on the role route picks one officer when two share a task role (president only; an officer always gets their own) |
+| | `POST /api/handover-interviews/start` `{role, member_id, retry}` | president only; three standard questions plus the role's deterministic gaps, no model call; never the shared AUB rules; repeating returns that officer's open interview |
+| | `POST /api/handover-interviews/{role}/answers` `{id, interview_id, round, revision, answers[]}` | the assigned outgoing officer only; optional answers; one learner call puts quote-checked facts in Review; each answer at most 1500 characters; a repeated `id` returns the saved result with no second call; 409 while the first send is still being read, or on a stale revision |
 | Handover overview | `GET /api/handover-overview` | live: per cabinet role held in the club, `tasks`, `approvals` (open OSA requirement tasks) and `events` that move to the next officer, plus `knowledge: {count, expiring[]}` and `needs_interview`; read-only, no model call |
 | Handover | `GET /api/handover/{role}` | live (C-19): current approved knowledge, all citations and explicit gaps; deterministic, no model call |
 | Settings | `GET /api/cabinet`, `POST /api/cabinet`, `DELETE /api/cabinet {member_id}` | live |
+| Settings | `GET /api/turnover`, `PUT /api/turnover/draft`, `POST /api/turnover/draft/review`, `POST /api/turnover/draft/cancel`, `POST /api/turnover/activate`, `POST /api/turnover/acknowledge` | live (C-39, J-35): cabinet turnover by term; see "Cabinet turnover (C-39)" below |
 | Settings | `POST /api/documents` (multipart `file`) | Original-library v1 below. Retains the original before reading; 10 MB maximum. Returns a document knowledge item; unsupported or unreadable input returns 422 with the saved original available in Documents. |
 | Settings | `GET /api/usage` | live (monthly model cost of every feature, with `by_feature`; optional `run_metrics`, `trace_metrics`, `trace_metrics_available`, `metrics_note` explain C-20 outcomes and recorded coverage) |
 | Setup | `POST /api/setup/next` | 501 until C-21 |
@@ -125,11 +126,17 @@ answers, each also listed in `by_feature` (F-601, D-301).
 
 `run_metrics` includes recorded run, successful-plan and failure counts, planner steps,
 cost, and cost per successful plan (including failed spend). Without a successful plan,
-the last metric is null, not zero. Recorded metrics use Asia/Beirut months. Producers
-with known club context can call `clubops.reports.traces.record_trace` for metadata-only
-token, latency, retry and failure metrics; reports never consume the unscoped global
-trace file. No trace rows means `trace_metrics_available: false`. Trace cost and run
-cost overlap and must not be added together.
+the last metric is null, not zero. Recorded metrics use Asia/Beirut months. A
+"successful plan" is a run that reached `done` (D-223).
+
+Every model call writes one metadata-only line (`TraceMeta` plus `status` and `error`) to
+`<data-dir>/reports/<club>/traces.jsonl` (J-37, D-222): capability and version, prompt
+version, model, start time, latency, tokens, cost, retries and `replayed`; never request
+or answer text. `trace_metrics` groups the month's lines by capability (`plan-event`,
+`apply-rules`, `ask`, `capture`, `draft`); `latency_ms` is a sum. Calls made with no club
+(evaluation scripts) go to `CLUBOPS_TRACE_PATH`, which reports never read. No trace rows,
+or a damaged file (`metrics_note` says so), means `trace_metrics_available: false`.
+Trace cost and run cost overlap and must not be added together.
 
 ```sh
 python -m clubops.reports --data-dir data/app --club running-club --month 2026-10 --output results/tmp/usage.json
@@ -208,3 +215,62 @@ an explanatory note. Images never select themselves as the club logo. Facts stil
 ## Club identity (C-56)
 
 `GET /api/me` includes `club.logo` as null or `{url, revision, width, height}`. `GET /api/club/logo` reads the current club identity; `POST /api/club/logo` accepts a multipart `file` for the signed-in president, and `DELETE /api/club/logo` removes it. Both return `{club_id, logo}` and require the standard ClubOps request header. `GET /api/club/logo/{revision}` returns the current image only to members of the same club, with private no-store caching. PNG, JPEG and WebP inputs are limited to 2 MiB, 4096 pixels per side and 8 megapixels; animated images are refused. Images are decoded and rewritten as PNG without metadata. Replacing or deleting is atomic and repeating the same operation is safe.
+
+## Cabinet turnover (C-39)
+
+Published for issue [#169](https://github.com/Nohra2005/ClubOps/issues/169) (J-35, D-213). Code: `src/clubops/api/turnover.py`; tests: `tests/test_turnover.py`, `web/e2e/turnover-live.spec.ts`. Preparing a term changes nothing; only an explicit activation does. Dates never activate a term by themselves, and nothing is scheduled.
+
+Authority comes from the session only: the acting president, the acknowledging member and the club are never read from a body, URL or browser setting. Officers named in a draft are the president's proposal, checked against the club's own roles and cabinet. Every change needs the CSRF header. No invitation or e-mail is sent; incoming officers sign in with Google as usual once activation has added them.
+
+| Method and path | Who | Body | Notes |
+|---|---|---|---|
+| `GET /api/turnover` | signed in | | The state below. `draft` and `advisers` are `null`/`[]` and `acknowledged` lists only your own id unless you are the president |
+| `PUT /api/turnover/draft` | president | `{revision, draft_id?, label, start_date, end_date, officers: [{name, email, role_key}], keep_advisers?}` | Creates the club's one draft or replaces it; always clears its review. `role` (the old enum) is accepted instead of `role_key`, as on `/api/cabinet`. `keep_advisers`: member ids of current advisers who stay; omitted or `null` = all stay. `draft_id`, when sent, must be the pending draft |
+| `POST /api/turnover/draft/review` | president | `{draft_id, revision}` | Marks this revision reviewed |
+| `POST /api/turnover/draft/cancel` | president | `{draft_id, revision}` | Removes the draft; the active cabinet is unchanged |
+| `POST /api/turnover/activate` | president | `{draft_id, revision, request_id}` | One atomic switch (below). `request_id`: 8 to 80 of `A-Z a-z 0-9 _ -`, new for each activation attempt and reused for its retries |
+| `POST /api/turnover/acknowledge` | cabinet member (never the adviser) | `{term_id}` | The signed-in officer read their introduction to the active term. Idempotent; not proof of training. Returns the `/api/me` `term` object. Does not change `revision` |
+
+Each president action returns the full state:
+
+```json
+{
+  "revision": 3,
+  "today": "2026-10-05",
+  "can_manage": true,
+  "draft": {
+    "id": "term-3f2a9c1d0e4b", "label": "Spring 2027", "start_date": "2026-10-05", "end_date": "2027-06-30",
+    "officers": [{"name": "Example Name", "email": "next@example.org", "role": "president", "role_key": "president",
+                  "role_name": "President", "member_id": null}],
+    "keep_advisers": null, "phase": "ready", "review_outdated": false, "activation_open": true,
+    "updated_at": "2026-10-05T09:00:00+00:00"
+  },
+  "active": null,
+  "history": [],
+  "advisers": [{"member_id": "m-example-adviser", "name": "Example Adviser", "email": "adviser@example.org"}]
+}
+```
+
+- `revision` is one club-wide counter. Every president action sends the number it last read; an older number answers 409 and changes nothing.
+- `today` is the server's date (Asia/Beirut). `activation_open` is true when it falls within the draft's dates.
+- `phase` is `ready` only when this revision was reviewed **and** the cabinet and the draft's roles are as they were at review. `review_outdated: true` means it was reviewed but the cabinet or a role changed since (a member added, removed or reassigned; a role deleted or relabelled): review again (F-432). Edits to events, tasks or knowledge do not invalidate a review, because activation never changes them.
+- `officers[].member_id` is the existing member with that e-mail, who keeps their id; `null` is a new person.
+- `active` and each `history` entry: `{id, label, start_date, end_date, status: "active"|"archived", activated_at, activated_by, ended_at, members: [member], previous_members: [member], acknowledged: [member_id]}`. A member is `{member_id, name, email, role, role_key, role_name}`. `previous_members` is the whole cabinet just before activation, so an id in older history always maps to the person who held it.
+
+**Draft rules (422 with a plain sentence):** term name 1 to 80 characters; ISO dates, end on or after start; when a term is active, the new one starts after it ends. 1 to 20 officers, each with a name, a valid e-mail and one of the club's roles other than adviser; different e-mails; at least one `president`. An officer's e-mail must not be a current adviser (change that in Cabinet first) or on another club's list. `keep_advisers` may name only current advisers.
+
+**Activation.** Checked in this order inside one transaction:
+
+1. The same `request_id` was already used by this club: the same `{draft_id, revision}` returns the original response again (200, nothing changes); a different one answers 409.
+2. `revision` and `draft_id` are current (409), the draft is reviewed (409) and the review is not outdated (409).
+3. The server's date is within the draft's dates (422).
+
+Then, all at once or not at all: the active term is archived; officers whose e-mail is already a member keep their id (name, role and role key are updated); new officers get a new id that was never used before (a removed member's id is never reused, also through `DELETE`/`POST /api/cabinet`, F-437); members who are not in the new cabinet, and advisers not kept, are removed; the sessions of everyone removed, reassigned or added are ended (`session_floors`: a session issued before activation is refused with 401 "Your cabinet changed. Please sign in again."); the draft becomes the active term with its roster. A failure answers 503 "Activation could not be saved. The current cabinet is unchanged; try again." and leaves members, sessions, the draft and its review as they were. Tasks belong to role labels, and knowledge with its validity dates lives in the club's own store; activation changes neither. Calendar reader access follows the new cabinet through the existing `/api/cabinet` queue (nothing is queued when the club has no calendar).
+
+The response is the state above plus `activated_term_id` and `session_ended`. `session_ended: true` means the president's own place changed (they left or changed role): their session is over and they sign in again.
+
+Errors: 401 not signed in or session ended by a turnover, 403 not the president (or the adviser acknowledging, or a missing CSRF header), 409 stale or changed, 422 invalid input or outside the term's dates, 503 not saved.
+
+**`/api/me`** adds `term`: `null` when the club has no active term, else `{id, label, start_date, end_date, officer, acknowledged}`. `officer` is true when the signed-in member is one of the term's officers (never the adviser); `acknowledged` is that member's own acknowledgment.
+
+**Not in this contract:** invitations or acceptance before activation (incoming people sign in after it); vacancies are allowed (roles nobody holds stay open); overlapping terms are refused; term context for chat and retrieval is not added (chat is unchanged).

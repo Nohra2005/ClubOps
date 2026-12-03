@@ -1,10 +1,17 @@
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status = 0) {
+  /** The page's own wait ran out; the server may still be working, so this is not a failure. */
+  timedOut: boolean;
+  constructor(message: string, status = 0, timedOut = false) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.timedOut = timedOut;
   }
+}
+
+export function isTimeout(error: unknown): boolean {
+  return error instanceof ApiError && error.timedOut;
 }
 
 /** A write may have reached the server even when its response did not reach this browser. */

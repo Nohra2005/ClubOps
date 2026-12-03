@@ -648,3 +648,41 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Next:** Review, merge, deploy.
 
 **Open questions / blockers:** Should other held-back steps also stop reading as "Failed"?
+
+## 2026-12-03 - Joey: J-35 live cabinet turnover (feat/c39-live-turnover)
+
+**Did:** Published the #169 turnover contract in `docs/api.md` and built it: `src/clubops/api/turnover.py` (draft, review, cancel, idempotent atomic activation, acknowledgment, `/api/me.term`), session issue times and per-member session floors in `security.py`, wiring in `app.py`. Wired Christophe's Turnover screen and incoming brief to it in HTTP mode (`web/src/turnover/http.ts`); the demo lifecycle is unchanged. D-213, F-432 to F-435. No contract or schema change. Cross-owner (Tatiana's backend, Christophe's web) at the user's request.
+
+**State:** In review. Synthetic tests only (`tests/test_turnover.py`, `web/src/turnover/http.test.ts`, `web/e2e/turnover-live.spec.ts`); nothing deployed, no real club data, no e-mail or model call.
+
+**Next:** Tatiana and Christophe review; after merge, merge main into the C-55 handover-interview branch (both touch `app.py` and the Turnover page). After deployment, one synthetic turnover on the host.
+
+**Open questions / blockers:** Invitations and term-aware chat (#169's last points) are not built. Should the screen let the president drop an adviser (`keep_advisers`)?
+
+## 2026-12-03 - Joey: J-35 review fixes (feat/c39-live-turnover)
+
+**Did:** A failed COMMIT now rolls back instead of leaving `general.db` locked (F-436). A removed member's id is never given to someone new, also through Cabinet remove and add, and their old cookie stays refused (F-437). Recorded the open-interview limit in `docs/limitations.md`.
+
+**State:** Synthetic tests only; nothing deployed.
+
+**Next:** C-55 owner: let a new interview replace one left open by a departed officer.
+
+## 2026-12-03 - Joey: J-37 per-call model traces (feat/j37-per-call-traces)
+
+**Did:** `ModelClient.complete` writes one metadata-only line per call to the club's `reports/<club>/traces.jsonl` (new `model/trace.py`, `ModelRequest.capability`, club bound in `app.py` and `scripts/seed_club.py`). A damaged trace file no longer breaks `/api/usage`. Grafana overview got a cost-per-successful-plan panel; the figure itself already existed. Rubric map, API notes and limitations updated. D-222, D-223, F-455 to F-460. No contract or schema change. Cross-owner (Tatiana's backend, Christophe's reports and dashboard), requested by Joey.
+
+**State:** In review. Synthetic tests with a fake provider only; no live model call, nothing deployed. Check results are in the PR.
+
+**Next:** Tatiana and Christophe review; after a deploy, make one chat question and check that Settings shows `ask` model metrics and the exporter reports `clubops_detailed_model_metrics_available 1`. The new Grafana panel needs the monitoring files re-installed.
+
+**Open questions / blockers:** `Budget` does not count an answer cut off at the length limit (see limitations): fix it with the planner owner?
+
+## 2026-12-03 - Joey: J-16 secret scanning and security lint (feat/j16-secret-scanning)
+
+**Did:** Added the gitleaks `secrets` job and a Bandit step to `ci.yml`, `make security`, `.gitleaks.toml` and `[tool.bandit]` (D-221). gitleaks (full history, default rules): every hit is a false positive in two narrowly allowlisted places, replay lookup hashes in `tests/fixtures/learning-recordings/` and a synthetic test token in `tests/test_gmail_access.py`. Bandit: 10 findings once B101 is skipped (5 medium B608, 4 low B105, 1 low B311), none a real vulnerability; the one B608 over a database-supplied table name now accepts only a plain identifier. No behaviour change, so no failure-matrix row. `.github/` and `# nosec` comments in teammates' files, as Tatiana asked.
+
+**State:** In review. Local `make check`: lint, types, schemas, tasks and Bandit pass; 1539 tests pass, 1 skipped, and the 7 `tests/test_deploy_vm.py` tests fail on this Windows machine, as they do on plain `main`.
+
+**Next:** Independent review; after merge, confirm both gates are green on `main`.
+
+**Open questions / blockers:** Making `secrets` a required check needs repo admin (Tatiana): Settings -> Branches -> main -> required checks.

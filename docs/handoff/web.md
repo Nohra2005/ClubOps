@@ -1551,3 +1551,21 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **C-61:** user requested removing the event-header revision label; the header now starts with the event date. Internal revision checks for stale approval remain in use. Included in the pending UI release.
 
 **C-61 regression update:** live stale-approval test expected the removed header counter. It now checks the displayed event/venue and asserts the actual approval request carries the current revision; stale 409, zero calendar writes, and persistence checks remain.
+
+## 2026-12-03 — Joey, with Claude (`feat/c55-live-handover-interview`, J-36)
+
+**Did:** fixed five problems in the live handover interview from #345 (D-220, F-450 to F-454) without changing its design, and added `web/e2e/handover-interview-live.spec.ts`, which runs the flow against the real local API.
+
+**State:** committed and pushed, PR open for review. Not merged, not deployed. Synthetic people and a scripted model only.
+
+**Next:** backend owner review. Then decide whether #321's remaining asks are wanted: model-written follow-up rounds, resumable sends, a cost-limit state, Review progress on the page and showing saved answers.
+
+**Open questions / blockers:** none for these fixes.
+
+## 2026-12-03 - C-62 clickable compact chat links
+
+**Owner:** Christophe. **Status:** implementation complete; PR and release checks pending. Known/learned/uncertain chat replies and plain messages use the shared Linkified renderer. Chat labels omit URL paths and query strings; the full original destination remains in href and hover title. Invalid and credential-bearing URLs stay plain text. Existing Knowledge/Review links keep their full labels.
+
+**Verification:** frontend check passes (259 units, 43 tools, lint/format/types/build); two synthetic HTTP browser tests pass on desktop/phone for known and uncertain replies. Unit cases cover compact labels/full destinations and unsafe schemes/HTML. No production data or model calls. F-584; unnumbered design note pending allocation.
+
+**Next:** green CI, merge and deploy the tested revision.

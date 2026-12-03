@@ -1,8 +1,8 @@
 # Handover interview ? C-55
 
 Product source: Tatiana's handover-interview-spec-2026-12-03.md, supplied by Chris
-on 3 December. The source says spec only, nothing built. The endpoint JSON and
-permission/recovery rules are not yet published in docs/api.md. Frontend view
+on 3 December. The live backend is built (src/clubops/api/handover_interview.py); the notes below were written before it
+and are partly out of date. The demo mode still uses synthetic fixtures. Frontend view
 models and synthetic fixtures are implementation aids, not new backend contracts.
 
 The interaction is a single optional-answer form with one submission action,

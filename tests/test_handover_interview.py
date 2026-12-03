@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from scripts.load_rulebook import load
 
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
@@ -107,3 +110,160 @@ def test_a_stale_revision_is_refused_and_blank_answers_cost_nothing(
     assert c.get("/api/handover-interviews/events").json()["id"] == interview["id"]
     sign_in(c, "tp01@mail.aub.edu")
     assert [i["id"] for i in c.get("/api/handover-interviews").json()] == [interview["id"]]
+
+
+def test_two_officers_who_share_a_task_role_each_get_their_own_interview(
+    app_client: tuple[TestClient, Provider, str], tmp_path: Path
+) -> None:
+    c, _, officer = app_client
+    people = MemberStore(tmp_path)
+    second = people.add(CLUB, "Test Logistics", "tl03@mail.aub.edu", Role.EVENTS).member_id
+    people.close()
+    first = start(c, officer)
+    other = start(c, second)
+    assert other["id"] != first["id"] and other["outgoing"]["member_id"] == second  # type: ignore[index]
+    assert start(c, officer)["id"] == first["id"]
+    url = "/api/handover-interviews/events"
+    assert c.get(f"{url}?member_id={officer}").json()["id"] == first["id"]
+    sign_in(c, "tl03@mail.aub.edu")
+    assert c.get(url).json()["id"] == other["id"]
+    assert c.get(f"{url}?member_id={officer}").json()["id"] == other["id"]  # an officer only ever reads their own
+    sign_in(c, "te02@mail.aub.edu")
+    assert c.get(url).json()["id"] == first["id"]
+
+
+def test_a_second_send_while_the_first_is_being_read_is_refused_and_not_paid_for(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    sign_in(c, "te02@mail.aub.edu")
+    url = "/api/handover-interviews/events/answers"
+    body = submission(interview, "sub-slow", BLK)
+    reading, release = threading.Event(), threading.Event()
+
+    class Held(list[object]):
+        def append(self, item: object) -> None:  # the transport records the prompt: hold the first call there
+            super().append(item)
+            if len(self) == 1:
+                reading.set()
+                release.wait(20)
+
+    provider.prompts = Held()  # type: ignore[assignment]
+    results: list[int] = []
+    first = threading.Thread(target=lambda: results.append(c.post(url, json=body, headers=HEADERS).status_code))
+    first.start()
+    try:
+        assert reading.wait(20)
+        again = c.post(url, json=body, headers=HEADERS)
+        assert again.status_code == 409 and "still being read" in again.json()["detail"]
+    finally:
+        release.set()
+        first.join(30)
+    assert results == [200] and len(provider.prompts) == 1
+    assert c.post(url, json=body, headers=HEADERS).json()["status"] == "done"
+    assert len(provider.prompts) == 1
+
+
+def test_university_rules_are_never_asked_of_the_officer_even_when_old(tmp_path: Path) -> None:
+    load(tmp_path, None)
+    people = MemberStore(tmp_path)
+    people.add(CLUB, "Test President", "tp01@mail.aub.edu", Role.PRESIDENT)
+    officer = people.add(CLUB, "Test Events", "te02@mail.aub.edu", Role.EVENTS).member_id
+    people.close()
+    later = NOW + timedelta(days=500)
+    config = ApiConfig(data_dir=tmp_path, session_secret="t", dev_login=True, cookie_secure=False)  # noqa: S106
+    with TestClient(create_app(config, clock=lambda: later)) as c:
+        ids = [q["id"] for q in start(c, officer)["questions"]]  # type: ignore[attr-defined]
+    assert ids == ["std-contacts", "std-went-wrong", "std-in-flight"]
+
+
+def test_the_fixed_questions_are_not_reported_as_a_failed_preparation(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    c, _, officer = app_client
+    assert start(c, officer)["preparation"] == "full"
+
+
+def test_starting_puts_one_note_on_the_officers_calendar_on_the_due_date(tmp_path: Path) -> None:
+    """F-385: nobody is told about a handover, so the start makes one all-day calendar note on the due date."""
+    from clubops.calendar.service import CalendarSettings
+    from tests.test_calendar_service import CALENDARS, KEY, FakeGoogle
+
+    people = MemberStore(tmp_path)
+    people.add(CLUB, "Test President", "tp01@mail.aub.edu", Role.PRESIDENT)
+    officer = people.add(CLUB, "Test Events", "te02@mail.aub.edu", Role.EVENTS)
+    people.close()
+    google = FakeGoogle()
+    provider = Provider()
+    config = ApiConfig(
+        data_dir=tmp_path,
+        session_secret="t",  # noqa: S106
+        dev_login=True,
+        cookie_secure=False,
+        calendar=CalendarSettings(CALENDARS, **KEY),
+    )
+    app = create_app(
+        config,
+        clock=lambda: NOW,
+        model_client=lambda: provider.client(tmp_path),
+        calendar_transport=google.transport(),
+    )
+    with TestClient(app) as c:
+        sign_in(c, "tp01@mail.aub.edu")
+        url = "/api/handover-interviews/start"
+        too_far = (NOW + timedelta(days=400)).date().isoformat()
+        body = {"role": "events", "member_id": officer.member_id}
+        assert c.post(url, json={**body, "due": too_far}, headers=HEADERS).status_code == 422
+        due = (NOW + timedelta(days=10)).date().isoformat()
+        assert c.post(url, json={**body, "due": due}, headers=HEADERS).status_code == 200
+
+        def notes() -> list[dict[str, object]]:
+            return [b for b in google.bodies if "handover" in str(b.get("summary", "")).lower()]
+
+        made = notes()
+        assert made and all(due in str(n) for n in made)  # the all-day task and its 9:00 reminder, on the due date
+        assert c.post(url, json={**body, "due": due}, headers=HEADERS).status_code == 200  # a repeat: no new note
+        assert len(notes()) == len(made)
+        interview_id = c.get("/api/handover-interviews/events").json()["id"]
+        cancel = c.post("/api/handover-interviews/events/cancel", json={"interview_id": interview_id}, headers=HEADERS)
+        assert cancel.status_code == 204  # F-387: the note is taken off the officer's calendar too
+        assert any(method == "DELETE" for method, _ in google.writes)
+
+
+def test_a_finished_interview_shows_what_was_sent_to_the_officer_and_president(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    """F-386: after sending, the page could not show the answers again."""
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    assert interview["sent_answers"] == []
+    provider.answers.append({"facts": [LESSON]})
+    sign_in(c, "te02@mail.aub.edu")
+    sent = c.post("/api/handover-interviews/events/answers", json=submission(interview, "s1", BLK), headers=HEADERS)
+    assert sent.status_code == 200, sent.text
+    shown = sent.json()["sent_answers"]
+    assert len(shown) == 1 and shown[0]["answer"] == BLK and shown[0]["question"]
+    assert c.get("/api/handover-interviews/events").json()["sent_answers"] == shown
+
+
+def test_the_president_can_cancel_an_unanswered_handover_but_not_an_answered_one(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    """F-387: a handover opened by mistake had no way out."""
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    url = "/api/handover-interviews/events/cancel"
+    sign_in(c, "te02@mail.aub.edu")
+    assert c.post(url, json={"interview_id": interview["id"]}, headers=HEADERS).status_code == 403
+    sign_in(c, "tp01@mail.aub.edu")
+    assert c.post(url, json={"interview_id": "hi-events-nope"}, headers=HEADERS).status_code == 404
+    assert c.post(url, json={"interview_id": interview["id"]}, headers=HEADERS).status_code == 204
+    assert c.get("/api/handover-interviews/events").json() is None
+    fresh = start(c, officer)  # it can be started again
+    assert fresh["id"] != interview["id"]
+    provider.answers.append({"facts": [LESSON]})
+    sign_in(c, "te02@mail.aub.edu")
+    c.post("/api/handover-interviews/events/answers", json=submission(fresh, "s1", BLK), headers=HEADERS)
+    sign_in(c, "tp01@mail.aub.edu")
+    assert c.post(url, json={"interview_id": fresh["id"]}, headers=HEADERS).status_code == 409

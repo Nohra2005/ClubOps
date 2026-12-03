@@ -582,11 +582,12 @@ def test_facts_and_rules_are_asked_in_one_question_and_never_again(memory: KnowH
         ),
         step(Tool.ASK_USER, question="Will people from outside AUB be there?", question_keys=["audience"]),
         step(Tool.ASK_USER, question="Is OSA approval needed for guests?", question_keys=["guest-approval"]),
+        step(Tool.CHECK_RULES),  # sent back once to read the answer (F-679)
         step(Tool.CHECK_RULES),  # the declined repeats used no step, so the plan still finishes (F-609)
         step(Tool.PLAN_TASKS),
         step(Tool.FINISH),
     )
-    agent = planner(memory, directory, script, step_limit=7)
+    agent = planner(memory, directory, script, step_limit=8)
     state = agent.start(request("Fun run on Green Field on 25 Oct"), "run-grouped")
     assert state.run.status is RunStatus.WAITING_FOR_USER
     assert state.question_keys == ["audience", "guest-approval"]
@@ -653,6 +654,7 @@ def test_a_partial_answer_does_not_leave_the_planner_re_asking_until_the_step_li
         again.model_copy(update={"question": "Is it a sport event, and how many will come?"}),
         again.model_copy(update={"question": "Which type of event, and what attendance?"}),
         again.model_copy(update={"question": "Type of event and attendance, please?"}),  # no longer asked at all
+        step(Tool.CHECK_RULES),  # sent back once to read the answer (F-679)
         step(Tool.CHECK_RULES),
         step(Tool.PLAN_TASKS),
         step(Tool.FINISH),
@@ -1010,11 +1012,12 @@ def test_an_answer_is_kept_in_the_event_and_the_rules_are_read_again(
         *full_plan()[:4],
         step(Tool.ASK_USER, question="Is the total event budget over $1,000?"),
         step(Tool.FINISH),  # refused: the answer made a new revision
+        step(Tool.CHECK_RULES),  # sent back once to read the answer (F-679)
         step(Tool.CHECK_RULES),
         step(Tool.PLAN_TASKS),
         step(Tool.FINISH),
     )
-    p = planner(memory, directory, script, step_limit=16)
+    p = planner(memory, directory, script, step_limit=17)
     state = p.answer(p.start(request(), "run-f530"), "no")
     assert state.run.status is RunStatus.DONE
     assert [(a.question, a.answer) for a in state.spec.answers] == [("Is the total event budget over $1,000?", "no")]
@@ -1115,6 +1118,13 @@ def test_a_habit_step_the_facts_rule_out_is_left_out(memory: KnowHowStore, direc
     assert state.run.status is RunStatus.DONE and state.plan is not None
     assert "kh-fun-run-habit#2: Talk to sponsors and get their signatures" in script.prompts[0]
     assert sum(s.tool == "plan-tasks" and s.state is StepState.FAILED for s in state.run.steps) == 2
+    # F-673: the steps panel shows a plain line, never the model-facing text with habit ids (live, 3 Dec: "Not a step
+    # of a chosen habit ... kh-announce-a-club-run-...#1" was listed as a step).
+    failed = [s.text for s in state.run.steps if s.tool == "plan-tasks" and s.state is StepState.FAILED]
+    assert failed and all("#" not in t and "kh-" not in t for t in failed)
+    # F-673: the two faults are told apart, so the retry knows what to fix.
+    assert any("Not a step of a chosen habit: kh-fun-run-habit#9" in p for p in script.prompts)
+    assert any("named correctly but have no reason: kh-fun-run-habit#2" in p for p in script.prompts)
     titles = [t.title for t in state.plan.tasks if t.from_item == "kh-fun-run-habit"]
     assert titles == ["Walk the route with the cabinet"]
     assert any("left out: Talk to sponsors" in n and "no sponsors" in n for n in state.notes)
@@ -1200,7 +1210,12 @@ def test_the_cabinets_no_on_sponsors_wins_over_a_reading_of_the_words() -> None:
 def test_a_rebuild_cannot_put_back_a_sponsor_the_cabinet_said_no_to(memory: KnowHowStore, directory: Directory) -> None:
     """F-642: the old words name a sponsor; after "no sponsors" in Edit details the rebuild's funding drops it."""
     spec = EventSpec(event_id="ev-xmas", club_id=CLUB, revision=2, has_sponsors=False)
-    facts = FACTS.model_copy(update={"funding": [Funding.EXTERNAL_SPONSOR, Funding.CLUB_ACCOUNT]})
+    facts = FACTS.model_copy(
+        update={
+            "funding": [Funding.EXTERNAL_SPONSOR, Funding.CLUB_ACCOUNT],
+            "estimated_budget": Money(amount=Decimal("100"), currency="USD"),  # the club's spending is known
+        }
+    )
     script = Script(step(Tool.UPDATE_EVENT, facts=facts), *full_plan()[1:])
     state = planner(memory, directory, script).start(request("Fun run, Cedar Coffee sponsors water"), "run-s1", spec)
     assert state.spec.funding == [Funding.CLUB_ACCOUNT] and state.spec.has_sponsors is False
@@ -1795,6 +1810,47 @@ def test_a_ticket_price_said_before_the_entry_is_known_does_not_fail_the_update(
     assert state.spec.title == "Day hike" and state.spec.ticket_price is None and state.spec.admission is None
 
 
+def test_an_answer_is_read_for_new_facts_before_the_rules_are_checked(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-679 (live O05, 3 Dec, a hike): the cabinet answered "each person pays the club 12 dollars", and the model went
+    straight from the answer to check-rules, so the price was never recorded. Once per answer the planner is sent back
+    to record what the answer says; code fixes only the order, the model reads the answer."""
+    ask = step(Tool.ASK_USER, question="Is it free or by ticket?", question_keys=["admission"])
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=FACTS.model_copy(update={"admission": None})),
+        ask,
+        step(Tool.CHECK_RULES),  # sent back: the answer has not been read for facts yet
+        step(
+            Tool.UPDATE_EVENT,
+            facts=EventFacts(
+                admission=Admission.TICKET,
+                ticket_price=Money(amount=Decimal("12.00")),
+                quotes={"admission": "pays the club 12 dollars", "ticket_price": "pays the club 12 dollars"},
+            ),
+        ),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+    )
+    p = planner(memory, directory, script, step_limit=12)
+    state = p.answer(p.start(request("Hike, each pays 12 dollars"), "run-f679"), "Each person pays the club 12 dollars")
+    assert state.spec.ticket_price == Money(amount=Decimal("12.00")) and state.spec.admission is Admission.TICKET
+    assert any(s.text == "Reading the cabinet's answer for new facts first" for s in state.run.steps)
+    assert state.run.status is RunStatus.DONE
+
+
+def test_a_price_left_out_for_unknown_entry_is_named_in_the_notes(memory: KnowHowStore, directory: Directory) -> None:
+    """F-679: the dropped price (F-656) was invisible to the model, which never recorded it again."""
+    facts = EventFacts(
+        ticket_price=Money(amount=Decimal("12.00")), quotes={"ticket_price": "each pays 12 dollars"}, title="Hike"
+    )
+    state = planner(memory, directory, Script(step(Tool.UPDATE_EVENT, facts=facts)), step_limit=1).start(
+        request("Hike, each pays 12 dollars"), "r-note"
+    )
+    assert any("ticket_price not recorded" in n for n in state.notes)
+
+
 def test_the_expense_trigger_reads_a_recorded_budget_of_zero() -> None:
     """F-658 (UI test, 3 Dec, a sponsored breakfast): "we spend nothing, the cafe sponsors us" left the budget
     unrecorded, so the majority-vote and receipts rules stayed open after the cabinet had answered. A recorded
@@ -1809,6 +1865,87 @@ def test_the_expense_trigger_reads_a_recorded_budget_of_zero() -> None:
     assert test(event_spec(**sponsor)) is None  # nothing recorded: still unknown
     assert test(event_spec(**sponsor, estimated_budget=Money(amount=Decimal("0")))) is False
     assert test(event_spec(**sponsor, estimated_budget=Money(amount=Decimal("80")))) is True
+
+
+def test_the_clubs_own_spending_is_one_question_not_one_per_money_rule() -> None:
+    """F-676 (live C05, 3 Dec): with a sponsor paying and no budget recorded, the $200, $1,000 and expense-form rules
+    each stayed open and were asked again after the cabinet said the club pays nothing. The budget is now one missing
+    fact; the rules that wait only for it are not asked on their own, and a recorded 0 settles all of them."""
+    import json
+
+    from clubops.agent.readiness import missing_facts, planning_questions
+    from clubops.agent.rules_check import check_rules
+    from clubops.contracts.event import Audience, EventType, Venue, VenueKind
+    from clubops.contracts.knowhow import KnowHowItem, RuleDetails
+
+    rules = [KnowHowItem.model_validate(r) for r in json.loads(Path("data/rulebook/aub-rules.json").read_text())]
+    rules = [r for r in rules if isinstance(r.details, RuleDetails)]
+    base = {
+        "title": "Post-run breakfast",
+        "event_type": EventType.SPORT,
+        "audience": Audience.AUB_ONLY,
+        "venue": Venue(kind=VenueKind.OFF_CAMPUS, name="a cafe near campus"),
+        "funding": [Funding.EXTERNAL_SPONSOR],
+    }
+    money = {"kh-aub-expense-form", "kh-aub-receipts", "kh-aub-majority-vote", "kh-aub-major-event"}
+
+    def spec_with(**kw: Any) -> EventSpec:
+        return EventSpec(event_id="ev-c05", club_id=CLUB, revision=1, **base, **kw)
+
+    unknown = spec_with()
+    assert "estimated_budget" in {m["key"] for m in missing_facts(unknown)}
+    open_ids = {v.item_id for v in check_rules(unknown, rules).verdicts if v.verdict.value == "uncertain"}
+    assert money <= open_ids  # code cannot settle them without the budget
+    questions = planning_questions(unknown, check_rules(unknown, rules))
+    keys = {q["key"] for q in questions}
+    assert "estimated_budget" in keys
+    waiting = {"expense-form", "receipts", "majority-vote", "major-lead-time"}
+    assert not any(q.get("approval_id") in waiting for q in questions)
+
+    zero = spec_with(estimated_budget=Money(amount=Decimal("0"), currency="USD"))
+    assert "estimated_budget" not in {m["key"] for m in missing_facts(zero)}
+    left = {v.item_id for v in check_rules(zero, rules).verdicts if v.verdict.value == "uncertain"}
+    assert not money & left
+
+
+def test_a_quote_of_a_recorded_fact_is_found_the_way_the_judge_is_told_to_write_it() -> None:
+    """F-678 (live C05, 3 Dec): the judge rightly quoted "estimated_budget: 0 USD" and "venue: off_campus", but the
+    check searched the JSON text of the facts, so both were refused and the $200, $1,000, Hostler and WebReserve
+    rules turned back into questions in round after round. The check now reads each fact as "field: value"."""
+    from clubops.agent.rules_judge import quote_found
+    from clubops.contracts.event import Venue, VenueKind
+
+    spec = EventSpec(
+        event_id="ev-quote",
+        club_id=CLUB,
+        revision=1,
+        venue=Venue(kind=VenueKind.OFF_CAMPUS, name="Local cafe near campus"),
+        funding=[Funding.EXTERNAL_SPONSOR, Funding.CLUB_ACCOUNT],
+        estimated_budget=Money(amount=Decimal("0"), currency="USD"),
+    )
+    for quote in (
+        "estimated_budget: 0 USD",
+        "venue: off_campus",
+        "venue: off_campus, Local cafe near campus",
+        "venue: Local cafe near campus",
+        "funding: club_account",
+        "funding: external_sponsor, club_account",
+    ):
+        assert quote_found(quote, spec), quote
+    for invented in ("estimated_budget: 50 USD", "venue: west_hall", "funding: usfc", "audience: aub_students_only"):
+        assert not quote_found(invented, spec), invented
+
+
+def test_an_open_rule_the_model_gave_no_reason_for_still_says_why() -> None:
+    """F-690 (live C05): the judge asked about mass e-mail with an empty reason, so the plan row was bare."""
+    from clubops.agent.rules_check import judge
+    from clubops.agent.rules_judge import OPEN_REASON, JudgedRule, read_answer
+
+    r = rule("kh-no-mass")
+    spec = EventSpec(event_id="ev-open", club_id=CLUB, revision=1)
+    base = judge(spec, r)
+    row = JudgedRule(item_id=r.item_id, verdict="ask", reason="", question="Will you send mass e-mail?")
+    assert read_answer(base, r, row, spec).reason == OPEN_REASON
 
 
 def test_a_rebuild_keeps_the_habit_steps_the_first_plan_kept(memory: KnowHowStore, directory: Directory) -> None:

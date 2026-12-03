@@ -122,12 +122,18 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/cabinet"): "president",
     ("POST", "/api/handover-interviews/start"): "president",
     ("POST", "/api/handover-interviews/{role}/answers"): perms.CHAT,
+    ("POST", "/api/handover-interviews/{role}/cancel"): "president",
     ("DELETE", "/api/cabinet"): "president",
     ("POST", "/api/club/logo"): "president",
     ("DELETE", "/api/club/logo"): "president",
     ("POST", "/api/roles"): "president",
     ("PATCH", "/api/roles/{key}"): "president",
     ("DELETE", "/api/roles/{key}"): "president",
+    ("PUT", "/api/turnover/draft"): "president",  # C-39 (J-35)
+    ("POST", "/api/turnover/draft/review"): "president",
+    ("POST", "/api/turnover/draft/cancel"): "president",
+    ("POST", "/api/turnover/activate"): "president",
+    ("POST", "/api/turnover/acknowledge"): "cabinet",  # any officer of the active term; never the adviser
     ("POST", "/api/setup/next"): "setup",  # the setup router checks president itself (C-21)
     ("POST", "/api/inbox/gmail/connect"): "operator",
     ("DELETE", "/api/inbox/gmail/connect"): "operator",
@@ -140,7 +146,7 @@ READS = {
     ("GET", "/api/inbox"): perms.INBOX,
     ("GET", "/api/inbox/skipped"): perms.INBOX,
 }
-DEPENDENCY = {"president": "president", "operator": "operator", "setup": "setup_actor"}
+DEPENDENCY = {"president": "president", "operator": "operator", "setup": "setup_actor", "cabinet": "cabinet"}
 
 
 def _names(dependant: Any) -> set[str]:
@@ -186,6 +192,8 @@ def _allowed(who: str, role_key: str, email: str) -> bool:
         return who in GRANTS.get(role_key, frozenset())
     if who in {"president", "setup"}:
         return role_key == "president"
+    if who == "cabinet":
+        return role_key != "adviser"
     return who == "operator" and email in OPERATORS
 
 

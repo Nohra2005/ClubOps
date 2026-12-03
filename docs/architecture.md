@@ -90,7 +90,7 @@ On 26 November, administrative host inspection verified candidate image `clubops
 
 ## Cabinet turnover proposal (C-39)
 
-Merged main still has C-37's browser-local introduction and cited role reference. Open [#170](https://github.com/Nohra2005/ClubOps/pull/170) replaces the recurring introduction with a once-per-term turnover flow and an incoming brief, tested with synthetic data. Its local prototype does not change production membership, sessions, term authority or chatbot context. Atomic server activation remains blocked on the owner-defined contract in [#169](https://github.com/Nohra2005/ClubOps/issues/169); do not document the prototype as live turnover or measured training benefit.
+The once-per-term turnover flow and incoming brief (#170) are merged. J-35 (D-213) publishes the server contract asked for in [#169](https://github.com/Nohra2005/ClubOps/issues/169) (see [api.md](api.md), "Cabinet turnover (C-39)") and wires the screen's HTTP mode to it: a president-only draft with a club-wide revision, a review that a cabinet change invalidates, and an explicit activation that switches members, ends affected sessions and archives the previous roster in one SQLite transaction, idempotent by request id. Work and knowledge are not touched. The synthetic demo lifecycle is unchanged. Not claimed: invitations, term-aware chat or any measured training benefit; live use waits for the J-35 PR to be reviewed, merged and deployed.
 
 ## Data and credential boundaries
 

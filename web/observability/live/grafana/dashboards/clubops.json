@@ -2,7 +2,7 @@
   "uid": "clubops-production",
   "title": "ClubOps - Overview",
   "schemaVersion": 41,
-  "version": 2,
+  "version": 3,
   "editable": false,
   "timezone": "Asia/Beirut",
   "refresh": "15s",
@@ -198,6 +198,50 @@
         }
       },
       "description": "Recorded planner metadata only, using the current Beirut calendar month."
+    },
+    {
+      "id": 16,
+      "title": "Cost per successful plan",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_cost_per_successful_plan_usd",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 4,
+          "noValue": "No completed plan"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "description": "This month's planning cost, failed runs included, divided by completed plans (Beirut month)."
     },
     {
       "id": 5,

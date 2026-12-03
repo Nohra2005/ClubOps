@@ -18,6 +18,8 @@ from clubops.contracts.event import CLUB_PAYS_NOTHING, Admission, Audience, Even
 from clubops.contracts.knowhow import KnowHowItem, RuleDetails
 from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 
+BUDGET = "spec.estimated_budget"  # what the club itself spends: the one fact the money rules wait for (F-676)
+
 # trigger -> (field it reads, test). The test returns None when the fact is not known yet.
 _Test = Callable[[EventSpec], bool | None]
 
@@ -30,7 +32,7 @@ def _funding_has(source: Funding) -> _Test:
     return lambda s: None if not s.funding else source in s.funding
 
 
-def _club_pays_nothing(s: EventSpec) -> bool:
+def club_pays_nothing(s: EventSpec) -> bool:
     """No expenses, or each person pays for themselves: the club handles no money (D-181)."""
     return bool(s.funding) and set(s.funding) <= CLUB_PAYS_NOTHING
 
@@ -38,14 +40,14 @@ def _club_pays_nothing(s: EventSpec) -> bool:
 def _budget_over(limit: int) -> _Test:
     def test(s: EventSpec) -> bool | None:
         if s.estimated_budget is None:
-            return False if _club_pays_nothing(s) else None
+            return False if club_pays_nothing(s) else None
         return s.estimated_budget.currency == "USD" and s.estimated_budget.amount > limit
 
     return test
 
 
 def _expenses(s: EventSpec) -> bool | None:
-    if _club_pays_nothing(s):
+    if club_pays_nothing(s):
         return False
     if Funding.CLUB_ACCOUNT in s.funding:
         return True
@@ -105,15 +107,24 @@ TRIGGERS: dict[str, tuple[str, _Test]] = {
     "speaker": ("spec.speakers", lambda s: bool(s.speakers)),
     "partner_club": ("spec.collaborating_clubs", lambda s: bool(s.collaborating_clubs)),
     "usfc": ("spec.funding", _funding_has(Funding.USFC)),
-    "expenses": ("spec.funding", _expenses),
-    "budget_over_200": ("spec.estimated_budget", _budget_over(200)),
-    "major_event": ("spec.event_type", _major),
+    "expenses": (BUDGET, _expenses),
+    "budget_over_200": (BUDGET, _budget_over(200)),
+    "major_event": (BUDGET, _major),
     "hostler_venue": ("spec.venue", _hostler),
     "indoor_room": ("spec.venue", _indoor_room),
     "off_campus": ("spec.venue", _venue_is(VenueKind.OFF_CAMPUS)),
     "green_field": ("spec.venue", _venue_is(VenueKind.GREEN_FIELD)),
     "materials": ("spec.needs_materials", lambda s: s.needs_materials),
 }
+
+
+def not_known(path: str) -> str:
+    return f"{path.removeprefix('spec.')} not known yet"
+
+
+def waits_on_budget(v: RuleVerdict) -> bool:
+    """An open rule that waits only for the club's own spending, a fact the planner asks for once (F-676)."""
+    return v.verdict is Applicability.UNCERTAIN and v.reason == not_known(BUDGET)
 
 
 def _norm(trigger: str) -> str:
@@ -185,7 +196,7 @@ def judge(spec: EventSpec, rule: KnowHowItem) -> RuleVerdict:
         elif value is False:
             false_facts.append(path)
         else:
-            unknown.append(f"{path.removeprefix('spec.')} not known yet")  # planner reads this exact wording
+            unknown.append(not_known(path))
     if true_facts:
         verdict, reason, used = (
             Applicability.APPLIES,

@@ -19,10 +19,11 @@ import re
 import threading
 import uuid
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import AbstractContextManager, asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 from typing import Any, Literal
 from uuid import UUID
@@ -50,6 +51,8 @@ from clubops.api import handover_interview as interviews
 from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.branding import LogoStore, logo_router
+from clubops.api.expense_sheet import MIME as EXPENSE_MIME
+from clubops.api.expense_sheet import expense_sheet
 from clubops.api.handover import guide_view
 from clubops.api.handover_overview import overview as handover_overview
 from clubops.api.owners import assign_owners, cabinet_roster
@@ -64,12 +67,14 @@ from clubops.api.security import (
     MemberStore,
     google_email,
     legacy_key,
-    read_session,
+    read_session_issued,
     sign_session,
 )
+from clubops.api.series import MAX_REPEATS, repeat_id, week_later
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
+from clubops.api.turnover import AccessChange, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError, explain
@@ -119,7 +124,9 @@ from clubops.learning.documents import MAX_PIECES, DocumentError, read_pdf, spli
 from clubops.learning.scope_labeller import ScopeLabeller
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
+from clubops.model.trace import trace_to
 from clubops.reports.runs import record_run
+from clubops.reports.traces import record_trace
 from clubops.reports.usage import usage_details
 
 # ------------------------------------------------------------------ settings
@@ -146,7 +153,7 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
     if not secret:
         if not dev:
             raise RuntimeError("CLUBOPS_SESSION_SECRET is required")
-        secret = "dev-only-secret"  # noqa: S105 (local dev sign-in only)
+        secret = "dev-only-secret"  # noqa: S105 (local dev sign-in only)  # nosec B105
     return ApiConfig(
         data_dir=Path(values.get("CLUBOPS_DATA_DIR") or "data/app"),
         session_secret=secret,
@@ -218,6 +225,11 @@ class StartInterviewBody(BaseModel):
     role: Role
     member_id: str = Field(min_length=1, max_length=100)
     retry: bool = False
+    due: date | None = None  # the day the officer should have answered; the calendar note lands on it
+
+
+class CancelInterviewBody(BaseModel):
+    interview_id: str = Field(min_length=1, max_length=100)
 
 
 class InterviewAnswer(BaseModel):
@@ -235,6 +247,7 @@ class InterviewSubmission(BaseModel):
 
 class ApproveBody(BaseModel):
     revision: int = Field(ge=1)
+    repeat_weeks: int = Field(default=0, ge=0, le=MAX_REPEATS, description="also approve this many weekly repeats")
 
 
 class TaskBody(BaseModel):
@@ -420,6 +433,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     roles = ClubRoles(config.data_dir, members)
     roles.migrate()  # J-25: additive and idempotent; every club with members gets its roles
     club_requests = ClubRequests(config.data_dir, members, roles)
+    turnover = TurnoverStore(config.data_dir, members, roles)
     setup_service = SetupService(config.data_dir)
     logos = LogoStore(config.data_dir)
     calendar_service = CalendarService(
@@ -435,6 +449,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         session_secret=config.session_secret,
     )
     starting: dict[str, str] = {}  # run_id -> club, between "plan" and the agent's first saved step
+    working: set[str] = set()  # runs this process is stepping now; a saved "running" run outside it was cut off (F-697)
+    crashed: dict[str, str] = {}  # run_id -> club, for a run that failed before saving any step (F-697)
 
     def today() -> date:
         return clock().astimezone(views.BEIRUT).date()
@@ -453,13 +469,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             for part in (store, directory, runs, api):
                 part.close()
 
+    def traced(club_id: str) -> AbstractContextManager[None]:
+        """Model calls inside are traced to this club's file, the one its usage report reads (J-37)."""
+        return trace_to(partial(record_trace, config.data_dir, club_id))
+
     @contextmanager
     def metered(club_id: str, feature: str, budget: Budget | None = None) -> Iterator[Budget]:
         """Every paid model call counts in /api/usage, even when the call then fails (F-601).
         The budget is also the cap: past it the client refuses the call (D-42)."""
         budget = budget or load_settings().new_budget()
         try:
-            yield budget
+            with traced(club_id):
+                yield budget
         finally:
             if budget.steps:
                 with club(club_id) as (_, _, _, api):
@@ -509,10 +530,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     # ----------------------------------------------------------- who is it
 
     def signed_in(request: Request) -> Member:
-        found = read_session(config.session_secret, request.cookies.get(SESSION_COOKIE))
+        found = read_session_issued(config.session_secret, request.cookies.get(SESSION_COOKIE))
         member = members.get(found[0]) if found else None
         if member is None or member.club_id != found[1]:  # type: ignore[index]
             raise HTTPException(401, "Please sign in to continue.")
+        if found[2] <= members.session_floor(member.member_id):  # type: ignore[index]
+            # A cabinet turnover changed this person's place after the session began (C-39, D-213).
+            raise HTTPException(401, "Your cabinet changed. Please sign in again.")
         return member
 
     def cabinet(member: Member = Depends(signed_in)) -> Member:  # noqa: B008
@@ -554,6 +578,26 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return member
 
     app.include_router(logo_router(logos, signed_in, president))
+
+    def turnover_access(club_id: str, change: AccessChange, background: BackgroundTasks) -> None:
+        """Calendar reader access follows the new cabinet, through the queue /api/cabinet uses (J-21)."""
+        for email in change.grant:
+            calendar_service.share_with(club_id, email, grant=True)
+        for email in change.revoke:
+            calendar_service.share_with(club_id, email, grant=False)
+        background.add_task(calendar_service.drain, club_id)
+
+    app.include_router(
+        turnover_router(
+            turnover,
+            signed_in=signed_in,
+            cabinet=cabinet,
+            president=president,
+            clock=clock,
+            today=today,
+            on_access=turnover_access,
+        )
+    )
 
     plan_events = requires(perms.PLAN_EVENTS)
     approve_plans = requires(perms.APPROVE_PLANS)
@@ -654,6 +698,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "logo": logos.view(member.club_id),
                 "setup_complete": member.club_id in SET_UP_BEFORE_C21 or setup_service.complete(member.club_id),
             },
+            "term": turnover.term_of(member),
             "counts": {
                 "overdue_events": sum(e["overdue_tasks"] > 0 for e in events),
                 "review": pending,
@@ -734,7 +779,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         *,
         habits: HabitChoice | None = None,
     ) -> None:
-        with club(club_id) as (store, directory, runs, api):
+        with traced(club_id), club(club_id) as (store, directory, runs, api):
 
             def save(state: RunState) -> None:
                 runs.save(state)
@@ -746,6 +791,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 content=description,
                 source=SourceRef(kind=SourceKind.USER_INPUT, source_id=f"plan/{run_id}", observed_at=clock()),
             )
+            working.add(run_id)
             try:
                 state = planner.start(
                     PlanEventRequest(club_id=club_id, description=words, today=today()),
@@ -758,7 +804,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 finish(state, runs, api)
             except CapabilityError:
                 pass  # the run's own steps say what failed
+            except Exception:  # any other fault must end the run, not leave it "running" forever: F-697)
+                logging.getLogger(__name__).exception("planning run %s stopped on an unexpected error", run_id)
+                if runs.get(run_id) is None:
+                    crashed[run_id] = club_id
             finally:
+                working.discard(run_id)
                 starting.pop(run_id, None)
 
     def finish(state: RunState, runs: RunStore, api: ApiStore) -> RunState:
@@ -827,14 +878,26 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def load_run(member: Member, run_id: str) -> RunState:
         with club(member.club_id) as (_, _, runs, _):
             state = runs.get(run_id)
+            if state is not None and state.run.status is RunStatus.RUNNING and run_id not in working:
+                state = cut_off(state)  # an error or a server restart stopped it mid-step (F-697)
+                runs.save(state)
         if state is None or state.run.club_id != member.club_id:
             raise HTTPException(404, "No such run.")
         return state
 
+    def cut_off(state: RunState) -> RunState:
+        """A run nothing is working on any more: failed, so the page stops waiting and offers a new run (F-697)."""
+        note = "ClubOps stopped while planning (a server error or restart). Nothing was approved. Start the plan again."
+        steps = state.run.steps
+        if steps:
+            steps = [*steps[:-1], steps[-1].model_copy(update={"text": note, "state": StepState.FAILED})]
+        run = state.run.model_copy(update={"status": RunStatus.FAILED, "steps": steps})
+        return state.model_copy(update={"run": run})
+
     @app.get("/api/runs/{run_id}")
     def get_run(run_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
         """While the agent is still on its first step, the run shows as running with no steps."""
-        if starting.get(run_id) == member.club_id:
+        if crashed.get(run_id) == member.club_id or starting.get(run_id) == member.club_id:
             with club(member.club_id) as (_, _, runs, _):
                 saved = runs.get(run_id)
             if saved is None:
@@ -842,7 +905,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 return AgentRun(
                     run_id=run_id,
                     club_id=member.club_id,
-                    status=RunStatus.RUNNING,
+                    status=RunStatus.FAILED if run_id in crashed else RunStatus.RUNNING,
                     steps=[],
                     steps_used=0,
                     step_limit=settings.max_steps_per_plan,
@@ -853,7 +916,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     def continue_run(member: Member, run_id: str, how: Callable[[Planner, RunState], RunState]) -> dict[str, Any]:
         state = load_run(member, run_id)
-        with club(member.club_id) as (store, directory, runs, api):
+        with traced(member.club_id), club(member.club_id) as (store, directory, runs, api):
 
             def save(s: RunState) -> None:
                 runs.save(s)
@@ -861,7 +924,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 record_run(config.data_dir, member.club_id, s.run, clock())
 
             planner = planner_factory(store, directory, save)
-            new = finish(how(planner, state), runs, api)
+            working.add(run_id)  # while the answer is planned, the page's polling must not call the run cut off
+            try:
+                new = finish(how(planner, state), runs, api)
+            finally:
+                working.discard(run_id)
         return new.run.model_dump(mode="json")
 
     @app.post("/api/runs/{run_id}/answer")
@@ -982,6 +1049,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             record = directory.event(event_id)
             if record is not None:
                 directory.put_event(record.model_copy(update={"status": EventStatus.APPROVED}))
+            for week in range(1, body.repeat_weeks + 1):  # a weekly run: each week is its own approved event (F-660)
+                if api.event(repeat_id(event_id, week)) is not None:
+                    continue  # approved twice: never a second copy
+                later, later_record = week_later(event, week, today())
+                api.save_event(later)
+                directory.put_event(later_record)
+                put_on_calendar(member.club_id, later, api, background)
         return event_detail(member.club_id, event_id, member.member_id)
 
     @app.post("/api/events/{event_id}/cancel")
@@ -1544,12 +1618,21 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return [v for v in found if v is not None]
 
     @app.get("/api/handover-interviews/{role}")
-    def get_interview(role: Role, member: Member = Depends(signed_in)) -> dict[str, Any] | None:  # noqa: B008
+    def get_interview(
+        role: Role,
+        member_id: str | None = None,
+        member: Member = Depends(signed_in),  # noqa: B008
+    ) -> dict[str, Any] | None:
+        wanted = member_id if member.role is Role.PRESIDENT else member.member_id
         with club(member.club_id) as (_, _, _, api):
-            return own_interview(member, api.interview(role.value))
+            return own_interview(member, api.interview(role.value, wanted))
 
     @app.post("/api/handover-interviews/start")
-    def start_interview(body: StartInterviewBody, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
+    def start_interview(
+        body: StartInterviewBody,
+        background: BackgroundTasks,
+        member: Member = Depends(president),  # noqa: B008
+    ) -> dict[str, Any]:
         """Prepare the outgoing officer's questions. Repeating it returns the same open interview (no new cost)."""
         officer = members.get(body.member_id)
         if (
@@ -1559,8 +1642,10 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             or not officer.is_cabinet
         ):
             raise HTTPException(404, "No such officer holds that role in your club.")
+        if body.due is not None and not today() <= body.due <= today() + timedelta(days=366):
+            raise HTTPException(422, "Pick a due date from today to a year ahead.")
         with club(member.club_id) as (store, _, _, api):
-            existing = api.interview(body.role.value)
+            existing = api.interview(body.role.value, officer.member_id)
             if existing is not None and existing["status"] == "questions":
                 return interviews.view(member.club_id, existing)
             gaps = deterministic_gaps(store, GapRequest(club_id=member.club_id, role=body.role, as_of=today())).gaps
@@ -1573,7 +1658,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "started_at": clock().isoformat(),
                 "revision": 1,
                 "status": "questions",
-                "questions": interviews.build_questions(gaps),
+                "questions": interviews.build_questions(
+                    gaps, {i.item_id for i in store.current(member.club_id, today()) if i.club_id == member.club_id}
+                ),
                 "answers": {},
                 "skipped": 0,
                 "last_sent": 0,
@@ -1581,14 +1668,60 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "review_ids": [],
             }
             api.save_interview(row)
+            note = interviews.calendar_note(member.club_id, row, body.due or today() + timedelta(days=7))
+            if calendar_service.has_calendar(member.club_id):
+                api.put_calendar([note])
+                if calendar_service.enqueue_approved([note]):
+                    background.add_task(calendar_service.drain, member.club_id)
             return interviews.view(member.club_id, row)
+
+    @app.post("/api/handover-interviews/{role}/cancel", status_code=204)
+    def cancel_interview(
+        role: Role,
+        body: CancelInterviewBody,
+        background: BackgroundTasks,
+        member: Member = Depends(president),  # noqa: B008
+    ) -> None:
+        """Take back a handover that has not been answered, with its calendar note. An answered one stays as history."""
+        with club(member.club_id) as (_, _, _, api):
+            row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
+            if row is None or row["role"] != role.value:
+                raise HTTPException(404, "This handover has not started.")
+            if row["status"] != "questions":
+                raise HTTPException(409, "This handover was already answered, so it can't be cancelled.")
+            api.delete_interview(row["interview_id"])
+            note = interviews.calendar_note(member.club_id, row, today())
+            sent = [i for i in api.calendar() if i.item_id == note.item_id]
+            if sent:
+                gone = cancel_items(sent)
+                api.put_calendar(gone)
+                if calendar_service.enqueue_approved(gone):
+                    background.add_task(calendar_service.drain, member.club_id)
+
+    # One server process is assumed, as for planner runs: which interview is being read is held in memory.
+    reading: set[tuple[str, str]] = set()
+    reading_lock = threading.Lock()
 
     @app.post("/api/handover-interviews/{role}/answers")
     def send_interview(role: Role, body: InterviewSubmission, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
-        """The assigned officer sends optional answers once; facts wait in Review. A repeated id changes nothing."""
+        """The assigned officer sends optional answers once; facts wait in Review. A repeated id changes nothing,
+        and a second send while the first is still being read is refused before it can pay for the same answers."""
+        key = (member.club_id, body.interview_id)
+        with reading_lock:
+            if key in reading:
+                raise HTTPException(409, "Your answers are still being read. Check the saved status in a moment.")
+            reading.add(key)
+        try:
+            return receive_answers(role, body, member)
+        finally:
+            with reading_lock:
+                reading.discard(key)
+
+    def receive_answers(role: Role, body: InterviewSubmission, member: Member) -> dict[str, Any]:
         with club(member.club_id) as (_, _, _, api):
-            row = api.interview(role.value)
-        if row is None or row["interview_id"] != body.interview_id:
+            found = (r for r in api.interviews() if r["interview_id"] == body.interview_id and r["role"] == role.value)
+            row = next(found, None)
+        if row is None:
             raise HTTPException(404, "This handover has not started.")
         if row["outgoing_id"] != member.member_id:
             raise HTTPException(403, "Only the officer this handover is for can send answers.")
@@ -1766,6 +1899,24 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         with club(member.club_id) as (_, _, _, api):
             api.put_draft(draft)
         return draft.model_dump(mode="json")
+
+    @app.get("/api/events/{event_id}/expense-form.xlsx")
+    def expense_form_file(event_id: str, member: Member = drafts_member) -> Response:
+        """AUB's own expense sheet with the event's header filled in; the cabinet adds items and prices (F-391)."""
+        with club(member.club_id) as (_, _, _, api):
+            event = api.event(event_id)
+        if event is None or event.spec.club_id != member.club_id:
+            raise HTTPException(404, "No such event.")
+        data = expense_sheet(event.spec, member.club_id.replace("-", " ").title())
+        return Response(
+            data,
+            media_type=EXPENSE_MIME,
+            headers={
+                "Content-Disposition": 'attachment; filename="Expense Form.xlsx"',
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @app.put("/api/events/{event_id}/drafts/{draft_type}")
     def save_draft(

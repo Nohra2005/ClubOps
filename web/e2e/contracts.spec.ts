@@ -1370,3 +1370,41 @@ test('C-35 adviser can read expiry but cannot clear or approve it', async ({ pag
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(writes).toEqual([]);
 });
+
+test('HTTP chat links have compact labels and retain full form destinations', async ({ page }) => {
+  const url = 'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=SYNTHETIC_123&lang=en';
+  let calls = 0;
+  await page.route('**/api/chat/ask', (route) =>
+    route.fulfill({
+      json:
+        ++calls === 1
+          ? {
+              known: true,
+              text: `Event proposal form: ${url}.`,
+              basis: 'single_source',
+              citations: ['kh-wire-example'],
+            }
+          : {
+              known: false,
+              text: `Check this form: ${url}.`,
+              basis: 'none',
+              citations: [],
+              ask: { who: 'Example office', role: null },
+              look_in: null,
+            },
+    }),
+  );
+  await page.goto('/chat');
+  for (const message of ['Give me the proposal link', 'Which form should I check?']) {
+    await page.getByLabel('Ask your club', { exact: true }).fill(message);
+    await page.getByRole('button', { name: 'Ask ClubOps', exact: true }).click();
+    const link = page
+      .locator('.reply-content')
+      .last()
+      .getByRole('link', { name: 'forms.cloud.microsoft/\u2026', exact: true });
+    await expect(link).toHaveAttribute('href', url);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(link).toHaveAttribute('title', url);
+  }
+});
