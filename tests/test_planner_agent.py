@@ -938,7 +938,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v22"
+    assert PROMPT_VERSION == "planner-v23"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1266,6 +1266,42 @@ def test_a_speaker_the_user_describes_is_recorded_for_the_proposal(memory: KnowH
         "run-speaker",
     )
     assert state.spec.speakers == [who]
+
+
+def test_a_speaker_the_rules_quote_but_the_facts_lack_is_recorded_before_finishing(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-635 (live L06, L08): the judge applied the speaker rule quoting "A trainer from the Red Cross comes", but the
+    planner never recorded a speaker, so the CV task came and Q21 stayed hidden. Code sees the two readings disagree;
+    the check-rules note and one refused finish name it, the model records the speaker; a second finish passes."""
+    cv = Requirement(requirement_id="speaker-details", kind=RequirementKind.DOCUMENT, name="Speaker CV")
+    speakers = rule("kh-rule-speakers", cv).model_copy(
+        update={"details": RuleDetails(triggers=["speaker"], requirements=[cv])}
+    )
+    memory.backend.append(verified(speakers))
+    words = "Fun run on Green Field on 25 Oct, open to friends from outside AUB. A trainer from the Red Cross comes."
+
+    def judge(spec: EventSpec, items: list[Any], budget: Any = None) -> Any:
+        base = check_rules(spec, items)
+        by_id = {i.item_id: i for i in items if isinstance(i.details, RuleDetails)}
+        said = {"verdict": Applicability.APPLIES, "reason": "synthetic", "quote": "A trainer from the Red Cross comes"}
+        said["facts_used"] = ["spec.description", "spec.speakers"]
+        verdicts = [v.model_copy(update=said) if v.item_id == "kh-rule-speakers" else v for v in base.verdicts]
+        return base.model_copy(update={"verdicts": verdicts, "requirements": derive_requirements(verdicts, by_id)})
+
+    who = Speaker(first_name="", last_name="", nationality="", topic="first aid")
+    named = EventFacts(speakers=[who], quotes={"speakers": "A trainer from the Red Cross comes"})
+    again = [step(Tool.CHECK_RULES), step(Tool.PLAN_TASKS), step(Tool.FINISH)]
+    script = Script(*full_plan(), step(Tool.UPDATE_EVENT, facts=named), *again)
+    state = planner(memory, directory, script, rules=judge, step_limit=12).start(request(words), "run-f635")
+    assert state.run.status is RunStatus.DONE and state.spec.speakers == [who]
+    assert any("The rules and the recorded facts disagree:" in n and "no speakers" in n for n in state.notes)
+    assert sum(n.startswith("refused finish: The rules and the recorded facts disagree:") for n in state.notes) == 1
+
+    # a model that has nothing to record is reminded once, never looped
+    skip = Script(*full_plan(), step(Tool.FINISH, say="No speaker to record"))
+    state = planner(memory, directory, skip, rules=judge).start(request(words), "run-f635b")
+    assert state.run.status is RunStatus.DONE and state.spec.speakers == []
 
 
 def test_what_happens_is_recorded_with_a_quote_and_without_dates(memory: KnowHowStore, directory: Directory) -> None:

@@ -656,7 +656,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             rows = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses)
             dismissed = views.tasks(event, changes, rules, today(), owners=owners, statuses=statuses, dismissed=True)
             saved = api.proposal_answers(event_id)
-            proposal = proposal_rows(event.spec, members.of_club(club_id), requester_id, today(), saved)
+            proposal = proposal_rows(
+                event.spec, members.of_club(club_id), requester_id, today(), saved, applied=event.rules
+            )
             return views.detail(
                 directory.event(event_id),
                 event,

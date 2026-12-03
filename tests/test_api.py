@@ -689,6 +689,44 @@ def test_the_proposal_tab_shows_speaker_details_and_lets_a_person_correct_them(t
     assert {r["field_id"]: r["value"] for r in typed}["q21"] == "Sam Synthetic, French, Recovery"
 
 
+def test_the_proposal_tab_keeps_q21_to_type_when_the_rules_found_a_speaker_nobody_recorded(template: Any) -> None:
+    """F-635 (live L06, L08): the speaker rule applied from the words but no speaker was recorded, so Q21 was hidden
+    and could not be typed. It now shows empty, quoting what the rules found; with no such rule it stays off."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import proposal_rows
+    from clubops.contracts.common import Role
+    from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
+    from tests.test_proposal_draft import request
+
+    spec = request(template).spec
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@aub.edu.lb")
+    found = RuleVerdict(
+        item_id="kh-aub-speakers",
+        item_version=1,
+        verdict=Applicability.APPLIES,
+        reason="synthetic",
+        facts_used=["spec.description", "spec.speakers"],
+        quote="three alumni",
+    )
+    applied = RuleApplication(
+        event_id=spec.event_id,
+        spec_revision=spec.revision,
+        rulebook=[("kh-aub-speakers", 1)],
+        verdicts=[found],
+        requirements=[],
+    )
+    day = date(2026, 12, 1)
+    assert "q21" not in {r["field_id"] for r in proposal_rows(spec, [boss], "m-president", day)}
+    rows = {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", day, applied=applied)}
+    assert rows["q21"]["origin"] == "missing" and rows["q21"]["editable"] and "three alumni" in rows["q21"]["note"]
+    typed = proposal_rows(
+        spec, [boss], "m-president", day, {"q21": "Sam Synthetic, Lebanese, Careers"}, applied=applied
+    )
+    assert {r["field_id"]: r["value"] for r in typed}["q21"] == "Sam Synthetic, Lebanese, Careers"
+
+
 def test_the_proposal_tab_says_why_a_row_is_empty_and_answers_what_was_never_asked(template: Any) -> None:
     """F-632: empty rows said only "Needs your input", Q48/Q52 were never filled, files were hidden and live answers
     could not be typed. Each empty or guessed row now says why and what to do; Q48/Q52 default to "No" only when no

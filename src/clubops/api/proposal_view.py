@@ -17,7 +17,7 @@ from clubops.contracts.club import CabinetSeat, ClubProfile, Person, RequesterDe
 from clubops.contracts.common import CABINET_ROLES, Role
 from clubops.contracts.event import EventSpec
 from clubops.contracts.forms import DraftProposalRequest, FormTemplate
-from clubops.contracts.rules import RuleApplication
+from clubops.contracts.rules import Applicability, RuleApplication
 from clubops.drafts.proposal import FILE_WITH_TEXT, MISSING_NOTE, draft_proposal
 
 # Relative to the working directory, like the rulebook: the image runs from /app and copies data/forms there.
@@ -28,6 +28,17 @@ _AUB_EMAIL_FIELDS = {"requester.aub_email", "profile.adviser.aub_email"}
 # What the person does when ClubOps cannot fill a row (F-632).
 FILE_NOTE = "A file: attach it on the OSA form if it applies. ClubOps cannot upload files."
 NO_ADVISER_NOTE = "This club has no adviser account yet. Add the adviser in Settings, or type the answer here."
+# A words-and-file question the rules call for while its fact is empty: the fact the rule read (F-635).
+_RULE_FACT = {"attachment.speaker_cv": "spec.speakers"}
+
+
+def _speaker_note(quote: str) -> str:
+    return (
+        f'The rules found a speaker ("{quote}") but none is recorded. Type each speaker\'s name, nationality and '
+        "subject here, and attach their CVs on the OSA form."
+    )
+
+
 NOT_AUB_NOTE = "The sign-in address is not an AUB e-mail. Type the AUB e-mail here."
 
 
@@ -38,6 +49,14 @@ def _person(name: str, email: str) -> Person:
 
 # Answers a person may not save on the server: the student ID and phone are never stored (see above).
 NEVER_STORED = frozenset({"requester.aub_id", "requester.phone"})
+
+
+def _rule_quote(applied: RuleApplication | None, fact: str | None) -> str | None:
+    """The quote of a rule that applies because of ``fact`` (the model read it in the event's words), if any."""
+    if applied is None or fact is None:
+        return None
+    hit = next((v for v in applied.verdicts if v.verdict is Applicability.APPLIES and fact in v.facts_used), None)
+    return None if hit is None else hit.quote or "the event's words"
 
 
 def editable_field(field_id: str) -> str | None:
@@ -52,10 +71,17 @@ def editable_field(field_id: str) -> str | None:
 
 
 def proposal_rows(
-    spec: EventSpec, members: list[Any], requester_id: str, today: date, saved: dict[str, str] | None = None
+    spec: EventSpec,
+    members: list[Any],
+    requester_id: str,
+    today: date,
+    saved: dict[str, str] | None = None,
+    *,
+    applied: RuleApplication | None = None,
 ) -> list[dict[str, Any]]:
     """``members`` are the club's accounts (``api.security.Member``). Returns the rows the web tab shows.
-    ``saved`` holds the answers people typed on the tab; each wins over the filled-in value."""
+    ``saved`` holds the answers people typed on the tab; each wins over the filled-in value. ``applied`` is the
+    plan's rule check: a rule that applies because of a fact still empty keeps its question on the tab (F-635)."""
     saved = saved or {}
     template = FormTemplate.model_validate(json.loads(TEMPLATE.read_text()))
     adviser = next((m for m in members if m.role is Role.ADVISER), None)
@@ -87,9 +113,13 @@ def proposal_rows(
             if shown is None or shown.value != cond.equals:
                 continue
         answer = draft.answers.get(field.field_id)
-        if answer is None:  # a file with no words: listed so nobody forgets it, attached by a person (F-632)
-            if field.source in FILE_WITH_TEXT:  # Q21 with no speaker: nothing to attach
-                continue
+        # Q21 with no speaker recorded stays on the tab to type when the rules quoted one: the planner can miss a
+        # speaker the words describe (live L06, L08, F-635). With no such rule there is nothing to ask.
+        found = _rule_quote(applied, _RULE_FACT.get(field.source)) if answer is None else None
+        if answer is None and field.source in FILE_WITH_TEXT and found is None and field.field_id not in saved:
+            continue
+        speakerless = answer is None and field.source in FILE_WITH_TEXT
+        if answer is None and not speakerless:  # a file with no words: listed so nobody forgets it (F-632)
             rows.append(
                 {
                     "field_id": field.field_id,
@@ -102,8 +132,7 @@ def proposal_rows(
                 }
             )
             continue
-        value = answer.value
-        note = answer.note
+        value, note = (None, _speaker_note(found or "")) if answer is None else (answer.value, answer.note)
         if value in ("", []):
             value = None
         if adviser is None and field.source in _BLANK_WHEN_NO_ADVISER:
@@ -114,13 +143,13 @@ def proposal_rows(
         if typed:
             value = saved[field.field_id].strip() or None
             note = None if value is not None else MISSING_NOTE
-        if cond is None and value is None and not field.required and not typed:
+        if cond is None and value is None and not field.required and not typed and not speakerless:
             continue  # optional and empty
         row = {
             "field_id": field.field_id,
             "label": field.label,
             "value": "" if value is None else ", ".join(value) if isinstance(value, list) else value,
-            "origin": "missing" if value is None else "stated" if typed else answer.origin.value,
+            "origin": "missing" if value is None else "stated" if typed or answer is None else answer.origin.value,
             "editable": field.source not in NEVER_STORED,
         }
         note = note or (MISSING_NOTE if value is None else None)
