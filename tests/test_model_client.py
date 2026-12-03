@@ -134,6 +134,15 @@ def test_answer_in_a_code_fence_is_accepted(tmp_path: Path) -> None:
     assert answer.applies is True
 
 
+@pytest.mark.parametrize("content", ["<invoke-tool>\n{GOOD}", "{GOOD}\nThat is my answer."])
+def test_a_stray_tag_around_a_valid_answer_is_ignored(tmp_path: Path, content: str) -> None:
+    """F-680 (live runs, 3 Dec): the model wrote ``<invoke-tool>`` before a valid JSON answer and the step failed
+    as unreadable, 1 to 3 times per plan. The first complete object is read; the contract still validates it."""
+    transport, _ = provider(content=content.replace("{GOOD}", GOOD))
+    answer, _ = ModelClient(settings(tmp_path, ModelMode.LIVE), transport=transport).complete(REQUEST, Verdict)
+    assert answer.applies is True
+
+
 @pytest.mark.parametrize("content", ["not json at all", json.dumps({"applies": "maybe"})])
 def test_malformed_answer_is_retryable_and_its_cost_is_counted(tmp_path: Path, content: str) -> None:
     transport, _ = provider(content=content)
