@@ -216,12 +216,40 @@ def _plain(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
+def _values(value: object) -> list[str]:
+    """The plain values inside a recorded fact: 'off_campus', 'Local cafe', '0 USD'."""
+    if isinstance(value, dict):
+        amount = value.get("amount")
+        if amount is not None and "currency" in value:  # money: "0 USD"
+            return [f"{amount} {value['currency']}"]
+        return [v for item in value.values() for v in _values(item)]
+    if isinstance(value, list):
+        return [v for item in value for v in _values(item)]
+    return [] if value is None else [str(value)]
+
+
+def fact_lines(spec: EventSpec) -> str:
+    """Each recorded fact written the way the judge is told to quote it, 'field: value' (a venue as 'venue: kind',
+    'venue: kind, name' or 'venue: name'; money as 'estimated_budget: 0 USD'; a list as every value and each one).
+    The check looked for the quote inside the JSON text of the facts, so 'estimated_budget: 0 USD' was never found
+    and every rule that rested on a recorded amount or venue kind turned back into a question (F-678)."""
+    lines: list[str] = []
+    for key, value in _facts(spec).items():
+        parts = _values(value)
+        if not parts:
+            continue
+        lines.append(f"{key}: {', '.join(parts)}")
+        if len(parts) > 1:  # a list or a venue: each value alone is also a fact
+            lines += [f"{key}: {part}" for part in parts]
+    return "\n".join(lines)
+
+
 def quote_found(quote: str | None, spec: EventSpec, facts: str = "") -> bool:
     """The only check code makes on the model's reading: is the quote really in the event (words, facts, answers)
     or in the club facts it was given?"""
     if not quote or not _plain(quote):
         return False
-    sources = [spec.description or "", json.dumps(_facts(spec)), answers_text(spec), facts]
+    sources = [spec.description or "", json.dumps(_facts(spec)), fact_lines(spec), answers_text(spec), facts]
     where = "|".join(map(_plain, sources))
     # A short quote ("50", "8") would be found inside any longer number or word, so it must be a whole word of the
     # sources; it was refused outright, so a bare answer such as "50" people could never be recorded (F-650).
