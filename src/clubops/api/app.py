@@ -446,6 +446,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         session_secret=config.session_secret,
     )
     starting: dict[str, str] = {}  # run_id -> club, between "plan" and the agent's first saved step
+    working: set[str] = set()  # runs this process is stepping now; a saved "running" run outside it was cut off (F-679)
+    crashed: dict[str, str] = {}  # run_id -> club, for a run that failed before saving any step (F-679)
 
     def today() -> date:
         return clock().astimezone(views.BEIRUT).date()
@@ -781,6 +783,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 content=description,
                 source=SourceRef(kind=SourceKind.USER_INPUT, source_id=f"plan/{run_id}", observed_at=clock()),
             )
+            working.add(run_id)
             try:
                 state = planner.start(
                     PlanEventRequest(club_id=club_id, description=words, today=today()),
@@ -793,7 +796,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 finish(state, runs, api)
             except CapabilityError:
                 pass  # the run's own steps say what failed
+            except Exception:  # any other fault must end the run, not leave it "running" forever: F-679)
+                logging.getLogger(__name__).exception("planning run %s stopped on an unexpected error", run_id)
+                if runs.get(run_id) is None:
+                    crashed[run_id] = club_id
             finally:
+                working.discard(run_id)
                 starting.pop(run_id, None)
 
     def finish(state: RunState, runs: RunStore, api: ApiStore) -> RunState:
@@ -862,14 +870,26 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def load_run(member: Member, run_id: str) -> RunState:
         with club(member.club_id) as (_, _, runs, _):
             state = runs.get(run_id)
+            if state is not None and state.run.status is RunStatus.RUNNING and run_id not in working:
+                state = cut_off(state)  # an error or a server restart stopped it mid-step (F-679)
+                runs.save(state)
         if state is None or state.run.club_id != member.club_id:
             raise HTTPException(404, "No such run.")
         return state
 
+    def cut_off(state: RunState) -> RunState:
+        """A run nothing is working on any more: failed, so the page stops waiting and offers a new run (F-679)."""
+        note = "ClubOps stopped while planning (a server error or restart). Nothing was approved. Start the plan again."
+        steps = state.run.steps
+        if steps:
+            steps = [*steps[:-1], steps[-1].model_copy(update={"text": note, "state": StepState.FAILED})]
+        run = state.run.model_copy(update={"status": RunStatus.FAILED, "steps": steps})
+        return state.model_copy(update={"run": run})
+
     @app.get("/api/runs/{run_id}")
     def get_run(run_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
         """While the agent is still on its first step, the run shows as running with no steps."""
-        if starting.get(run_id) == member.club_id:
+        if crashed.get(run_id) == member.club_id or starting.get(run_id) == member.club_id:
             with club(member.club_id) as (_, _, runs, _):
                 saved = runs.get(run_id)
             if saved is None:
@@ -877,7 +897,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 return AgentRun(
                     run_id=run_id,
                     club_id=member.club_id,
-                    status=RunStatus.RUNNING,
+                    status=RunStatus.FAILED if run_id in crashed else RunStatus.RUNNING,
                     steps=[],
                     steps_used=0,
                     step_limit=settings.max_steps_per_plan,
@@ -896,7 +916,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 record_run(config.data_dir, member.club_id, s.run, clock())
 
             planner = planner_factory(store, directory, save)
-            new = finish(how(planner, state), runs, api)
+            working.add(run_id)  # while the answer is planned, the page's polling must not call the run cut off
+            try:
+                new = finish(how(planner, state), runs, api)
+            finally:
+                working.discard(run_id)
         return new.run.model_dump(mode="json")
 
     @app.post("/api/runs/{run_id}/answer")

@@ -155,6 +155,9 @@ claimed fixed until it is merged and deployed.
 14. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
     only the normal traces and error messages; reproducing it needs the debug log switched on and the run
     repeated.
+15. **A planning run cut off by a restart is not resumed** (F-679, D-360). If the server restarts mid-plan, the run is shown as
+    failed and the cabinet starts it again. This check assumes one API worker; with several workers a run being
+    planned by another worker would look cut off.
 
 ## Hidden navigation
 

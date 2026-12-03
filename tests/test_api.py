@@ -1369,3 +1369,71 @@ def test_approving_with_weekly_repeats_puts_each_week_on_the_calendar(client: Te
         ).status_code
         == 422
     )
+
+
+# -------------------------------------------------------------- runs cut off mid-step (F-679)
+
+
+class _Fails(Script):
+    """Saves the first steps, then hits an error that is not a CapabilityError (a locked database, a bug)."""
+
+    def __call__(self, prompt: str, budget: Budget) -> NextStep:
+        if len(self.prompts) >= 2:
+            raise RuntimeError("database is locked")
+        return super().__call__(prompt, budget)
+
+
+def _client_with(data_dir: Path, script: Callable[[], Script]) -> TestClient:
+    def make(store: KnowHowStore, directory: Directory, on_step: Callable[[RunState], None]) -> Planner:
+        return Planner(script(), store, directory, on_step=on_step)
+
+    config = ApiConfig(
+        data_dir=data_dir,
+        session_secret="test-secret",  # noqa: S106 (test only)
+        dev_login=True,
+        cookie_secure=False,
+        google_client_id="client-123",
+    )
+    return TestClient(create_app(config, make, clock=lambda: NOW), raise_server_exceptions=False)
+
+
+def test_an_unexpected_error_mid_plan_fails_the_run_instead_of_leaving_it_running(data_dir: Path) -> None:
+    with _client_with(data_dir, lambda: _Fails(list(PLAN))) as c:
+        sign_in(c)
+        run_id = c.post("/api/events/plan", json={"description": "Fun run on Green Field"}, headers=HEADERS).json()[
+            "run_id"
+        ]
+        run = c.get(f"/api/runs/{run_id}").json()
+    assert run["status"] == "failed"
+    assert "Nothing was approved" in run["steps"][-1]["text"]
+
+
+def test_an_error_before_any_step_is_saved_still_ends_the_run(data_dir: Path) -> None:
+    with _client_with(data_dir, lambda: _Fails(list(PLAN), ["", ""])) as c:
+        sign_in(c)
+        run_id = c.post("/api/events/plan", json={"description": "Fun run on Green Field"}, headers=HEADERS).json()[
+            "run_id"
+        ]
+        run = c.get(f"/api/runs/{run_id}").json()
+    assert run["status"] == "failed"
+    assert run["steps"] == []
+
+
+def test_a_run_left_running_by_a_restart_reads_as_failed_and_a_new_plan_works(data_dir: Path, scripts: Scripts) -> None:
+    with _client_with(data_dir, lambda: _Fails(list(PLAN))) as c:
+        sign_in(c)
+        run_id = c.post("/api/events/plan", json={"description": "Fun run"}, headers=HEADERS).json()["run_id"]
+    # Simulate a deploy that stopped the process mid-step: the saved run still says "running".
+    from clubops.agent.runs import RunStore
+    from clubops.contracts.agent import RunStatus
+
+    store = RunStore(data_dir, "running-club")
+    state = store.get(run_id)
+    assert state is not None
+    store.save(state.model_copy(update={"run": state.run.model_copy(update={"status": RunStatus.RUNNING})}))
+    store.close()
+    with make_client(data_dir, scripts) as fresh:  # the restarted server
+        sign_in(fresh)
+        assert fresh.get(f"/api/runs/{run_id}").json()["status"] == "failed"
+        again = plan(fresh, scripts)
+        assert fresh.get(f"/api/runs/{again}").json()["status"] == "done"
