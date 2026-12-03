@@ -67,7 +67,7 @@ from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepS
 from clubops.contracts.calendar import ItemStatus as CalendarStatus
 from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceRef, Untrusted
 from clubops.contracts.drafts import Draft, DraftRequest, DraftType, Tone
-from clubops.contracts.event import Audience, EventSpec, EventStatus, Venue, VenueKind
+from clubops.contracts.event import AttendanceRange, EventSpec, EventStatus, Funding, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
     Answer,
@@ -1806,7 +1806,23 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 # ------------------------------------------------------------- event edits
 
 _YES = {"yes": True, "no": False, "": None}
-_AUD = {"AUB students only": Audience.AUB_ONLY, "AUB and outside guests": Audience.AUB_AND_GUESTS}
+_AUD = {v: k for k, v in views.AUDIENCES.items()}
+_PEOPLE = re.compile(r"^(\d+)(?:\s*[-–]\s*(\d+))?$")
+
+
+def _choice(key: str, value: str) -> str:
+    """A choice field takes one of its listed values or "" (not confirmed); anything else is refused, never
+    silently cleared (F-643)."""
+    if value and value not in views.CHOICES[key]:
+        raise ValueError(f"{key} is one of: {', '.join(views.CHOICES[key])}")
+    return value
+
+
+def _club_ids(text: str) -> list[str]:
+    ids = [re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") for name in text.split(",") if name.strip()]
+    if any(len(i) < 2 for i in ids):
+        raise ValueError("partner clubs are names of two letters or more, separated by commas")
+    return list(dict.fromkeys(i[:64] for i in ids))
 
 
 def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
@@ -1822,11 +1838,36 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
             else (spec.venue.kind if spec.venue else VenueKind.OTHER_ON_CAMPUS)
         )
         data["venue"] = Venue(kind=kind, name=values["venue"][:120]).model_dump()
-    data["audience"] = _AUD.get(values["audience"])
+    data["audience"] = _AUD.get(_choice("audience", values["audience"]))
     for key, field in (("has_prizes", "has_prizes"), ("catering", "has_catering")):
-        if values[key].lower() not in _YES:
-            raise ValueError(f"{key} is yes or no")
-        data[field] = _YES[values[key].lower()]
+        data[field] = _YES[_choice(key, values[key].lower())]
+    # Every field the box shows is read back: these four were shown but dropped, so "no sponsors" or a new head
+    # count changed nothing (F-643). Each is applied only when the person changed it, so a value the box only
+    # derived (sponsors from the funding) is never stored as something they said.
+    old = views.fields(spec)
+    changed = {k for k in old if values[k] != old[k]}
+    if "sponsors" in changed:
+        said = _YES[_choice("sponsors", values["sponsors"].lower())]
+        funding: list[Funding] = [f for f in spec.funding if f != Funding.EXTERNAL_SPONSOR]
+        if said:  # a sponsor is a funding source, so "no expenses" no longer holds
+            funding = [*(f for f in funding if f != Funding.NO_EXPENSES), Funding.EXTERNAL_SPONSOR]
+        data["funding"], data["has_sponsors"] = funding, said
+    if "expected_attendance" in changed:
+        people = _PEOPLE.match(values["expected_attendance"])
+        if values["expected_attendance"] and people is None:
+            raise ValueError("expected people is a number or a range such as 30-40")
+        data["expected_attendance"] = (
+            AttendanceRange(low=int(people[1]), high=int(people[2] or people[1])).model_dump() if people else None
+        )
+    if "budget" in changed:
+        try:
+            amount = Decimal(values["budget"]) if values["budget"] else None
+        except ArithmeticError:
+            raise ValueError("the budget is an amount such as 150 or 99.50") from None
+        currency = spec.estimated_budget.currency if spec.estimated_budget else "USD"
+        data["estimated_budget"] = None if amount is None else {"amount": amount, "currency": currency}
+    if "partner_clubs" in changed:
+        data["collaborating_clubs"] = _club_ids(values["partner_clubs"])
     if values["date"] and values["time"]:
         day = date.fromisoformat(values["date"])
         start = datetime.fromisoformat(f"{day}T{values['time']}").replace(tzinfo=views.BEIRUT)
@@ -1834,7 +1875,6 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
         data["start"] = start
         data["end"] = datetime.fromisoformat(f"{day}T{end_time}").replace(tzinfo=views.BEIRUT)
     # A default the person changed is theirs now: it no longer shows as "Default · check this" (F-621).
-    old = views.fields(spec)
     names = {k: views.FIELD_NAMES.get(k, k) for k in spec.assumed}
     data["assumed"] = {k: v for k, v in spec.assumed.items() if values.get(names[k]) == old.get(names[k])}
     # "What happens" may name the old place or plan: an edit clears it and the re-plan Approve requires rewrites it

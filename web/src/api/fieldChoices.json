@@ -1,0 +1,6 @@
+{
+  "audience": ["AUB students only", "AUB and outside guests"],
+  "sponsors": ["yes", "no"],
+  "has_prizes": ["yes", "no"],
+  "catering": ["yes", "no"]
+}

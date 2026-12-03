@@ -1,6 +1,11 @@
 import type { EventFields, Provenance } from '../api/types';
 import { OriginTag, SourceChip } from './ui';
 import { LimitedTextarea } from './LimitedTextarea';
+import fieldChoices from '../api/fieldChoices.json';
+
+// The exact values the server stores, so a saved choice always shows and is read back (F-643).
+const choices: Partial<Record<keyof EventFields, string[]>> = fieldChoices;
+const choiceLabel = (value: string) => ({ yes: 'Yes', no: 'No' })[value] ?? value;
 
 export const fieldLabels: Record<keyof EventFields, string> = {
   title: 'Event title',
@@ -11,7 +16,7 @@ export const fieldLabels: Record<keyof EventFields, string> = {
   audience: 'Audience',
   expected_attendance: 'Expected people',
   budget: 'Budget (USD)',
-  sponsors: 'Sponsors',
+  sponsors: 'Will there be sponsors?',
   has_prizes: 'Will there be prizes?',
   catering: 'Catering',
   partner_clubs: 'Partner clubs',
@@ -51,12 +56,7 @@ export function EventFieldsForm({
           'budget',
           'description',
         ].includes(key);
-        const options =
-          key === 'audience'
-            ? ['Club members', 'AUB students only', 'AUB students and non-AUB students']
-            : ['has_prizes', 'catering'].includes(key)
-              ? ['Yes', 'No']
-              : null;
+        const options = choices[key] ?? null;
         return (
           <label
             className={`field${['title', 'description'].includes(key) ? ' wide' : ''}`}
@@ -84,7 +84,9 @@ export function EventFieldsForm({
               >
                 <option value="">Not confirmed yet</option>
                 {options.map((value) => (
-                  <option key={value}>{value}</option>
+                  <option key={value} value={value}>
+                    {choiceLabel(value)}
+                  </option>
                 ))}
               </select>
             ) : (

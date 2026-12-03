@@ -28,7 +28,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 # 0.8.0: volunteer_shifts draft removed; PlanTask.draft_type and from_item (D-279, D-280).
 # 0.7.0: AgentStep.text up to 400, so a question is kept whole (F-537).
 # 0.6.0: contacts on relationships, Contact removed (D-271). 0.5.0: VenueKind.route (D-189).
-SCHEMA_VERSION = "0.14.0"
+# 0.14.1: EventSpec.has_sponsors, the cabinet's yes or no on sponsors from Edit details (F-642).
+SCHEMA_VERSION = "0.14.1"
 
 # --------------------------------------------------------------------------- ids
 

@@ -93,7 +93,11 @@ TRIGGERS: dict[str, tuple[str, _Test]] = {
     "food": ("spec.has_catering", lambda s: s.has_catering),
     "sales": ("spec.has_sales", lambda s: s.has_sales),
     "tickets": ("spec.admission", lambda s: None if s.admission is None else s.admission is Admission.TICKET),
-    "external_sponsor": ("spec.funding", _funding_has(Funding.EXTERNAL_SPONSOR)),
+    # The cabinet's yes or no on sponsors (Edit details) settles it even before the funding is known (F-642).
+    "external_sponsor": (
+        "spec.funding",
+        lambda s: s.has_sponsors if s.has_sponsors is not None else _funding_has(Funding.EXTERNAL_SPONSOR)(s),
+    ),
     "club_account": ("spec.funding", _funding_has(Funding.CLUB_ACCOUNT)),
     # speakers and partner clubs: none recorded = none assumed; the planner says so in its steps
     "speaker": ("spec.speakers", lambda s: bool(s.speakers)),

@@ -120,11 +120,19 @@ def _state(due: date, today: date) -> TaskState:
     return TaskState.OVERDUE if due < today else TaskState.DUE_TODAY if due == today else TaskState.TODO
 
 
-def event_steps(spec: EventSpec, habits: list[KnowHowItem], today: date) -> list[PlanTask]:
+def step_id(habit: KnowHowItem, order: int) -> str:
+    """How the planner names one step of a club habit: '<habit id>#<step number>'."""
+    return f"{habit.item_id}#{order}"
+
+
+def event_steps(
+    spec: EventSpec, habits: list[KnowHowItem], today: date, skip: frozenset[str] = frozenset()
+) -> list[PlanTask]:
     """The standard steps plus the steps of the club habits the planner matched to this event (D-280).
 
     These never make a plan infeasible: a step whose day already passed is due today. A habit step with no lead
-    time is due the day before the event; its owner is the step's role, or left to the balancer.
+    time is due the day before the event; its owner is the step's role, or left to the balancer. A step in ``skip``
+    (`step_id`) is one the planner judged this event's facts rule out, such as a sponsor step with no sponsors (F-642).
     """
     if spec.start is None:
         return []
@@ -145,6 +153,8 @@ def event_steps(spec: EventSpec, habits: list[KnowHowItem], today: date) -> list
         if not isinstance(habit.details, ProcedureDetails):
             continue
         for step in habit.details.steps:
+            if step_id(habit, step.order) in skip:
+                continue
             due = max(today, day - timedelta(days=1 if step.lead_time_days is None else step.lead_time_days))
             tasks.append(
                 PlanTask(

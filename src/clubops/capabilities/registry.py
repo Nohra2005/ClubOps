@@ -147,7 +147,7 @@ CAPABILITIES: tuple[CapabilitySpec, ...] = (
     # --------------------------------------------------------- event packet
     CapabilitySpec(
         name="intake",
-        version="0.2.1",
+        version="0.2.2",
         control=Control.AGENTIC,
         stability=Stability.FROZEN,
         request=event.IntakeRequest,
@@ -159,7 +159,7 @@ CAPABILITIES: tuple[CapabilitySpec, ...] = (
     ),
     CapabilitySpec(
         name="apply-rules",
-        version="0.2.1",
+        version="0.2.2",
         control=Control.AGENTIC,
         stability=Stability.FROZEN,
         request=rules.RuleApplicationRequest,
@@ -172,7 +172,7 @@ CAPABILITIES: tuple[CapabilitySpec, ...] = (
     ),
     CapabilitySpec(
         name="draft-proposal",
-        version="0.2.1",
+        version="0.2.2",
         control=Control.AGENTIC,
         stability=Stability.FROZEN,
         request=forms.DraftProposalRequest,
@@ -186,7 +186,7 @@ CAPABILITIES: tuple[CapabilitySpec, ...] = (
     ),
     CapabilitySpec(
         name="plan-backward",
-        version="0.2.1",
+        version="0.2.2",
         control=Control.DETERMINISTIC,
         stability=Stability.FROZEN,
         request=planning.PlanRequest,
