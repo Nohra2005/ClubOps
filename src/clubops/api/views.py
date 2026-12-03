@@ -242,8 +242,12 @@ def plan_notes(spec: EventSpec, approval_rows: list[dict[str, Any]]) -> list[str
     for row in approval_rows:
         if row.get("passed"):
             notes.append(f"Too late: {row['name']} was due {row['deadline']}. Ask OSA for an exception.")
-        elif row["uncertain"] and row["status"] == "ask_osa":
-            notes.append(f"Ask OSA: {row['name']}. {row.get('why') or ''}".strip())
+        elif row["uncertain"] and row["status"] == "ask_osa":  # a plain remark that says what is unknown (F-638)
+            why = f" Detail: {row['why']}." if row.get("why") else ""
+            notes.append(
+                f"Check with OSA: no source settles whether {row['name']} is needed for this event, so the plan has "
+                f"no task for it.{why}"
+            )
         elif row["uncertain"] and row["status"] == "needed":
             notes.append(f"Not confirmed: {row.get('question') or 'does this apply?'} ({row['name']})")
     return notes

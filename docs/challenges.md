@@ -113,7 +113,7 @@ legacy setup. Live deployed fetch acceptance remains pending. A follow-up (D-327
   the cabinet type the answer there (F-632).
 - Whether internal meetings (cabinet training, adviser meeting) need an OSA proposal is not written anywhere we
   can read; we ask OSA instead of guessing. Since F-627 the model reads every-event rules too, and for a meeting
-  that only gathers the club's own officers the plan says "Ask OSA" (with the quoted words) instead of making
+  that only gathers the club's own officers the plan notes "Check with OSA" (with the quoted words) instead of making
   proposal tasks with deadlines that had passed.
 
 ## 8. Three people, three AI assistants

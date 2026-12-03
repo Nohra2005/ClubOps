@@ -456,7 +456,7 @@ def test_the_judge_settles_what_the_event_already_says_and_never_asks_it(tmp_pat
 def test_a_rule_only_osa_can_settle_is_never_asked_to_the_cabinet(tmp_path: Path) -> None:
     """F-538: a form deadline that had passed came back as a cabinet question ("Since Nov 24 has passed, what
     should we do?"). The judge's "osa" answer leaves no cabinet question: it does not block approval and shows on
-    the approvals list as "Ask OSA", with no due date (F-539: a passed date is not a due date)."""
+    the plan notes as "Check with OSA", with no due date (F-539: a passed date is not a due date)."""
     j, _ = judge(tmp_path, answer(**{"kh-aub-safety": {"verdict": "osa", "reason": "the safety deadline passed"}}))
     result = j(EVENT, verified_rules())
     v = {x.item_id: x for x in result.verdicts}["kh-aub-safety"]
@@ -465,6 +465,23 @@ def test_a_rule_only_osa_can_settle_is_never_asked_to_the_cabinet(tmp_path: Path
     rows = approvals(PlannedEvent(spec=EVENT, plan=None, rules=result, run_id=None), {})
     row = next(r for r in rows if r["approval_id"] == "safety-recommendation")
     assert (row["status"], row["deadline"], row["why"]) == ("ask_osa", "", "the safety deadline passed")
+
+
+def test_an_item_only_osa_can_settle_is_a_plain_check_with_osa_remark(tmp_path: Path) -> None:
+    """F-638: the note read "Ask OSA: <name>. <reason>", which looked like an instruction or a button and did not
+    say what was unknown. It now says what no source settles, that the plan has no task for it, and why."""
+    j, _ = judge(tmp_path, answer(**{"kh-aub-safety": {"verdict": "osa", "reason": "the safety deadline passed"}}))
+    result = j(EVENT, verified_rules())
+    rows = approvals(PlannedEvent(spec=EVENT, plan=None, rules=result, run_id=None), {})
+    name = next(r["name"] for r in rows if r["approval_id"] == "safety-recommendation")
+    notes = plan_notes(EVENT, rows)
+    assert (
+        f"Check with OSA: no source settles whether {name} is needed for this event, so the plan has no task for "
+        "it. Detail: the safety deadline passed." in notes
+    )
+    assert not any(n.startswith("Ask OSA") for n in notes)
+    no_why = [dict(r, why="") for r in rows]
+    assert any(n.endswith("so the plan has no task for it.") for n in plan_notes(EVENT, no_why))
 
 
 def test_a_rule_the_cabinet_answered_is_not_confirmed_never_asked_again_and_not_sent_to_osa(tmp_path: Path) -> None:
@@ -520,7 +537,7 @@ def test_an_internal_meeting_leaves_every_event_rules_to_osa_never_applied_or_dr
     """F-627: a cabinet training and an adviser meeting got the OSA proposal, adviser approval and their deadlines,
     because code applied every-event rules without reading the event. No source says whether an internal meeting is
     an "event" for OSA, so the model may leave such a rule to OSA, quoting the words that show it; code checks only
-    the quote. The approval is then an "Ask OSA" note, not a task. Without a found quote the rule still applies."""
+    the quote. It is then a "Check with OSA" note, not a task. Without a found quote the rule still applies."""
     meeting = spec(
         description="Cabinet handover meeting with our adviser, 3 officers, in the club office.",
         audience=Audience.AUB_ONLY,
@@ -542,7 +559,10 @@ def test_an_internal_meeting_leaves_every_event_rules_to_osa_never_applied_or_dr
     rows = approvals(PlannedEvent(spec=meeting, plan=None, rules=result, run_id=None), rules)
     row = next(r for r in rows if r["approval_id"] == "osa-proposal")
     assert row["uncertain"] and row["status"] == "ask_osa" and not row["deadline"]
-    assert any(n.startswith("Ask OSA: OSA event proposal") for n in plan_notes(meeting, rows))
+    assert (
+        f"Check with OSA: no source settles whether {row['name']} is needed for this event, so the plan has no "
+        "task for it. Detail: Ask OSA if a cabinet meeting needs a proposal." in plan_notes(meeting, rows)
+    )
     plan = plan_backward(PlanRequest(spec=meeting, rules=result, today=date(2026, 12, 2))).data
     assert plan is not None and "osa-proposal" not in {t.task_id for t in plan.tasks}
 
