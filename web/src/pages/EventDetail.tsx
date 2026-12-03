@@ -944,14 +944,20 @@ export default function EventDetail() {
             {data.agent_run && <AgentSteps run={data.agent_run} folded />}
             {data.status === 'planned' && !data.plan_outdated && hasFeature('approve_plans') && (
               <ApproveBar
-                title="Ready for your cabinet's approval."
+                title={
+                  data.fields.title
+                    ? "Ready for your cabinet's approval."
+                    : 'Add the event’s title before approving.'
+                }
                 description={
-                  api.mode === 'demo'
-                    ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
-                    : 'Approving adds the plan’s tasks to your club calendar.'
+                  !data.fields.title
+                    ? 'The plan has no title yet. Press Request changes, type the title, then rebuild the plan.'
+                    : api.mode === 'demo'
+                      ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
+                      : 'Approving adds the plan’s tasks to your club calendar.'
                 }
                 pending={action.pending || event.loading}
-                blocked={staleApproval}
+                blocked={staleApproval || !data.fields.title}
                 onChanges={() => setEditing(true)}
                 onApprove={async () => {
                   const result = await action.run(async () => {

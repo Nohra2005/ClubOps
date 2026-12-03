@@ -37,7 +37,9 @@ claimed fixed until it is merged and deployed.
    the planner asks for missing proposal facts (the start time included) and Approve is blocked until each is
    answered or, for a rule question, sent to OSA. The student ID and phone are never stored, so the person types
    them into the form; the adviser comes from the club's setup. An event that really starts at midnight reads as
-   "start time missing".
+   "start time missing". If a plan still finishes without a title (the cabinet gave none, or the model missed
+   it after one reminder, F-633), the event page says so and keeps Approve off; adding the title by hand
+   rebuilds the plan, which costs about one cent.
 6. **Facts learned before 30 November may show `[PHONE]` or `[EMAIL]`.** Until D-174 (30 Nov), phone numbers
    and e-mail addresses were replaced with these placeholders before the text reached the model, so facts
    learned then were saved that way. New facts keep them (D-174, D-267), but old facts were not rewritten:
