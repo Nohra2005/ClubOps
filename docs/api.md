@@ -127,10 +127,10 @@ answers, each also listed in `by_feature` (F-601, D-301).
 `run_metrics` includes recorded run, successful-plan and failure counts, planner steps,
 cost, and cost per successful plan (including failed spend). Without a successful plan,
 the last metric is null, not zero. Recorded metrics use Asia/Beirut months. A
-"successful plan" is a run that reached `done` (D-222).
+"successful plan" is a run that reached `done` (D-223).
 
 Every model call writes one metadata-only line (`TraceMeta` plus `status` and `error`) to
-`<data-dir>/reports/<club>/traces.jsonl` (J-37, D-221): capability and version, prompt
+`<data-dir>/reports/<club>/traces.jsonl` (J-37, D-222): capability and version, prompt
 version, model, start time, latency, tokens, cost, retries and `replayed`; never request
 or answer text. `trace_metrics` groups the month's lines by capability (`plan-event`,
 `apply-rules`, `ask`, `capture`, `draft`); `latency_ms` is a sum. Calls made with no club

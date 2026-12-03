@@ -669,7 +669,7 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 
 ## 2026-12-03 - Joey: J-37 per-call model traces (feat/j37-per-call-traces)
 
-**Did:** `ModelClient.complete` writes one metadata-only line per call to the club's `reports/<club>/traces.jsonl` (new `model/trace.py`, `ModelRequest.capability`, club bound in `app.py` and `scripts/seed_club.py`). A damaged trace file no longer breaks `/api/usage`. Grafana overview got a cost-per-successful-plan panel; the figure itself already existed. Rubric map, API notes and limitations updated. D-221, D-222, F-455 to F-460. No contract or schema change. Cross-owner (Tatiana's backend, Christophe's reports and dashboard), requested by Joey.
+**Did:** `ModelClient.complete` writes one metadata-only line per call to the club's `reports/<club>/traces.jsonl` (new `model/trace.py`, `ModelRequest.capability`, club bound in `app.py` and `scripts/seed_club.py`). A damaged trace file no longer breaks `/api/usage`. Grafana overview got a cost-per-successful-plan panel; the figure itself already existed. Rubric map, API notes and limitations updated. D-222, D-223, F-455 to F-460. No contract or schema change. Cross-owner (Tatiana's backend, Christophe's reports and dashboard), requested by Joey.
 
 **State:** In review. Synthetic tests with a fake provider only; no live model call, nothing deployed. Check results are in the PR.
 

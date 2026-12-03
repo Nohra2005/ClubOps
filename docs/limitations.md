@@ -228,6 +228,14 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - A session issued in the same millisecond as an activation, for someone whose place changed, is refused too; that person signs in again.
 - A handover interview (C-55) the outgoing officer did not send before activation stays open, because they can no longer sign in to answer it. The president can cancel it from Cabinet turnover and start a new one for whoever holds the role now. Nothing stops activation while a handover is open.
 
+## Not done in time (closed 3 December, D-359)
+
+These tasks were closed without being done. They needed real people or dates we no longer have:
+- **No real pilot event (T-32).** ClubOps was not used to plan a real Running Club event from start to finish. Our evidence comes from synthetic and past events only.
+- **No volunteer handover test (T-33).** The blind test with 8 volunteers (`eval/handover-test.md`) was not run, so we have no measured claim that ClubOps makes a handover faster.
+- **Drafts not checked by the cabinet (J-07, J-08).** All eight draft writers are tested on synthetic data, but no cabinet member confirmed a draft could be sent without edits.
+- **No measured new-club learning curve (J-20).** The staged runner exists; onboarding ASME as the second club takes its place.
+
 ## Model call traces and cost per successful plan (J-37)
 
 - Traces start when J-37 is deployed. Earlier calls cannot be recovered, and no measured live figures are published yet.

@@ -12,7 +12,7 @@ and detailed model metrics that depend on feature-owner traces.
 
 The main dashboard has seven widgets: monitoring status, server error rate,
 recorded planner spend this month, successful plans this month, API response-time
-trend, active alert count, and cost per successful plan (D-222, added after the
+trend, active alert count, and cost per successful plan (D-223, added after the
 1 December verification). Status refers to the exporter, not a synthetic
 claim that every app feature works. Missing data stays unavailable; an idle API
 shows "No traffic" rather than an invented error rate. Detailed model/route

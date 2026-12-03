@@ -1,4 +1,4 @@
-"""Where each model call's metadata line goes (J-37, D-221).
+"""Where each model call's metadata line goes (J-37, D-222).
 
 ``ModelClient.complete`` writes exactly one ``TraceMeta`` line per call. The app binds the club of the
 request around its model work with :func:`trace_to`, so the line lands in that club's file, the one the
