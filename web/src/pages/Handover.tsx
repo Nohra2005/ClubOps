@@ -22,8 +22,14 @@ export default function Handover() {
     () => (me.role === 'adviser' ? Promise.resolve([]) : api.handoverInterviews()),
     [api, me.role],
   );
-  const overview = useResource(() => api.handoverOverview(), [api]);
-  const mine = overview.value?.roles.find((r) => r.role === role);
+  const overview = useResource(
+    () =>
+      me.role === 'adviser' ? Promise.resolve(null) : api.handoverOverview().catch(() => null),
+    [api, me.role],
+  );
+  const mine = Array.isArray(overview.value?.roles)
+    ? overview.value.roles.find((r) => r.role === role)
+    : undefined;
   const interview = interviews.value?.find((i) => i.role === role);
   const openQuestions = [
     ...(interview?.open_questions ?? []),
@@ -137,28 +143,26 @@ export default function Handover() {
                 {mine && (
                   <section className="panel handover-open" aria-label="Moving to the next officer">
                     <h2>Moving to the next officer</h2>
+                    <p>Open work assigned to this role. Change an owner on the event page.</p>
                     <ul>
                       {[...mine.approvals, ...mine.tasks].map((t) => (
                         <li key={t.task_id}>
-                          <p>{t.title}</p>
+                          <p>
+                            <Link to={`/events/${encodeURIComponent(t.event_id)}`}>{t.title}</Link>
+                          </p>
                           <span>
-                            {t.event} · due {t.due}
+                            {mine.approvals.includes(t) ? 'Approval' : 'Task'} · {t.event} · due{' '}
+                            {t.due}
                           </span>
                         </li>
                       ))}
-                      {mine.events.map((e) => (
-                        <li key={e.event_id}>
-                          <p>{e.title}</p>
-                          <span>Event · {e.start.slice(0, 10) || 'no date'}</span>
-                        </li>
-                      ))}
                     </ul>
-                    {!mine.tasks.length && !mine.approvals.length && !mine.events.length && (
+                    {!mine.tasks.length && !mine.approvals.length && (
                       <p className="inline-note">No open work is assigned to this role.</p>
                     )}
                     {mine.needs_interview && (
                       <p className="inline-note">
-                        {mine.knowledge.count} approved facts for this role
+                        {mine.knowledge.count} approved facts recorded for this role
                         {mine.knowledge.expiring.length
                           ? `, ${mine.knowledge.expiring.length} expiring within 30 days`
                           : ''}

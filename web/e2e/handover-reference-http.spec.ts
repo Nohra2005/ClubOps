@@ -23,6 +23,23 @@ test('live role reference preserves approved sources and removes raw policy/cont
           counts: { overdue_events: 0, review: 0, reminders: 0 },
         },
       });
+    if (path === '/api/handover-overview')
+      return route.fulfill({
+        json: {
+          as_of: '2026-12-03',
+          roles: [
+            {
+              role: 'treasurer',
+              name: 'Treasurer',
+              events: [],
+              tasks: [],
+              approvals: [],
+              knowledge: { count: 0, expiring: [] },
+              needs_interview: true,
+            },
+          ],
+        },
+      });
     if (path.startsWith('/api/handover/'))
       return route.fulfill({
         json: {
@@ -53,6 +70,8 @@ test('live role reference preserves approved sources and removes raw policy/cont
   await page.goto('/handover?role=treasurer');
   await expect(page.getByLabel('Guide for')).toHaveValue('treasurer');
   await expect(page.getByText('Synthetic approved club lesson.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Moving to the next officer', { exact: true })).toBeVisible();
+  await expect(page.getByText('No open work is assigned to this role.')).toBeVisible();
   await expect(page.getByText('Questions for the outgoing cabinet', { exact: true })).toHaveCount(
     0,
   );
