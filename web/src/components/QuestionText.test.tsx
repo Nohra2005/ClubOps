@@ -50,8 +50,21 @@ describe('planner question lines (F-422)', () => {
     'Which room (Hall A? Hall B?) should we use?',
     'Is the page at example.test/form?id=1 the right one?',
     'What time does it start, and will there be posters?',
-  ])('does not split inside parentheses, links or a single question: %s', (text) => {
+    'Type "Why?" to continue, then say yes?',
+    'Should the poster say “Are you ready?” or just the date?',
+  ])('does not split inside parentheses, links, quotations or a single question: %s', (text) => {
     expect(questionLines(text)).toEqual([{ text, asks: true }]);
+  });
+
+  it('still ends a line at a question that is wholly quoted', () => {
+    expect(questionLines('"Is entry free?" Who covers costs?')).toEqual([
+      { text: '"Is entry free?"', asks: true },
+      { text: 'Who covers costs?', asks: true },
+    ]);
+    expect(questionLines("Is it the club's own event? Who pays?")).toEqual([
+      { text: "Is it the club's own event?", asks: true },
+      { text: 'Who pays?', asks: true },
+    ]);
   });
 
   it('keeps words that are not a question, without the mark', () => {
