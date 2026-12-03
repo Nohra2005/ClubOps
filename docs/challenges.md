@@ -20,6 +20,22 @@ a bigger model. The cost of that choice:
 Lesson: let the model read and judge, but keep settled answers fixed in code and make every answer carry its
 reason. Changing models would hide the problem, not solve it.
 
+Lesson from L06 and L08 (F-635): the model read the same words twice, once as the rule judge ("a trainer speaks")
+and once as the planner (no speaker recorded), and the plan carried both answers. Code can compare two readings
+exactly without judging either: it names the disagreement once and lets the model settle it, and the Proposal tab
+stays typeable if it doesn't.
+
+Lesson from A04 (F-636): an example in a prompt is read as a rule. "A workshop held for members is an event" sent a
+cabinet training (recorded as a Workshop, and titled "for members" by our own test script) to "applies". Say what
+decides (who attends and why), not which names fall on which side, and check the test script adds no facts.
+That still failed 1 in 3 (F-647): the stored audience could only say "AUB students only", and a prompt alone can't
+make a model's reading stable. What made it stable was a recorded fact the cabinet confirms (who attends: "Only the
+club's cabinet") that code checks exactly, so the model answers an easier question once, in the open.
+
+Lesson from C03 (F-646): the model copies what it is given. Drafts got the date and head count in the form the
+database stores them ("2026-12-08", "50-50") and printed them as they were. Give the model facts already in the
+form a reader expects, written by code where code can be exact (the weekday), and leave it only the wording.
+
 Lesson from merging two lists (D-304): a merge can drop what only one list held. Approvals with no notice period had
 no date, so they vanished until F-619 made them tasks too.
 
@@ -32,9 +48,22 @@ and weekdays, which it can check exactly.
 Lesson from the empty catering and SDG answers (F-629): the form named fields (`event.catering.people`) that the
 event model never had, so they read nothing and no test noticed. Every form source should map to a real field. For a
 judgement like SDGs, the model's choices are typed as the form's exact list, so code can check them without guessing.
+That alone was not enough: the SDGs rode on the step told to record only what the words state and never guess,
+so the model never chose any (0 of 17 live events, F-637). A judgement needs its own ask; it now gets one at finish.
 
 Lesson from quotes (F-625): "every fact needs its words" was checked as one unbroken run of text, but people give a
 day in one sentence and the time in the next. The rule stayed; the check now takes several exact pieces.
+
+Lesson from draft tone (F-639): style is a judgement, so the model gets it as a fixed choice (usual, casual,
+formal) and code checks only that the choice is one of the three. Whether a fact was dropped cannot be checked
+exactly, because a draft may rightly leave one out, so that stays a rule in the prompt and a draft a person reads.
+
+Lesson from moved dates (F-640): the typed description is history, but it reached drafts labelled a "verified
+fact" next to the new date, so the model saw two truths and hedged. Code cannot rewrite free text exactly, so it
+now only separates the sources and names which one wins; the model judges what in the words is out of date.
+
+Lesson from the impact-report note (F-641): a fixed sentence claimed "the plan has no task" without looking at
+the plan. Any sentence code writes about the plan must be built from the plan; here it is an exact id check.
 
 ## 2. The planner gets stuck in question loops
 
@@ -46,6 +75,8 @@ The planner chooses its own steps, so it can also choose the same step again and
   and questions over 400 characters ending the run (#273, F-609). Merged 2 Dec; not yet rechecked live.
 - A vague event whose day was never given re-asked the day or retried the plan until it failed with nothing
   saved (F-626). Now the day is asked once; with no day the event is saved as a draft without a plan.
+- The opposite: a plan finished with the title the cabinet had given still open, so Approve refused (F-633).
+  The finish check skipped anything already asked. Now a missing title gets one reminder before finishing.
 
 Lesson: every refusal says what was wrong, and every repeat has a hard stop that still ends in a plan
 with the open point marked "Not confirmed".
@@ -65,6 +96,8 @@ connection errors in the model client and record the error type (live-round bug 
 - Our own scripted "cabinet replies" invented facts the event text did not say (Instagram posts for every
   event, 30 people at a 3-person meeting). Findings caused by the script are not counted as app bugs until the
   script is fixed.
+- The script also cut each reply at the 1000-character answer limit without saying so. On 3 Dec that dropped
+  T03's "Posters: none, Filming: none", and the report blamed the app (F-634). It now stops instead of cutting.
 - CI uses recorded answers, so it is free and repeatable but does not prove live quality.
 
 ## 5. Learning needs a person in the loop, and the loop had gaps
@@ -73,7 +106,16 @@ A rule taught in chat never got its event/club label, so approving it failed (#2
 silently dropped a rule from plans until a person picks one at Review. Lesson: a label the code depends on is
 set by a person, never by a default. Later a taught club habit was matched as a "newer version" of an AUB rule
 and, once approved, turned the rule into a procedure, so plans lost both (F-628). Lesson: what kind a fact is
-decides where it reaches a plan, so an update may never change it.
+decides where it reaches a plan, so an update may never change it. A club habit was matched whole, so every step became a task even when the
+event's facts ruled one out (sponsor signatures for a run with no sponsors), and the Edit details box dropped
+four of its fields on save, so saying "no sponsors" changed nothing (F-642, F-643). Lessons: a field a person
+can edit must be read back, with one list of choices for the form and the server, checked by a test; and the
+model judges which parts of a habit fit, while code only checks the ids it names. The same habit steps were due
+the day before the event even when the OSA proposal needed them (sponsor signatures), so they came after the
+proposal deadline (F-644). Lesson: a task's date depends on what it feeds, not only on the event day. Approve
+still let a plan through with proposal details open in the Edit details box (F-645). Lesson: a gate the
+person asked for is checked by the server, and the page leads straight to the fix (the box opens, one save
+rebuilds and approves) instead of a disabled button.
 
 ## 6. Deploying is manual and fragile
 
@@ -86,17 +128,19 @@ The free inbox fetch command also had a separate credential path. An operator co
 app while the script kept using an expired host token. J-29 reuses GmailService.fetch for both paths, including
 stored-key precedence and reconnect state (D-206, F-413). Synthetic regression checks cover the original
 mismatch, reconnect recovery, valid host keys and temporary outages. A working host key still supports the
-legacy setup. Live deployed fetch acceptance remains pending.
+legacy setup. Live deployed fetch acceptance remains pending. A follow-up (D-327, F-630) closed the last
+`.env` path: an ended pasted key now also asks for Reconnect, and the Inbox shows the date to renew by.
 
 ## 7. Outside our control
 
 - The Google app stays in Testing mode: only listed test users can sign in, and connections expire every
   7 days (limitation 2).
 - The OSA event proposal is a Microsoft Form behind AUB sign-in; ClubOps prepares the answers but cannot fill
-  it (limitation 3).
+  it (limitation 3). The Proposal tab says so, says why each empty or guessed row is empty or guessed, and lets
+  the cabinet type the answer there (F-632).
 - Whether internal meetings (cabinet training, adviser meeting) need an OSA proposal is not written anywhere we
   can read; we ask OSA instead of guessing. Since F-627 the model reads every-event rules too, and for a meeting
-  that only gathers the club's own officers the plan says "Ask OSA" (with the quoted words) instead of making
+  that only gathers the club's own officers the plan notes "Check with OSA" (with the quoted words) instead of making
   proposal tasks with deadlines that had passed.
 
 ## 8. Three people, three AI assistants

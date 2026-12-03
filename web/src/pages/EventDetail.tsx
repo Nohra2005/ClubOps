@@ -29,11 +29,12 @@ import {
   type ProposalAnswer,
   type DraftType,
   type Warning,
+  unfilledFields,
 } from '../api/types';
 import { AgentSteps } from '../components/AgentSteps';
 import { reminderFingerprint } from './reminderState';
 import { DraftCard } from '../components/DraftCard';
-import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
+import { EventFieldsForm, fieldLabels, validateEventFields } from '../components/EventFieldsForm';
 import { Feedback } from '../components/Feedback';
 import {
   PageHeading,
@@ -48,41 +49,86 @@ import {
   StatusBadge,
 } from '../components/ui';
 import { useAction, useResource } from '../hooks';
-import { copyText, downloadText, formatDate, formatTime, todayInBeirut } from '../lib';
+import {
+  copyText,
+  downloadText,
+  formatDate,
+  formatTime,
+  proposalLine,
+  proposalSummary,
+  todayInBeirut,
+} from '../lib';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 function EditEvent({
   event,
+  approve = false,
   onClose,
   onSaved,
 }: {
   event: EventData;
+  /** Opened by Approve: every field is required, and saving rebuilds and approves (F-645). */
+  approve?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { api } = useApp();
+  const navigate = useNavigate();
   const action = useAction();
   const [fields, setFields] = useState(event.fields);
   const [error, setError] = useState('');
+  // A field the person changed is theirs; an untouched one keeps the server's tag (Default, Missing…).
+  const origins = Object.fromEntries(
+    (Object.keys(fields) as (keyof typeof fields)[]).map((key) => [
+      key,
+      fields[key] !== event.fields[key] || !event.origins?.[key]
+        ? { origin: fields[key] ? 'stated' : 'missing' }
+        : event.origins[key],
+    ]),
+  ) as EventData['origins'];
   return (
-    <Modal open title="Edit event details" onClose={onClose}>
+    <Modal
+      open
+      title={approve ? 'Fill in every detail to approve' : 'Edit event details'}
+      onClose={onClose}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          const error = validateEventFields(fields);
+          const open = approve ? unfilledFields(fields) : [];
+          const error = open.length
+            ? `Fill in: ${open.map((key) => fieldLabels[key]).join(', ')}.`
+            : validateEventFields(fields);
           setError(error ?? '');
           if (error) return;
-          const result = await action.run(() => api.editEvent(event.event_id, fields));
-          if (result.ok) onSaved();
+          const result = await action.run(async () => {
+            await api.editEvent(event.event_id, fields);
+            return approve ? (await api.rebuild(event.event_id)).run_id : '';
+          });
+          if (!result.ok) return;
+          // The new details need a rebuilt plan; the planning page approves it once it is ready.
+          if (result.value)
+            navigate(
+              `/events/new?run=${encodeURIComponent(result.value)}&approve=${encodeURIComponent(event.event_id)}`,
+            );
+          else onSaved();
         }}
       >
         <p>
-          Changing details creates a new revision. Review a rebuilt plan before approving it again.
+          {approve
+            ? 'The OSA proposal needs every detail. Saving rebuilds the plan with them (one AI run, up to $0.05) and approves it as soon as it is ready.'
+            : 'Changing details creates a new revision. Review a rebuilt plan before approving it again.'}
         </p>
-        <EventFieldsForm fields={fields} onChange={setFields} />
+        <EventFieldsForm
+          fields={fields}
+          origins={origins}
+          onChange={setFields}
+          requireAll={approve}
+        />
         <ErrorNotice message={error || action.error} />
         <div className="form-actions">
           <button className="button primary" disabled={action.pending}>
-            {action.pending ? 'Saving…' : 'Save details'}
+            {action.pending ? 'Saving…' : approve ? 'Save and approve' : 'Save details'}
           </button>
           <button type="button" className="button" onClick={onClose}>
             Cancel
@@ -106,7 +152,11 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
       <div>
         <div className="proposal-label">
           <h3>{answer.label}</h3>
-          <OriginTag origin={answer.origin} />
+          {answer.file ? (
+            <span className="origin origin-missing">File · attach on the form</span>
+          ) : (
+            <OriginTag origin={answer.origin} />
+          )}
         </div>
         {editing ? (
           <form
@@ -121,7 +171,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
           >
             <label className="field">
               <span className="sr-only">Answer to {answer.label}</span>
-              <textarea
+              <LimitedTextarea
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 rows={3}
@@ -140,11 +190,14 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
           </form>
         ) : (
           <>
-            <p className={!answer.value ? 'missing-value' : ''}>
-              {api.mode === 'http' && answer.field_id === 'q05'
-                ? 'Enter your AUB ID directly in the OSA form. ClubOps does not save it.'
-                : answer.value || 'Needs your input'}
-            </p>
+            {(answer.value || !answer.note) && (
+              <p className={!answer.value ? 'missing-value' : ''}>
+                {answer.value || 'Needs your input'}
+              </p>
+            )}
+            {answer.note && (
+              <p className={!answer.value ? 'missing-value' : 'source-note'}>{answer.note}</p>
+            )}
             {answer.source ? (
               <SourceChip source={answer.source} />
             ) : (
@@ -154,7 +207,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         )}
         <ErrorNotice message={action.error} />
       </div>
-      {canEdit && api.mode === 'demo' && !editing && (
+      {canEdit && (answer.editable ?? api.mode === 'demo') && !editing && (
         <button
           className="icon-button"
           aria-label={`Edit ${answer.label}`}
@@ -358,7 +411,7 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
                   readOnly={!canEdit}
                 />
               ) : (
-                <textarea
+                <LimitedTextarea
                   rows={3}
                   value={answers[key]}
                   maxLength={2000}
@@ -388,8 +441,8 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
             type="impact_report"
             draft={event.drafts.impact_report}
             canEdit={hasFeature('drafts')}
-            onGenerate={async (instruction) => {
-              await api.draft(event.event_id, 'impact_report', instruction);
+            onGenerate={async (instruction, tone) => {
+              await api.draft(event.event_id, 'impact_report', instruction, tone);
               onSaved();
             }}
             onSave={async (text) => {
@@ -504,7 +557,7 @@ export default function EventDetail() {
   // One list: each approval is its task (D-304). An old ?tab=approvals link opens the tasks.
   const asked = search.get('tab');
   const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<false | 'edit' | 'approve'>(false);
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value?.event_id === id ? event.value : undefined;
@@ -539,7 +592,7 @@ export default function EventDetail() {
                     </Link>
                   )}
                   {canEdit && (
-                    <button className="button" onClick={() => setEditing(true)}>
+                    <button className="button" onClick={() => setEditing('edit')}>
                       <Edit3 size={13} /> Edit details
                     </button>
                   )}
@@ -592,7 +645,7 @@ export default function EventDetail() {
                     Earliest possible date: {formatDate(data.agent_run.infeasible.earliest_date)}.
                   </p>
                   {canEdit && (
-                    <button className="button small" onClick={() => setEditing(true)}>
+                    <button className="button small" onClick={() => setEditing('edit')}>
                       Change date
                     </button>
                   )}
@@ -846,21 +899,14 @@ export default function EventDetail() {
                 <div className="panel-header">
                   <div>
                     <h2>The OSA proposal draft</h2>
-                    <p>33 questions. Check missing answers and every source before submitting.</p>
+                    <p>{proposalSummary(data.proposal)}</p>
                   </div>
                   <div className="compact-actions">
                     <button
                       className="button small"
                       onClick={async () => {
                         const result = await action.run(() =>
-                          copyText(
-                            data.proposal
-                              .map(
-                                (a) =>
-                                  `${a.field_id.toUpperCase()} · ${a.label}\n${a.value || '[Needs your input]'}`,
-                              )
-                              .join('\n\n'),
-                          ),
+                          copyText(data.proposal.map(proposalLine).join('\n\n')),
                         );
                         if (result.ok) notify('Proposal copied. Nothing was submitted.');
                       }}
@@ -872,12 +918,7 @@ export default function EventDetail() {
                       onClick={() =>
                         downloadText(
                           `${data.event_id}-proposal.txt`,
-                          data.proposal
-                            .map(
-                              (a) =>
-                                `${a.field_id.toUpperCase()} · ${a.label}\n${a.value || '[Needs your input]'}`,
-                            )
-                            .join('\n\n'),
+                          data.proposal.map(proposalLine).join('\n\n'),
                         )
                       }
                     >
@@ -892,8 +933,10 @@ export default function EventDetail() {
                 )}
                 {api.mode === 'http' && (
                   <p className="inline-note">
-                    Copy these answers into the OSA form and make any corrections there. To update
-                    event details in ClubOps, use Edit details and rebuild the plan.
+                    ClubOps cannot submit this form: the OSA proposal is a Microsoft Form behind AUB
+                    sign-in. Fill or fix an answer here, then copy the answers into the OSA form and
+                    attach the files. An answer typed here changes only this draft; to change the
+                    event itself, use Edit details and rebuild the plan.
                   </p>
                 )}
                 {data.proposal.map((answer) => (
@@ -927,8 +970,8 @@ export default function EventDetail() {
                       type={type}
                       draft={data.drafts[type]}
                       canEdit={hasFeature('drafts')}
-                      onGenerate={async (instruction) => {
-                        await api.draft(id, type, instruction);
+                      onGenerate={async (instruction, tone) => {
+                        await api.draft(id, type, instruction, tone);
                         event.reload();
                       }}
                       onSave={async (text) => {
@@ -974,16 +1017,29 @@ export default function EventDetail() {
             {data.agent_run && <AgentSteps run={data.agent_run} folded />}
             {data.status === 'planned' && !data.plan_outdated && hasFeature('approve_plans') && (
               <ApproveBar
-                title="Ready for your cabinet's approval."
+                title={
+                  data.fields.title
+                    ? "Ready for your cabinet's approval."
+                    : 'Add the event’s title before approving.'
+                }
                 description={
-                  api.mode === 'demo'
-                    ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
-                    : 'Approving adds the plan’s tasks to your club calendar.'
+                  !data.fields.title
+                    ? 'The plan has no title yet. Press Request changes, type the title, then rebuild the plan.'
+                    : unfilledFields(data.fields).length
+                      ? `${unfilledFields(data.fields).length} event details are still open. Approve asks for them first.`
+                      : api.mode === 'demo'
+                        ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
+                        : 'Approving adds the plan’s tasks to your club calendar.'
                 }
                 pending={action.pending}
-                blocked={staleApproval || unconfirmedApproval || event.loading}
-                onChanges={() => setEditing(true)}
+                blocked={staleApproval || unconfirmedApproval || event.loading || !data.fields.title}
+                onChanges={() => setEditing('edit')}
                 onApprove={async () => {
+                  // The proposal needs every detail: an open one opens the box instead (F-645).
+                  if (unfilledFields(data.fields).length) {
+                    setEditing('approve');
+                    return;
+                  }
                   const result = await action.run(async () => {
                     try {
                       return await api.approvePlan(id, data.revision);
@@ -1017,6 +1073,7 @@ export default function EventDetail() {
             {editing && (
               <EditEvent
                 event={data}
+                approve={editing === 'approve'}
                 onClose={() => setEditing(false)}
                 onSaved={() => {
                   setEditing(false);

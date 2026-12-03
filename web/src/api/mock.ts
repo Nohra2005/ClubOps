@@ -24,6 +24,7 @@ import {
   type ReviewCard,
   type Role,
   type Workspace,
+  unfilledFields,
 } from './types';
 
 export interface StorageLike {
@@ -401,7 +402,11 @@ export function createMockTransport(
             { origin: fields[k as keyof EventFields] ? 'stated' : 'missing' },
           ]),
         );
-      } else event.fields.has_prizes = text;
+      } else {
+        // stored as the box's own choice, as the server does (F-643), so the box shows the answer (F-645)
+        const said = text.trim().toLowerCase();
+        event.fields.has_prizes = ['yes', 'no'].includes(said) ? said : '';
+      }
       run.status = 'working';
       run.phase = 'planning';
       run.polls = 0;
@@ -428,6 +433,8 @@ export function createMockTransport(
       const event = findEvent(data, path.split('/')[2]);
       if (event.plan_outdated || event.revision !== body.revision || event.status !== 'planned')
         throw new ApiError('This plan changed. Rebuild and review it before approving.', 409);
+      if (unfilledFields(event.fields).length)
+        throw new ApiError('Fill every event detail before approving.', 422);
       event.status = 'approved';
       event.approved_at = now();
       event.approved_by =
@@ -444,9 +451,11 @@ export function createMockTransport(
           : type === 'expense'
             ? `Expense draft · ${event.title}\nEstimated budget: ${event.fields.budget || 'to confirm'} USD\nItems and totals: add verified amounts before submitting.\nThis text does not replace the official Expense Form.`
             : `${event.title}\n${event.fields.date} · ${event.fields.time}\n${event.venue}\n\n${event.fields.description}\n\n${body.instruction ? `Requested change: ${String(body.instruction).slice(0, 500)}` : 'Check all details before sharing.'}`;
+      const tone = body.tone === 'casual' || body.tone === 'formal' ? body.tone : 'usual';
       const draft: Draft = {
         type,
-        text,
+        text: tone === 'casual' ? `${text} 🏃` : text,
+        tone,
         updated_at: now(),
         ...(type === 'sponsor_email'
           ? { recipient: 'sponsor@example.com', subject: `${event.title} · partnership enquiry` }
@@ -885,6 +894,8 @@ export function createMockTransport(
           actor: 'You',
         });
         fact.statement = requiredText(body.text);
+        if (body.applies_to === 'event' || body.applies_to === 'club' || body.applies_to === 'both')
+          fact.applies_to = body.applies_to;
       } else if (action === 'knowledge-retire') {
         const fact = data.knowledge.find((k) => k.item_id === body.item_id);
         if (!fact) throw new ApiError('Fact not found.', 404);

@@ -17,7 +17,7 @@ from clubops.api.store import PlannedEvent, UploadRecord
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
 from clubops.contracts.drafts import Draft, DraftType
-from clubops.contracts.event import Audience, EventRecord, EventSpec
+from clubops.contracts.event import Audience, EventRecord, EventSpec, Funding
 from clubops.contracts.knowhow import (
     ItemStatus,
     Kind,
@@ -89,34 +89,92 @@ def _local(dt: datetime | None) -> datetime | None:
     return dt.astimezone(BEIRUT) if dt else None
 
 
+AUDIENCES = {
+    Audience.AUB_ONLY: "AUB students only",
+    Audience.AUB_AND_GUESTS: "AUB and outside guests",
+    Audience.CABINET_ONLY: "Only the club's cabinet",
+}
+# The values a choice field takes, besides "" (not confirmed yet). The web form offers exactly these (its
+# web/src/api/fieldChoices.json is checked against this in the tests), so a choice never shows blank (F-643).
+CHOICES = {
+    "audience": list(AUDIENCES.values()),
+    "sponsors": ["yes", "no"],
+    "has_prizes": ["yes", "no"],
+    "catering": ["yes", "no"],
+}
+
+
+def _sponsors(spec: EventSpec) -> str:
+    """What the rules read about sponsors (F-642): the cabinet's yes or no, else the funding when it is known."""
+    if spec.has_sponsors is not None:
+        return "yes" if spec.has_sponsors else "no"
+    if not spec.funding:
+        return ""
+    return "yes" if Funding.EXTERNAL_SPONSOR in spec.funding else "no"
+
+
 def fields(spec: EventSpec) -> dict[str, str]:
+    """The event's details as the Edit details box shows them; `apply_fields` reads every one back (F-643)."""
     start, end = _local(spec.start), _local(spec.end)
     yes_no = {True: "yes", False: "no", None: ""}
-    audience = {Audience.AUB_ONLY: "AUB students only", Audience.AUB_AND_GUESTS: "AUB and outside guests", None: ""}
     attendance = spec.expected_attendance
+    people = (
+        ""
+        if attendance is None
+        else str(attendance.low)
+        if attendance.low == attendance.high
+        else f"{attendance.low}-{attendance.high}"
+    )
     return {
         "title": spec.title or "",
         "date": start.date().isoformat() if start else "",
         "time": start.strftime("%H:%M") if start else "",
         "end_time": end.strftime("%H:%M") if end else "",
         "venue": spec.venue.name if spec.venue else "",
-        "audience": audience[spec.audience],
-        "expected_attendance": f"{attendance.low}-{attendance.high}" if attendance else "",
+        "audience": AUDIENCES[spec.audience] if spec.audience else "",
+        "expected_attendance": people,
         "budget": str(spec.estimated_budget.amount) if spec.estimated_budget else "",
-        "sponsors": "",
+        "sponsors": _sponsors(spec),
         "has_prizes": yes_no[spec.has_prizes],
         "catering": yes_no[spec.has_catering],
-        "partner_clubs": ", ".join(spec.collaborating_clubs),
+        # None recorded = none assumed, as the rules read it; shown as a default to check, never as missing (F-645)
+        "partner_clubs": ", ".join(spec.collaborating_clubs) or NO_PARTNERS,
         "description": spec.description or "",
     }
+
+
+NO_PARTNERS = "None"
+
+
+def _day(moment: datetime) -> str:
+    return f"{moment.strftime('%A')} {moment.day} {moment.strftime('%B %Y')}"  # as the proposal writes it
+
+
+def draft_facts(spec: EventSpec) -> dict[str, str]:
+    """The known details as a draft gets them. The box's date is a storage format (2026-12-08) and drafts copied it
+    as it was, so code writes the day out exactly, weekday included; the model never works one out (F-646)."""
+    facts = {k: v for k, v in fields(spec).items() if v}
+    start, end = _local(spec.start), _local(spec.end)
+    if start:
+        facts["date"] = _day(start)
+        if end and end.date() != start.date():
+            facts["end_date"] = _day(end)
+    return facts
 
 
 FIELD_NAMES = {"end": "end_time", "has_catering": "catering"}
 
 
+def unfilled(spec: EventSpec) -> list[str]:
+    """The Edit details fields still Missing or "Not confirmed yet": Approve needs every one (F-645)."""
+    return [k for k, v in fields(spec).items() if not v]
+
+
 def _origins(spec: EventSpec) -> dict[str, dict[str, str]]:
     # A value the planner set itself (an assumed end, a "not needed" no) is a default, never "You said" (F-621).
     assumed = {FIELD_NAMES.get(k, k) for k in spec.assumed}
+    if not spec.collaborating_clubs:
+        assumed.add("partner_clubs")
     return {
         k: {"origin": "missing" if not v else "default" if k in assumed else "stated"} for k, v in fields(spec).items()
     }
@@ -205,6 +263,7 @@ def approvals(
     if event.rules is None:
         return []
     due = {t.task_id: t.due.isoformat() for t in (event.plan.tasks if event.plan else [])}
+    tasked = {t.requirement_id for t in (event.plan.tasks if event.plan else []) if t.requirement_id}
     reasons = {v.item_id: v.reason for v in event.rules.verdicts if v.verdict is not Applicability.NOT_APPLICABLE}
     verdicts = {v.item_id: v for v in event.rules.verdicts}
     out = []
@@ -224,6 +283,7 @@ def approvals(
             "deadline": "" if d.uncertain else due.get(req.requirement_id, ""),
             "status": status,
             "uncertain": d.uncertain,
+            "has_task": req.requirement_id in tasked,  # e.g. the standard impact-report step (F-641)
             "source": source(item) if item else {"item_id": rule_id, "label": "Rule no longer current"},
         }
         if today and row["deadline"] and row["deadline"] < today.isoformat() and status == "needed":
@@ -242,8 +302,18 @@ def plan_notes(spec: EventSpec, approval_rows: list[dict[str, Any]]) -> list[str
     for row in approval_rows:
         if row.get("passed"):
             notes.append(f"Too late: {row['name']} was due {row['deadline']}. Ask OSA for an exception.")
-        elif row["uncertain"] and row["status"] == "ask_osa":
-            notes.append(f"Ask OSA: {row['name']}. {row.get('why') or ''}".strip())
+        elif row["uncertain"] and row["status"] == "ask_osa":  # a plain remark that says what is unknown (F-638)
+            # the note says what the plan really holds (F-641); a reason already ending a sentence gets no 2nd stop
+            why = (row.get("why") or "").strip()
+            why = f" Detail: {why}{'' if why.endswith(('.', '!', '?')) else '.'}" if why else ""
+            plan_part = (
+                ". The plan keeps its task: mark it not needed if OSA says so."
+                if row.get("has_task")
+                else ", so the plan has no task for it."
+            )
+            notes.append(
+                f"Check with OSA: no source settles whether {row['name']} is needed for this event{plan_part}{why}"
+            )
         elif row["uncertain"] and row["status"] == "needed":
             notes.append(f"Not confirmed: {row.get('question') or 'does this apply?'} ({row['name']})")
     return notes
@@ -364,6 +434,7 @@ def draft(d: Draft) -> dict[str, Any]:
         "template_version": d.template_version,
         "based_on": d.based_on,
         "state": d.state,
+        "tone": d.tone.value,
     }
     if d.subject is not None:
         out["subject"] = d.subject

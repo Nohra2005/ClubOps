@@ -94,7 +94,7 @@ export function proposalFor(fields: EventFields, clubName: string): ProposalAnsw
     23: fields.expected_attendance,
     25: 'Free entry',
     27: fields.budget === '0' ? 'No expenses' : 'To confirm',
-    28: fields.catering === 'No' ? 'Not applicable' : fields.sponsors,
+    28: fields.catering === 'no' ? 'Not applicable' : fields.sponsors,
     32: 'Robin Taylor',
   };
   return proposalLabels.map((label, i) => ({
@@ -114,6 +114,12 @@ export function proposalFor(fields: EventFields, clubName: string): ProposalAnsw
             kind: 'note' as const,
             quote: 'Synthetic cabinet profile used only for the frontend demo.',
           },
+        }
+      : {}),
+    ...([5, 8].includes(i + 1)
+      ? {
+          editable: false,
+          note: 'ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form.',
         }
       : {}),
   }));
@@ -143,13 +149,13 @@ export function eventFor(
     time: '17:00',
     end_time: '18:30',
     venue: 'Campus meeting point',
-    audience: 'Club members',
+    audience: 'AUB students only',
     expected_attendance: '30–40',
     budget: '0',
-    sponsors: clubName === 'Running Club' ? 'Cedar Coffee (not confirmed)' : '',
-    has_prizes: 'No',
-    catering: 'No',
-    partner_clubs: '',
+    sponsors: clubName === 'Running Club' ? 'yes' : '',
+    has_prizes: 'no',
+    catering: 'no',
+    partner_clubs: 'None',
     description:
       'An easy-paced, welcoming run around campus. Meet the cabinet, find your pace group, and stay for a chat afterward.',
   };

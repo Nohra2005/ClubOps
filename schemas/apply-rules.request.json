@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.13.0 \u00b7 capability apply-rules 0.2.1 \u00b7 generated",
+  "$comment": "clubops 0.15.0 \u00b7 capability apply-rules 0.2.2 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -34,7 +34,8 @@
     "Audience": {
       "enum": [
         "aub_students_only",
-        "aub_and_non_aub_students"
+        "aub_and_non_aub_students",
+        "club_cabinet_only"
       ],
       "title": "Audience",
       "type": "string"
@@ -362,6 +363,19 @@
           ],
           "default": null,
           "title": "Has Sales"
+        },
+        "has_sponsors": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the cabinet's yes or no on sponsors (Edit details); a 'no' is kept even when the funding is not known yet, so the sponsor rules and the plan drop sponsor work (F-642)",
+          "title": "Has Sponsors"
         },
         "materials": {
           "anyOf": [

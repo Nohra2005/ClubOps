@@ -23,11 +23,20 @@ class DraftType(StrEnum):
 EMAIL_TYPES = frozenset({DraftType.SPONSOR_EMAIL})
 
 
+class Tone(StrEnum):
+    """How a draft sounds (D-336). Only the wording changes; the facts in it never do."""
+
+    USUAL = "usual"  # the draft type's own voice, as before
+    CASUAL = "casual"  # friendly, a few emoji
+    FORMAL = "formal"  # polite, no emoji or slang
+
+
 class DraftRequest(Contract):
     club_id: ClubId
     event_id: EventId
     draft_type: DraftType
     instruction: Untrusted | None = Field(default=None, description="'what should change?' when rewriting a draft")
+    tone: Tone = Tone.USUAL
 
 
 class Draft(Contract):
@@ -37,6 +46,7 @@ class Draft(Contract):
     subject: str | None = Field(default=None, max_length=200)
     body: str = Field(min_length=1, max_length=5000)
     based_on: list[ItemId] = Field(default_factory=list, description="know-how the draft used")
+    tone: Tone = Field(default=Tone.USUAL, description="the tone it was written in; a rewrite keeps it")
     state: Literal["draft"] = "draft"
 
     @model_validator(mode="after")

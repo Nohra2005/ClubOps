@@ -13,11 +13,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import httpx
 
 from clubops.calendar.connect import ConnectionVault, authorization_url, token_key
-from clubops.gmail_access import GmailKeyError, access_token, cabinet_senders, parse_extra_senders
+from clubops.gmail_access import GmailKeyError, GmailKeyExpired, access_token, cabinet_senders, parse_extra_senders
 from clubops.inbox.capture import PendingInbox
 from clubops.inbox.gmail import GmailGateway
 from clubops.inbox.guards import InboxLedger
@@ -28,8 +29,11 @@ REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 PROFILE_URL = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
 SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 KEY = "gmail"  # the one inbox of this host, stored under this name in the vault
-RECONNECT_HINT = "Gmail access ended. An operator needs to open Inbox and choose Reconnect Gmail."
+RECONNECT_HINT = "Gmail access ended. An operator needs to open Inbox and choose Reconnect Gmail inbox."
+CONNECT_HINT = "The Gmail inbox is not connected. An operator needs to open Inbox and choose Connect Gmail inbox."
+RENEW_AFTER = timedelta(days=6)  # Testing mode: Google ends a key 7 days after it was given; renew a day early
 WRONG_ACCOUNT = "That is not the ClubOps inbox account. Sign in with the account that receives the forwarded mail."
+BEIRUT = ZoneInfo("Asia/Beirut")
 FETCH_EVERY = timedelta(seconds=20)  # a click cannot hammer Gmail
 
 
@@ -90,6 +94,7 @@ class GmailService:
         self.vault = ConnectionVault(data_dir, token_key(session_secret or "dev-only-secret", settings.token_key))
         self._lock = threading.Lock()
         self._last: tuple[datetime, dict[str, int]] | None = None
+        self._host_key_ended = False  # the pasted key was refused: the app offers Reconnect instead of an .env edit
 
     def is_operator(self, email: str) -> bool:
         return email.strip().casefold() in self.settings.operators
@@ -97,7 +102,8 @@ class GmailService:
     # ------------------------------------------------------------ the key
 
     def _access_token(self) -> str:
-        """The connected key, else the host's pasted key. A connected key Google ended is never swapped."""
+        """The connected key, else the host's pasted key. A connected key Google ended is never swapped. When the
+        app can connect, every ended or missing key points to the in-app Connect, never to an .env edit."""
         s = self.settings
         if self.vault.has(KEY):
             saved = None if self.vault.needs_reconnect(KEY) else self.vault.load(KEY)
@@ -105,18 +111,33 @@ class GmailService:
                 raise GmailKeyError(RECONNECT_HINT)
             try:
                 return access_token(s.client_id, s.client_secret, saved, transport=self.transport)
-            except GmailKeyError:
+            except GmailKeyExpired:
                 self.vault.mark_reconnect(KEY)
                 raise GmailKeyError(RECONNECT_HINT) from None
-        return access_token(s.client_id, s.client_secret, s.refresh_token, transport=self.transport)
+        if not s.has_key and s.can_connect:
+            raise GmailKeyError(CONNECT_HINT)
+        try:
+            return access_token(s.client_id, s.client_secret, s.refresh_token, transport=self.transport)
+        except GmailKeyExpired:
+            if not s.can_connect:
+                raise
+            self._host_key_ended = True
+            raise GmailKeyError(RECONNECT_HINT) from None
 
     def state(self) -> dict[str, object]:
-        """No key, address or mail is ever included. ``state``: not_set_up, not_connected, connected, reconnect."""
+        """No key, address or mail is ever included. ``state``: not_set_up, not_connected, connected, reconnect.
+        ``renew_by`` (Beirut date) is the last day to press Reconnect before Google ends an in-app key."""
         if self.vault.has(KEY):
-            state = "reconnect" if self.vault.needs_reconnect(KEY) else "connected"
-            return {"state": state, "source": "app", "can_connect": self.settings.can_connect}
+            if self.vault.needs_reconnect(KEY):
+                return {"state": "reconnect", "source": "app", "can_connect": self.settings.can_connect}
+            out: dict[str, object] = {"state": "connected", "source": "app", "can_connect": self.settings.can_connect}
+            since = self.vault.connected_at(KEY)
+            if since is not None:
+                out["renew_by"] = (since + RENEW_AFTER).astimezone(BEIRUT).date().isoformat()
+            return out
         if self.settings.has_key:
-            return {"state": "connected", "source": "host", "can_connect": self.settings.can_connect}
+            state = "reconnect" if self._host_key_ended else "connected"
+            return {"state": state, "source": "host", "can_connect": self.settings.can_connect}
         return {
             "state": "not_connected" if self.settings.can_connect else "not_set_up",
             "source": None,

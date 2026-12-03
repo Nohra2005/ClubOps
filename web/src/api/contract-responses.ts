@@ -263,5 +263,6 @@ export function readDraft(value: unknown, eventId: string, type: DraftType): Dra
     template_version: text(data.template_version, 40),
     based_on: itemIds(data.based_on),
     state: 'draft',
+    tone: data.tone === 'casual' || data.tone === 'formal' ? data.tone : 'usual',
   };
 }

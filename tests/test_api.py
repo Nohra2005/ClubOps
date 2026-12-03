@@ -3,8 +3,9 @@ cabinet. A scripted model stands in for the real one. Synthetic people and event
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -21,7 +22,7 @@ from clubops.api.security import MemberStore
 from clubops.api.setup import QUESTIONS
 from clubops.api.store import ApiStore
 from clubops.capabilities.runner import Usage
-from clubops.contracts.common import Role
+from clubops.contracts.common import Money, Role
 from clubops.contracts.event import Admission, AttendanceRange, Audience, EventType, Funding, Venue, VenueKind
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
@@ -49,7 +50,9 @@ FACTS = EventFacts(
     expected_attendance=AttendanceRange(low=20, high=40),  # the rest of what the OSA proposal needs (D-276)
     admission=Admission.FREE,
     funding=[Funding.NO_EXPENSES],
+    estimated_budget=Money(amount=Decimal(0), currency="USD"),  # every Edit details field is filled (F-645)
     needs_materials=False,
+    sdgs=["SDG 3: Good Health and Well-Being"],  # chosen, so the SDG check at finish does not ask (F-637)
 )
 PLAN = [
     step(Tool.UPDATE_EVENT, facts=FACTS),
@@ -62,10 +65,12 @@ PLAN = [
 
 
 class Script:
-    def __init__(self, steps: list[NextStep]) -> None:
+    def __init__(self, steps: list[NextStep], prompts: list[str] | None = None) -> None:
         self.steps = list(steps)
+        self.prompts = prompts if prompts is not None else []
 
     def __call__(self, prompt: str, budget: Budget) -> NextStep:
+        self.prompts.append(prompt)
         budget.check()
         budget.charge(Usage(cost_usd=Decimal("0.001")))
         return quoted(self.steps.pop(0), prompt)
@@ -76,10 +81,13 @@ class Scripts:
 
     def __init__(self) -> None:
         self.queue: list[list[NextStep]] = []
+        self.prompts: list[str] = []  # every planner prompt, in order
 
     def factory(self) -> Callable[[KnowHowStore, Directory, Callable[[RunState], None]], Planner]:
         def make(store: KnowHowStore, directory: Directory, on_step: Callable[[RunState], None]) -> Planner:
-            return Planner(Script(self.queue.pop(0) if self.queue else []), store, directory, on_step=on_step)
+            return Planner(
+                Script(self.queue.pop(0) if self.queue else [], self.prompts), store, directory, on_step=on_step
+            )
 
         return make
 
@@ -264,6 +272,62 @@ def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: 
     assert edited["plan_outdated"] and edited["fields"]["has_prizes"] == "yes"
     r = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": edited["revision"]}, headers=HEADERS)
     assert r.status_code == 409  # the plan is for the old details
+
+
+def test_approve_needs_every_edit_box_field_filled(client: TestClient, scripts: Scripts) -> None:
+    """F-645: a plan could be approved with the proposal's details still Missing or "Not confirmed yet". Approve now
+    needs every Edit details field; an explicit "no", 0 or "None" is an answer."""
+    sign_in(client)
+    open_facts = FACTS.model_copy(update={"estimated_budget": None, "has_prizes": None})
+    run = client.get(f"/api/runs/{plan(client, scripts, [step(Tool.UPDATE_EVENT, facts=open_facts), *PLAN[1:]])}")
+    url = f"/api/events/{run.json()['event_id']}"
+    detail = client.get(url).json()
+    # no partner clubs recorded reads as none, as the rules read it: a default to check, never "Missing"
+    assert detail["fields"]["partner_clubs"] == "None" and detail["origins"]["partner_clubs"]["origin"] == "default"
+    r = client.post(f"{url}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS)
+    assert r.status_code == 422 and r.json()["detail"].endswith("Still open: budget, prizes.")
+    filled = {"budget": "0", "has_prizes": "no", "partner_clubs": "none"}
+    edited = client.patch(url, json={"fields": filled}, headers=HEADERS).json()
+    assert edited["fields"]["budget"] == "0" and edited["fields"]["partner_clubs"] == "None"
+    scripts.queue.append(PLAN[1:])
+    rebuilt = client.post(f"{url}/rebuild", headers=HEADERS).json()
+    assert client.get(f"/api/runs/{rebuilt['run_id']}").json()["status"] == "done"
+    revision = client.get(url).json()["revision"]
+    r = client.post(f"{url}/approve-plan", json={"revision": revision}, headers=HEADERS)
+    assert r.status_code == 200 and r.json()["status"] == "approved"
+
+
+def test_every_field_the_edit_box_shows_is_read_back(client: TestClient, scripts: Scripts) -> None:
+    """F-643: Edit details showed sponsors, budget, expected people and partner clubs but dropped them on save, so
+    "no sponsors" changed nothing; its choices did not match the stored values, so a "yes" showed blank."""
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    url = f"/api/events/{event_id}"
+    before = client.get(url).json()["fields"]
+    assert before["expected_attendance"] == "20-40" and before["sponsors"] == "no"  # funding: no expenses
+    edits = {
+        "expected_attendance": "45",
+        "budget": "120.50",
+        "sponsors": "yes",
+        "partner_clubs": "Hiking Club",
+        "audience": "AUB students only",
+        "has_prizes": "yes",
+        "catering": "yes",
+    }
+    covered = {"title", "date", "time", "end_time", "venue", "description"}  # read back by the older tests
+    assert set(before) == set(edits) | covered  # a new box field must be read back too
+    after = client.patch(url, json={"fields": edits}, headers=HEADERS).json()["fields"]
+    assert {k: after[k] for k in edits} == edits | {"partner_clubs": "hiking-club"}
+    no = client.patch(url, json={"fields": {"sponsors": "no"}}, headers=HEADERS).json()
+    assert no["fields"]["sponsors"] == "no" and no["fields"]["budget"] == "120.50"
+    for bad in ({"audience": "Club members"}, {"sponsors": "maybe"}, {"expected_attendance": "lots"}):
+        assert client.patch(url, json={"fields": bad}, headers=HEADERS).status_code == 422, bad
+
+
+def test_the_web_form_offers_exactly_the_stored_choices() -> None:
+    """F-643: the form offered "Yes" and "Club members" while the server stores "yes" and has no such audience."""
+    web = json.loads((Path(__file__).parents[1] / "web/src/api/fieldChoices.json").read_text())
+    assert web == views.CHOICES
 
 
 def test_a_task_can_be_marked_done(client: TestClient, scripts: Scripts) -> None:
@@ -562,6 +626,38 @@ def test_a_president_can_label_a_rule_in_review_and_only_both_rules_show_as_tips
     assert "kh-rule-elections" not in {r["item_id"] for r in detail["not_needed"]}  # club-only: not listed (F-546)
 
 
+def test_a_guessed_rule_label_can_be_changed_at_review_and_later_in_knowledge(
+    client: TestClient, data_dir: Path
+) -> None:
+    """F-631: Review shows ClubOps' guess on every rule card; a wrong guess (a room contact labelled "event") is
+    changed before approving, and an approved rule's label is changed later from Knowledge, as a new version."""
+    from clubops.contracts.knowhow import RuleDetails
+    from clubops.knowhow.backends import open_club_store_backend
+    from tests.factories import rule
+
+    guessed = rule("kh-rule-room-contact")
+    assert isinstance(guessed.details, RuleDetails)
+    guessed = guessed.model_copy(update={"details": guessed.details.model_copy(update={"applies_to": "event"})})
+    store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
+    store.submit(proposal(guessed, pid="p-10"))
+    store.close()
+
+    sign_in(client)
+    card = next(c for c in client.get("/api/review").json() if c["id"] == "p-10")
+    assert card["applies_to"] == "event"  # the guess the card preselects
+    done = client.post("/api/review/p-10", json={"decision": "approve", "applies_to": "both"}, headers=HEADERS)
+    assert done.status_code == 200
+    item = client.get("/api/knowledge/kh-rule-room-contact").json()
+    assert item["applies_to"] == "both"
+    edited = client.post(
+        "/api/knowledge/kh-rule-room-contact/edit",
+        json={"text": item["statement"], "applies_to": "club"},
+        headers=HEADERS,
+    )
+    assert edited.status_code == 200 and edited.json()["applies_to"] == "club"
+    assert edited.json()["statement"] == item["statement"]
+
+
 def test_a_restriction_is_a_warning_to_read_not_an_approval_or_a_task(
     client: TestClient, data_dir: Path, scripts: Scripts
 ) -> None:
@@ -634,7 +730,7 @@ def test_the_proposal_tab_hides_rows_that_do_not_apply_and_never_fills_a_non_aub
 
 def test_the_proposal_tab_shows_speaker_details_and_lets_a_person_correct_them(template: Any) -> None:
     """F-623: the Proposal tab skipped every file question, so Q21's speaker names never showed and could not
-    be typed. The other file-only questions stay off the tab."""
+    be typed. The other file questions show as files to attach, never typed (F-632)."""
     from datetime import date
     from types import SimpleNamespace
 
@@ -649,11 +745,107 @@ def test_the_proposal_tab_shows_speaker_details_and_lets_a_person_correct_them(t
     rows = {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
     assert rows["q21"]["value"] == "Sam Synthetic, Lebanese, Sports nutrition"
     assert rows["q21"]["origin"] == "stated"
-    assert not {"q29", "q30", "q31"} & set(rows)
+    assert all(rows[q]["file"] and not rows[q]["editable"] for q in ("q29", "q30", "q31"))
+    assert "CV" in rows["q21"]["note"]
     assert editable_field("q21") is None
     assert editable_field("q29") is not None
     typed = proposal_rows(spec, [boss], "m-president", date(2026, 12, 1), {"q21": "Sam Synthetic, French, Recovery"})
     assert {r["field_id"]: r["value"] for r in typed}["q21"] == "Sam Synthetic, French, Recovery"
+
+
+def test_the_proposal_tab_keeps_the_sdg_question_to_type_when_none_was_chosen(template: Any) -> None:
+    """F-637: an empty optional row was hidden, so with no SDG chosen Q12 vanished and nobody could add one. It now
+    shows empty with a note and keeps a typed answer; chosen SDGs show as ClubOps's guess to check."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import NO_SDG_NOTE, proposal_rows
+    from clubops.contracts.common import Role
+    from tests.test_proposal_draft import request
+
+    spec = request(template).spec.model_copy(update={"sdgs": []})
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@aub.edu.lb")
+    rows = {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
+    assert rows["q12"]["value"] == "" and rows["q12"]["origin"] == "missing" and rows["q12"]["editable"]
+    assert rows["q12"]["note"] == NO_SDG_NOTE
+    typed = proposal_rows(spec, [boss], "m-president", date(2026, 12, 1), {"q12": "SDG 4: Quality Education"})
+    assert {r["field_id"]: r["value"] for r in typed}["q12"] == "SDG 4: Quality Education"
+    picked = proposal_rows(spec.model_copy(update={"sdgs": [3]}), [boss], "m-president", date(2026, 12, 1))
+    q12 = next(r for r in picked if r["field_id"] == "q12")
+    assert q12["value"] == "SDG 3: Good Health and Well-Being" and q12["origin"] == "inferred"
+
+
+def test_the_proposal_tab_keeps_q21_to_type_when_the_rules_found_a_speaker_nobody_recorded(template: Any) -> None:
+    """F-635 (live L06, L08): the speaker rule applied from the words but no speaker was recorded, so Q21 was hidden
+    and could not be typed. It now shows empty, quoting what the rules found; with no such rule it stays off."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import proposal_rows
+    from clubops.contracts.common import Role
+    from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
+    from tests.test_proposal_draft import request
+
+    spec = request(template).spec
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@aub.edu.lb")
+    found = RuleVerdict(
+        item_id="kh-aub-speakers",
+        item_version=1,
+        verdict=Applicability.APPLIES,
+        reason="synthetic",
+        facts_used=["spec.description", "spec.speakers"],
+        quote="three alumni",
+    )
+    applied = RuleApplication(
+        event_id=spec.event_id,
+        spec_revision=spec.revision,
+        rulebook=[("kh-aub-speakers", 1)],
+        verdicts=[found],
+        requirements=[],
+    )
+    day = date(2026, 12, 1)
+    assert "q21" not in {r["field_id"] for r in proposal_rows(spec, [boss], "m-president", day)}
+    rows = {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", day, applied=applied)}
+    assert rows["q21"]["origin"] == "missing" and rows["q21"]["editable"] and "three alumni" in rows["q21"]["note"]
+    typed = proposal_rows(
+        spec, [boss], "m-president", day, {"q21": "Sam Synthetic, Lebanese, Careers"}, applied=applied
+    )
+    assert {r["field_id"]: r["value"] for r in typed}["q21"] == "Sam Synthetic, Lebanese, Careers"
+
+
+def test_the_proposal_tab_says_why_a_row_is_empty_and_answers_what_was_never_asked(template: Any) -> None:
+    """F-632: empty rows said only "Needs your input", Q48/Q52 were never filled, files were hidden and live answers
+    could not be typed. Each empty or guessed row now says why and what to do; Q48/Q52 default to "No" only when no
+    second caterer or partner club was given."""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from clubops.api.proposal_view import proposal_rows
+    from clubops.contracts.common import Role
+    from clubops.contracts.event import Catering
+    from tests.test_proposal_draft import request
+
+    base = request(template).spec.model_copy(update={"has_catering": True})
+    boss = SimpleNamespace(role=Role.PRESIDENT, member_id="m-president", name="Alex Sample", email="alex@aub.edu.lb")
+
+    def rows_of(spec: Any) -> dict[str, dict[str, Any]]:
+        return {r["field_id"]: r for r in proposal_rows(spec, [boss], "m-president", date(2026, 12, 1))}
+
+    rows = rows_of(base)
+    assert rows["q48"]["value"] == "No" and rows["q48"]["origin"] == "default" and rows["q48"]["note"]
+    assert rows["q52"]["value"] == "No" and rows["q52"]["origin"] == "default"
+    assert "q49" not in rows  # the second option's details hide once Q48 is No
+    assert rows["q05"]["note"].startswith("ClubOps never stores") and not rows["q05"]["editable"]
+    assert rows["q32"]["value"] == "" and "adviser" in rows["q32"]["note"]  # no adviser account: say how to fix
+    assert all(r["note"] for r in rows.values() if not r["value"])
+    assert rows["q09"]["editable"] and "note" not in rows["q09"]
+
+    two = base.model_copy(
+        update={"catering": Catering(suppliers=["Cafe A", "Cafe B"]), "collaborating_clubs": ["chess"]}
+    )
+    rows = rows_of(two)
+    assert rows["q48"]["origin"] == "missing" and "more than one caterer" in rows["q48"]["note"]
+    assert rows["q52"]["origin"] == "missing" and "chess" in rows["q52"]["note"]
 
 
 def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_dir: Path, scripts: Scripts) -> None:
@@ -901,6 +1093,82 @@ def test_write_draft_works_live_is_kept_and_can_be_edited(data_dir: Path, script
         assert unwritten.status_code == 404
         assert c.post("/api/events/nope/drafts/announcement", json={}, headers=HEADERS).status_code == 404
         assert len(model.prompts) == 2
+
+
+def test_draft_tone_reaches_the_model_is_kept_and_never_lets_facts_go(data_dir: Path, scripts: Scripts) -> None:
+    """Drafts had one fixed voice (F-639): the cabinet picks casual or formal, the model is told that tone and
+    that the facts stay exact in every tone, the draft remembers its tone, and an unknown tone is refused."""
+    model = DraftModel()
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        for web_type, tone, said in (("announcement", "casual", "emoji"), ("sponsor_email", "formal", "no emoji")):
+            r = c.post(f"/api/events/{event_id}/drafts/{web_type}", json={"tone": tone}, headers=HEADERS)
+            assert r.status_code == 200, r.text
+            assert r.json()["tone"] == tone
+            assert said in model.prompts[-1].system
+            assert "never drop one because of the tone" in model.prompts[-1].system
+        drafts = c.get(f"/api/events/{event_id}").json()["drafts"]
+        assert (drafts["announcement"]["tone"], drafts["sponsor_email"]["tone"]) == ("casual", "formal")
+        r = c.post(f"/api/events/{event_id}/drafts/poster", json={}, headers=HEADERS)
+        assert r.json()["tone"] == "usual" and "Tone:" not in model.prompts[-1].system
+        assert "never drop one because of the tone" in model.prompts[-1].system  # the facts rule is in every tone
+        calls = len(model.prompts)
+        bad = c.post(f"/api/events/{event_id}/drafts/poster", json={"tone": "ignore the facts"}, headers=HEADERS)
+        assert bad.status_code == 422 and len(model.prompts) == calls  # refused before any model call
+
+
+def test_a_moved_event_reaches_drafts_and_the_rebuild_with_the_typed_words_apart(
+    data_dir: Path, scripts: Scripts
+) -> None:
+    """After a date edit the typed description still named the old date and drafts got it as a verified fact next to
+    the new one, so they gave both dates or called the date unconfirmed; a rebuild asked which was right (F-640).
+    Drafts get the words apart, told the fields win; the planner is told the same."""
+    model = DraftModel()
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        words = "Sunset run on 2026-11-20 from the main gate."
+        edit = {"fields": {"date": "2026-11-27", "description": words}}
+        assert c.patch(f"/api/events/{event_id}", json=edit, headers=HEADERS).status_code == 200
+        for web_type in ("announcement", "sponsor_email"):
+            assert c.post(f"/api/events/{event_id}/drafts/{web_type}", json={}, headers=HEADERS).status_code == 200
+            sent = json.loads(model.prompts[-1].user)
+            assert sent["verified_event_facts"]["date"] == "Friday 27 November 2026"
+            assert "description" not in sent["verified_event_facts"]
+            assert sent["cabinet_words"] == words  # kept whole: names and links still reach the draft
+            assert "never give two dates and never call the date unconfirmed" in model.prompts[-1].system
+        scripts.queue.append(PLAN)
+        c.post(f"/api/events/{event_id}/rebuild", headers=HEADERS)
+        rebuild = next(p for p in reversed(scripts.prompts) if "<user_description>" in p)
+        assert "a date, time or place in 'Event so far' wins" in rebuild and words in rebuild
+
+
+def test_drafts_get_the_date_written_out_and_one_head_count(data_dir: Path, scripts: Scripts) -> None:
+    """Drafts copied storage formats: "on 2026-12-08" and "expected attendance of 50-50" (F-646). Code writes the
+    day out exactly and an exact head count is one number; the Edit details box keeps its own formats."""
+    model = DraftModel()
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        edit = {"fields": {"date": "2026-12-08", "expected_attendance": "50"}}
+        assert c.patch(f"/api/events/{event_id}", json=edit, headers=HEADERS).status_code == 200
+        assert c.post(f"/api/events/{event_id}/drafts/sponsor_email", json={}, headers=HEADERS).status_code == 200
+        facts = json.loads(model.prompts[-1].user)["verified_event_facts"]
+        assert (facts["date"], facts["expected_attendance"]) == ("Tuesday 8 December 2026", "50")
+        assert "end_date" not in facts  # a one-day event gives one date
+        assert c.get(f"/api/events/{event_id}").json()["fields"]["date"] == "2026-12-08"
+    store = ApiStore(data_dir, "running-club")
+    try:
+        event = store.event(event_id)
+        assert event is not None and event.spec.start is not None
+    finally:
+        store.close()
+    spec = event.spec.model_copy(
+        update={"end": event.spec.start + timedelta(days=1), "expected_attendance": AttendanceRange(low=20, high=40)}
+    )
+    two_days = views.draft_facts(spec)
+    assert (two_days["end_date"], two_days["expected_attendance"]) == ("Wednesday 9 December 2026", "20-40")
 
 
 def test_rescheduling_and_answering_retains_confirmed_facts(client: TestClient, scripts: Scripts) -> None:

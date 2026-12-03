@@ -26,7 +26,11 @@ _FACTS: tuple[tuple[str, str, str], ...] = (
     ("title", "Event title", "What is the event's title?"),
     ("event_type", "Type of event", "What type of event is it (sport, lecture, workshop, trip...)?"),
     ("venue", "Venue", "Where will it take place?"),
-    ("audience", "Who can come", "Is it for AUB students only, or are outside guests welcome?"),
+    (
+        "audience",
+        "Who can come",
+        "Is it for AUB students only, are outside guests welcome, or is it only the club's cabinet?",
+    ),
     ("expected_attendance", "Expected attendance", "About how many people do you expect?"),
     ("admission", "Admission", "Is entry free or by ticket?"),
     ("funding", "Funding", "How are the costs covered (club account, sponsor, each person pays, no expenses)?"),
@@ -205,8 +209,16 @@ def answer_fact(spec: EventSpec, key: str, question: str, answer: str) -> EventS
         "aub students only",
         "aub and outside guests",
         "outside guests welcome",
+        "only the club s cabinet",
+        "only the cabinet",
     }:
-        changes[key] = Audience.AUB_ONLY if "only" in text else Audience.AUB_AND_GUESTS
+        changes[key] = (
+            Audience.CABINET_ONLY
+            if "cabinet" in text
+            else Audience.AUB_ONLY
+            if "only" in text
+            else Audience.AUB_AND_GUESTS
+        )
     elif key == "expected_attendance" and (match := re.fullmatch(r"(\d{1,5})(?: people)?", text)):
         number = int(match[1])
         if number:

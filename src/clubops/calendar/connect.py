@@ -127,6 +127,11 @@ class ConnectionVault:
             self.mark_reconnect(club_id)  # the key changed: the person must connect again
             return None
 
+    def connected_at(self, club_id: str) -> datetime | None:
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute("SELECT connected_at FROM connection WHERE club_id = ?", (club_id,)).fetchone()
+        return datetime.fromisoformat(str(row[0])) if row else None
+
     def has(self, club_id: str) -> bool:
         with closing(sqlite3.connect(self.path)) as db:
             return db.execute("SELECT 1 FROM connection WHERE club_id = ?", (club_id,)).fetchone() is not None

@@ -20,7 +20,7 @@ from clubops.agent.rules_check import MODEL_TRIGGERS, TRIGGERS, check_rules
 from clubops.agent.rules_judge import RuleJudge
 from clubops.api.store import PlannedEvent
 from clubops.api.views import approvals, not_needed, plan_notes, tips, warnings
-from clubops.capabilities.plan import plan_backward
+from clubops.capabilities.plan import event_steps, plan_backward, with_event_steps
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Money
 from clubops.contracts.event import Audience, EventSpec, EventType, Funding, Venue, VenueKind
@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v11" in j.version
+    assert "rules-judge-v13" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -456,7 +456,7 @@ def test_the_judge_settles_what_the_event_already_says_and_never_asks_it(tmp_pat
 def test_a_rule_only_osa_can_settle_is_never_asked_to_the_cabinet(tmp_path: Path) -> None:
     """F-538: a form deadline that had passed came back as a cabinet question ("Since Nov 24 has passed, what
     should we do?"). The judge's "osa" answer leaves no cabinet question: it does not block approval and shows on
-    the approvals list as "Ask OSA", with no due date (F-539: a passed date is not a due date)."""
+    the plan notes as "Check with OSA", with no due date (F-539: a passed date is not a due date)."""
     j, _ = judge(tmp_path, answer(**{"kh-aub-safety": {"verdict": "osa", "reason": "the safety deadline passed"}}))
     result = j(EVENT, verified_rules())
     v = {x.item_id: x for x in result.verdicts}["kh-aub-safety"]
@@ -465,6 +465,23 @@ def test_a_rule_only_osa_can_settle_is_never_asked_to_the_cabinet(tmp_path: Path
     rows = approvals(PlannedEvent(spec=EVENT, plan=None, rules=result, run_id=None), {})
     row = next(r for r in rows if r["approval_id"] == "safety-recommendation")
     assert (row["status"], row["deadline"], row["why"]) == ("ask_osa", "", "the safety deadline passed")
+
+
+def test_an_item_only_osa_can_settle_is_a_plain_check_with_osa_remark(tmp_path: Path) -> None:
+    """F-638: the note read "Ask OSA: <name>. <reason>", which looked like an instruction or a button and did not
+    say what was unknown. It now says what no source settles, that the plan has no task for it, and why."""
+    j, _ = judge(tmp_path, answer(**{"kh-aub-safety": {"verdict": "osa", "reason": "the safety deadline passed"}}))
+    result = j(EVENT, verified_rules())
+    rows = approvals(PlannedEvent(spec=EVENT, plan=None, rules=result, run_id=None), {})
+    name = next(r["name"] for r in rows if r["approval_id"] == "safety-recommendation")
+    notes = plan_notes(EVENT, rows)
+    assert (
+        f"Check with OSA: no source settles whether {name} is needed for this event, so the plan has no task for "
+        "it. Detail: the safety deadline passed." in notes
+    )
+    assert not any(n.startswith("Ask OSA") for n in notes)
+    no_why = [dict(r, why="") for r in rows]
+    assert any(n.endswith("so the plan has no task for it.") for n in plan_notes(EVENT, no_why))
 
 
 def test_a_rule_the_cabinet_answered_is_not_confirmed_never_asked_again_and_not_sent_to_osa(tmp_path: Path) -> None:
@@ -520,7 +537,7 @@ def test_an_internal_meeting_leaves_every_event_rules_to_osa_never_applied_or_dr
     """F-627: a cabinet training and an adviser meeting got the OSA proposal, adviser approval and their deadlines,
     because code applied every-event rules without reading the event. No source says whether an internal meeting is
     an "event" for OSA, so the model may leave such a rule to OSA, quoting the words that show it; code checks only
-    the quote. The approval is then an "Ask OSA" note, not a task. Without a found quote the rule still applies."""
+    the quote. It is then a "Check with OSA" note, not a task. Without a found quote the rule still applies."""
     meeting = spec(
         description="Cabinet handover meeting with our adviser, 3 officers, in the club office.",
         audience=Audience.AUB_ONLY,
@@ -542,9 +559,96 @@ def test_an_internal_meeting_leaves_every_event_rules_to_osa_never_applied_or_dr
     rows = approvals(PlannedEvent(spec=meeting, plan=None, rules=result, run_id=None), rules)
     row = next(r for r in rows if r["approval_id"] == "osa-proposal")
     assert row["uncertain"] and row["status"] == "ask_osa" and not row["deadline"]
-    assert any(n.startswith("Ask OSA: OSA event proposal") for n in plan_notes(meeting, rows))
+    assert (
+        f"Check with OSA: no source settles whether {row['name']} is needed for this event, so the plan has no "
+        "task for it. Detail: Ask OSA if a cabinet meeting needs a proposal." in plan_notes(meeting, rows)
+    )
     plan = plan_backward(PlanRequest(spec=meeting, rules=result, today=date(2026, 12, 2))).data
     assert plan is not None and "osa-proposal" not in {t.task_id for t in plan.tasks}
+
+
+def test_a_recorded_cabinet_only_gathering_leaves_every_event_rules_to_osa_whatever_the_model_reads(
+    tmp_path: Path,
+) -> None:
+    """F-647: a cabinet training still got the OSA proposal in 1 of 3 live samples after F-636: who attends could
+    only be stored as "AUB students only", and the model's reading of the words varied. Who attends is now a field
+    ("Only the club's cabinet", confirmed in Edit details); with it code leaves every-event rules to OSA on every
+    plan and the model is not asked, so even an "applies" answer changes nothing. Other rules are still read."""
+    training = spec(
+        description="Cabinet training session, 4pm, club room, 8 people. Handover to the new treasurer.",
+        audience=Audience.CABINET_ONLY,
+        funding=[Funding.NO_EXPENSES],
+        start=datetime(2026, 12, 15, 12, tzinfo=UTC),
+    )
+    applies = {"verdict": "applies", "reason": "every event", "quote": "Cabinet training session"}
+    j, seen = judge(tmp_path, answer(**{"kh-aub-proposal": applies, "kh-aub-adviser": applies}))
+    result = j(training, verified_rules())
+    sent = json.loads(seen[0].content)["messages"][1]["content"] if seen else ""
+    assert "[every event]" not in sent
+    v = {x.item_id: x for x in result.verdicts}
+    for item in ("kh-aub-proposal", "kh-aub-adviser", "kh-aub-impact-report"):
+        assert v[item].verdict is Applicability.UNCERTAIN and v[item].ask == "OSA" and not v[item].question
+        assert "only the club's cabinet attends" in v[item].reason
+    plan = plan_backward(PlanRequest(spec=training, rules=result, today=date(2026, 12, 2))).data
+    assert plan is not None and "osa-proposal" not in {t.task_id for t in plan.tasks}
+    # Recorded as open to AUB students, the same words stay the model's call: "applies" keeps the rule.
+    open_to_students = training.model_copy(update={"audience": Audience.AUB_ONLY})
+    j, _ = judge(tmp_path / "b", answer(**{"kh-aub-proposal": applies}))
+    assert {x.item_id: x for x in j(open_to_students, verified_rules()).verdicts}[
+        "kh-aub-proposal"
+    ].verdict is Applicability.APPLIES
+
+
+def test_the_cabinet_only_audience_is_a_choice_and_the_form_says_aub_students_only() -> None:
+    """F-647: the third audience is offered in Edit details and read back; the OSA form (Q22) has no narrower
+    choice, so the proposal answers "AUB students only"."""
+    from clubops.agent.readiness import answer_fact
+    from clubops.api.views import CHOICES, fields
+    from clubops.drafts.proposal import _FORM_WORDING
+
+    assert "Only the club's cabinet" in CHOICES["audience"]
+    assert fields(spec(audience=Audience.CABINET_ONLY))["audience"] == "Only the club's cabinet"
+    assert _FORM_WORDING[Audience.CABINET_ONLY] == "AUB students only"
+    q = "Is it for AUB students only, are outside guests welcome, or is it only the club's cabinet?"
+    assert answer_fact(spec(), "audience", q, "Only the cabinet").audience is Audience.CABINET_ONLY
+    assert answer_fact(spec(), "audience", q, "AUB students only").audience is Audience.AUB_ONLY
+
+
+def test_a_check_with_osa_note_agrees_with_the_plans_tasks(tmp_path: Path) -> None:
+    """F-641: on internal meetings the note said "so the plan has no task for it" about the impact report while
+    the plan had its standard "Write the post-event impact report" step. The note now follows the plan's tasks,
+    checked exactly by requirement id; and a reason ending in a full stop no longer gets a second one."""
+    meeting = spec(
+        description="Cabinet handover meeting with our adviser, 3 officers, in the club office.",
+        audience=Audience.AUB_ONLY,
+        funding=[Funding.NO_EXPENSES],
+        start=datetime(2026, 12, 15, 12, tzinfo=UTC),
+    )
+    osa = {"verdict": "osa", "reason": "Ask OSA if a meeting needs this.", "quote": "Cabinet handover"}
+    j, _ = judge(tmp_path, answer(**{"kh-aub-proposal": osa, "kh-aub-impact-report": osa}))
+    result = j(meeting, verified_rules())
+    today = date(2026, 12, 2)
+    plan = plan_backward(PlanRequest(spec=meeting, rules=result, today=today)).data
+    assert plan is not None
+    plan = with_event_steps(plan, event_steps(meeting, [], today))
+    assert "impact-report" in {t.requirement_id for t in plan.tasks}
+    rules = {r.item_id: r for r in verified_rules()}
+    rows = {
+        r["approval_id"]: r for r in approvals(PlannedEvent(spec=meeting, plan=plan, rules=result, run_id=None), rules)
+    }
+    assert rows["impact-report"]["status"] == "ask_osa" and rows["impact-report"]["has_task"]
+    assert not rows["osa-proposal"]["has_task"]
+    notes = plan_notes(meeting, list(rows.values()))
+    report, proposal = rows["impact-report"]["name"], rows["osa-proposal"]["name"]
+    assert (
+        f"Check with OSA: no source settles whether {report} is needed for this event. The plan keeps its task: "
+        "mark it not needed if OSA says so. Detail: Ask OSA if a meeting needs this." in notes
+    )
+    assert (
+        f"Check with OSA: no source settles whether {proposal} is needed for this event, so the plan has no task "
+        "for it. Detail: Ask OSA if a meeting needs this." in notes
+    )
+    assert not any(".." in n for n in notes if n.startswith("Check with OSA")), notes
 
 
 def test_a_dropped_rule_is_listed_with_why_and_a_lifted_one_shows_the_cabinet_quote(tmp_path: Path) -> None:

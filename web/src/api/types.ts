@@ -124,6 +124,9 @@ export interface EventFields {
   partner_clubs: string;
   description: string;
 }
+/** The details still Missing or "Not confirmed yet": Approve needs every one, as the server checks (F-645). */
+export const unfilledFields = (fields: EventFields) =>
+  (Object.keys(fields) as (keyof EventFields)[]).filter((key) => !fields[key]?.trim());
 export interface EventSummary {
   event_id: string;
   title: string;
@@ -184,10 +187,24 @@ export interface ProposalAnswer {
   value: string;
   origin: Origin;
   source?: Source;
+  /** Why ClubOps left it empty or guessed it, and what the person does (F-632). */
+  note?: string;
+  /** False when the answer cannot be typed on the tab (student ID, phone, a file). Demo rows leave it out. */
+  editable?: boolean;
+  /** A file the person attaches on the OSA form; ClubOps cannot upload files. */
+  file?: boolean;
 }
+/** How a draft sounds (D-336). Only the wording changes; names, numbers and links stay. */
+export type DraftTone = 'usual' | 'casual' | 'formal';
+export const toneLabels: Record<DraftTone, string> = {
+  usual: 'Usual',
+  casual: 'Casual, with emoji',
+  formal: 'Formal',
+};
 export interface Draft {
   type: DraftType;
   text: string;
+  tone?: DraftTone;
   recipient?: string;
   subject?: string;
   updated_at?: string;
@@ -331,7 +348,7 @@ export interface ReviewDecision {
   valid_to?: string;
   /** A rule's notice period in days; absent keeps ClubOps' guess. */
   lead_time_days?: number;
-  /** A rule's scope, picked by the president when ClubOps wasn't sure. */
+  /** A rule's scope: sent only when the president picked one other than ClubOps' (F-522, F-631). */
   applies_to?: 'event' | 'club' | 'both';
   reason?: string;
   opened_at: string;
@@ -378,6 +395,8 @@ export interface KnowledgeItem {
   triggers?: string;
   requirements?: string;
   lead_time_days?: number;
+  /** A rule's scope (F-631); null when nobody picked one yet. Absent on facts. */
+  applies_to?: 'event' | 'club' | 'both' | null;
   year?: string;
   contact?: { name: string; role: string; office: string; email?: string; phone?: string };
   offers?: string;

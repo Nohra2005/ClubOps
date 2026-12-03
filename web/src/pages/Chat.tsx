@@ -15,6 +15,7 @@ import {
   SourceChip,
 } from '../components/ui';
 import { useAction } from '../hooks';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 function Reply({ reply, id }: { reply: ChatReply; id: string }) {
   return (
@@ -268,7 +269,7 @@ function ChatPanel({
                 <label className="sr-only" htmlFor="chat-input">
                   {mode === 'ask' ? 'Ask your club' : 'Teach your club'}
                 </label>
-                <textarea
+                <LimitedTextarea
                   id="chat-input"
                   rows={2}
                   value={text}
@@ -323,7 +324,7 @@ function ChatPanel({
           </p>
           <label className="field">
             <span>Document text</span>
-            <textarea
+            <LimitedTextarea
               rows={10}
               maxLength={20000}
               required

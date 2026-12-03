@@ -1,5 +1,11 @@
 import type { EventFields, Provenance } from '../api/types';
 import { OriginTag, SourceChip } from './ui';
+import { LimitedTextarea } from './LimitedTextarea';
+import fieldChoices from '../api/fieldChoices.json';
+
+// The exact values the server stores, so a saved choice always shows and is read back (F-643).
+const choices: Partial<Record<keyof EventFields, string[]>> = fieldChoices;
+const choiceLabel = (value: string) => ({ yes: 'Yes', no: 'No' })[value] ?? value;
 
 export const fieldLabels: Record<keyof EventFields, string> = {
   title: 'Event title',
@@ -10,7 +16,7 @@ export const fieldLabels: Record<keyof EventFields, string> = {
   audience: 'Audience',
   expected_attendance: 'Expected people',
   budget: 'Budget (USD)',
-  sponsors: 'Sponsors',
+  sponsors: 'Will there be sponsors?',
   has_prizes: 'Will there be prizes?',
   catering: 'Catering',
   partner_clubs: 'Partner clubs',
@@ -30,32 +36,32 @@ export function EventFieldsForm({
   origins = {},
   onChange,
   readOnly = false,
+  requireAll = false,
 }: {
   fields: EventFields;
   origins?: Record<string, Provenance>;
   onChange: (fields: EventFields) => void;
   readOnly?: boolean;
+  /** Every field must be answered, as before Approve (F-645). */
+  requireAll?: boolean;
 }) {
   return (
     <div className="form-grid event-fields">
       {(Object.keys(fieldLabels) as (keyof EventFields)[]).map((key) => {
-        const required = [
-          'title',
-          'date',
-          'time',
-          'end_time',
-          'venue',
-          'audience',
-          'expected_attendance',
-          'budget',
-          'description',
-        ].includes(key);
-        const options =
-          key === 'audience'
-            ? ['Club members', 'AUB students only', 'AUB students and non-AUB students']
-            : ['has_prizes', 'catering'].includes(key)
-              ? ['Yes', 'No']
-              : null;
+        const required =
+          requireAll ||
+          [
+            'title',
+            'date',
+            'time',
+            'end_time',
+            'venue',
+            'audience',
+            'expected_attendance',
+            'budget',
+            'description',
+          ].includes(key);
+        const options = choices[key] ?? null;
         return (
           <label
             className={`field${['title', 'description'].includes(key) ? ' wide' : ''}`}
@@ -66,7 +72,7 @@ export function EventFieldsForm({
               <OriginTag origin={origins[key]?.origin ?? (fields[key] ? 'stated' : 'missing')} />
             </span>
             {key === 'description' ? (
-              <textarea
+              <LimitedTextarea
                 value={fields[key]}
                 onChange={(e) => onChange({ ...fields, [key]: e.target.value })}
                 rows={4}
@@ -83,7 +89,9 @@ export function EventFieldsForm({
               >
                 <option value="">Not confirmed yet</option>
                 {options.map((value) => (
-                  <option key={value}>{value}</option>
+                  <option key={value} value={value}>
+                    {choiceLabel(value)}
+                  </option>
                 ))}
               </select>
             ) : (
@@ -107,6 +115,12 @@ export function EventFieldsForm({
               />
             )}
             {origins[key]?.source && <SourceChip source={origins[key].source!} />}
+            {key === 'description' && !readOnly && (
+              <span className="inline-note">
+                Kept as you wrote it. The date, times and place above are what ClubOps uses; edit
+                these words too if they still name old ones.
+              </span>
+            )}
           </label>
         );
       })}

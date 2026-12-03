@@ -27,7 +27,7 @@ const statusLabels: Record<string, string> = {
   overdue: 'Overdue',
   needed: 'Needed',
   not_needed: 'Not needed',
-  ask_osa: 'Ask OSA',
+  ask_osa: 'Check with OSA',
   uncertain: 'Question',
   current: 'Current',
   may_be_outdated: 'May be outdated',

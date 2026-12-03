@@ -41,7 +41,12 @@ def _description(spec: EventSpec) -> str | None:
         head.append(f", at {spec.venue.name}" if spec.start else f" at {spec.venue.name}")
     crowd = []
     if spec.audience:
-        crowd.append("for AUB students only" if spec.audience is Audience.AUB_ONLY else "for AUB students and guests")
+        crowd.append(
+            {
+                Audience.AUB_AND_GUESTS: "for AUB students and guests",
+                Audience.CABINET_ONLY: "for the club's cabinet only",
+            }.get(spec.audience, "for AUB students only")
+        )
     if spec.expected_attendance:
         n = spec.expected_attendance
         crowd.append(f"about {n.low if n.low == n.high else f'{n.low}-{n.high}'} people")
@@ -122,6 +127,7 @@ def _funding(value: list[Funding], choices: list[str]) -> list[str] | None:
 # Enum values whose words differ from the OSA form's choice text (F-620).
 _FORM_WORDING: dict[StrEnum, str] = {
     Audience.AUB_AND_GUESTS: "AUB students and Non-AUB students",
+    Audience.CABINET_ONLY: "AUB students only",  # the cabinet are AUB students; the form has no narrower choice
     Funding.FACULTY_AID: "Faculty/Department Aid",
 }
 
@@ -188,6 +194,28 @@ def _speakers(spec: EventSpec) -> str | None:
     return "; ".join(rows) or None
 
 
+def _never_asked(spec: EventSpec, name: str) -> tuple[str | None, str] | None:
+    """Q48 and Q52 are never asked (F-632). With one caterer or none and no partner club, the plain answer is "No",
+    shown as a default to check; otherwise only a person knows, and the note says why."""
+    if name == "catering.needs_second_option":
+        if spec.catering is not None and len(spec.catering.suppliers) > 1:
+            return None, "You named more than one caterer: say whether the second one is an additional option."
+        return "No", "No second caterer was named, so no second option. Change it if wrong."
+    if name == "catering.shared_with":
+        if spec.collaborating_clubs:
+            clubs = ", ".join(spec.collaborating_clubs)
+            return None, f"You plan this with {clubs}: list the clubs that split the catering cost, or say No."
+        return "No", "No partner club was recorded, so the cost is not shared. Change it if wrong."
+    return None
+
+
+# Why a value is empty or what to check, for the person reading the tab (F-632).
+NEVER_STORED_NOTE = "ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form."
+MISSING_NOTE = "ClubOps does not know this yet. Type it here, or add it with Edit details and rebuild the plan."
+GUESSED_NOTE = "Chosen by ClubOps from the event's words: check or change"
+CV_NOTE = "Attach each speaker's CV on the OSA form: ClubOps cannot upload files."
+
+
 # A file question that also asks for words: the words the app knows, beside the file a person attaches.
 FILE_WITH_TEXT = {"attachment.speaker_cv": _speakers}
 
@@ -206,8 +234,9 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             text = words(spec) if words else None
             if text is not None:
                 said = _source(SourceKind.USER_INPUT, spec.event_id, "event.speakers")
-                answers[field.field_id] = FieldAnswer(value=text, origin=Origin.STATED, sources=[said])
+                answers[field.field_id] = FieldAnswer(value=text, origin=Origin.STATED, sources=[said], note=CV_NOTE)
             continue
+        note: str | None = None
         if field.source.startswith("event."):
             value = _event_value(spec, field)
             # A value the planner set itself (assumed end, "not needed" no) is a default for a person to check (F-621).
@@ -215,6 +244,12 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             origin = Origin.COMPUTED if field.source == "event.description" else origin
             # SDGs are the model's reading of what the event works toward, never the cabinet's words (F-629).
             origin = Origin.INFERRED if field.source == "event.sdgs" else origin
+            note = spec.assumed.get(field.source.removeprefix("event.")) if origin is Origin.DEFAULT else None
+            asked = value is not None or not spec.has_catering
+            default = None if asked else _never_asked(spec, field.source.removeprefix("event."))
+            if default is not None:
+                value, note = default
+                origin = Origin.DEFAULT if value is not None else origin
             source = _source(SourceKind.USER_INPUT, spec.event_id, field.source)
         elif field.source.startswith("profile."):
             value = _profile_value(request, field.source)
@@ -228,13 +263,13 @@ def draft_proposal(request: DraftProposalRequest) -> ProposalDraft:
             value = None
             origin = Origin.STATED
             source = None
+        if field.source in {"requester.aub_id", "requester.phone"} and not value:
+            note = NEVER_STORED_NOTE
         answers[field.field_id] = FieldAnswer(
             value=value,
             origin=origin,
             sources=[source] if source is not None and value is not None else [],
-            note="Needs a person to fill or confirm"
-            if value is None
-            else ("Chosen by ClubOps from the event's words: check or change" if origin is Origin.INFERRED else None),
+            note=note or (MISSING_NOTE if value is None else GUESSED_NOTE if origin is Origin.INFERRED else None),
         )
     return ProposalDraft(
         form_id=request.template.form_id,

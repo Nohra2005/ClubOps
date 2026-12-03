@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { unfilledFields } from '../api/types';
 import { useApp } from '../AppContext';
 import type { AgentRun, EventFields } from '../api/types';
 import { storage } from '../api';
@@ -10,9 +11,10 @@ import { EventFieldsForm, validateEventFields } from '../components/EventFieldsF
 import { PageHeading, ErrorNotice, Modal } from '../components/ui';
 import { AiActivity } from '../components/AiActivity';
 import { useAction } from '../hooks';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 export default function NewEvent() {
-  const { api, me, hasFeature, refresh } = useApp();
+  const { api, me, hasFeature, notify, refresh } = useApp();
   const canEdit = hasFeature('plan_events');
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
@@ -25,6 +27,8 @@ export default function NewEvent() {
   const [separateRun, setSeparateRun] = useState(false);
   const [runId, setRunId] = useState(search.get('run') ?? '');
   const [unconfirmedAction, setUnconfirmedAction] = useState<'answer' | 'continue'>();
+  // Set by "Save and approve" in the details box: the rebuilt plan is approved once it is ready (F-645).
+  const approveFor = search.get('approve') ?? '';
   const [run, setRun] = useState<AgentRun>();
   const [fields, setFields] = useState<EventFields>();
   const [pollRevision, setPollRevision] = useState(0);
@@ -47,6 +51,26 @@ export default function NewEvent() {
         if (next.question?.kind === 'details' && next.details)
           setFields((current) => current ?? next.details);
         if (next.status === 'done' && next.event_id) {
+          if (next.event_id === approveFor) {
+            // Approve only the plan this run built, with every detail filled; anything else is left for a person.
+            const event = await api.event(next.event_id);
+            if (
+              active &&
+              event.status === 'planned' &&
+              !event.plan_outdated &&
+              !unfilledFields(event.fields).length
+            ) {
+              try {
+                await api.approvePlan(event.event_id, event.revision);
+                notify('Plan rebuilt with your details and approved.');
+              } catch (error) {
+                notify(
+                  `Plan rebuilt but not approved: ${error instanceof Error ? error.message : 'unknown error'} Approve it on the event page.`,
+                );
+              }
+            } else if (active) notify('Plan rebuilt. Check it, then approve it on the event page.');
+          }
+          if (!active) return;
           refresh();
           navigate(`/events/${encodeURIComponent(next.event_id)}`, { replace: true });
         } else if (next.status === 'working') timer = setTimeout(poll, 2000);
@@ -124,6 +148,12 @@ export default function NewEvent() {
           <span>3</span>Build the plan
         </li>
       </ol>
+      {approveFor && runId && (
+        <p className="notice">
+          This plan is approved as soon as it is ready. If ClubOps asks something or stops, nothing
+          is approved: answer it, or approve on the event page.
+        </p>
+      )}
       {!runId ? (
         <section className="panel describe-panel">
           <p>
@@ -138,7 +168,7 @@ export default function NewEvent() {
           >
             <label className="field">
               <span className="sr-only">Describe your event</span>
-              <textarea
+              <LimitedTextarea
                 rows={7}
                 required
                 minLength={5}
@@ -263,7 +293,10 @@ export default function NewEvent() {
                 });
                 if (result.ok) {
                   setRunId(result.value.run_id);
-                  setSearch({ run: result.value.run_id });
+                  setSearch({
+                    run: result.value.run_id,
+                    ...(approveFor && { approve: approveFor }),
+                  });
                   setRun(undefined);
                   setPollRevision((n) => n + 1);
                 }
