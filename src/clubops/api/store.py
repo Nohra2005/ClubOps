@@ -255,6 +255,10 @@ class ApiStore:
         rows = self._db.execute("SELECT body FROM api_handover_interviews ORDER BY rowid").fetchall()
         return [json.loads(r[0]) for r in rows]
 
+    def delete_interview(self, interview_id: str) -> None:
+        with self._db:
+            self._db.execute("DELETE FROM api_handover_interviews WHERE interview_id = ?", (interview_id,))
+
     def save_interview(self, row: dict[str, Any], *, expected_revision: int | None = None) -> bool:
         """Insert (``expected_revision`` None) or replace one interview, only if its revision is still the one read."""
         with self._db:

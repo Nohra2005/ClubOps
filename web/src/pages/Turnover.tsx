@@ -357,33 +357,62 @@ function StartInterview({ member }: { member: Member }) {
   const { api, me } = useApp();
   const navigate = useNavigate();
   const action = useAction();
+  const [due, setDue] = useState(() => new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10));
   const found = useResource(
     () => api.handoverInterview(member.role, me.club.id, member.member_id),
     [api, member.role, member.member_id],
   );
   const page = `/handover/interview/${member.role}?member=${encodeURIComponent(member.member_id)}`;
   if (found.loading || found.error) return null;
-  if (found.value)
+  if (found.value) {
+    const open = found.value;
     return (
-      <Link className="button" to={page}>
-        {found.value.status === 'done' ? 'See answers sent' : 'Open handover'}
-        <span className="sr-only"> for {member.name}</span>
-      </Link>
+      <>
+        <Link className="button" to={page}>
+          {open.status === 'done' ? 'See answers sent' : 'Open handover'}
+          <span className="sr-only"> for {member.name}</span>
+        </Link>
+        {open.status === 'questions' && api.mode === 'http' && (
+          <button
+            className="button"
+            disabled={action.pending}
+            onClick={async () => {
+              const result = await action.run(() => api.cancelHandover(member.role, open.id));
+              if (result.ok) found.reload();
+            }}
+          >
+            Cancel handover<span className="sr-only"> for {member.name}</span>
+          </button>
+        )}
+        <ErrorNotice message={action.error} />
+      </>
     );
+  }
   return (
-    <button
-      className="button primary"
-      disabled={action.pending}
-      onClick={async () => {
-        const result = await action.run(() =>
-          api.startHandover(member.role, member.member_id, me.club.id),
-        );
-        if (result.ok) navigate(page);
-      }}
-    >
-      {action.pending ? 'Preparing…' : 'Start handover'}
-      <span className="sr-only"> for {member.name}</span>
-    </button>
+    <>
+      <label>
+        Answer by{' '}
+        <input
+          type="date"
+          value={due}
+          min={new Date().toISOString().slice(0, 10)}
+          onChange={(e) => setDue(e.target.value)}
+        />
+      </label>
+      <button
+        className="button primary"
+        disabled={action.pending || !due}
+        onClick={async () => {
+          const result = await action.run(() =>
+            api.startHandover(member.role, member.member_id, me.club.id, false, due),
+          );
+          if (result.ok) navigate(page);
+        }}
+      >
+        {action.pending ? 'Preparing…' : 'Start handover'}
+        <span className="sr-only"> for {member.name}</span>
+      </button>
+    </>
   );
 }
 

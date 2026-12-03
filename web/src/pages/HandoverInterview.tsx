@@ -340,6 +340,16 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
               ? `${record.answered_count} answers sent for review. They become club knowledge only after approval.`
               : 'No answers were sent. You can leave these questions for the next officer.'}
           </p>
+          {record.sent_answers && record.sent_answers.length > 0 && (
+            <dl className="interview-sent">
+              {record.sent_answers.map((a) => (
+                <div key={a.question}>
+                  <dt>{a.question}</dt>
+                  <dd>{a.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {record.open_questions.length > 0 && (
             <p>{record.open_questions.length} skipped questions remain open.</p>
           )}

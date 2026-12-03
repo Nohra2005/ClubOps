@@ -121,12 +121,12 @@ claimed fixed until it is merged and deployed.
 
 16. **The handover interview is one round, with fixed questions.** The questions are three standard ones plus the
     role's deterministic gaps (no model writes them), so there are no model-written follow-ups. The president
-    starts each interview by hand from Cabinet turnover; nobody is notified (no email, no calendar note), so tell
-    the officer. Answers become Review cards only after one paid read; if that call fails nothing is saved and the
+    starts each interview by hand from Cabinet turnover and picks a due date; the officer gets one calendar note on that
+    day (only if the club's calendar is connected; no email is sent), so tell them if it is not. Answers become Review cards only after one paid read; if that call fails nothing is saved and the
     officer can send again. A crash between that read and the save could leave cards in Review without the
     interview marked done; a resend is then caught by Review's own duplicate check, not by the submission id.
-    Each answer is at most 1500 characters. A repeat send is held back only within one server process. The exact
-    answers are stored with the interview but no screen shows them again. The live browser test uses a scripted
+    Each answer is at most 1500 characters. A repeat send is held back only within one server process. The sent
+    answers show read-only on the finished handover page. The live browser test uses a scripted
     model; no officer or real model has tried the flow.
     Term preparation and activation are still not built.
 
