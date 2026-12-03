@@ -13,7 +13,7 @@ const task: CalendarItem = {
 };
 describe('calendar task labels', () => {
   it('puts the task first, keeps event context and removes the internal prefix', () => {
-    expect(calendarTitle(task)).toBe('Book the venue ? Campus fun run');
+    expect(calendarTitle(task)).toBe('Book the venue · Campus fun run');
   });
   it('preserves club-wide, event and nonmatching labels', () => {
     expect(calendarTitle({ ...task, event_id: null })).toBe(task.title);

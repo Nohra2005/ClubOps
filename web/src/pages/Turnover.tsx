@@ -32,7 +32,7 @@ function WorkToCarry({
           {open?.map((event) => (
             <li key={event.event_id}>
               <Link to={`/events/${encodeURIComponent(event.event_id)}`}>
-                {event.title} ? {event.start ? formatDate(event.start) : 'Day not set'}
+                {event.title} · {event.start ? formatDate(event.start) : 'Day not set'}
               </Link>
               <span>
                 {Math.max(0, event.task_count - event.tasks_done)} unfinished tasks

@@ -1562,7 +1562,15 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Open questions / blockers:** none for these fixes.
 
-## 2026-12-03 ? C-63 Tatiana day-to-day UX audit
+## 2026-12-03 - C-62 clickable compact chat links
+
+**Owner:** Christophe. **Status:** implementation complete; PR and release checks pending. Known/learned/uncertain chat replies and plain messages use the shared Linkified renderer. Chat labels omit URL paths and query strings; the full original destination remains in href and hover title. Invalid and credential-bearing URLs stay plain text. Existing Knowledge/Review links keep their full labels.
+
+**Verification:** frontend check passes (259 units, 43 tools, lint/format/types/build); two synthetic HTTP browser tests pass on desktop/phone for known and uncertain replies. Unit cases cover compact labels/full destinations and unsafe schemes/HTML. No production data or model calls. F-584; unnumbered design note pending allocation.
+
+**Next:** green CI, merge and deploy the tested revision.
+
+## 2026-12-03 - C-63 Tatiana day-to-day UX audit
 
 **Owner:** Christophe; user explicitly authorized cross-owner backend/calendar audit fixes. Isolated branch `fix/c63-ux-audit` in `output/c63-ux-audit`, based on origin/main 75b896a5. C-62 / #365 remains untouched in the main checkout; #364 session/forwarding work remains separate.
 

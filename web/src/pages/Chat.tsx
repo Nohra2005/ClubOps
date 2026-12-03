@@ -1,3 +1,4 @@
+import { Linkified } from '../components/Linkified';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -31,13 +32,15 @@ function Reply({ reply, id }: { reply: ChatReply; id: string }) {
   return (
     <div className="reply-content">
       {reply.kind === 'unknown' ? (
-        <NotSure ask={reply.ask} lookIn={reply.look_in} explanation={reply.text} />
+        <NotSure compactLinks ask={reply.ask} lookIn={reply.look_in} explanation={reply.text} />
       ) : reply.kind === 'learned' ? (
         <div className="learned-card">
           <CheckCheck size={18} />
           <div>
             <strong>{reply.review_id ? 'New fact sent for review' : 'No new fact proposed'}</strong>
-            <p>{reply.text}</p>
+            <p>
+              <Linkified text={reply.text} compact />
+            </p>
             {reply.review_id && (
               <Link to={`/review?item=${encodeURIComponent(reply.review_id)}`}>
                 Review it before the club relies on it →
@@ -47,7 +50,9 @@ function Reply({ reply, id }: { reply: ChatReply; id: string }) {
         </div>
       ) : (
         <>
-          <p>{reply.text}</p>
+          <p>
+            <Linkified text={reply.text} compact />
+          </p>
           {reply.basis === 'disputed' && (
             <div className="notice warning">
               <span>
@@ -475,7 +480,9 @@ function ChatPanel({
                       </div>
                     ) : message.attachment?.item_id ? (
                       <div className="reply-content">
-                        <p>{message.text}</p>
+                        <p>
+                          <Linkified text={message.text} compact />
+                        </p>
                         <div className="source-list">
                           <Link
                             className="source-chip"
@@ -489,7 +496,9 @@ function ChatPanel({
                         </div>
                       </div>
                     ) : (
-                      <p>{message.text}</p>
+                      <p>
+                        <Linkified text={message.text} compact />
+                      </p>
                     )}
                   </div>
                 </article>

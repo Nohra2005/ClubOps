@@ -913,6 +913,14 @@ Reference documents:
 - What: Remove the technical revision number above an event's date, time and venue.
 - Done when: Event headers omit the revision label and the production frontend builds; approval concurrency still uses the stored revision internally.
 
+### C-62 Clickable compact links in chat
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Render HTTP(S) addresses in chat replies as clickable short labels with the full destination preserved.
+- Done when: known/unknown/learned replies link safely, long query strings do not fill the message, and regressions plus release checks pass.
+
 ### C-63 Address the 3 December day-to-day UX audit
 
 - Owner: christophe

@@ -6,5 +6,5 @@ export function calendarTitle(item: CalendarItem): string {
   const marker = ` [${item.event_id.slice(-6)}]: `;
   const split = item.title.indexOf(marker);
   if (split < 0) return item.title;
-  return `${item.title.slice(split + marker.length)} ? ${item.title.slice(0, split)}`;
+  return `${item.title.slice(split + marker.length)} · ${item.title.slice(0, split)}`;
 }

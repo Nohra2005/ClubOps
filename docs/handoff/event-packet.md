@@ -56,7 +56,7 @@ No entries yet — `intake`, `apply-rules` and `draft-proposal`'s contracts exis
 
 **Next:** Deploy, then re-run only the events that failed (W01, L08, O05, C05).
 
-## 2026-12-03 ? C-63 cross-owner UX audit fixes
+## 2026-12-03 - C-63 cross-owner UX audit fixes
 
 **Did:** user authorized Christophe's thread to fix audit items across ownership. Module-level after-event body model accepts JSON. Task edits persist and queue calendar state, including impact-form alias; regenerated items preserve completion. Completing tasks before approval is refused. Handover notes persist without Google and complete when answers arrive; their links select the assigned officer.
 
