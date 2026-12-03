@@ -8,6 +8,7 @@ import {
   Clock3,
   Copy,
   Download,
+  FileSpreadsheet,
   Edit3,
   LockKeyhole,
   MapPin,
@@ -1057,22 +1058,23 @@ export default function EventDetail() {
                   AI writes a draft only when you click. Nothing is sent until you copy or open it.
                 </p>
                 {hiddenDrafts.length > 0 && (
-                  <p className="inline-note draft-intro">
-                    Not needed for this event:{' '}
-                    {hiddenDrafts.map((h, i) => (
-                      <span key={h.type}>
-                        {i > 0 && '; '}
-                        {draftLabels[h.type]} ({h.why.replace(/\.$/, '').toLowerCase()}){' '}
+                  <details className="not-needed">
+                    <summary>Not needed for this event ({hiddenDrafts.length})</summary>
+                    {hiddenDrafts.map((h) => (
+                      <p key={h.type}>
+                        <strong>{draftLabels[h.type]}</strong>: not needed because{' '}
+                        {h.why.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase())}.{' '}
                         <button
                           type="button"
                           className="link-button"
+                          aria-label={`Show the ${draftLabels[h.type].toLowerCase()} anyway`}
                           onClick={() => setShownDrafts((s) => [...s, h.type])}
                         >
-                          Show
+                          Show anyway
                         </button>
-                      </span>
+                      </p>
                     ))}
-                  </p>
+                  </details>
                 )}
                 <div className="draft-grid">
                   {(
@@ -1089,19 +1091,30 @@ export default function EventDetail() {
                     .map((type) =>
                       type === 'expense' ? (
                         <section className="draft-card" key={type}>
-                          <div className="draft-title">
-                            <h3>{draftLabels.expense}</h3>
-                            <span className="draft-label">AUB's own sheet · not sent</span>
+                          <div className="draft-heading">
+                            <span className="draft-type-icon">
+                              <FileSpreadsheet size={17} />
+                            </span>
+                            <div className="draft-title">
+                              <h3>{draftLabels.expense}</h3>
+                              <span className="draft-label">AUB's own sheet · not sent</span>
+                            </div>
                           </div>
                           <p className="inline-note">
                             The club, event and date are filled in. Add the items, prices and
                             retailers, then submit it as usual.
                           </p>
-                          <div className="draft-actions">
-                            <a className="button small" href={expenseSheetUrl(id)} download>
-                              Download the expense sheet
-                            </a>
-                          </div>
+                          {api.mode === 'demo' ? (
+                            <p className="draft-hint">The download works on the live app.</p>
+                          ) : (
+                            hasFeature('drafts') && (
+                              <div className="draft-actions">
+                                <a className="button small" href={expenseSheetUrl(id)} download>
+                                  <Download size={13} /> Download the expense sheet
+                                </a>
+                              </div>
+                            )
+                          )}
                         </section>
                       ) : (
                         <DraftCard
