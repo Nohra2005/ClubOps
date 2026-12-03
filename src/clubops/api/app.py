@@ -219,6 +219,7 @@ class StartInterviewBody(BaseModel):
     role: Role
     member_id: str = Field(min_length=1, max_length=100)
     retry: bool = False
+    due: date | None = None  # the day the officer should have answered; the calendar note lands on it
 
 
 class InterviewAnswer(BaseModel):
@@ -1580,7 +1581,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             return own_interview(member, api.interview(role.value, wanted))
 
     @app.post("/api/handover-interviews/start")
-    def start_interview(body: StartInterviewBody, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
+    def start_interview(
+        body: StartInterviewBody,
+        background: BackgroundTasks,
+        member: Member = Depends(president),  # noqa: B008
+    ) -> dict[str, Any]:
         """Prepare the outgoing officer's questions. Repeating it returns the same open interview (no new cost)."""
         officer = members.get(body.member_id)
         if (
@@ -1590,6 +1595,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             or not officer.is_cabinet
         ):
             raise HTTPException(404, "No such officer holds that role in your club.")
+        if body.due is not None and not today() <= body.due <= today() + timedelta(days=366):
+            raise HTTPException(422, "Pick a due date from today to a year ahead.")
         with club(member.club_id) as (store, _, _, api):
             existing = api.interview(body.role.value, officer.member_id)
             if existing is not None and existing["status"] == "questions":
@@ -1614,6 +1621,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "review_ids": [],
             }
             api.save_interview(row)
+            note = interviews.calendar_note(member.club_id, row, body.due or today() + timedelta(days=7))
+            if calendar_service.has_calendar(member.club_id):
+                api.put_calendar([note])
+                if calendar_service.enqueue_approved([note]):
+                    background.add_task(calendar_service.drain, member.club_id)
             return interviews.view(member.club_id, row)
 
     # One server process is assumed, as for planner runs: which interview is being read is held in memory.

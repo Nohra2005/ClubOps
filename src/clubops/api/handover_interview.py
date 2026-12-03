@@ -10,8 +10,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Collection, Mapping, Sequence
+from datetime import date, time
 from typing import Any
 
+from clubops.contracts.calendar import CalendarItem, ItemKind, Reminder
+from clubops.contracts.common import Role
 from clubops.contracts.knowhow import Gap
 
 MAX_QUESTIONS = 12
@@ -76,3 +79,19 @@ def source_text(row: Mapping[str, Any], answers: Mapping[str, str]) -> str:
 
 def dump(row: Mapping[str, Any]) -> str:
     return json.dumps(row, sort_keys=True)
+
+
+def calendar_note(club_id: str, row: Mapping[str, Any], due: date) -> CalendarItem:
+    """An all-day note on the outgoing officer's calendar, on the day the answers are due. The id is the
+    interview's, so the same interview never makes two notes."""
+    return CalendarItem(
+        item_id=f"club/{row['interview_id'].replace('_', '-')}",
+        club_id=club_id,
+        event_id=None,
+        kind=ItemKind.TASK,
+        title=f"Answer your handover questions ({row['role'].replace('_', ' ')})",
+        date=due,
+        owner_role=Role(row["role"]),
+        reminders=[Reminder(on_day_at=time(9))],
+        link=f"/handover/interview/{row['role']}",
+    )

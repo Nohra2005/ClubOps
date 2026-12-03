@@ -183,3 +183,45 @@ def test_the_fixed_questions_are_not_reported_as_a_failed_preparation(
 ) -> None:
     c, _, officer = app_client
     assert start(c, officer)["preparation"] == "full"
+
+
+def test_starting_puts_one_note_on_the_officers_calendar_on_the_due_date(tmp_path: Path) -> None:
+    """F-385: nobody is told about a handover, so the start makes one all-day calendar note on the due date."""
+    from clubops.calendar.service import CalendarSettings
+    from tests.test_calendar_service import CALENDARS, KEY, FakeGoogle
+
+    people = MemberStore(tmp_path)
+    people.add(CLUB, "Test President", "tp01@mail.aub.edu", Role.PRESIDENT)
+    officer = people.add(CLUB, "Test Events", "te02@mail.aub.edu", Role.EVENTS)
+    people.close()
+    google = FakeGoogle()
+    provider = Provider()
+    config = ApiConfig(
+        data_dir=tmp_path,
+        session_secret="t",  # noqa: S106
+        dev_login=True,
+        cookie_secure=False,
+        calendar=CalendarSettings(CALENDARS, **KEY),
+    )
+    app = create_app(
+        config,
+        clock=lambda: NOW,
+        model_client=lambda: provider.client(tmp_path),
+        calendar_transport=google.transport(),
+    )
+    with TestClient(app) as c:
+        sign_in(c, "tp01@mail.aub.edu")
+        url = "/api/handover-interviews/start"
+        too_far = (NOW + timedelta(days=400)).date().isoformat()
+        body = {"role": "events", "member_id": officer.member_id}
+        assert c.post(url, json={**body, "due": too_far}, headers=HEADERS).status_code == 422
+        due = (NOW + timedelta(days=10)).date().isoformat()
+        assert c.post(url, json={**body, "due": due}, headers=HEADERS).status_code == 200
+
+        def notes() -> list[dict[str, object]]:
+            return [b for b in google.bodies if "handover" in str(b.get("summary", "")).lower()]
+
+        made = notes()
+        assert made and all(due in str(n) for n in made)  # the all-day task and its 9:00 reminder, on the due date
+        assert c.post(url, json={**body, "due": due}, headers=HEADERS).status_code == 200  # a repeat: no new note
+        assert len(notes()) == len(made)

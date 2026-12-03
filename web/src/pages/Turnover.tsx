@@ -357,6 +357,7 @@ function StartInterview({ member }: { member: Member }) {
   const { api, me } = useApp();
   const navigate = useNavigate();
   const action = useAction();
+  const [due, setDue] = useState(() => new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10));
   const found = useResource(
     () => api.handoverInterview(member.role, me.club.id, member.member_id),
     [api, member.role, member.member_id],
@@ -371,19 +372,30 @@ function StartInterview({ member }: { member: Member }) {
       </Link>
     );
   return (
-    <button
-      className="button primary"
-      disabled={action.pending}
-      onClick={async () => {
-        const result = await action.run(() =>
-          api.startHandover(member.role, member.member_id, me.club.id),
-        );
-        if (result.ok) navigate(page);
-      }}
-    >
-      {action.pending ? 'Preparing…' : 'Start handover'}
-      <span className="sr-only"> for {member.name}</span>
-    </button>
+    <>
+      <label>
+        Answer by{' '}
+        <input
+          type="date"
+          value={due}
+          min={new Date().toISOString().slice(0, 10)}
+          onChange={(e) => setDue(e.target.value)}
+        />
+      </label>
+      <button
+        className="button primary"
+        disabled={action.pending || !due}
+        onClick={async () => {
+          const result = await action.run(() =>
+            api.startHandover(member.role, member.member_id, me.club.id, false, due),
+          );
+          if (result.ok) navigate(page);
+        }}
+      >
+        {action.pending ? 'Preparing…' : 'Start handover'}
+        <span className="sr-only"> for {member.name}</span>
+      </button>
+    </>
   );
 }
 

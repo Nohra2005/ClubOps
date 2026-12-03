@@ -370,8 +370,8 @@ export class ApiClient {
     );
     return readInterview(value ?? null, club, role);
   }
-  async startHandover(role: Role, member_id: string, club: string, retry = false) {
-    const body = { role, member_id, retry };
+  async startHandover(role: Role, member_id: string, club: string, retry = false, due?: string) {
+    const body = { role, member_id, retry, ...(due ? { due } : {}) };
     const value =
       this.mode === 'demo'
         ? await this.extension<unknown>('handover-interviews/start', body)
