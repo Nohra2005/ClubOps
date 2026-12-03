@@ -66,7 +66,14 @@ class ScopeLabeller:
             chunk = todo[start : start + BATCH]
             try:
                 answer, _ = self.client.complete(
-                    ModelRequest(PROMPT_VERSION, SYSTEM, prompt_for(chunk), max_tokens=1500, temperature=0.0),
+                    ModelRequest(
+                        PROMPT_VERSION,
+                        SYSTEM,
+                        prompt_for(chunk),
+                        max_tokens=1500,
+                        temperature=0.0,
+                        capability="capture",
+                    ),
                     Labels,
                     budget,
                 )

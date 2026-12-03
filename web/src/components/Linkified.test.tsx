@@ -19,3 +19,22 @@ describe('Linkified', () => {
     expect(html).not.toContain('<a ');
   });
 });
+
+it('shortens the label, preserves the complete destination, and exposes it on hover', () => {
+  const url = 'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=SYNTHETIC_123&lang=en';
+  const html = renderToStaticMarkup(<Linkified text={`Proposal: ${url}.`} compact />);
+  expect(html).toContain(
+    'href="https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=SYNTHETIC_123&amp;lang=en"',
+  );
+  expect(html).toContain(
+    'title="https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=SYNTHETIC_123&amp;lang=en"',
+  );
+  expect(html).toContain('>forms.cloud.microsoft/\u2026</a>.');
+});
+
+it('leaves invalid and credential-bearing destinations as plain text', () => {
+  const html = renderToStaticMarkup(
+    <Linkified text="https:// https://user:password@example.test/path" compact />,
+  );
+  expect(html).not.toContain('<a ');
+});

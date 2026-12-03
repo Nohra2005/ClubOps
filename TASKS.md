@@ -913,6 +913,14 @@ Reference documents:
 - What: Remove the technical revision number above an event's date, time and venue.
 - Done when: Event headers omit the revision label and the production frontend builds; approval concurrency still uses the stored revision internally.
 
+### C-62 Clickable compact links in chat
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Render HTTP(S) addresses in chat replies as clickable short labels with the full destination preserved.
+- Done when: known/unknown/learned replies link safely, long query strings do not fill the message, and regressions plus release checks pass.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
@@ -1273,3 +1281,11 @@ Reference documents:
 - Needs: none
 - What: User authorized the cross-owner UI/backend fixes. Show own-club role names in task controls, expose restoration clearly, add persistent manual tasks before or after plan approval, and prefix calendar tasks with event context. No existing member assignment needs migration.
 - Done when: Manual tasks survive rebuild/retry and sync after current-plan approval; no pre-approval writes; dismissed tasks restore without losing state; dropdowns isolate club roles; calendar names distinguish simultaneous events; regression/browser checks, docs and handoffs updated.
+
+### J-37 Per-call model traces and cost per successful plan
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: The rubric's "traces across model calls" was claimed but the live app never wrote a per-call line. Write one metadata-only `TraceMeta` line per model call, on success and failure, to the calling club's `traces.jsonl` (D-222, F-455 to F-460); keep cost per successful plan in `/api/usage` and Prometheus, add it to the Grafana overview (D-223) and make the rubric map accurate. No contract change. Cross-owner change in Tatiana's backend and Christophe's reports and dashboard, requested by Joey.
+- Done when: trace, privacy, failure, isolation, write-failure, monitoring and cost-per-success tests pass; `make check` and the web check pass; the backend and web owners have reviewed the PR.
