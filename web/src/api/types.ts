@@ -273,6 +273,8 @@ export interface EventDetail extends EventSummary {
   dismissed_tasks?: Task[];
   proposal: ProposalAnswer[];
   drafts: Partial<Record<DraftType, Draft>>;
+  /** Drafts this event does not need, with why; shown as a note with a Show button. Absent in older data. */
+  hidden_drafts?: { type: DraftType; why: string }[];
   tips: Tip[];
   leaders: Leader[];
   route: string;

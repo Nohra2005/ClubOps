@@ -607,6 +607,8 @@ export default function EventDetail() {
   const [rebuild, setRebuild] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value?.event_id === id ? event.value : undefined;
+  const [shownDrafts, setShownDrafts] = useState<DraftType[]>([]);
+  const hiddenDrafts = (data?.hidden_drafts ?? []).filter((h) => !shownDrafts.includes(h.type));
   const reloaded = () => {
     event.reload();
     refresh();
@@ -1054,6 +1056,24 @@ export default function EventDetail() {
                 <p className="inline-note draft-intro">
                   AI writes a draft only when you click. Nothing is sent until you copy or open it.
                 </p>
+                {hiddenDrafts.length > 0 && (
+                  <p className="inline-note draft-intro">
+                    Not needed for this event:{' '}
+                    {hiddenDrafts.map((h, i) => (
+                      <span key={h.type}>
+                        {i > 0 && '; '}
+                        {draftLabels[h.type]} ({h.why.replace(/\.$/, '').toLowerCase()}){' '}
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => setShownDrafts((s) => [...s, h.type])}
+                        >
+                          Show
+                        </button>
+                      </span>
+                    ))}
+                  </p>
+                )}
                 <div className="draft-grid">
                   {(
                     [
@@ -1064,22 +1084,24 @@ export default function EventDetail() {
                       'poster',
                       'expense',
                     ] as DraftType[]
-                  ).map((type) => (
-                    <DraftCard
-                      key={type}
-                      type={type}
-                      draft={data.drafts[type]}
-                      canEdit={hasFeature('drafts')}
-                      onGenerate={async (instruction, tone) => {
-                        await api.draft(id, type, instruction, tone);
-                        event.reload();
-                      }}
-                      onSave={async (text) => {
-                        await api.saveDraft(id, type, text);
-                        event.reload();
-                      }}
-                    />
-                  ))}
+                  )
+                    .filter((type) => !hiddenDrafts.some((h) => h.type === type))
+                    .map((type) => (
+                      <DraftCard
+                        key={type}
+                        type={type}
+                        draft={data.drafts[type]}
+                        canEdit={hasFeature('drafts')}
+                        onGenerate={async (instruction, tone) => {
+                          await api.draft(id, type, instruction, tone);
+                          event.reload();
+                        }}
+                        onSave={async (text) => {
+                          await api.saveDraft(id, type, text);
+                          event.reload();
+                        }}
+                      />
+                    ))}
                 </div>
               </>
             )}

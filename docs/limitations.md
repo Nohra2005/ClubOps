@@ -129,6 +129,8 @@ claimed fixed until it is merged and deployed.
     model; no officer or real model has tried the flow.
     Term preparation and activation are still not built.
 
+- Which drafts show is decided only from recorded facts (sponsors, funding, audience, organizer). A fact nobody recorded hides nothing, and a draft the cabinet needs that a fact hides (a poster for an outside race) is one click away under "Show" (F-390).
+
 ## Evaluation
 
 9. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic
