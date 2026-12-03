@@ -45,6 +45,7 @@ import Privacy from './pages/Privacy';
 import { storage } from './api';
 import { animateChange, PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
+import './theme/topbar.css';
 
 const navigation = [
   { to: '/chat', label: 'Chat', icon: MessageCircle },
@@ -216,7 +217,6 @@ function Shell() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <kbd>↵</kbd>
           </form>
           <div className="topbar-actions">
             <details className="popover">
