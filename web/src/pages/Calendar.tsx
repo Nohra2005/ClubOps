@@ -250,29 +250,32 @@ export default function Calendar() {
                   Open event <ArrowUpRight size={14} />
                 </Link>
               )}
-              {selected.kind === 'task' && selected.event_id && canEdit && (
-                <button
-                  className="button primary"
-                  disabled={action.pending}
-                  onClick={async () => {
-                    const result = await action.run(() =>
-                      api.task(selected.task_id ?? selected.item_id, {
-                        state: selected.status === 'done' ? 'todo' : 'done',
-                      }),
-                    );
-                    if (result.ok) {
-                      setSelected({
-                        ...selected,
-                        status: selected.status === 'done' ? 'open' : 'done',
-                      });
-                      data.reload();
-                      refresh();
-                    }
-                  }}
-                >
-                  {selected.status === 'done' ? 'Mark not done' : 'Mark done'}
-                </button>
-              )}
+              {selected.kind === 'task' &&
+                (selected.event_id ||
+                  (api.mode === 'demo' && !selected.link?.startsWith('/handover/interview/'))) &&
+                canEdit && (
+                  <button
+                    className="button primary"
+                    disabled={action.pending}
+                    onClick={async () => {
+                      const result = await action.run(() =>
+                        api.task(selected.task_id ?? selected.item_id, {
+                          state: selected.status === 'done' ? 'todo' : 'done',
+                        }),
+                      );
+                      if (result.ok) {
+                        setSelected({
+                          ...selected,
+                          status: selected.status === 'done' ? 'open' : 'done',
+                        });
+                        data.reload();
+                        refresh();
+                      }
+                    }}
+                  >
+                    {selected.status === 'done' ? 'Mark not done' : 'Mark done'}
+                  </button>
+                )}
             </div>
             <ErrorNotice message={action.error} />
           </>

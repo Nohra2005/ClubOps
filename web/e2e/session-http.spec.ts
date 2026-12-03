@@ -75,7 +75,14 @@ test('HTTP session retry rechecks the server and opens only a valid workspace wi
   expect(meCalls).toBe(before + 1);
   expect(calls.some((call) => call === 'GET /api/events')).toBe(true);
   expect(
-    calls.every((call) => ['GET /api/me', 'GET /api/events', 'GET /api/tasks/late'].includes(call)),
+    calls.every((call) =>
+      [
+        'GET /api/me',
+        'GET /api/events',
+        'GET /api/tasks/late',
+        `GET /api/handover-interviews/president`,
+      ].includes(call),
+    ),
   ).toBe(true);
 });
 

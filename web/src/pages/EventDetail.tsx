@@ -1263,7 +1263,11 @@ export default function EventDetail() {
                 title=""
                 description={`${formatDate(data.approved_at, true)} · this revision is approved.`}
                 approvedBy={
-                  members.value?.find((member) => member.member_id === data.approved_by)?.name ??
+                  members.value?.find(
+                    (member) =>
+                      member.member_id === data.approved_by ||
+                      (api.mode === 'demo' && member.name === data.approved_by),
+                  )?.name ??
                   (data.approved_by ? 'a cabinet approver (name unavailable)' : undefined)
                 }
               />
