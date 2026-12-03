@@ -128,6 +128,13 @@ claimed fixed until it is merged and deployed.
     only the normal traces and error messages; reproducing it needs the debug log switched on and the run
     repeated.
 
+## Hidden navigation
+
+The bottom navigation is hidden until asked for (C-60). Its overdue and Review counts are therefore not
+visible until it opens (Events shows its own counts), and the small Menu button can sit over the middle of
+the bottom edge while a long page is scrolled. The timings are tested in an automated Chrome only: they
+have not been tried with a physical trackpad, a real touch device, Safari, Firefox or a screen reader.
+
 ## Reproducing our results
 
 Anyone can run the app locally, the tests and the synthetic evaluation without a key (see the README

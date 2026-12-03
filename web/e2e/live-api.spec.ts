@@ -124,14 +124,18 @@ test('C-53 stale approval is blocked and the current revision can be reviewed an
     expect(await (await context.request.get('/api/calendar/sync')).json()).toEqual(syncBefore);
     await page.getByRole('button', { name: 'Load latest revision' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.locator('.page-heading')).toContainText(`Revision ${current.revision}`);
+    await expect(page.getByRole('heading', { name: current.title, exact: true })).toBeVisible();
+    await expect(page.locator('.page-heading')).toContainText(current.venue);
+    await expect(page.locator('.page-heading')).not.toContainText(/Revision \d/);
     const accepted = page.waitForResponse(
       (response) =>
         response.url().endsWith(`/events/${eventId}/approve-plan`) &&
         response.request().method() === 'POST',
     );
     await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
-    expect((await accepted).ok()).toBe(true);
+    const approval = await accepted;
+    expect(approval.request().postDataJSON().revision).toBe(current.revision);
+    expect(approval.ok()).toBe(true);
     await expect(page.getByText('Approved by Synthetic President', { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText('Approved by Synthetic President', { exact: true })).toBeVisible();

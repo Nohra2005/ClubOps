@@ -1,0 +1,116 @@
+/* C-60: the bottom navigation hides until asked for. Only the small Menu button keeps space at the
+ * bottom of the page; the open dock floats over the page like a hidden desktop dock. The dock's own
+ * look stays in bottom-dock.css. */
+.app-shell.app-shell--dock {
+  --dock-toggle-height: 28px;
+}
+@media (pointer: coarse) {
+  .app-shell.app-shell--dock {
+    --dock-toggle-height: 44px;
+  }
+}
+.app-shell.app-shell--dock {
+  --chat-bottom: calc(var(--dock-toggle-height) + 18px + env(safe-area-inset-bottom));
+}
+.app-shell.app-shell--dock .app-body {
+  padding-bottom: calc(var(--dock-toggle-height) + 4px + env(safe-area-inset-bottom));
+}
+html:has(.app-shell--dock) {
+  scroll-padding-bottom: calc(38px + env(safe-area-inset-bottom));
+}
+@media (pointer: coarse) {
+  html:has(.app-shell--dock) {
+    scroll-padding-bottom: calc(54px + env(safe-area-inset-bottom));
+  }
+}
+
+.app-shell.app-shell--dock .dock-toggle {
+  position: fixed;
+  z-index: 35;
+  bottom: env(safe-area-inset-bottom);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: 96px;
+  height: var(--dock-toggle-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  border: 1px solid var(--glass-edge);
+  border-bottom: 0;
+  border-radius: 13px 13px 0 0;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 -2px 14px #16375420;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 680;
+  cursor: pointer;
+}
+.app-shell.app-shell--dock .dock-toggle:hover,
+.app-shell.app-shell--dock .dock-toggle[aria-expanded='true'] {
+  color: var(--ink);
+}
+.app-shell.app-shell--dock .dock-toggle[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+/* Hidden: slid fully below the window. Still rendered, so keyboard and screen readers reach it,
+ * and unable to catch a click. */
+.app-shell.app-shell--dock .bottom-dock {
+  bottom: calc(var(--dock-toggle-height) + 6px + env(safe-area-inset-bottom));
+  transform: translateY(calc(100% + var(--dock-toggle-height) + 48px));
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.app-shell.app-shell--dock .bottom-dock[data-open='true'] {
+  transform: none;
+  pointer-events: auto;
+}
+/* Keyboard focus shows it at once, so the focused link is never off screen. */
+.app-shell.app-shell--dock .bottom-dock:has(:focus-visible) {
+  transform: none;
+  pointer-events: auto;
+  transition: none;
+}
+
+/* Keep other things that sit at the bottom clear of the Menu button. */
+.app-shell.app-shell--dock .approve-bar {
+  bottom: calc(var(--dock-toggle-height) + 8px + env(safe-area-inset-bottom));
+}
+html:has(.app-shell--dock) .toast {
+  bottom: calc(40px + env(safe-area-inset-bottom));
+}
+html:has(.bottom-dock[data-open='true'], .bottom-dock:focus-within) .toast {
+  bottom: calc(134px + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.app-shell--dock .bottom-dock {
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell.app-shell--dock .dock-toggle {
+    backdrop-filter: none;
+    background: var(--paper);
+  }
+}
+@media print {
+  .app-shell.app-shell--dock .dock-toggle {
+    display: none;
+  }
+  .app-shell.app-shell--dock .app-body {
+    padding-bottom: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  html:has(.app-shell--dock) .toast {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+  html:has(.bottom-dock[data-open='true'], .bottom-dock:focus-within) .toast {
+    bottom: calc(150px + env(safe-area-inset-bottom));
+  }
+}

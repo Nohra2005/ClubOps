@@ -33,6 +33,7 @@ test('navigation, filters and dialogs animate while retaining their actions', as
     expect(closing).toBe(true);
   }
   await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('link', { name: 'Knowledge', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Knowledge', exact: true })).toBeVisible();
   if (supported) await expect(page.locator('html')).toHaveAttribute('data-transition-count', '2');
