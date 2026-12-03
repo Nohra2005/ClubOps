@@ -1,0 +1,161 @@
+/** C-59 / F-581: a grouped planner question is shown once and answered one question at a time. Synthetic only. */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { fixture, nextQuestion } from './c54-fixture';
+import { NO_ANSWER } from '../src/components/questionLines';
+
+// The grouped question from the C-59 report, word for word (synthetic event).
+const reported =
+  'What is the event’s title, and where will the run start and the breakfast be held? Is it for AUB students ' +
+  'only or are outside guests welcome? About how many people do you expect, and is entry free? Do you need ' +
+  'tables, chairs or tents, and what food besides the 40 free coffees will be served?';
+const questions = [
+  'What is the event’s title, and where will the run start and the breakfast be held?',
+  'Is it for AUB students only or are outside guests welcome?',
+  'About how many people do you expect, and is entry free?',
+  'Do you need tables, chairs or tents, and what food besides the 40 free coffees will be served?',
+];
+
+const form = (page: Page) => page.getByRole('form', { name: 'Questions from the planner' });
+const box = (page: Page) => page.getByPlaceholder('Your answer');
+const next = (page: Page) => page.getByRole('button', { name: 'Next question', exact: true });
+const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true });
+const send = (page: Page) => page.getByRole('button', { name: 'Answer and continue', exact: true });
+const noSideScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+async function open(page: Page, question: string) {
+  const { state, runId } = await fixture(page, 'C59');
+  state.question = question;
+  await page.goto(`/events/new?run=${runId}`);
+  await expect(box(page)).toBeVisible();
+  return state;
+}
+
+test('the current question is shown once, as plain steps and not as an error', async ({ page }) => {
+  await open(page, reported);
+  // Once on the page: in the form, not repeated in the step list above it.
+  await expect(page.getByText(questions[0], { exact: true })).toHaveCount(1);
+  await expect(form(page).getByText(questions[0], { exact: true })).toBeVisible();
+  await expect(page.locator('.agent-steps')).toContainText(
+    'Asked you 4 questions. Answer them below.',
+  );
+  await expect(page.locator('.agent-steps')).not.toContainText(questions[0]);
+  await expect(page.locator('.step-question')).not.toHaveCSS('color', 'rgb(179, 72, 60)');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('❓');
+  await expect(form(page).getByText('Question 1 of 4')).toBeVisible();
+  // The answer box is named by its question.
+  await expect(page.getByRole('textbox', { name: questions[0] })).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .include('.agent-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+});
+
+test('each question gets its own box and every answer is sent once, in order', async ({ page }) => {
+  const state = await open(page, reported);
+  await box(page).fill('Synthetic Sunrise Run; start at Green Field, breakfast at the Oval');
+  await next(page).click();
+  await expect(form(page).getByText(questions[1], { exact: true })).toBeVisible();
+  await expect(box(page)).toBeFocused();
+  await expect(box(page)).toHaveValue('');
+  await back(page).click();
+  // Going back keeps what was typed.
+  await expect(box(page)).toHaveValue(
+    'Synthetic Sunrise Run; start at Green Field, breakfast at the Oval',
+  );
+  await next(page).click();
+  await box(page).fill('Outside guests welcome');
+  await next(page).click();
+  // The third is left empty on purpose.
+  await next(page).click();
+  await expect(form(page).getByText(questions[3], { exact: true })).toBeVisible();
+  await expect(form(page)).toContainText('2 answered');
+  await expect(next(page)).toHaveCount(0);
+  await box(page).fill('Two tables, no tents.\nFruit and water.');
+  await send(page).click();
+  await expect(page.locator('.agent-question')).toContainText(nextQuestion);
+  expect(state.answers).toBe(1);
+  expect(state.answerTexts).toEqual([
+    [
+      '1. Synthetic Sunrise Run; start at Green Field, breakfast at the Oval',
+      '2. Outside guests welcome',
+      `3. ${NO_ANSWER}`,
+      '4. Two tables, no tents.\nFruit and water.',
+    ].join('\n'),
+  ]);
+  // The next question starts empty, as a single box.
+  await expect(box(page)).toHaveValue('');
+  await expect(page.getByText('Question 1 of')).toHaveCount(0);
+});
+
+test('a refused send keeps every answer and a retry sends the same text', async ({ page }) => {
+  const state = await open(page, reported);
+  let refusals = 0;
+  // A definite refusal (nothing was saved), so the same answer may be sent again.
+  await page.route('**/api/runs/*/answer', async (route) => {
+    if (refusals++) return route.fallback();
+    state.answerTexts.push(String(route.request().postDataJSON()?.text ?? ''));
+    await route.fulfill({ status: 422, json: { detail: 'Synthetic refusal.' } });
+  });
+  const typed = ['Synthetic Trail Run, Green Field', 'AUB students only', '40, free', 'No'];
+  for (const [i, text] of typed.entries()) {
+    await box(page).fill(text);
+    if (i < typed.length - 1) await next(page).click();
+  }
+  await send(page).click();
+  await expect(page.getByRole('alert')).toContainText('Your edits are still on this page.');
+  // The question did not change, so nothing typed is lost.
+  await expect(box(page)).toHaveValue('No');
+  for (const text of typed.slice(0, -1).reverse()) {
+    await back(page).click();
+    await expect(box(page)).toHaveValue(text);
+  }
+  for (let i = 0; i < 3; i++) await next(page).click();
+  await send(page).click();
+  await expect(page.locator('.agent-question')).toContainText(nextQuestion);
+  expect(state.answerTexts).toHaveLength(2);
+  expect(state.answerTexts[1]).toBe(state.answerTexts[0]);
+  expect(state.answerTexts[1]).toBe(typed.map((text, i) => `${i + 1}. ${text}`).join('\n'));
+});
+
+test('an unconfirmed send is checked before anything is sent again', async ({ page }) => {
+  const state = await open(page, reported);
+  state.answerFailure = true;
+  for (let i = 0; i < 3; i++) await next(page).click();
+  await box(page).fill('No tents');
+  await send(page).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(send(page)).toBeDisabled();
+  await page.getByRole('button', { name: 'Check plan status', exact: true }).click();
+  await expect(page.locator('.agent-question')).toContainText(nextQuestion);
+  expect(state.answers).toBe(1);
+  expect(state.answerTexts[0]).toContain(`1. ${NO_ANSWER}`);
+  expect(state.answerTexts[0]).toContain('4. No tents');
+});
+
+test('a long grouped question stays readable on any width', async ({ page }) => {
+  const long = 'Which synthetic detail should we confirm? '.repeat(12).slice(0, 400);
+  await open(page, long);
+  const shown: string[] = [];
+  for (;;) {
+    shown.push((await form(page).locator('.question-text').innerText()).replace(/\s+/g, ' '));
+    expect(await noSideScroll(page)).toBe(true);
+    if (!(await next(page).count())) break;
+    await next(page).click();
+  }
+  // Every character of the question is shown, across the questions.
+  expect(shown.join(' ')).toBe(long.trim());
+  await expect(form(page).getByText(`Question ${shown.length} of ${shown.length}`)).toBeVisible();
+});
+
+test('a single long unbroken question wraps inside the form', async ({ page }) => {
+  const long = '🏃'.repeat(399) + '?';
+  await open(page, long);
+  const panel = page.locator('.agent-question');
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(await noSideScroll(page)).toBe(true);
+  await expect(send(page)).toBeVisible();
+});

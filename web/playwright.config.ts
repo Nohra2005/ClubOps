@@ -21,6 +21,7 @@ export default defineConfig({
     'setup-live.spec.ts',
     'routing.spec.ts',
     'demo-rehearsal.spec.ts',
+    'planner-questions.spec.ts',
   ],
   fullyParallel: true,
   workers: 2,
