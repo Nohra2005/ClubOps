@@ -174,4 +174,27 @@ describe('real API boundary', () => {
     await expect(api.events()).rejects.toThrow('Your edits are still on this page');
     await expect(api.events()).rejects.toThrow("Can't reach ClubOps");
   });
+  it('marks a request whose own wait ran out as timed out, and a lost connection as not', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () =>
+              reject(new DOMException('x', 'AbortError')),
+            );
+          }),
+      ),
+    );
+    const slow = new ApiClient(httpTransport(), 'http').events();
+    const caught = slow.catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(66_000);
+    expect(await caught).toMatchObject({ timedOut: true });
+    vi.useRealTimers();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('socket failed')));
+    await expect(new ApiClient(httpTransport(), 'http').events()).rejects.toMatchObject({
+      timedOut: false,
+    });
+  });
 });

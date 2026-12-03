@@ -1115,6 +1115,13 @@ def test_a_habit_step_the_facts_rule_out_is_left_out(memory: KnowHowStore, direc
     assert state.run.status is RunStatus.DONE and state.plan is not None
     assert "kh-fun-run-habit#2: Talk to sponsors and get their signatures" in script.prompts[0]
     assert sum(s.tool == "plan-tasks" and s.state is StepState.FAILED for s in state.run.steps) == 2
+    # F-673: the steps panel shows a plain line, never the model-facing text with habit ids (live, 3 Dec: "Not a step
+    # of a chosen habit ... kh-announce-a-club-run-...#1" was listed as a step).
+    failed = [s.text for s in state.run.steps if s.tool == "plan-tasks" and s.state is StepState.FAILED]
+    assert failed and all("#" not in t and "kh-" not in t for t in failed)
+    # F-673: the two faults are told apart, so the retry knows what to fix.
+    assert any("Not a step of a chosen habit: kh-fun-run-habit#9" in p for p in script.prompts)
+    assert any("named correctly but have no reason: kh-fun-run-habit#2" in p for p in script.prompts)
     titles = [t.title for t in state.plan.tasks if t.from_item == "kh-fun-run-habit"]
     assert titles == ["Walk the route with the cabinet"]
     assert any("left out: Talk to sponsors" in n and "no sponsors" in n for n in state.notes)

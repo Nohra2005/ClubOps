@@ -602,6 +602,8 @@ export function httpTransport(base = '/api'): Transport {
         controller.signal.aborted
           ? 'This took too long. Your edits are still here. Try again.'
           : "Can't reach ClubOps. Your edits are kept on this page.",
+        0,
+        controller.signal.aborted,
       );
     } finally {
       clearTimeout(timeout);
