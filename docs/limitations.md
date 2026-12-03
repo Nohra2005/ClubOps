@@ -138,7 +138,7 @@ claimed fixed until it is merged and deployed.
     Each answer is at most 1500 characters. A repeat send is held back only within one server process. The sent
     answers show read-only on the finished handover page. The live browser test uses a scripted
     model; no officer or real model has tried the flow.
-    Term preparation and activation are still not built.
+    Term preparation and activation are built separately (see "Cabinet turnover (C-39, J-35)" below).
 
 - Which drafts show is decided only from recorded facts (sponsors, funding, audience, organizer). A fact nobody recorded hides nothing, and a draft the cabinet needs that a fact hides (a poster for an outside race) is one click away under "Show" (F-390).
 - The expense sheet download fills only the club, event and date. Items, quantities, prices, retailers and sponsor names are not recorded anywhere, so the cabinet types them into the sheet (F-391).
