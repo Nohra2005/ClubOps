@@ -14,7 +14,7 @@ for f in sorted(d.rglob("*.db")):
     for (t,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'"):
         if t.startswith("items_fts"):
             continue
-        for row in db.execute(f'SELECT * FROM "{t}"'):  # noqa: S608 - table names come from the file itself, read-only
+        for row in db.execute(f'SELECT * FROM "{t}"'):  # noqa: S608 - table names come from the file itself, read-only  # nosec B608
             for v in row:
                 if not isinstance(v, str) or "[LINK " not in v:
                     continue

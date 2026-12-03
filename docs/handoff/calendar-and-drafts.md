@@ -666,3 +666,13 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **State:** Synthetic tests only; nothing deployed.
 
 **Next:** C-55 owner: let a new interview replace one left open by a departed officer.
+
+## 2026-12-03 - Joey: J-16 secret scanning and security lint (feat/j16-secret-scanning)
+
+**Did:** Added the gitleaks `secrets` job and a Bandit step to `ci.yml`, `make security`, `.gitleaks.toml` and `[tool.bandit]` (D-221). gitleaks: 20 findings, all false positives (18 replay lookup hashes, 2 lines with a synthetic test token). Bandit: 24 findings (5 medium, 19 low, 0 high), none a real vulnerability. No behaviour change, so no failure-matrix row. `.github/` and `# nosec` comments in teammates' files, as Tatiana asked.
+
+**State:** In review. Local `make check`: lint, types, schemas, tasks and Bandit pass; 1539 tests pass, 1 skipped, and the 7 `tests/test_deploy_vm.py` tests fail on this Windows machine, as they do on plain `main`.
+
+**Next:** Independent review; after merge, confirm both gates are green on `main`.
+
+**Open questions / blockers:** Should the `secrets` job be a required check in branch protection?

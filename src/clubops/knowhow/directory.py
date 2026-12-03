@@ -71,7 +71,7 @@ class Directory:
 
     @staticmethod
     def _rows(db: sqlite3.Connection, table: str, model: type[M]) -> list[M]:
-        rows = db.execute(f"SELECT body FROM {table} ORDER BY id").fetchall()  # noqa: S608 (fixed table names)
+        rows = db.execute(f"SELECT body FROM {table} ORDER BY id").fetchall()  # noqa: S608 (fixed table names)  # nosec B608
         return [model.model_validate_json(r[0]) for r in rows]
 
     # -------------------------------------------------------------- assets
