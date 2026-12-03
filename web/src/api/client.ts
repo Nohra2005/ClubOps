@@ -24,6 +24,7 @@ import type {
   EventFields,
   EventSummary,
   HandoverGuide,
+  HandoverOverview,
   KnowledgeItem,
   KnowledgeTab,
   LateTask,
@@ -350,29 +351,37 @@ export class ApiClient {
   handover(role: Role) {
     return this.request<HandoverGuide>(`/handover/${role}`);
   }
-  /** Synthetic preview adapters only until #321 publishes the production wire contract. */
+  /** HTTP only: demo data has no open-work summary yet, so the panel stays hidden there. */
+  async handoverOverview(): Promise<HandoverOverview | null> {
+    if (this.mode === 'demo') return null;
+    return this.request<HandoverOverview>('/handover-overview');
+  }
   async handoverInterviews(): Promise<HandoverInterview[]> {
-    if (this.mode !== 'demo') return [];
-    return this.request<HandoverInterview[]>('/__ui/handover-interviews');
+    if (this.mode === 'demo') return this.request<HandoverInterview[]>('/__ui/handover-interviews');
+    return this.request<HandoverInterview[]>('/handover-interviews');
   }
   async handoverInterview(role: Role, club: string) {
-    if (this.mode !== 'demo') return null;
-    const value = await this.request<unknown>(`/__ui/handover-interviews/${role}`);
-    return readInterview(value, club, role);
+    const value = await this.request<unknown>(
+      this.mode === 'demo' ? `/__ui/handover-interviews/${role}` : `/handover-interviews/${role}`,
+    );
+    return readInterview(value ?? null, club, role);
   }
   async startHandover(role: Role, member_id: string, club: string, retry = false) {
-    const value = await this.extension<unknown>('handover-interviews/start', {
-      role,
-      member_id,
-      retry,
-    });
+    const body = { role, member_id, retry };
+    const value =
+      this.mode === 'demo'
+        ? await this.extension<unknown>('handover-interviews/start', body)
+        : await this.post<unknown>('/handover-interviews/start', body);
     const interview = readInterview(value, club, role);
     if (!interview)
       throw new ApiError('The handover start was not confirmed. Check its saved status.', 502);
     return interview;
   }
   async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
-    const value = await this.extension<unknown>(`handover-interviews/${role}/answers`, submission);
+    const value =
+      this.mode === 'demo'
+        ? await this.extension<unknown>(`handover-interviews/${role}/answers`, submission)
+        : await this.post<unknown>(`/handover-interviews/${role}/answers`, submission);
     const interview = readInterview(value, club, role);
     if (!interview)
       throw new ApiError('Sending was not confirmed. Your answers are still here.', 502);

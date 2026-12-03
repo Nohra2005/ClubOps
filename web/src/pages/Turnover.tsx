@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useApp } from '../AppContext';
-import { roleLabels, roles, type EventSummary } from '../api/types';
+import { roleLabels, roles, type EventSummary, type Member } from '../api/types';
 import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
 import { useAction, useResource } from '../hooks';
 import { formatDate } from '../lib';
@@ -261,6 +261,7 @@ function TurnoverFlow() {
                 </section>
               </>
             )}
+            {live && !draft && <CurrentCabinetHandover />}
             {value.history.length > 0 && (
               <section className="panel">
                 <h2>Previous terms</h2>
@@ -347,6 +348,84 @@ function TurnoverFlow() {
           </button>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+/** Opens an officer's handover questions, or prepares them (no model call, no notification). */
+function StartInterview({ member }: { member: Member }) {
+  const { api, me } = useApp();
+  const navigate = useNavigate();
+  const action = useAction();
+  const found = useResource(
+    () => api.handoverInterview(member.role, me.club.id),
+    [api, member.role],
+  );
+  if (found.loading || found.error) return null;
+  if (found.value)
+    return (
+      <Link className="button" to={`/handover/interview/${member.role}`}>
+        {found.value.status === 'done' ? 'See answers sent' : 'Open handover'}
+        <span className="sr-only"> for {member.name}</span>
+      </Link>
+    );
+  return (
+    <button
+      className="button primary"
+      disabled={action.pending}
+      onClick={async () => {
+        const result = await action.run(() =>
+          api.startHandover(member.role, member.member_id, me.club.id),
+        );
+        if (result.ok) navigate(`/handover/interview/${member.role}`);
+      }}
+    >
+      {action.pending ? 'Preparing…' : 'Start handover'}
+      <span className="sr-only"> for {member.name}</span>
+    </button>
+  );
+}
+
+/** Live mode before a draft exists: the current cabinet's handovers (C-55) and the work they carry. */
+function CurrentCabinetHandover() {
+  const { api } = useApp();
+  const members = useResource(() => api.cabinet(), [api]);
+  const events = useResource(() => api.events(), [api]);
+  return (
+    <div className="turnover-flow">
+      <section className="panel">
+        <h2>Current cabinet</h2>
+        <p>Start with the knowledge and unfinished work each role will carry forward.</p>
+        <Resource loading={members.loading} error={members.error} retry={members.reload}>
+          <ul className="handover-officers">
+            {members.value
+              ?.filter((m) => m.role !== 'adviser')
+              .map((m) => (
+                <li key={m.member_id}>
+                  <div>
+                    <strong>
+                      {m.name}
+                      <span>{m.role_name ?? roleLabels[m.role]}</span>
+                    </strong>
+                  </div>
+                  <div className="compact-actions">
+                    <Link className="button" to={`/handover?role=${m.role}`}>
+                      Read role reference<span className="sr-only"> for {m.name}</span>
+                    </Link>
+                    <StartInterview member={m} />
+                  </div>
+                </li>
+              ))}
+          </ul>
+          {members.value?.length === 0 && (
+            <p>
+              No officers have been added yet.{' '}
+              <Link to="/settings#cabinet">Manage the cabinet</Link>.
+            </p>
+          )}
+        </Resource>
+      </section>
+      <WorkToCarry events={events} />
     </div>
   );
 }

@@ -408,7 +408,7 @@ function LoadInterview({ role }: { role: Role }) {
 
 export default function HandoverInterviewPage() {
   const { role } = useParams();
-  const { api, me } = useApp();
+  const { me } = useApp();
   if (!isInterviewRole(role))
     return (
       <EmptyState
@@ -416,7 +416,7 @@ export default function HandoverInterviewPage() {
         action={<Link to="/handover">Read the role reference</Link>}
       />
     );
-  if (api.mode !== 'demo' || me.role === 'adviser')
+  if (me.role === 'adviser')
     return (
       <>
         <PageHeading title={`Handover: ${roleLabels[role]}`} />

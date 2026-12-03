@@ -10,11 +10,13 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from clubops.agent.readiness import migrate_inline_answers
 from clubops.contracts.calendar import CalendarItem
@@ -40,6 +42,8 @@ CREATE TABLE IF NOT EXISTS api_proposal (event_id TEXT NOT NULL, field_id TEXT N
     PRIMARY KEY (event_id, field_id));
 CREATE TABLE IF NOT EXISTS api_usage (run_id TEXT PRIMARY KEY, month TEXT NOT NULL, steps INTEGER NOT NULL,
     cost TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS api_handover_interviews (interview_id TEXT PRIMARY KEY, role TEXT NOT NULL,
+    status TEXT NOT NULL, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS api_documents (doc_id TEXT PRIMARY KEY, name TEXT NOT NULL, uploaded_at TEXT NOT NULL,
     uploaded_by TEXT NOT NULL, facts INTEGER NOT NULL, note TEXT NOT NULL);
 """
@@ -233,6 +237,36 @@ class ApiStore:
     def proposal_answers(self, event_id: str) -> dict[str, str]:
         rows = self._db.execute("SELECT field_id, value FROM api_proposal WHERE event_id = ?", (event_id,))
         return dict(rows.fetchall())
+
+    # ------------------------------------------------------ handover interviews
+
+    def interview(self, role: str) -> dict[str, Any] | None:
+        """The role's open interview, else its latest finished one (a done one is read-only history)."""
+        rows = self._db.execute(
+            "SELECT body FROM api_handover_interviews WHERE role = ? ORDER BY status = 'questions' DESC, rowid DESC",
+            (role,),
+        ).fetchall()
+        return json.loads(rows[0][0]) if rows else None
+
+    def interviews(self) -> list[dict[str, Any]]:
+        rows = self._db.execute("SELECT body FROM api_handover_interviews ORDER BY rowid").fetchall()
+        return [json.loads(r[0]) for r in rows]
+
+    def save_interview(self, row: dict[str, Any], *, expected_revision: int | None = None) -> bool:
+        """Insert (``expected_revision`` None) or replace one interview, only if its revision is still the one read."""
+        with self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            current = self._db.execute(
+                "SELECT json_extract(body, '$.revision') FROM api_handover_interviews WHERE interview_id = ?",
+                (row["interview_id"],),
+            ).fetchone()
+            if (current is None) != (expected_revision is None) or (current and current[0] != expected_revision):
+                return False
+            self._db.execute(
+                "INSERT OR REPLACE INTO api_handover_interviews VALUES (?, ?, ?, ?)",
+                (row["interview_id"], row["role"], row["status"], json.dumps(row, sort_keys=True)),
+            )
+        return True
 
     # ----------------------------------------------------------------- usage
 

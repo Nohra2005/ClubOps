@@ -46,10 +46,12 @@ from clubops.agent.planner import (
 )
 from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
+from clubops.api import handover_interview as interviews
 from clubops.api import roles as perms
 from clubops.api import views
 from clubops.api.branding import LogoStore, logo_router
 from clubops.api.handover import guide_view
+from clubops.api.handover_overview import overview as handover_overview
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
@@ -87,6 +89,7 @@ from clubops.contracts.knowhow import (
     AskWho,
     CaptureRequest,
     CaptureResult,
+    GapRequest,
     ItemStatus,
     Kind,
     KnowHowItem,
@@ -109,6 +112,7 @@ from clubops.inbox_daily import MAX_READS, DailyInbox
 from clubops.inbox_intake import InboxNotes
 from clubops.knowhow.backends import open_club_store_backend
 from clubops.knowhow.directory import Directory
+from clubops.knowhow.gaps import deterministic_gaps
 from clubops.knowhow.handover import build_handover
 from clubops.knowhow.store import KnowHowStore, rescoped, with_lead_time
 from clubops.learning.capture import Candidate, Learner, price_list, rows_to_text
@@ -209,6 +213,25 @@ class ChatBody(BaseModel):
 
 class AnswerBody(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
+
+
+class StartInterviewBody(BaseModel):
+    role: Role
+    member_id: str = Field(min_length=1, max_length=100)
+    retry: bool = False
+
+
+class InterviewAnswer(BaseModel):
+    question_id: str = Field(min_length=1, max_length=100)
+    text: str = Field(max_length=1500)
+
+
+class InterviewSubmission(BaseModel):
+    id: str = Field(min_length=1, max_length=100)
+    interview_id: str = Field(min_length=1, max_length=100)
+    round: int = Field(ge=1)
+    revision: int = Field(ge=1)
+    answers: list[InterviewAnswer] = Field(max_length=interviews.MAX_QUESTIONS)
 
 
 class ApproveBody(BaseModel):
@@ -1518,6 +1541,115 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         with club(member.club_id) as (store, _, _, _):
             request = HandoverRequest(club_id=member.club_id, role=role, outgoing=member.member_id, as_of=today())
             return dict(guide_view(build_handover(store, request), store.current(member.club_id, today())))
+
+    @app.get("/api/handover-overview")
+    def handover_summary(member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
+        """Per cabinet role: open work that moves to the next officer, and how thin its knowledge is (read-only)."""
+        events, tasks = event_rows(member.club_id)
+        held: dict[Role, str] = {}
+        for m in members.of_club(member.club_id):
+            if m.is_cabinet:
+                held.setdefault(m.role, roles.name_of(m))
+        with club(member.club_id) as (store, _, _, _):
+            items = store.visible(member.club_id)
+        order = list(Role)
+        return handover_overview(sorted(held.items(), key=lambda kv: order.index(kv[0])), events, tasks, items, today())
+
+    # ------------------------------------------- handover interviews (C-55)
+
+    def own_interview(member: Member, row: dict[str, Any] | None) -> dict[str, Any] | None:
+        """The president sees every interview; an officer only the one addressed to them."""
+        if row is None or (member.role is not Role.PRESIDENT and row["outgoing_id"] != member.member_id):
+            return None
+        return interviews.view(member.club_id, row)
+
+    @app.get("/api/handover-interviews")
+    def list_interviews(member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
+        with club(member.club_id) as (_, _, _, api):
+            found = [own_interview(member, row) for row in api.interviews()]
+        return [v for v in found if v is not None]
+
+    @app.get("/api/handover-interviews/{role}")
+    def get_interview(role: Role, member: Member = Depends(signed_in)) -> dict[str, Any] | None:  # noqa: B008
+        with club(member.club_id) as (_, _, _, api):
+            return own_interview(member, api.interview(role.value))
+
+    @app.post("/api/handover-interviews/start")
+    def start_interview(body: StartInterviewBody, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
+        """Prepare the outgoing officer's questions. Repeating it returns the same open interview (no new cost)."""
+        officer = members.get(body.member_id)
+        if (
+            officer is None
+            or officer.club_id != member.club_id
+            or officer.role is not body.role
+            or not officer.is_cabinet
+        ):
+            raise HTTPException(404, "No such officer holds that role in your club.")
+        with club(member.club_id) as (store, _, _, api):
+            existing = api.interview(body.role.value)
+            if existing is not None and existing["status"] == "questions":
+                return interviews.view(member.club_id, existing)
+            gaps = deterministic_gaps(store, GapRequest(club_id=member.club_id, role=body.role, as_of=today())).gaps
+            row: dict[str, Any] = {
+                "interview_id": f"hi-{body.role.value}-{uuid.uuid4().hex[:10]}",
+                "role": body.role.value,
+                "outgoing_id": officer.member_id,
+                "outgoing_name": officer.name,
+                "started_by": member.member_id,
+                "started_at": clock().isoformat(),
+                "revision": 1,
+                "status": "questions",
+                "questions": interviews.build_questions(gaps),
+                "answers": {},
+                "skipped": 0,
+                "last_sent": 0,
+                "submissions": [],
+                "review_ids": [],
+            }
+            api.save_interview(row)
+            return interviews.view(member.club_id, row)
+
+    @app.post("/api/handover-interviews/{role}/answers")
+    def send_interview(role: Role, body: InterviewSubmission, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
+        """The assigned officer sends optional answers once; facts wait in Review. A repeated id changes nothing."""
+        with club(member.club_id) as (_, _, _, api):
+            row = api.interview(role.value)
+        if row is None or row["interview_id"] != body.interview_id:
+            raise HTTPException(404, "This handover has not started.")
+        if row["outgoing_id"] != member.member_id:
+            raise HTTPException(403, "Only the officer this handover is for can send answers.")
+        if body.id in row["submissions"]:
+            return interviews.view(member.club_id, row)
+        if row["status"] != "questions" or body.revision != row["revision"]:
+            raise HTTPException(409, "The saved handover changed. Reload it before sending again.")
+        asked = {q["id"] for q in row["questions"]}
+        given = {a.question_id: a.text.strip() for a in body.answers if a.text.strip()}
+        if not asked.issuperset(a.question_id for a in body.answers):
+            raise HTTPException(422, "An answer does not match a question of this handover.")
+        review_ids: list[str] = []
+        if given:  # nothing typed means no paid call
+            review_ids = learn(
+                member,
+                [
+                    untrusted(
+                        interviews.source_text(row, given), SourceKind.INTERVIEW, f"handover/{row['interview_id']}"
+                    )
+                ],
+            )
+        updated = {
+            **row,
+            "answers": given,
+            "skipped": len(asked) - len(given),
+            "last_sent": len(given),
+            "submissions": [*row["submissions"], body.id],
+            "review_ids": review_ids,
+            "revision": row["revision"] + 1,
+            "status": "done",
+        }
+        with club(member.club_id) as (_, _, _, api):
+            if not api.save_interview(updated, expected_revision=row["revision"]):
+                raise HTTPException(409, "The saved handover changed. Reload it before sending again.")
+        return interviews.view(member.club_id, updated)
 
     # --------------------------------------------------------------- usage
 

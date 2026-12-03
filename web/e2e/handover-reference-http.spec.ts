@@ -23,6 +23,25 @@ test('live role reference preserves approved sources and removes raw policy/cont
           counts: { overdue_events: 0, review: 0, reminders: 0 },
         },
       });
+    if (path.startsWith('/api/handover-interviews/'))
+      return route.fulfill({ body: 'null', contentType: 'application/json' });
+    if (path === '/api/handover-overview')
+      return route.fulfill({
+        json: {
+          as_of: '2026-12-03',
+          roles: [
+            {
+              role: 'treasurer',
+              name: 'Treasurer',
+              events: [],
+              tasks: [],
+              approvals: [],
+              knowledge: { count: 0, expiring: [] },
+              needs_interview: true,
+            },
+          ],
+        },
+      });
     if (path.startsWith('/api/handover/'))
       return route.fulfill({
         json: {
@@ -53,6 +72,8 @@ test('live role reference preserves approved sources and removes raw policy/cont
   await page.goto('/handover?role=treasurer');
   await expect(page.getByLabel('Guide for')).toHaveValue('treasurer');
   await expect(page.getByText('Synthetic approved club lesson.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Moving to the next officer', { exact: true })).toBeVisible();
+  await expect(page.getByText('No open work is assigned to this role.')).toBeVisible();
   await expect(page.getByText('Questions for the outgoing cabinet', { exact: true })).toHaveCount(
     0,
   );
@@ -67,9 +88,7 @@ test('live role reference preserves approved sources and removes raw policy/cont
   expect(text).toContain('Synthetic source');
   expect(text).not.toContain('raw policy gap');
   await page.goto('/handover/interview/president');
-  await expect(
-    page.getByText('Interviews are not available for this club yet.', { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText('This handover has not started.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Send answers|Start handover/ })).toHaveCount(0);
   expect(writes).toEqual([]);
 });

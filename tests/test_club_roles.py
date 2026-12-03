@@ -120,6 +120,8 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/calendar/share-cabinet"): "president",
     ("POST", "/api/knowledge/{item_id}/restore"): "president",
     ("POST", "/api/cabinet"): "president",
+    ("POST", "/api/handover-interviews/start"): "president",
+    ("POST", "/api/handover-interviews/{role}/answers"): perms.CHAT,
     ("DELETE", "/api/cabinet"): "president",
     ("POST", "/api/club/logo"): "president",
     ("DELETE", "/api/club/logo"): "president",
