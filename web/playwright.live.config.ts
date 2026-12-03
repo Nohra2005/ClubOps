@@ -11,6 +11,7 @@ export default defineConfig({
   ...base,
   testIgnore: [],
   testMatch: [
+    'original-documents.spec.ts',
     'live-api.spec.ts',
     'local-login.spec.ts',
     'setup-live.spec.ts',

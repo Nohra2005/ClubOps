@@ -1439,3 +1439,15 @@ retry. The demo injects a definite rejection before any local write. Scoped
 start uncertainty to real HTTP, retained the original demo retry, and added an
 assertion proving zero demo runs were saved. Both targeted demo cases pass;
 fresh full CI is required. The original failed CI run remains linked on #313.
+
+## 2026-12-03 - J-31 original document library
+
+**Did:** Implemented private original retention and authenticated downloads, exact-version source links, retained checked email attachments/embedded MIME images and one-time backfill, explicit logo selection, and extraction recovery. File bytes and metadata commit together in per-club originals/*.db libraries. Settings, Knowledge details and source chips expose the originals; the onboarding upload check now agrees with the 10 MB/PDF support. Unsupported reading keeps the file with an explanation; transient failures offer retry. D-207/D-208, F-414 through F-420. User explicitly authorized the cross-owner backend/inbox/web work.
+
+**State:** API contract v1 is in PR #326; implementation is on its dependent branch. Twelve original-storage tests plus the existing Gmail/CLI cases passed (27 focused tests). Permission/storage/matrix run passed 84 tests before the final storage-error case was added. Real local API browser tests passed on desktop and phone, including an interrupted-read retry, unreadable PDF download, explicit logo selection and reload. No paid model calls, production writes, deployment or real inbox fetch in this feature's verification.
+
+**Checks:** Full make check initially reported 1434 passed, 1 skipped, seven native Windows /usr/bin/env deployment-test failures and one missing new-route entry in the permission-test table. Both new routes are now listed and the 84-test permission/storage/matrix rerun passed. Lint, strict types, formatting, task validation and schema drift checks passed separately. Final-head CI is required. Final web check passed with 186 unit tests, 43 tooling tests, lint, type checks, formatting and production build. The spreadsheet price-list regression also verifies that its approved facts link to the retained XLSX version.
+
+**Next:** Review contract #326 with Tatiana and Christophe, then review the implementation and merge it into the contract branch first. Verify deployed upload/download, intended Gmail attachment backfill and logo selection after an explicitly approved deployment.
+
+**Open questions / blockers:** Existing discarded upload bytes cannot be recovered from extracted text; re-upload them. Attachments can be backfilled only while their checked email remains in Gmail. No OCR, malware certification, automatic retention purge or individual-file removal UI. Originals have no application-layer encryption. Store and back up the runtime directory privately. The selected logo is displayed in Settings and downloadable; OSA form submission remains manual.

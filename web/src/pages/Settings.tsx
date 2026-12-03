@@ -1,4 +1,6 @@
 import RoleSettings from '../roles/RoleSettings';
+import DocumentActions from '../components/DocumentActions';
+import { originalUrl } from '../api/client';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -38,6 +40,11 @@ export default function Settings() {
   const [roleKey, setRoleKey] = useState('treasurer');
   const usage = useResource(() => api.usage(), [api]);
   const documents = useResource(() => api.knowledge('documents'), [api]);
+  const hasLogo = documents.value?.some((document) => document.purpose === 'logo') ?? false;
+  const logo = useResource(
+    () => (hasLogo ? api.clubLogo() : Promise.resolve({ document_id: null, image_url: null })),
+    [api, hasLogo],
+  );
   const calendar = useResource(() => api.calendar('2026-10'), [api]);
   const action = useAction();
   const [adding, setAdding] = useState(false);
@@ -259,17 +266,25 @@ export default function Settings() {
                   <input
                     className="sr-only"
                     type="file"
-                    accept={api.mode === 'http' ? '.pdf,.txt,.md,.csv,.eml,.xlsx' : '.pdf,.txt'}
+                    accept={
+                      api.mode === 'http'
+                        ? '.pdf,.txt,.md,.csv,.eml,.xlsx,.png,.jpg,.jpeg,.webp,.docx'
+                        : '.pdf,.txt'
+                    }
                     ref={uploadRef}
                     aria-label="Upload source document"
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
                       const result = await action.run(() => api.upload(file));
+                      documents.reload();
                       if (result.ok) {
-                        documents.reload();
                         refresh();
-                        notify('Document uploaded for review. Its contents are not approved yet.');
+                        notify(
+                          result.value.file_status === 'saved'
+                            ? 'Original saved.'
+                            : 'Document read. Check Review for proposed facts.',
+                        );
                       }
                       e.target.value = '';
                     }}
@@ -284,6 +299,27 @@ export default function Settings() {
                 </>
               )}
             </div>
+            {logo.value?.document_id && (
+              <div className="document-row">
+                <img
+                  src={originalUrl(logo.value.document_id, true)}
+                  alt="Club logo"
+                  width={80}
+                  height={80}
+                  style={{ objectFit: 'contain' }}
+                />
+                <span>Club logo</span>
+                <a href={originalUrl(logo.value.document_id)} download>
+                  Download logo
+                </a>
+              </div>
+            )}
+            <ErrorNotice message={logo.error} />
+            {logo.error && (
+              <button className="button small" onClick={logo.reload}>
+                Retry logo
+              </button>
+            )}
             <Resource loading={documents.loading} error={documents.error} retry={documents.reload}>
               {documents.value?.length ? (
                 documents.value.map((document) => (
@@ -292,6 +328,14 @@ export default function Settings() {
                     <div>
                       <Link to={`/knowledge/${document.item_id}`}>{document.title}</Link>
                       <small>{document.year ?? 'Year not recorded'}</small>
+                      <p>{document.statement}</p>
+                      <DocumentActions
+                        item={document}
+                        reload={() => {
+                          documents.reload();
+                          logo.reload();
+                        }}
+                      />
                     </div>
                     <StatusBadge status={document.status} />
                   </div>
@@ -301,7 +345,7 @@ export default function Settings() {
                   title="No documents yet."
                   description={
                     api.mode === 'http'
-                      ? 'Upload an authorized text document or expense spreadsheet to begin.'
+                      ? 'Upload an authorized source file or club image to keep its original.'
                       : 'Upload an authorized PDF or text file to begin.'
                   }
                 />
@@ -309,7 +353,7 @@ export default function Settings() {
             </Resource>
             <p className="inline-note upload-note">
               {api.mode === 'http'
-                ? 'TXT, MD, CSV, EML or XLSX · up to 2 MB'
+                ? 'Originals up to 10 MB. PDF, text and spreadsheets can be read; images can be used as the logo.'
                 : 'PDF or text · up to 10 MB'}
               {' · uploaded content stays unverified until reviewed.'}
             </p>

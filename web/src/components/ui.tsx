@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { originalUrl } from '../api/client';
 import { flushSync } from 'react-dom';
 import { Link, useLocation } from 'react-router';
 import {
@@ -74,16 +75,23 @@ export function SourceChip({ source }: { source: Source }) {
           ? NotebookPen
           : FileText;
   return (
-    <Link
-      className="source-chip"
-      to={`/knowledge/${encodeURIComponent(source.item_id)}`}
-      state={{ source, returnTo: location.pathname + location.search }}
-      title={source.quote}
-    >
-      <Icon size={11} />
-      {source.label}
-      <ArrowRight size={10} />
-    </Link>
+    <span>
+      <Link
+        className="source-chip"
+        to={`/knowledge/${encodeURIComponent(source.item_id)}`}
+        state={{ source, returnTo: location.pathname + location.search }}
+        title={source.quote}
+      >
+        <Icon size={11} />
+        {source.label}
+        <ArrowRight size={10} />
+      </Link>
+      {source.original_id && /^doc-[a-f0-9]+$/.test(source.original_id) && (
+        <a href={originalUrl(source.original_id)} className="source-chip" download>
+          Original
+        </a>
+      )}
+    </span>
   );
 }
 export function NotSure({

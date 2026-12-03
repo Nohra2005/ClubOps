@@ -177,3 +177,12 @@ Known stale items, to fix in small PRs:
 - [ ] `make eval` is named in `docs/plan.md`, `docs/rubric-map.md` and `eval/README.md` but is not a Makefile
       target.
 - [ ] `docs/rubric-map.md`: check the section weights against the current grading rubric.
+
+## Original sources were missing from the document view (J-31)
+
+The upload route discarded bytes after extraction and email capture kept only attachment names, so
+officers could not retrieve a source or recover it after a reader failure. Original retention now precedes
+extraction, with version IDs and authenticated downloads. The real-browser test exposed concurrent schema
+initialization when Documents and the logo panel loaded together; creating the full schema in one
+IF NOT EXISTS statement fixes it. Unreadable originals remain visible, and unsupported reading is stated
+without losing the file. Existing discarded uploads still need re-uploading.

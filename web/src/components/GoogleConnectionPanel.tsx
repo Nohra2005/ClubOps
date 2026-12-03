@@ -148,7 +148,8 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
             </div>
             {service === 'gmail' && (
               <p className="inline-note">
-                Fetching is free. AI reading needs a separate confirmation.
+                Fetching saves checked attachments in Documents. AI reading needs a separate
+                confirmation.
               </p>
             )}
           </>
