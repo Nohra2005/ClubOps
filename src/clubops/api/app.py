@@ -21,10 +21,11 @@ import uuid
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
+from uuid import UUID
 
 import httpx
 import openpyxl
@@ -65,10 +66,11 @@ from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.ask import ask as ask_question
 from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
+from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.calendar import ItemStatus as CalendarStatus
 from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceRef, Untrusted
 from clubops.contracts.drafts import Draft, DraftRequest, DraftType, Tone
-from clubops.contracts.event import AttendanceRange, EventSpec, EventStatus, Funding, Venue, VenueKind
+from clubops.contracts.event import AttendanceRange, EventRecord, EventSpec, EventStatus, Funding, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
     Answer,
@@ -86,6 +88,7 @@ from clubops.contracts.knowhow import (
     VerifyDecision,
     VerifyRequest,
 )
+from clubops.contracts.planning import Plan, PlanTask, TaskState
 from clubops.contracts.rules import RuleApplication
 from clubops.drafts.templates import draft_template
 from clubops.drafts.whatsapp import WHATSAPP_DRAFTS, draft_whatsapp
@@ -206,6 +209,14 @@ class TaskBody(BaseModel):
     state: Literal["todo", "due_today", "overdue", "done"] | None = None
     owner_role: Role | None = None
     needed: bool | None = None  # false: a rule's task is not needed for this event; true restores it (D-304)
+
+
+class ManualTaskBody(BaseModel):
+    request_id: UUID
+    revision: int = Field(ge=1)
+    title: str = Field(min_length=1, max_length=200)
+    due: date
+    owner_role: Role
 
 
 class FieldsBody(BaseModel):
@@ -563,10 +574,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     # ----------------------------------------------------------------- me
 
     def owners_of(club_id: str, event: PlannedEvent) -> dict[str, Role]:
-        """Who would own each task of the plan, given the roles the cabinet holds now (D-176)."""
-        if event.plan is None:
-            return {}
-        return assign_owners(event.plan.tasks, cabinet_roster(m.role for m in members.of_club(club_id)))
+        """Who would own each task of the plan, given the roles the cabinet holds now (D-176). A member's own task
+        keeps the role they chose, and does not shift the others."""
+        planned = event.plan.tasks if event.plan else []
+        owners = assign_owners(planned, cabinet_roster(m.role for m in members.of_club(club_id)))
+        return owners | {t.task_id: t.owner_role for t in event.manual_tasks if t.owner_role}
 
     def event_rows(club_id: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         with club(club_id) as (store, directory, _, api):
@@ -842,7 +854,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         owners, changes = owners_of(club_id, event), api.task_changes()
         statuses = api.approval_statuses(event_id)
         plan = plan.model_copy(
-            update={"tasks": [t for t in plan.tasks if statuses.get(views.dismiss_key(t)) != "not_needed"]}
+            update={"tasks": [t for t in event.tasks if statuses.get(views.dismiss_key(t)) != "not_needed"]}
         )
         for t in plan.tasks:  # approval fixes the owners: a later change of cabinet does not move them
             taken = changes.get(f"{event_id}/{t.task_id}", (None, None))[1]
@@ -858,7 +870,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
         items = event_items(spec, calendar_plan, approved=True, today=today())
         if statuses.get("impact-report") != "not_needed":  # marked not needed: no report reminders either (F-652)
-            items.append(impact_form_item(spec.club_id, event_id, spec.end, report))
+            items.append(impact_form_item(spec.club_id, event_id, spec.end, report, event_title=spec.title))
         kept = {i.item_id for i in items}  # a re-approval removes what the new plan dropped (F-528)
         items += cancel_items(
             [
@@ -867,9 +879,35 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 if i.event_id == event_id and i.item_id not in kept and i.status is not CalendarStatus.CANCELLED
             ]
         )
+        send_to_calendar(items, api, background)
+
+    def send_to_calendar(items: list[CalendarItem], api: ApiStore, background: BackgroundTasks) -> None:
         api.put_calendar(items)
         if calendar_service.enqueue_approved(items):
             background.add_task(calendar_service.drain)  # after the reply; a failure leaves the items queued
+
+    def approval_current(record: EventRecord | None, event: PlannedEvent) -> bool:
+        """The plan on screen is the approved one: only then may a task change reach the calendar. A rebuilt or
+        edited plan waits for its re-approval."""
+        return (
+            record is not None
+            and record.status is EventStatus.APPROVED
+            and not event.plan_outdated
+            and event.approved_revision == event.spec.revision
+        )
+
+    def put_manual_task(event: PlannedEvent, task: PlanTask, api: ApiStore, background: BackgroundTasks) -> None:
+        """One member-added task of an approved plan: put on the calendar, or removed once marked not needed. Only
+        its own item is written, so nothing else on the calendar is moved or cancelled."""
+        spec = event.spec
+        owner = api.task_changes().get(f"{spec.event_id}/{task.task_id}", (None, None))[1]
+        if owner is not None:
+            task = task.model_copy(update={"owner_role": Role(owner)})
+        only = Plan(event_id=spec.event_id, spec_revision=spec.revision, tasks=[task], feasible=True)
+        items = event_items(spec, only, approved=True, today=today())[1:]  # without the event's own item
+        if api.approval_statuses(spec.event_id).get(views.dismiss_key(task)) == "not_needed":
+            items = cancel_items(items)
+        send_to_calendar(items, api, background)
 
     @app.post("/api/events/{event_id}/approve-plan")
     def approve_plan(
@@ -940,6 +978,50 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if record is not None:  # an event saved without a day has no record yet (F-626)
                 directory.delete_event(event_id)
 
+    def check_task_role(club_id: str, owner: Role) -> None:
+        if owner not in {r.task_label for r in roles.of_club(club_id)}:
+            raise HTTPException(422, "Choose a role defined for this club.")
+
+    @app.post("/api/events/{event_id}/tasks")
+    def add_task(
+        event_id: str,
+        body: ManualTaskBody,
+        background: BackgroundTasks,
+        member: Member = Depends(tasks_feature),  # noqa: B008
+    ) -> dict[str, Any]:
+        """A member's own task on an event, before or after approval (J-32). ``request_id`` makes a repeated click
+        or a retry after a lost reply the same task. No model call."""
+        title = " ".join(body.title.split())
+        if not title:
+            raise HTTPException(422, "Give the task a title.")
+        task_id = f"manual-{body.request_id}"
+        with club(member.club_id) as (_, directory, _, api):
+            event = api.event(event_id)
+            if event is None:
+                raise HTTPException(404, "No such event.")
+            record = directory.event(event_id)
+            if record is not None and record.status is EventStatus.CANCELLED:
+                raise HTTPException(409, "This event was cancelled.")
+            asked = PlanTask(
+                task_id=task_id, title=title, due=body.due, owner_role=body.owner_role, state=TaskState.TODO
+            )
+            saved = next((t for t in event.manual_tasks if t.task_id == task_id), None)
+            if saved is None:
+                check_task_role(member.club_id, body.owner_role)
+                if not today() - timedelta(days=366) <= body.due <= today() + timedelta(days=731):
+                    raise HTTPException(422, "Choose a due date within two years from today.")
+                saved = api.add_manual_task(event_id, asked, expected_revision=body.revision)
+                if saved is None:
+                    raise HTTPException(409, "The event changed. Reload it before adding a task.")
+            if saved != asked:
+                raise HTTPException(409, "This task was already saved with different details. Reload the event.")
+            event = api.event(event_id)
+            assert event is not None  # noqa: S101 (loaded above)
+            if approval_current(directory.event(event_id), event):
+                put_manual_task(event, saved, api, background)
+        detail = event_detail(member.club_id, event_id, member.member_id)
+        return next(t for t in detail["tasks"] + detail["dismissed_tasks"] if t["task_id"] == f"{event_id}/{task_id}")
+
     @app.patch("/api/tasks/{task_id:path}")
     def change_task(
         task_id: str,
@@ -952,20 +1034,20 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         task = next((t for t in detail["tasks"] + detail["dismissed_tasks"] if t["task_id"] == task_id), None)
         if task is None:
             raise HTTPException(404, "No such task.")
+        if body.owner_role is not None:
+            check_task_role(member.club_id, body.owner_role)
         with club(member.club_id) as (_, directory, _, api):
             if body.needed is not None:  # any task can be marked not needed, and restored (D-304, F-652)
                 event = api.event(event_id)
-                assert event is not None and event.plan is not None  # noqa: S101 (the task was found on its plan)
-                planned = next(t for t in event.plan.tasks if f"{event_id}/{t.task_id}" == task_id)
+                assert event is not None  # noqa: S101 (the task was found on it)
+                planned = next(t for t in event.tasks if f"{event_id}/{t.task_id}" == task_id)
                 api.set_approval(event_id, views.dismiss_key(planned), "needed" if body.needed else "not_needed")
-                record = directory.event(event_id)
-                if (
-                    record is not None
-                    and record.status is EventStatus.APPROVED
-                    and not event.plan_outdated
-                    and event.approved_revision == event.spec.revision
-                ):  # the approved plan's calendar follows at once; an outdated plan waits for its re-approval
-                    put_on_calendar(member.club_id, event, api, background)
+                if approval_current(directory.event(event_id), event):
+                    # the approved plan's calendar follows at once; an outdated plan waits for its re-approval
+                    if task.get("manual"):
+                        put_manual_task(event, planned, api, background)
+                    else:
+                        put_on_calendar(member.club_id, event, api, background)
             if body.state is not None or body.owner_role is not None:
                 api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
         after = event_detail(member.club_id, event_id, member.member_id)

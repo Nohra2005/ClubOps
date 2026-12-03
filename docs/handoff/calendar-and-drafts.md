@@ -568,3 +568,13 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Checks:** Web check passed. Initial full root run: 1366 passed, 1 skipped, seven Windows /usr/bin/env deployment failures plus one introduced failure-matrix reference missing its test function. Corrected F-413 to name the exact regression; targeted matrix/Gmail rerun follows in PR #296. Root lint, format, mypy, task and schema checks passed.
 
 **CI follow-up:** All four required checks passed on 4d0482e. HTTP and live browser suites also passed; optional demo suite was still running when inspected. No review comments or unresolved threads. The exact-reference correction passed all 20 focused Gmail/matrix tests. Added the challenge-log entry required by the updated session instructions; CI will validate that documentation commit. Independent review and deployed fetch acceptance remain pending.
+
+## 2026-12-03 - Joey: J-32 club task roles, members' tasks, event-labelled calendar entries
+
+**Did:** `POST /api/events/{id}/tasks` (idempotent by request id, revision checked); members' tasks stored apart from the plan; owners limited to the club's role labels; calendar task and late-note titles prefixed with the event and a short id; clearer restore of dismissed tasks. D-209, D-210, F-421 to F-427. No contract or schema change.
+
+**State:** Synthetic tests only; no live calendar, deployment or real club data. Check results are in the PR.
+
+**Next:** Independent review. After deployment, check one add and one restore on a synthetic event against a real Google calendar.
+
+**Open questions / blockers:** Tatiana to confirm the title format in `docs/calendar-contract.md`. Limits found are in `docs/limitations.md`, including late notes removed by a full calendar rewrite.

@@ -22,7 +22,7 @@ What the backend gives the calendar part, and what the calendar part does with i
 | `club_id` | string | `running-club` | |
 | `event_id` | string or null | `ev-triathlon-2026` | null for club-wide reminders |
 | `kind` | `event` \| `task` | `task` | |
-| `title` | string | `Ask Hostler for access to track and pool` | |
+| `title` | string | `AUB Sprint Triathlon [n-2026]: Ask Hostler for access to track and pool` | an event's tasks: `<event title> [<last 6 of the event id>]: <task>` (J-32, F-425); the event item and club-wide items have no prefix |
 | `date` | date | `2026-10-04` | tasks: all-day on this date |
 | `start`, `end` | datetime or null | `2026-10-18T06:00+03:00` | events only, time-zone aware (Asia/Beirut) |
 | `owner_role` | role or `all_cabinet` | `events` | |
@@ -71,10 +71,10 @@ Planning "Sprint Triathlon, 18 Oct" and approving the plan sends one event and i
    "start": "2026-10-18T06:00:00+03:00", "end": "2026-10-18T12:00:00+03:00",
    "owner_role": "all_cabinet", "reminders": [{"before_days": 1}], "status": "open"},
   {"item_id": "ev-triathlon-2026/book-hostler", "club_id": "running-club", "event_id": "ev-triathlon-2026",
-   "kind": "task", "title": "Ask Hostler for access to track and pool", "date": "2026-10-04",
+   "kind": "task", "title": "AUB Sprint Triathlon [n-2026]: Ask Hostler for access to track and pool", "date": "2026-10-04",
    "owner_role": "events", "reminders": [{"before_days": 2}, {"on_day_at": "08:00:00"}], "status": "open"},
   {"item_id": "ev-triathlon-2026/impact-form", "club_id": "running-club", "event_id": "ev-triathlon-2026",
-   "kind": "task", "title": "Fill the OSA impact report", "date": "2026-10-20",
+   "kind": "task", "title": "AUB Sprint Triathlon [n-2026]: Fill the OSA impact report", "date": "2026-10-20",
    "owner_role": "president", "reminders": [{"after_days": 2}, {"after_days": 5}],
    "repeat_until_done": true, "status": "open"},
   {"item_id": "club/osa-rule-check-2026-09", "club_id": "running-club", "event_id": null,

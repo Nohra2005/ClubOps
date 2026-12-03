@@ -1480,3 +1480,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** 12 logo API tests and real local API desktop/phone flows pass; accessibility, cross-club isolation, reload, two sessions, error recovery, print CSS and initials fallback are covered. Full frontend check passed before final focused accessibility/test adjustments; Python full run reached 94.26% coverage with seven native-Windows bash failures, one temporary-directory placement error and the permissions-map guard subsequently corrected. Rerun CI on Linux.
 
 **Next:** finish full checks, publish PR, merge and deploy when green; verify current main has not advanced before deployment. Decision number block requested in #298/#321.
+
+## 2026-12-03 - J-32 event page task controls (Joey, user-authorized in Christophe's folder)
+
+**Did:** Owner dropdowns show the club's own roles by name; "Add a task" form on the event page; a count at the top jumps to dismissed tasks, which show owner, due date and progress. Demo adapter serves `GET /roles` and the add-task call. `web/e2e/manual-tasks.spec.ts` covers desktop and phone.
+
+**Next:** Christophe to review the layout. Home-page late list and Calendar details still show the generic role label.

@@ -138,3 +138,12 @@ The free fetch command uses the same Gmail service as the app. Run it with the s
 ## Club identity
 
 A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 pixels per side and 8 megapixels). ClubOps places the logo in the workspace and printable role references. Poster drafts currently provide words only, and existing uploaded documents are not altered. The preview workspace does not save a shared logo; shared storage is available when signed in to a deployed club.
+
+## Members' own tasks and calendar entries (J-32)
+
+- A task a member added cannot be edited or deleted: mark it not needed and add a new one.
+- A task holds a task label, not a role: two roles with the same label are one choice.
+- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back with reminders.
+- A task added after the event was closed with the after-event form stays in ClubOps only.
+- Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
+- Marking a planner task not needed, restoring it or approving again rewrites the event's whole calendar, which also removes late-task notes already sent (found during J-32, unchanged by it).

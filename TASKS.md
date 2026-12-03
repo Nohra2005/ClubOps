@@ -1146,3 +1146,11 @@ Reference documents:
 - Needs: none
 - What: User authorized taking over the Gmail script fix across Tatiana's shared service and script ownership. Reuse the app fetch path and give an actionable reconnect message.
 - Done when: Stored-key precedence, host-key fallback, revoked-key recovery and transient failure regressions pass; safe CLI output, docs and handoff updated; root and web checks recorded in a PR.
+
+### J-32 Club-specific task roles, manual tasks and event-labelled calendar entries
+
+- Owner: joey
+- Status: done
+- Needs: none
+- What: User authorized the cross-owner UI/backend fixes. Show own-club role names in task controls, expose restoration clearly, add persistent manual tasks before or after plan approval, and prefix calendar tasks with event context. Live read-only audit found exactly five base roles and no Events/Sponsorship assignments in Running Club, so no member migration is required.
+- Done when: Manual tasks survive rebuild/retry and sync after current-plan approval; no pre-approval writes; dismissed tasks restore without losing state; dropdowns isolate club roles; calendar names distinguish simultaneous events; regression/browser checks, docs and handoffs updated.

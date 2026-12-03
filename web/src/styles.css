@@ -5015,3 +5015,39 @@ h1 {
     padding: 0;
   }
 }
+.dismissed-task {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dismissed-task small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.add-task {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.add-task h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.add-task > p {
+  margin: 5px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.add-task-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+}
+@media (max-width: 700px) {
+  .add-task-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

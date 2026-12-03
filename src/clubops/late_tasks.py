@@ -17,6 +17,7 @@ from datetime import date, datetime, time
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from clubops.calendar.items import event_task_title
 from clubops.contracts.calendar import CalendarItem, ItemKind, Reminder
 from clubops.contracts.common import Role
 
@@ -66,11 +67,13 @@ def late_notes(
         owner = Role(row["owner_role"])
         owner_id, president_id = note_ids(row)
         days = row["days_late"]
-        title = (
-            f"Too late: {row['title']} ({row['event']}). Ask OSA for an exception."  # F-599
+        title = event_task_title(  # the same event label as the task's own item (F-425)
+            row["event_id"],
+            f"Too late: {row['title']}. Ask OSA for an exception."  # F-599
             if row.get("too_late")
-            else f"Late {days} day{'s' if days != 1 else ''}: {row['title']} ({row['event']})"
-        )[:200]
+            else f"Late {days} day{'s' if days != 1 else ''}: {row['title']}",
+            row["event"],
+        )
         wanted = [(owner_id, owner)]
         if owner is not Role.PRESIDENT:
             wanted.append((president_id, Role.PRESIDENT))
