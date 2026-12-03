@@ -1369,3 +1369,34 @@ def test_approving_with_weekly_repeats_puts_each_week_on_the_calendar(client: Te
         ).status_code
         == 422
     )
+
+
+def test_the_after_event_form_is_read_from_the_body(data_dir: Path, scripts: Scripts) -> None:
+    """F-679: the after-event answers arrive as JSON. The body model was defined inside create_app, so FastAPI read
+    `body` as a query parameter and every send was refused with 422 "The body is missing"."""
+    from clubops.learning.capture import ExtractedFact, Extraction, FlatDetails
+    from tests.test_chat_ask import FakeModel
+
+    lesson = "Water stations every 1.5 km worked well."
+    fact = ExtractedFact(
+        kind="gotcha",
+        title="Water stations",
+        statement=lesson,
+        quote=lesson,
+        source=0,
+        details=FlatDetails(trigger="runs", consequence="runners stay safe", avoid_by="placing stations"),
+        lasting="lasting",
+        stated_as="fact",
+    )
+    model = FakeModel(Extraction(facts=[fact]))  # type: ignore[arg-type]
+    with make_client(data_dir, scripts, model_client=lambda: model) as client:
+        sign_in(client)
+        event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+        sent = client.post(
+            f"/api/events/{event_id}/after-event",
+            json={"answers": {"attendance": "62", "went_well": lesson}},
+            headers=HEADERS,
+        )
+        assert sent.status_code == 200, sent.text
+        assert sent.json()["review_count"] == 1 and "62" in sent.json()["draft"]["text"]
+        assert client.get(f"/api/events/{event_id}").json()["drafts"]["impact_report"]

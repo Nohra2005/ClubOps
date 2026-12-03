@@ -193,6 +193,10 @@ class RestoreBody(BaseModel):
     valid_to: date | None = None
 
 
+class AfterEventBody(BaseModel):  # module level: a class inside create_app is read as a query param (F-679)
+    answers: dict[str, str]
+
+
 class PlanBody(BaseModel):
     description: str = Field(min_length=3, max_length=4000)
 
@@ -1784,9 +1788,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             first = store.pending[ids[0]].candidate.statement
         more = f" (+{len(ids) - 1} more)" if len(ids) > 1 else ""
         return {"kind": "learned", "text": f"New fact sent for review: {first}{more}", "review_id": ids[0]}
-
-    class AfterEventBody(BaseModel):
-        answers: dict[str, str]
 
     @app.post("/api/events/{event_id}/after-event")
     def after_event(event_id: str, body: AfterEventBody, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008
