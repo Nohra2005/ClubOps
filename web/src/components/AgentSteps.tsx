@@ -74,37 +74,43 @@ export function AgentSteps({
         </summary>
         <div className="agent-content">
           <ol className="agent-steps">
-            {run.steps.map((step) => (
-              <li key={step.n} className={`step-${step.state}`}>
-                <span>
-                  {step.state === 'done' ? (
-                    <Check size={13} />
-                  ) : step.state === 'running' ? (
-                    <LoaderCircle size={14} className={connectionPaused ? '' : 'spin'} />
-                  ) : step.state === 'question' ? (
-                    <MessageCircle size={13} />
-                  ) : (
-                    <Square size={11} />
-                  )}
-                </span>
-                <div>
-                  {step.state === 'question' && step.text === asking ? (
-                    <span className="step-awaiting">
-                      {askedCount > 1
-                        ? `Asked you ${askedCount} questions. Answer them below.`
-                        : 'Asked you a question. Answer it below.'}
-                    </span>
-                  ) : step.state === 'question' ||
-                    (step.tool === 'ask-user' && step.state === 'done') ? (
-                    <QuestionText text={step.text} />
-                  ) : (
-                    step.text
-                  )}
-                </div>
-                {step.state === 'not_done' && <small>Not done</small>}
-                {step.state === 'failed' && <small>Failed</small>}
-              </li>
-            ))}
+            {run.steps.map((step, index) => {
+              // A refused attempt the planner then got past is a retry, not a failure (the plan is fine).
+              const retried =
+                step.state === 'failed' &&
+                run.steps.slice(index + 1).some((s) => s.state === 'done');
+              return (
+                <li key={step.n} className={retried ? 'step-retried' : `step-${step.state}`}>
+                  <span>
+                    {step.state === 'done' ? (
+                      <Check size={13} />
+                    ) : step.state === 'running' ? (
+                      <LoaderCircle size={14} className={connectionPaused ? '' : 'spin'} />
+                    ) : step.state === 'question' ? (
+                      <MessageCircle size={13} />
+                    ) : (
+                      <Square size={11} />
+                    )}
+                  </span>
+                  <div>
+                    {step.state === 'question' && step.text === asking ? (
+                      <span className="step-awaiting">
+                        {askedCount > 1
+                          ? `Asked you ${askedCount} questions. Answer them below.`
+                          : 'Asked you a question. Answer it below.'}
+                      </span>
+                    ) : step.state === 'question' ||
+                      (step.tool === 'ask-user' && step.state === 'done') ? (
+                      <QuestionText text={step.text} />
+                    ) : (
+                      step.text
+                    )}
+                  </div>
+                  {step.state === 'not_done' && <small>Not done</small>}
+                  {step.state === 'failed' && <small>{retried ? 'Retried' : 'Failed'}</small>}
+                </li>
+              );
+            })}
           </ol>
           {!connectionPaused && (run.status === 'working' || pending) && (
             <AiActivity

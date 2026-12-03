@@ -1486,7 +1486,9 @@ kbd {
   margin-left: auto;
   color: var(--red);
 }
-.agent-steps .step-running {
+.agent-steps .step-running,
+.agent-steps .step-retried,
+.agent-steps .step-retried small {
   color: var(--muted);
 }
 .agent-steps .step-question {
