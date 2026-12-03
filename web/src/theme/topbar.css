@@ -7,13 +7,17 @@
   min-width: 0;
 }
 
-/* Search: the key hint is gone and the field gives up width before the actions do. */
-.app-shell.app-shell--dock .top-search {
-  flex: 0 1 300px;
-  width: auto;
-  min-width: 140px;
-  max-width: 300px;
-  margin-left: auto;
+/* Search: the key hint is gone and the field gives up width before the actions do.
+   Only from 501px: below that the older mobile rules collapse search to an icon and
+   expand it as an overlay, and these sizes would push the account menu off screen. */
+@media (min-width: 501px) {
+  .app-shell.app-shell--dock .top-search {
+    flex: 0 1 300px;
+    width: auto;
+    min-width: 140px;
+    max-width: 300px;
+    margin-left: auto;
+  }
 }
 
 /* Actions: bell, divider and account share one 10px gap and stay centred on the bar. */
