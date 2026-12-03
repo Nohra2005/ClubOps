@@ -35,7 +35,15 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from clubops import late_tasks as late
-from clubops.agent.planner import ModelDecider, Planner, RunState, earlier_reading, planned_record
+from clubops.agent.planner import (
+    HabitChoice,
+    ModelDecider,
+    Planner,
+    RunState,
+    earlier_habits,
+    earlier_reading,
+    planned_record,
+)
 from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
@@ -699,6 +707,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         description: str,
         spec: EventSpec | None,
         earlier: tuple[EventSpec, RuleApplication] | None = None,
+        *,
+        habits: HabitChoice | None = None,
     ) -> None:
         with club(club_id) as (store, directory, runs, api):
 
@@ -719,6 +729,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     spec,
                     defer_record=True,
                     earlier=earlier,
+                    earlier_habits=habits,
                 )
                 finish(state, runs, api)
             except CapabilityError:
@@ -778,7 +789,15 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         starting[run_id] = member.club_id
         earlier = earlier_reading(last)  # the last plan's rule verdicts stand unless the edit changes them (F-598)
-        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec, earlier)
+        background.add_task(
+            run_plan,
+            member.club_id,
+            run_id,
+            event.spec.description or "re-plan",
+            event.spec,
+            earlier,
+            habits=earlier_habits(last),  # so is its habit choice, unless the facts that decide it changed (F-657)
+        )
         return {"run_id": run_id}
 
     def load_run(member: Member, run_id: str) -> RunState:

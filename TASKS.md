@@ -854,6 +854,14 @@ Reference documents:
 - What: Add a clean Club identity settings card and proportion-preserving club mark in the app and appropriate printable material. Preserve plain-text draft behavior; poster feature currently generates words only. Shared upload/storage/auth endpoints need an explicit backend scope exception or owner integration, not a browser-only production logo.
 - Done when: Authorized end-to-end save/replace/remove persists per club, image and permission validation passes, fallback and print layouts are accessible on phone/desktop, and green PR/deployment evidence is published with actual limits.
 
+### C-57 Open chat layout and document upload from the chat's +
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Redesign the chat as an open, centred conversation like mainstream chat apps: right-aligned user bubbles, readable 15px assistant text, one rounded composer with a + menu (upload a document, paste text), the Ask/Teach switch and a round send button, greeting and suggestion chips centred when empty. Move document upload out of Settings into the chat's +; Settings keeps the read-only document list and points to Chat. Same upload endpoint, permission (`upload`) and Review-first rule.
+- Done when: `npm run check`, demo and HTTP browser suites pass on desktop and phone (accessibility included), and the PR is reviewed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
@@ -1133,7 +1141,7 @@ Reference documents:
 ### J-28 Verify retry safety, approval boundaries and user-facing accuracy
 
 - Owner: joey
-- Status: todo
+- Status: doing
 - Needs: none
 - What: Budget 8h. J-13/J-12/J-17/J-26: 3h calendar lost-acknowledgement regression and any needed fix; 2h permission and trusted-input controls; 1h score chatbot and draft outcomes; 2h prepare poster, independently run Christophe's walkthrough and rehearse.
 - Acceptance test: In tests/test_calendar_sync.py use a synthetic provider that persists the write then loses its acknowledgement. Restart the queue, retry the same approved revision and query provider state. Require one external item per intended destination, correct payload, empty queue after success and a consistent user-visible status. Test a denied attempt followed by legitimate approval; compare before/after state and sanitized trace. Run uv run pytest tests/test_calendar_sync.py tests/security tests/test_eval_chat.py tests/test_eval_proposals.py.
@@ -1146,6 +1154,14 @@ Reference documents:
 - Needs: none
 - What: User authorized taking over the Gmail script fix across Tatiana's shared service and script ownership. Reuse the app fetch path and give an actionable reconnect message.
 - Done when: Stored-key precedence, host-key fallback, revoked-key recovery and transient failure regressions pass; safe CLI output, docs and handoff updated; root and web checks recorded in a PR.
+
+### J-30 Reconcile the live-round batch-1 bug report with merged fixes
+
+- Owner: joey
+- Status: done
+- Needs: none
+- What: Audit all eleven numbered patterns in the supplied 1 Dec report and its 2 Dec update against merged PRs, current implementation and regression tests. Implement only reproduced remaining faults.
+- Done when: Each pattern has a merged PR and current regression evidence or a reproduced open issue; record the implementation/live-verification distinction in Joey's handoff.
 
 ### J-32 Club-specific task roles, manual tasks and event-labelled calendar entries
 

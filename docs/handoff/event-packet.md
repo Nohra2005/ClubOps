@@ -47,3 +47,11 @@ No entries yet — `intake`, `apply-rules` and `draft-proposal`'s contracts exis
 **Next:** The remaining 8 UI events, then fixes for whatever breaks the benchmark. Hard stop 6 PM Beirut.
 
 **Open questions / blockers:** Switching browser tabs during a run loses the page's progress (web, Christophe).
+
+## 2026-12-03 - UI test batch, second set (T07, L01, A05, A04, O05, S01, C05)
+
+**Did:** Fixed three more faults from the hand tests: a ticket price before entry is known failed the update (F-656), a rebuild changed the first plan's habit steps and was approved unseen (F-657), and a club budget of zero was never recorded so receipts and the members' vote stayed open (F-658). D-351 to D-353. Planner prompt v31.
+
+**State:** Open and not fixed: rule questions for a place that is already known (Hostler, WebReserve, SAU asked for a club room, a lounge, a cafe: seen on 4 of 9 events). Web items passed to Christophe and Joey via the coordinator (questions shown twice, "took too long" while the server finishes, grey Approve without a clear next step, no Restore, event title on calendar items).
+
+**Next:** Deploy, then re-run only the events that failed (W01, L08, O05, C05).

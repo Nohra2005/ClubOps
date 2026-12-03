@@ -178,7 +178,7 @@ export default function Knowledge() {
               Role references
             </Link>
             {isPresident && (
-              <Link to="/settings#documents" className="button">
+              <Link to="/chat" className="button">
                 <Upload size={14} /> Upload a document
               </Link>
             )}
