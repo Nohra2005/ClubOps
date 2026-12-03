@@ -455,11 +455,11 @@ def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, dat
 
 
 def test_uploaded_documents_are_listed_with_what_they_taught(client: TestClient, data_dir: Path) -> None:
-    """F-606: an upload is kept as a record (never the file) and listed under Documents with its approved facts."""
+    """F-606: an upload lists its facts using the original file version as the source."""
     sign_in(client)
     r = client.post("/api/documents", files={"file": ("notes.txt", b"   ", "text/plain")}, headers=HEADERS)
     assert r.status_code == 200 and r.json()["statement"] == "No facts found in this file."
-    learned = item("kh-from-notes", sources=[source("upload/notes.txt#1")])
+    learned = item("kh-from-notes", sources=[source(f"upload/{r.json()['item_id']}#1")])
     _approve(client, data_dir, learned, item("kh-elsewhere", sources=[source("upload/notes.txt.bak#1")]))
     [doc] = client.get("/api/knowledge?tab=documents").json()
     assert doc["title"] == "notes.txt" and doc["uploaded_by"] == "Test President"

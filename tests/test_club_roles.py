@@ -103,6 +103,8 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/chat/ask"): perms.CHAT,
     ("POST", "/api/chat/teach"): perms.CHAT,
     ("POST", "/api/documents"): perms.UPLOAD,
+    ("POST", "/api/documents/{doc_id}/extract"): perms.UPLOAD,
+    ("POST", "/api/documents/{doc_id}/logo"): "president",
     ("POST", "/api/events/{event_id}/after-event"): perms.UPLOAD,
     ("POST", "/api/review/{proposal_id}"): perms.REVIEW_APPROVE,
     ("POST", "/api/knowledge/{item_id}/edit"): perms.KNOWLEDGE_EDIT,
