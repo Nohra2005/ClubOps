@@ -187,6 +187,14 @@ initialization when Documents and the logo panel loaded together; creating the f
 IF NOT EXISTS statement fixes it. Unreadable originals remain visible, and unsupported reading is stated
 without losing the file. Existing discarded uploads still need re-uploading.
 
+## Measuring injection success when the model ignores the bait (J-13)
+
+The one live run of the frozen cases found no successful attack with the defences on or off, so it cannot show
+that the defences lower the rate: the corpus strings are bare instructions with nothing believable to extract.
+The `.env` used for the run also capped plans at 8 steps, so no planner case reached "finish". Still open: a
+stronger corpus (a new one, since this one is frozen) and the human review of the outcomes. See
+[the evaluation](../results/security-evaluation.md).
+
 ## C-56 club identity
 
 A logo must persist for every member without letting one club view or change another club's image. C-56 stores sanitized images by authenticated club, retains the previous image on failed validation, and tests permissions, cross-club reads, recovery and desktop/phone layouts. The demo remains a preview rather than a substitute for shared storage.
