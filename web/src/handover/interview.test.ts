@@ -145,18 +145,22 @@ describe('handover frontend state and synthetic boundaries', () => {
     ])
       expect(sourceReturn(bad)).toEqual({ to: '/knowledge', label: 'Knowledge' });
   });
-  it('never calls unpublished HTTP routes from the preview adapters', async () => {
+  it('uses the published HTTP routes and never trusts an unconfirmed start', async () => {
     const calls: string[] = [];
     const api = new ApiClient(async (path) => {
       calls.push(path);
-      return null;
+      return path === '/handover-interviews' ? [] : null;
     }, 'http');
     expect(await api.handoverInterviews()).toEqual([]);
     expect(await api.handoverInterview('president', 'running-club')).toBeNull();
     await expect(api.startHandover('president', 'example', 'running-club')).rejects.toThrow(
-      'not available',
+      'not confirmed',
     );
-    expect(calls).toEqual([]);
+    expect(calls).toEqual([
+      '/handover-interviews',
+      '/handover-interviews/president',
+      '/handover-interviews/start',
+    ]);
   });
   it('keeps mock start and Review submission idempotent without promoting any knowledge', async () => {
     const values = new Map<string, string>();

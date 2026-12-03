@@ -59,6 +59,9 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Calendar | `POST /api/calendar/share-cabinet` | president only: `{queued}`; gives the current cabinet read-only access. Adding or removing a cabinet member does this by itself. |
 | Knowledge | `GET /api/knowledge?tab=&q=` | live (tabs rules, tips, contacts, sponsors, documents) |
 | Knowledge | `GET /api/knowledge/{item_id}` | live |
+| Handover interviews | `GET /api/handover-interviews`, `GET /api/handover-interviews/{role}` | live (C-55): the president sees every interview, an officer only theirs; `null` when none started |
+| | `POST /api/handover-interviews/start` `{role, member_id, retry}` | president only; three standard questions plus the role's deterministic gaps, no model call; repeating returns the same open interview |
+| | `POST /api/handover-interviews/{role}/answers` `{id, interview_id, round, revision, answers[]}` | the assigned outgoing officer only; optional answers; one learner call puts quote-checked facts in Review; a repeated `id` returns the saved result with no second call; stale revision 409 |
 | Handover overview | `GET /api/handover-overview` | live: per cabinet role held in the club, `tasks`, `approvals` (open OSA requirement tasks) and `events` that move to the next officer, plus `knowledge: {count, expiring[]}` and `needs_interview`; read-only, no model call |
 | Handover | `GET /api/handover/{role}` | live (C-19): current approved knowledge, all citations and explicit gaps; deterministic, no model call |
 | Settings | `GET /api/cabinet`, `POST /api/cabinet`, `DELETE /api/cabinet {member_id}` | live |

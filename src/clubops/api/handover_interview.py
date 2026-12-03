@@ -1,0 +1,76 @@
+"""Handover interview: a few questions for the outgoing officer, whose answers go to Review.
+
+No model call to ask: the questions are three standard ones plus the deterministic gaps of the role (stale facts,
+unowned duties, contacts without a channel). One paid call reads the answers, through the same learner as chat
+teaching, so every fact is quote-checked and waits in Review. A repeated submission id changes nothing.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from clubops.contracts.knowhow import Gap
+
+MAX_QUESTIONS = 12
+STANDARD: tuple[tuple[str, str, str], ...] = (
+    (
+        "std-contacts",
+        "Who do you rely on for this role, and how do you reach them?",
+        "Names and channels are lost first.",
+    ),
+    (
+        "std-went-wrong",
+        "What went wrong this year, and what would you do differently?",
+        "Lessons only the officer has.",
+    ),
+    ("std-in-flight", "What is half-done or promised that the next officer must follow up?", "So nothing is dropped."),
+)
+
+
+def build_questions(gaps: Sequence[Gap]) -> list[dict[str, str]]:
+    """Standard questions first, then role gaps. Gaps that are really Review work for the president are left out."""
+    questions = [{"id": i, "text": t, "why": w} for i, t, w in STANDARD]
+    for gap in gaps:
+        if gap.gap_id.startswith("pending-") or len(questions) >= MAX_QUESTIONS:
+            continue
+        questions.append({"id": gap.gap_id, "text": gap.question[:400], "why": f"Open gap: {gap.topic}"[:300]})
+    return questions
+
+
+def view(club_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
+    """The wire shape the web page's interview view model reads (web/src/handover/interview.ts)."""
+    done = row["status"] == "done"
+    open_questions = [
+        {"id": q["id"], "text": q["text"], "officer": row["outgoing_name"]}
+        for q in row["questions"]
+        if done and not row["answers"].get(q["id"])
+    ]
+    return {
+        "id": row["interview_id"],
+        "club_id": club_id,
+        "term_id": "current",
+        "role": row["role"],
+        "outgoing": {"member_id": row["outgoing_id"], "name": row["outgoing_name"]},
+        "round": 1,
+        "revision": row["revision"],
+        "status": row["status"],
+        "preparation": "fallback",  # questions are not model-written
+        "questions": [] if done else [{**q, "sources": []} for q in row["questions"]],
+        "open_questions": open_questions,
+        "answered_count": sum(bool(v) for v in row["answers"].values()),
+        "skipped_count": row["skipped"],
+        "last_sent_count": row["last_sent"],
+        "last_submission_id": row["submissions"][-1] if row["submissions"] else None,
+        "received_submissions": row["submissions"],
+    }
+
+
+def source_text(row: Mapping[str, Any], answers: Mapping[str, str]) -> str:
+    asked = {q["id"]: q["text"] for q in row["questions"]}
+    return "\n\n".join(f"{asked[qid]}\n{text}" for qid, text in answers.items())
+
+
+def dump(row: Mapping[str, Any]) -> str:
+    return json.dumps(row, sort_keys=True)

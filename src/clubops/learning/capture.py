@@ -227,6 +227,10 @@ def _hash(*parts: str) -> str:
 Kinds = Literal["lesson", "gotcha", "procedure", "relationship", "decision", "rhythm", "obligation", "rule"]
 
 
+# A person writing a fact down on purpose (chat teaching, a handover answer): Review is the check (F-553, F-312).
+ON_PURPOSE = frozenset({SourceKind.USER_INPUT, SourceKind.INTERVIEW})
+
+
 class FlatStep(BaseModel):
     order: int
     action: str
@@ -724,7 +728,7 @@ class Learner:
         """Capture, then put every proposal in Review, except those a person already rejected (F-312); a person
         teaching a fact on purpose (chat) may bring a rejected one back."""
         result = self.capture(request, today, budget, extra, audience=audience, unlisted_sender=unlisted_sender)
-        on_purpose = any(src.source.kind is SourceKind.USER_INPUT for src in request.sources)
+        on_purpose = any(src.source.kind in ON_PURPOSE for src in request.sources)
         waiting = list(self.store.pending.values())
         fresh = [p for p in result.proposals if not self._already_waiting(p, waiting)]
         queued = [p for p in fresh if self.store.submit(p, override_rejection=on_purpose)]
@@ -801,7 +805,7 @@ class Learner:
         # A cabinet member teaching on purpose decides what the club keeps (Review is the check): their "suggestion"
         # or one-off fact is not dropped, a one-off fact only ends with its term (F-553). From mail, chats and
         # documents, one occasion or one person's view is not know-how (F-167).
-        on_purpose = src.source.source.kind is SourceKind.USER_INPUT
+        on_purpose = src.source.source.kind in ON_PURPOSE
         if fact.stated_as == "question" or (
             not on_purpose and (fact.lasting == "one_time" or fact.stated_as in {"opinion", "suggestion"})
         ):
