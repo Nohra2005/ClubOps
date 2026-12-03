@@ -111,27 +111,15 @@ claimed fixed until it is merged and deployed.
     model judges; a model can also keep a club-habit step that does not fit an event another organization runs. The
     cabinet marks such a task not needed (F-652). The external-organization row can appear for a business that
     sponsors an event.
-20. **Club-habit steps for a run still reach events that are not runs** (F-659, live re-test 3 Dec, last run).
-    The first C05 run (a breakfast at a cafe after a run) had no habit tasks; the rerun kept 15 run-habit steps
-    (poll, meeting point, route, lists of organizers and sponsors). W01 (a race another organization runs) fell
-    from 10 to 4 steps, all about telling members. The planner prompt asks the model to keep only fitting steps; the
-    model's choice varies from run to run and code does not check it (no word lists). The cabinet marks such tasks
-    not needed (F-652). The rule "conference, gala or over $1,000" and the expense-form rule can stay "not
-    confirmed" after the cabinet said the club spends nothing.
-
-15. **The handover overview is a snapshot, not a transfer.** `GET /api/handover-overview` lists each cabinet role's open
-    tasks, pending approvals, events and thin or soon-expiring knowledge. It does not move any task to a new owner
-    (that is still done on the event page), and a role counts as "needs an interview" by a simple rule (fewer than
-    3 role-specific approved facts, or one expiring within 30 days), not by judging how good the facts are. Demo mode
-    has no overview panel; it shows in the live app only.
-
-16. **The handover interview is one round, with fixed questions.** The questions are three standard ones plus the
-    role's deterministic gaps (no model writes them), so there are no model-written follow-ups. The president
-    starts each interview by hand from Cabinet turnover; nobody is notified (no email, no calendar note), so tell
-    the officer. Answers become Review cards only after one paid read; if that call fails nothing is saved and the
-    officer can send again. A crash between that read and the save could leave cards in Review without the
-    interview marked done; a resend is then caught by Review's own duplicate check, not by the submission id.
-    Term preparation and activation are still not built.
+20. **Club-habit steps for a run still reach events that are not runs, and some rules stay open** (F-659, live
+    re-test 3 Dec). C05 (a breakfast at a cafe after a run) was run three times on the new build: the first had no
+    habit tasks, the second 15 run-habit steps, the third 6 (poll, parking, "sidewalk for waiting") and an expense
+    form task although the club spends nothing. W01 (a race another organization runs) fell from 10 to 4 steps, all
+    about telling members. The planner prompt asks the model to keep only fitting steps; its choice varies from run
+    to run and code does not check it (no word lists). The cabinet marks such tasks not needed (F-652). After the
+    cabinet said the club spends nothing, the rules "conference, gala or over $1,000", "WebReserve room" and "SAU
+    approval" can still be asked or stay "not confirmed", and a step can fail on a malformed habit step id before it
+    recovers. A run can show "This took too long" while the server finishes; Check plan status shows the result.
 
 ## Evaluation
 
