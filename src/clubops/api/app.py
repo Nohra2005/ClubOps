@@ -95,6 +95,7 @@ from clubops.contracts.knowhow import (
     VerifyRequest,
 )
 from clubops.contracts.rules import RuleApplication
+from clubops.documents import MAX_FILE, DocumentLibrary, image_type
 from clubops.drafts.templates import draft_template
 from clubops.drafts.whatsapp import WHATSAPP_DRAFTS, draft_whatsapp
 from clubops.gmail_connect import GmailConnectError, GmailService, GmailSettings, gmail_settings_from_env
@@ -1069,13 +1070,52 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def uploads(store: KnowHowStore, api: ApiStore, club_id: str) -> list[dict[str, Any]]:
         """The club's uploaded documents, each with the approved facts learned from it (F-606)."""
         known = visible(store, club_id)
-        return [
-            views.document(
-                record,
-                [i for i in known if any(views.upload_source_id(s.source_id, record.name) for s in i.sources)],
-            )
+        legacy = [
+            {
+                **views.document(
+                    record,
+                    [i for i in known if any(views.upload_source_id(s.source_id, record.name) for s in i.sources)],
+                ),
+                "file_status": "legacy",
+                "note": "The original was not retained. Upload it again to keep a copy.",
+            }
             for record in api.documents()
         ]
+        originals = []
+        for record in DocumentLibrary(config.data_dir, club_id).records():
+            learned = [
+                i for i in known if any(views.upload_source_id(source.source_id, record["id"]) for source in i.sources)
+            ]
+            row = views.document(
+                UploadRecord(
+                    record["id"],
+                    record["name"],
+                    record["uploaded_at"],
+                    record["uploaded_by"],
+                    record["facts"],
+                    record["note"],
+                ),
+                learned,
+            )
+            row.update(
+                {
+                    "file_status": record["status"],
+                    "note": record["note"],
+                    "mime_type": record["mime"],
+                    "size_bytes": record["size"],
+                    "sha256": record["sha256"],
+                    "origin": record["origin"],
+                    "purpose": record["purpose"],
+                    "download_url": f"/api/documents/{record['id']}/download"
+                    if record["status"] != "unavailable"
+                    else None,
+                    "statement": row["statement"]
+                    if record["status"] == "ready"
+                    else record["note"] or "Original saved. Download it to inspect the source.",
+                }
+            )
+            originals.append(row)
+        return sorted([*originals, *legacy], key=lambda row: row["uploaded_at"], reverse=True)
 
     @app.get("/api/knowledge")
     def knowledge(tab: str = "", q: str = "", member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
@@ -1548,14 +1588,105 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         row = next((r for r in rows if r["field_id"] == field_id), None)
         return row or {"field_id": field_id, "value": body.value.strip(), "origin": "stated"}
 
+    def original_view(member: Member, doc_id: str) -> dict[str, Any]:
+        with club(member.club_id) as (store, _, _, api):
+            row = next((d for d in uploads(store, api, member.club_id) if d["item_id"] == doc_id), None)
+        if row is None:
+            raise HTTPException(404, "No such document.")
+        return row
+
+    def finish_original(member: Member, doc_id: str, count: int, note: str = "") -> dict[str, Any]:
+        DocumentLibrary(config.data_dir, member.club_id).finish(doc_id, "ready", count, note)
+        return original_view(member, doc_id)
+
+    @app.get("/api/documents/{doc_id}/download")
+    def download_original(doc_id: str, member: Member = Depends(signed_in)) -> Response:  # noqa: B008
+        from urllib.parse import quote
+
+        row = original_view(member, doc_id)
+        if not row.get("download_url"):
+            raise HTTPException(404, "This original was not retained. Upload it again.")
+        saved = DocumentLibrary(config.data_dir, member.club_id).content(doc_id)
+        if saved is None:
+            raise HTTPException(404, "No such document.")
+        data, mime, name = saved
+        return Response(
+            data,
+            media_type=mime,
+            headers={
+                "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name, safe=""),
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    @app.get("/api/documents/{doc_id}/image")
+    def original_image(doc_id: str, member: Member = Depends(signed_in)) -> Response:  # noqa: B008
+        saved = DocumentLibrary(config.data_dir, member.club_id).content(doc_id)
+        if saved is None or (mime := image_type(saved[0])) is None:
+            raise HTTPException(404, "No supported image.")
+        return Response(
+            saved[0],
+            media_type=mime,
+            headers={
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    @app.post("/api/documents/{doc_id}/logo")
+    def select_logo(doc_id: str, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
+        """A retained image becomes the club's one shared logo (C-56): same store, checks and president rule."""
+        library = DocumentLibrary(config.data_dir, member.club_id)
+        saved = library.content(doc_id)
+        if saved is None:
+            raise HTTPException(404, "No such document.")
+        if image_type(saved[0]) is None:
+            raise HTTPException(422, "Select a PNG, JPEG or WebP image for the logo.")
+        logo = logos.save(member.club_id, saved[0])
+        library.set_logo(doc_id)
+        return {"club_id": member.club_id, "logo": logo}
+
     @app.post("/api/documents")
     async def upload(file: UploadFile, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008
         name = (file.filename or "document")[:120]
+        data = await file.read(MAX_FILE + 1)
+        if len(data) > MAX_FILE:
+            raise HTTPException(413, "The file is too big (10 MB at most).")
+        doc_id = DocumentLibrary(config.data_dir, member.club_id).save(name, data, clock(), member.name)
+        if image_type(data):
+            return original_view(member, doc_id)
+        return read_original(doc_id, member)
+
+    @app.post("/api/documents/{doc_id}/extract")
+    def read_original(doc_id: str, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008
+        library = DocumentLibrary(config.data_dir, member.club_id)
+        saved = library.content(doc_id)
+        row = original_view(member, doc_id)
+        if saved is None or row["file_status"] == "unavailable":
+            raise HTTPException(404, "This original was not retained.")
+        if row["file_status"] == "ready":
+            return row
+        if row["file_status"] == "unsupported":
+            raise HTTPException(422, row["note"])
+        if not library.start_extraction(doc_id):
+            raise HTTPException(409, "This document is already being read.")
+        data, _, name = saved
+        try:
+            return extract_original(member, doc_id, name, data)
+        except HTTPException as error:
+            current = next(r for r in library.records() if r["id"] == doc_id)
+            # a file ClubOps cannot read (422) stays unsupported; a model or server failure can be retried (F-421)
+            status = "unsupported" if error.status_code == 422 else "failed"
+            library.finish(doc_id, status, current["facts"], f"Original saved. {error.detail}")
+            raise HTTPException(error.status_code, f"Original saved in Documents. {error.detail}") from None
+        except Exception:
+            current = next(r for r in library.records() if r["id"] == doc_id)
+            library.finish(doc_id, "failed", current["facts"], "Original saved. Reading failed; you can retry.")
+            raise
+
+    def extract_original(member: Member, doc_id: str, name: str, data: bytes) -> dict[str, Any]:
         kind = name.lower().rsplit(".", 1)[-1]
-        limit = MAX_PDF_UPLOAD if kind == "pdf" else MAX_UPLOAD
-        data = await file.read(limit + 1)
-        if len(data) > limit:
-            raise HTTPException(413, f"The file is too big ({limit // (1024 * 1024)} MB at most).")
         note = ""
         extra: list[Candidate] = []
         if kind == "xlsx":
@@ -1565,6 +1696,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(422, "This spreadsheet can't be opened.") from None
             rows: list[list[object]] = [list(r) for ws in book.worksheets[:3] for r in ws.iter_rows(values_only=True)]
             extra = price_list(rows, member.club_id, name, clock())
+            for candidate in extra:
+                candidate.item = candidate.item.model_copy(
+                    update={
+                        "sources": [
+                            ref.model_copy(update={"source_id": f"upload/{doc_id}"}) for ref in candidate.item.sources
+                        ]
+                    }
+                )
             text = "" if extra else rows_to_text(rows)
         elif kind == "pdf":
             try:
@@ -1584,40 +1723,30 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         if len(pieces) > MAX_PIECES:
             pieces, note = pieces[:MAX_PIECES], note + f" Only the first {MAX_PIECES} pieces were read."
         sources = [
-            untrusted(piece, SourceKind.DOCUMENT, f"upload/{name}#{n}", f"{name} (part {n}/{len(pieces)})")
+            untrusted(piece, SourceKind.DOCUMENT, f"upload/{doc_id}#{n}", f"{name} (part {n}/{len(pieces)})")
             for n, piece in enumerate(pieces, 1)
         ]
         if not sources and not extra:
-            return document_view(member, name, 0)
+            return finish_original(member, doc_id, 0)
         if not sources:
             with club(member.club_id) as (store, _, _, _):
                 result = Learner(None, store).learn(
                     CaptureRequest(
-                        club_id=member.club_id, sources=[untrusted(name, SourceKind.DOCUMENT, f"upload/{name}")]
+                        club_id=member.club_id, sources=[untrusted(name, SourceKind.DOCUMENT, f"upload/{doc_id}")]
                     ),
                     today(),
                     None,
                     extra,
                 )
-            return document_view(member, name, len(result.proposals))
-        found: list[str] = []
-        for start in range(0, len(sources), 3):  # three pieces per read: one read answers at most 20 facts
-            found += learn(member, sources[start : start + 3], extra=extra if start == 0 else None)
-        return document_view(member, name, len(found), note)
-
-    def document_view(member: Member, name: str, count: int, note: str = "") -> dict[str, Any]:
-        """Keep a record of the upload (never the file) so the Documents tab lists it (F-606)."""
-        record = UploadRecord(
-            doc_id=f"doc-{uuid.uuid4().hex[:8]}",
-            name=name,
-            uploaded_at=clock().isoformat(),
-            uploaded_by=member.name,
-            facts=count,
-            note=note,
-        )
-        with club(member.club_id) as (_, _, _, api):
-            api.add_document(record)
-        return views.document(record, [])
+            return finish_original(member, doc_id, len(result.proposals))
+        library = DocumentLibrary(config.data_dir, member.club_id)
+        saved = next(r for r in library.records() if r["id"] == doc_id)
+        count = int(saved["facts"])
+        for start in range(int(saved["processed"]), len(sources), 3):
+            found = learn(member, sources[start : start + 3], extra=extra if start == 0 else None)
+            count += len(found)
+            library.progress(doc_id, start + 3, count)
+        return finish_original(member, doc_id, count, note)
 
     # ------------------------------------------------------------- chatbot (J-15)
 

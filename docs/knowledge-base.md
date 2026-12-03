@@ -97,3 +97,16 @@ It used a separate evaluation store enriched with president-stated facts, not th
 live club store. Its 13 correct, one partly correct and 16 missed answerable
 questions show both useful answers and limited coverage under those conditions;
 they do not establish universal correctness or an evaluated turnover tutor.
+
+## Original documents (J-31)
+
+The Documents tab combines legacy upload records and retained originals. Private originals live under
+originals/<club-hash>.db, with bytes, version ID, SHA-256, filename, byte size, uploader, origin and extraction
+state. Exact upload IDs connect new facts to their source version. Imported rulebook text can have
+citations without any original file, so an empty Documents view explicitly offers upload guidance.
+
+Settings and document details offer authenticated download and a read/retry action for supported files.
+Checked email attachments are saved without model calls. Logos require explicit selection and remain
+available for download. A failed read preserves the file. Original access follows the signed-in club's
+Knowledge visibility; upload permission controls extraction and logo selection. See original-library HTTP
+contract v1 in api.md and the storage/reader limitations in limitations.md.

@@ -1,4 +1,5 @@
 import FactValidity, { FactEndDateWarning } from '../knowledge/FactValidity';
+import DocumentActions from '../components/DocumentActions';
 import { Linkified } from '../components/Linkified';
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
@@ -272,7 +273,9 @@ export default function Knowledge() {
                 ? 'Facts that are no longer current will be kept here for reference.'
                 : query
                   ? 'Try another phrase, or ask the cabinet who has the source.'
-                  : 'Approved knowledge will appear here as your club learns.'
+                  : tab === 'documents'
+                    ? 'No original files are recorded here yet. Existing rule citations may come from imported text. Upload an original in Settings to keep a copy.'
+                    : 'Approved knowledge will appear here as your club learns.'
             }
             action={
               api.mode === 'http' && lifetime === 'archive' ? (
@@ -387,6 +390,7 @@ export function KnowledgeFact() {
               )}
               {item.tab === 'documents' && (
                 <div className="fact-contact">
+                  <DocumentActions item={item} reload={fact.reload} />
                   <p>
                     {item.uploaded_at && <>Uploaded {formatDate(item.uploaded_at, true)}</>}
                     {item.uploaded_by && <> by {item.uploaded_by}</>}

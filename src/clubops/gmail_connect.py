@@ -8,6 +8,7 @@ person's click, or the daily read (D-272)."""
 
 from __future__ import annotations
 
+import sqlite3
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from clubops.calendar.connect import ConnectionVault, authorization_url, token_key
+from clubops.documents import DocumentLibrary
 from clubops.gmail_access import GmailKeyError, GmailKeyExpired, access_token, cabinet_senders, parse_extra_senders
 from clubops.inbox.capture import PendingInbox
 from clubops.inbox.gmail import GmailGateway
@@ -201,6 +203,16 @@ class GmailService:
     def fetch(self, now: datetime) -> dict[str, int]:
         """Free: list the inbox and apply the free checks. Two clicks within 20 seconds share one fetch."""
         s = self.settings
+
+        def retain_originals(club_id: str, message_id: str, raw: bytes) -> None:
+            try:
+                DocumentLibrary(self.data_dir, club_id).attachments(raw, message_id, now)
+            except (OSError, sqlite3.Error):
+                raise GmailConnectError(
+                    "Original files could not be saved. Ask the operator to check host storage and permissions, "
+                    "then fetch again."
+                ) from None
+
         with self._lock:
             if self._last and now - self._last[0] < FETCH_EVERY:
                 return self._last[1]
@@ -218,6 +230,7 @@ class GmailService:
                     cabinet=cabinet_senders(self.data_dir, s.extra_senders),
                     osa_senders=s.osa_senders,
                     received_at=now,
+                    retain_attachments=retain_originals,
                 )
             except GmailKeyError as exc:
                 raise GmailConnectError(str(exc)) from None
