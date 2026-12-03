@@ -11,6 +11,10 @@ silent synthetic UI rehearsal. Real turnover still awaits #169 and persistent
 event conversation history awaits #184. Use the live event planner, sourced
 answers and explicit Review actions as the presentation's core.
 
+**Presenter note (C-60, not yet deployed at the time of writing):** the bottom
+navigation is hidden. Before moving between pages, press **Menu** at the bottom of
+the window, or rest the mouse on the bottom edge under it.
+
 ## Choose the right run
 
 | Run | What it proves | What it does not prove |

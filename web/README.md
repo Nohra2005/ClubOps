@@ -64,6 +64,12 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for the local Docker/Caddy image, Compose set
 
 PR #44 adds real frontend and container gates in `.github/workflows/web.yml` and `container.yml`; see [ENGINEERING_EVIDENCE.md](ENGINEERING_EVIDENCE.md) for run links and remaining bonus tasks. The shared Python workflow is unchanged. Frontend/browser failure artifacts contain synthetic test activity only.
 
+## Main navigation
+
+The bottom navigation is hidden until asked for: rest the mouse on the bottom edge of the window, press the
+**Menu** button there, or Tab into it. Escape closes it. Timing rules are in
+`src/components/dockIntent.ts`; browser tests that click a navigation link open the Menu first.
+
 ## Failure-state previews
 
 In demo mode, open a page with `?scenario=empty`, `loading`, `offline`, `ai-error`, `fallback` or `limit`. `/events/new?scenario=limit` exercises the partial-plan limit; `/chat?scenario=fallback` marks a downgraded answer after an explicit Ask click. These controls are disabled by the HTTP transport. Switch demo roles in the account menu and clubs at the top left.

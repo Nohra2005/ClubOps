@@ -1,8 +1,7 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   BrowserRouter,
   Link,
-  NavLink,
   Navigate,
   Outlet,
   Route,
@@ -25,6 +24,7 @@ import {
   Settings2,
 } from 'lucide-react';
 import { AppProvider, useApp } from './AppContext';
+import { BottomDock } from './components/BottomDock';
 import { ClubMark } from './components/ClubMark';
 import { clubs } from './api/fixtures';
 import { roleLabels, roles } from './api/types';
@@ -43,7 +43,7 @@ import Inbox from './pages/Inbox';
 import Login from './pages/Login';
 import Privacy from './pages/Privacy';
 import { storage } from './api';
-import { animateChange, PageHeading } from './components/ui';
+import { PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
 import './theme/topbar.css';
 
@@ -56,66 +56,6 @@ const navigation = [
   { to: '/knowledge', label: 'Knowledge', icon: BookOpen },
   { to: '/settings', label: 'Settings', icon: Settings2 },
 ];
-
-function BottomDock({
-  items,
-  pathname,
-  reviewCount,
-  overdueCount,
-}: {
-  items: typeof navigation;
-  pathname: string;
-  reviewCount: number;
-  overdueCount: number;
-}) {
-  const navigate = useNavigate();
-  const activeIndex = items.findIndex(({ to }) => pathname === to || pathname.startsWith(to + '/'));
-  return (
-    <nav
-      className="bottom-dock"
-      aria-label="Main navigation"
-      style={
-        { '--nav-count': items.length, '--nav-active': Math.max(activeIndex, 0) } as CSSProperties
-      }
-    >
-      {activeIndex >= 0 && <span className="dock-highlight" aria-hidden="true" />}
-      {items.map(({ to, label, icon: Icon }) => {
-        const count = to === '/review' ? reviewCount : to === '/events' ? overdueCount : 0;
-        return (
-          <NavLink
-            key={to}
-            to={to}
-            className="dock-link"
-            onClick={(event) => {
-              if (
-                event.button !== 0 ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey ||
-                pathname === to
-              )
-                return;
-              event.preventDefault();
-              animateChange(() => navigate(to));
-            }}
-          >
-            <span className="dock-icon" aria-hidden="true">
-              <Icon size={19} strokeWidth={1.8} />
-              {count > 0 && <span className="dock-badge">{count}</span>}
-            </span>
-            <span className="dock-label">{label}</span>
-            {count > 0 && (
-              <span className="sr-only">
-                {count} {to === '/review' ? 'pending' : 'overdue'}
-              </span>
-            )}
-          </NavLink>
-        );
-      })}
-    </nav>
-  );
-}
 
 function Shell() {
   const { me, api, switchDemo, signOut, signingOut, signedOut, offline, isPresident } = useApp();

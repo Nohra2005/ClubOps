@@ -1517,11 +1517,22 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Follow-ups (not done):** the Inbox note above "Waiting email" still reads robotically; the writing placeholder on a draft card pushes the Write button down; the `skip-reasons` map ships two fixture-only codes.
 
+## 2026-12-03 - C-60 hidden bottom navigation
+
+**Owner:** Christophe. **Status:** PR open for review; not merged or deployed. The bottom navigation is hidden until asked for: a mouse resting on the bottom edge, keyboard focus, or a small Menu button (touch and click). The dock moved from `App.tsx` to `web/src/components/BottomDock.tsx`, with the timing rules in `dockIntent.ts`, page events in `useDockReveal.ts` and styles in `web/src/theme/dock-autohide.css`. Less bottom space is reserved, so pages and the chat composer are taller. The handover interview still has no dock. F-580; design note in `docs/design-log.md` (number pending, #298). No backend, planner-question or AgentSteps changes.
+
+**Verification:** `npm run check` passed (235 unit, 43 tool tests); demo browser suite 120 passed, 4 skipped (mouse cases on phone); HTTP suite 198 passed; live-API and Compose suites left to CI. Unit timing tests (`dockIntent.test.ts`) and desktop/phone browser tests (`web/e2e/dock.spec.ts`) use synthetic demo data in automated Chrome; screenshots were inspected for hidden, open, phone and short-laptop states. Not tried on a physical trackpad or touch device, in Safari or Firefox, or with a screen reader.
+
+**Next:** review and merge, then try the timings by hand before deploying. The hidden dock also hides its overdue/Review counts (recorded in `docs/limitations.md`).
+
+**Independent review follow-up:** fixed retained keyboard focus when subsequently clicking another dock link with the mouse; regression checks that leaving then hides it. Toasts move above the revealed dock. Keyboard activation keeps focus visible by design.
+
 ## 2026-12-03 - J-32 event page task controls (Joey, user-authorized in Christophe's folder)
 
 **Did:** Owner dropdowns show the club's own roles by name; "Add a task" form on the event page; a count at the top jumps to dismissed tasks, which show owner, due date and progress. Demo adapter serves `GET /roles` and the add-task call. `web/e2e/manual-tasks.spec.ts` covers desktop and phone.
 
 **Next:** Christophe to review the layout. Home-page late list and Calendar details still show the generic role label.
+
 
 ## 2026-12-03 - C-59 planner questions shown once, one at a time
 
@@ -1534,3 +1545,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Open questions / blockers:** the planner still writes grouped questions in one step; asking one question per turn is a backend planner change for Tatiana. A question joined in one sentence ("What time, and will there be posters?") stays one question. The design-log note has no D-number yet (#298/#321).
 
 **Independent Codex review follow-up:** fall back to one answer field when a large group cannot fit its numbered blank placeholders within the limit; freeze edits during a pending send; scope form state by run/question-step identity. Added browser regressions. Merged main's Joey quotation parser (#337), keeping its tests and C-59 helpers.
+
+**C-59/C-60 integration:** C-59 merged as #339 after 8/8 CI checks. C-60 received an independent Sonnet review; C-59 received a separate Codex review after the Claude usage limit. Corrected the reported boundary/pending/identity failures and mixed-input dock focus; retained both shared logs and Joey?s quotation/parser and original-document work. Combined frontend quality and focused dock/question browser checks pass locally; final CI and deployment verification remain the release gates.
+
+**C-61:** user requested removing the event-header revision label; the header now starts with the event date. Internal revision checks for stale approval remain in use. Included in the pending UI release.
+
+**C-61 regression update:** live stale-approval test expected the removed header counter. It now checks the displayed event/venue and asserts the actual approval request carries the current revision; stale 409, zero calendar writes, and persistence checks remain.
