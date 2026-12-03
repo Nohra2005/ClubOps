@@ -351,3 +351,18 @@ rejections retain ordinary retry; server idempotency and unknown-run recovery
 remain contract-owner work under #298. This is a client safeguard, not an
 exactly-once provider guarantee. The next decision-ID allocation was requested
 in #298; no identifier outside Christophe's range was taken.
+
+
+### C-55 handover interaction (3 Dec; decision allocation pending #298/#321)
+
+Replace the raw gap sidebar with one optional-answer interview form and named,
+plain open questions on the role reference. Preserve exact unsent text in scoped
+tab storage, distinguish acknowledged submission from approval, and reconcile
+uncertain sends before retry. The interview is a focused task: its back link and
+header navigation remain, while the floating dock is omitted so it does not cover
+answer fields on a phone. Approved references and existing server routes remain.
+The spec assigns new planner/endpoints to Tatiana and says nothing is built;
+frontend view models and example questions are explicit demo fixtures, not an
+invented HTTP contract. #321 requests the actual interface and outgoing identity
+rules. Current HTTP Turnover gains useful read-only cabinet/reference/work links
+without a fake Start button. No new decision number outside Christophe's range.

@@ -1439,3 +1439,36 @@ retry. The demo injects a definite rejection before any local write. Scoped
 start uncertainty to real HTTP, retained the original demo retry, and added an
 assertion proving zero demo runs were saved. Both targeted demo cases pass;
 fresh full CI is required. The original failed CI run remains linked on #313.
+
+
+## 2026-12-03 - Christophe (C-55 handover interview)
+
+**Did:** Read Tatiana's supplied spec and replaced the raw gap/NotSure sidebar and
+outgoing-note actions. Built a focused example interview, one batch Send, scoped
+unsent tab drafts, in-place bounded follow-ups, explicit unknown-response recovery,
+pending Review proposals and plain skipped/open questions with officer names.
+Source back navigation now returns to the actual originating handover/role view.
+HTTP Turnover shows real current cabinet/reference/work links, with unsupported
+mutation controls absent. New interview adapters are demo-only pending #321.
+
+**Verification:** Source types/lint and 13 focused unit tests passed. First browser
+pass: 8 passed, 6 harness expectation/setup failures; second: 20 passed, 2 failed
+because the read-only test selected an unassigned demo role. Corrected fixtures
+and explicit approval acknowledgement wait; final expanded desktop/phone and
+HTTP/real-API checks are running. No model call, production event or officer send.
+
+**Next:** Finish validation, publish PR/green checks and deploy safe frontend
+changes. Tatiana must publish the collision-free interview JSON, outgoing-officer
+permissions (including after activation), idempotency/extraction states and actual
+planner endpoints; #321 is assigned. Do not wire guessed HTTP payloads or claim a
+live interview, real notification, model-quality or officer-acceptance result.
+
+
+**C-55 frontend verification:** 24 preview/reference browser cases pass on desktop
+and phone, including actual Review approval, exact contact-text retention,
+skipping everything, recovery after failed/lost Send, three-round ceiling,
+source back navigation, read-only identity, storage denial, long questions and
+clean axe/keyboard checks. 195 units and 43 tools/types/build pass. Four real-local-
+API reference/approval cases pass. The HTTP boundary fixture needed its existing
+published cabinet GET after live Turnover gained the read-only roster; no write
+expectation was weakened. Full combined CI/deployment are the next gates.

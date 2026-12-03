@@ -36,7 +36,12 @@ test('plans through the real API, requires approval, and retains the approved re
   ).toBe(true);
   await page.goto('/handover');
   await expect(page.getByRole('heading', { name: 'Role reference', exact: true })).toBeVisible();
-  await expect(page.getByText('Questions for the outgoing cabinet', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Approved knowledge', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Questions for the outgoing cabinet', { exact: true })).toHaveCount(
+    0,
+  );
   const guideResponse = page.waitForResponse('**/api/handover/events');
   await page.getByRole('combobox', { name: /Guide for/ }).selectOption('events');
   expect((await guideResponse).ok()).toBe(true);
