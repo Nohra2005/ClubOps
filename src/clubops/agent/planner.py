@@ -155,8 +155,9 @@ class EventFacts(Contract):
     admission: Admission | None = None
     funding: list[Funding] | None = Field(
         default=None,
-        description="how the club covers the costs; participants_pay when each person pays for themselves, "
-        "no_expenses when nothing costs money",
+        description="how the club covers the costs; participants_pay only when each person pays the provider "
+        "directly and the club handles no money; when people pay the club and the club pays the costs, record "
+        "club_account; no_expenses when nothing costs money",
     )
     has_catering: bool | None = Field(
         default=None,

@@ -1864,6 +1864,34 @@ def test_the_clubs_own_spending_is_one_question_not_one_per_money_rule() -> None
     assert not money & left
 
 
+def test_a_quote_of_a_recorded_fact_is_found_the_way_the_judge_is_told_to_write_it() -> None:
+    """F-678 (live C05, 3 Dec): the judge rightly quoted "estimated_budget: 0 USD" and "venue: off_campus", but the
+    check searched the JSON text of the facts, so both were refused and the $200, $1,000, Hostler and WebReserve
+    rules turned back into questions in round after round. The check now reads each fact as "field: value"."""
+    from clubops.agent.rules_judge import quote_found
+    from clubops.contracts.event import Venue, VenueKind
+
+    spec = EventSpec(
+        event_id="ev-quote",
+        club_id=CLUB,
+        revision=1,
+        venue=Venue(kind=VenueKind.OFF_CAMPUS, name="Local cafe near campus"),
+        funding=[Funding.EXTERNAL_SPONSOR, Funding.CLUB_ACCOUNT],
+        estimated_budget=Money(amount=Decimal("0"), currency="USD"),
+    )
+    for quote in (
+        "estimated_budget: 0 USD",
+        "venue: off_campus",
+        "venue: off_campus, Local cafe near campus",
+        "venue: Local cafe near campus",
+        "funding: club_account",
+        "funding: external_sponsor, club_account",
+    ):
+        assert quote_found(quote, spec), quote
+    for invented in ("estimated_budget: 50 USD", "venue: west_hall", "funding: usfc", "audience: aub_students_only"):
+        assert not quote_found(invented, spec), invented
+
+
 def test_a_rebuild_keeps_the_habit_steps_the_first_plan_kept(memory: KnowHowStore, directory: Directory) -> None:
     """F-657 (UI test, 3 Dec, a hike): the first plan left a run's steps out; the rebuild after the Edit details box,
     approved without a second look, added four of them. The same words were read differently the second time. A
