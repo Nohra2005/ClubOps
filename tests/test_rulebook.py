@@ -23,7 +23,7 @@ from clubops.api.views import approvals, not_needed, plan_notes, tips, warnings
 from clubops.capabilities.plan import event_steps, plan_backward, with_event_steps
 from clubops.config import ModelMode, Settings
 from clubops.contracts.common import Money
-from clubops.contracts.event import Audience, EventSpec, EventType, Funding, Venue, VenueKind
+from clubops.contracts.event import Audience, EventSpec, EventType, Funding, Organizer, Venue, VenueKind
 from clubops.contracts.knowhow import ItemStatus, KnowHowItem, RuleDetails
 from clubops.contracts.planning import PlanRequest
 from clubops.contracts.rules import Applicability
@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v13" in j.version
+    assert "rules-judge-v14" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -924,3 +924,51 @@ def test_an_ask_never_reopens_a_rule_the_recorded_facts_settle(tmp_path: Path) -
     assert v["kh-aub-non-aub-guests"].verdict is Applicability.NOT_APPLICABLE
     assert v["kh-aub-non-aub-guests"].question is None
     assert v["kh-aub-speakers"].verdict is Applicability.APPLIES
+
+
+def test_an_event_another_organization_organizes_files_nothing_as_a_task(tmp_path: Path) -> None:
+    """F-651: the club's members joined an outside trail race (another organization runs it, they sign up on its
+    site), but the plan got the OSA proposal, adviser approval, the outside-organization split, the ticket Excel and
+    EHSRM as tasks: every event was read as one the club runs. With "organizer: other_organization" recorded (a field
+    the cabinet confirms in Edit details), code turns every rule that would apply into a "Check with OSA" note, on the
+    model path and the fallback alike; what the model finds not applicable stays so."""
+    race = spec(
+        description="Members join a 20km trail race run by an outside trail-running group with a partner NGO. "
+        "Each member signs up on the organizer's website and goes by their own means.",
+        event_type=EventType.SPORT,
+        venue=Venue(kind=VenueKind.OFF_CAMPUS, name="Mountain trail"),
+        audience=Audience.AUB_AND_GUESTS,
+        funding=[Funding.PARTICIPANTS_PAY],
+        organizer=Organizer.OTHER,
+        start=datetime(2027, 1, 20, 6, tzinfo=UTC),
+    )
+    applies = {"verdict": "applies", "reason": "said so", "quote": "20km trail race"}
+    read = answer(
+        **{
+            "kh-aub-proposal": applies,
+            "kh-aub-external-org": {"verdict": "applies", "quote": "partner NGO"},
+            "kh-aub-tickets": {"verdict": "applies", "quote": "signs up on the organizer's website"},
+            "kh-aub-safety": {"verdict": "not_applicable", "quote": "organizer: other_organization"},
+        }
+    )
+    j, seen = judge(tmp_path, read)
+    result = j(race, verified_rules())
+    system = json.loads(seen[0].content)["messages"][0]["content"]
+    assert '"organizer": "other_organization"' in system
+    v = {x.item_id: x for x in result.verdicts}
+    for item in ("kh-aub-proposal", "kh-aub-adviser", "kh-aub-impact-report", "kh-aub-external-org", "kh-aub-tickets"):
+        assert v[item].verdict is Applicability.UNCERTAIN and v[item].ask == "OSA" and not v[item].question, item
+        assert "another organization runs it" in v[item].reason
+    assert v["kh-aub-safety"].verdict is Applicability.NOT_APPLICABLE
+    assert not any(x.verdict is Applicability.APPLIES for x in result.verdicts)
+    plan = plan_backward(PlanRequest(spec=race, rules=result, today=date(2026, 12, 3))).data
+    assert plan is not None and not any(t.requirement_id for t in plan.tasks if t.task_id != "impact-report")
+    # The model can't be read: the plain-code fallback is held to the same, never a task.
+    j, _ = judge(tmp_path / "b", "this is not json")
+    assert not any(x.verdict is Applicability.APPLIES for x in j(race, verified_rules()).verdicts)
+    # The same words with the club as organizer stay the model's call: "applies" keeps the rule.
+    j, _ = judge(tmp_path / "c", read)
+    club_run = race.model_copy(update={"organizer": None})
+    assert {x.item_id: x for x in j(club_run, verified_rules()).verdicts}[
+        "kh-aub-proposal"
+    ].verdict is Applicability.APPLIES

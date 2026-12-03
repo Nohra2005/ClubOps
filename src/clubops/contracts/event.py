@@ -52,6 +52,14 @@ class Audience(StrEnum):  # form Q22
     CABINET_ONLY = "club_cabinet_only"
 
 
+class Organizer(StrEnum):
+    """Who runs the event. Not an OSA form question: it tells the rule check and the habits whether the club runs
+    the event or its members only take part in one another organization runs, such as an outside race (F-651)."""
+
+    CLUB = "club"  # the club runs it, alone or with partners
+    OTHER = "other_organization"  # another organization runs it; the club's members take part
+
+
 class Admission(StrEnum):  # form Q25
     FREE = "free_entry"
     TICKET = "by_ticket"
@@ -182,6 +190,10 @@ class EventSpec(Contract):
     end: datetime | None = None
     venue: Venue | None = None
     audience: Audience | None = None
+    organizer: Organizer | None = Field(
+        default=None,
+        description="who runs the event; unknown is read as the club (Edit details shows it as a default to check)",
+    )
     expected_attendance: AttendanceRange | None = None
     admission: Admission | None = None
     ticket_price: Money | None = None

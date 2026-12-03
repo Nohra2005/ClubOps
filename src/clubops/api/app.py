@@ -1871,6 +1871,9 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
             raise ValueError("the budget is an amount such as 150 or 99.50") from None
         currency = spec.estimated_budget.currency if spec.estimated_budget else "USD"
         data["estimated_budget"] = None if amount is None else {"amount": amount, "currency": currency}
+    if "organizer" in changed:  # the default "Our club" is stored only once the person picks a value (F-651)
+        picked = _choice("organizer", values["organizer"])
+        data["organizer"] = next((k for k, v in views.ORGANIZERS.items() if v == picked), None)
     if "partner_clubs" in changed:
         data["collaborating_clubs"] = _club_ids(values["partner_clubs"])
     if values["date"] and values["time"]:

@@ -17,7 +17,7 @@ from clubops.api.store import PlannedEvent, UploadRecord
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
 from clubops.contracts.drafts import Draft, DraftType
-from clubops.contracts.event import Audience, EventRecord, EventSpec, Funding
+from clubops.contracts.event import Audience, EventRecord, EventSpec, Funding, Organizer
 from clubops.contracts.knowhow import (
     ItemStatus,
     Kind,
@@ -94,10 +94,12 @@ AUDIENCES = {
     Audience.AUB_AND_GUESTS: "AUB and outside guests",
     Audience.CABINET_ONLY: "Only the club's cabinet",
 }
+ORGANIZERS = {Organizer.CLUB: "Our club", Organizer.OTHER: "Another organization; our members take part"}
 # The values a choice field takes, besides "" (not confirmed yet). The web form offers exactly these (its
 # web/src/api/fieldChoices.json is checked against this in the tests), so a choice never shows blank (F-643).
 CHOICES = {
     "audience": list(AUDIENCES.values()),
+    "organizer": list(ORGANIZERS.values()),
     "sponsors": ["yes", "no"],
     "has_prizes": ["yes", "no"],
     "catering": ["yes", "no"],
@@ -132,6 +134,8 @@ def fields(spec: EventSpec) -> dict[str, str]:
         "end_time": end.strftime("%H:%M") if end else "",
         "venue": spec.venue.name if spec.venue else "",
         "audience": AUDIENCES[spec.audience] if spec.audience else "",
+        # None recorded = run by the club, as the rules read it; shown as a default to check (F-651)
+        "organizer": ORGANIZERS[spec.organizer or Organizer.CLUB],
         "expected_attendance": people,
         "budget": str(spec.estimated_budget.amount) if spec.estimated_budget else "",
         "sponsors": _sponsors(spec),
@@ -175,6 +179,8 @@ def _origins(spec: EventSpec) -> dict[str, dict[str, str]]:
     assumed = {FIELD_NAMES.get(k, k) for k in spec.assumed}
     if not spec.collaborating_clubs:
         assumed.add("partner_clubs")
+    if spec.organizer is None:
+        assumed.add("organizer")
     return {
         k: {"origin": "missing" if not v else "default" if k in assumed else "stated"} for k, v in fields(spec).items()
     }
