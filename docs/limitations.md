@@ -42,6 +42,10 @@ claimed fixed until it is merged and deployed.
    "start time missing". If a plan still finishes without a title (the cabinet gave none, or the model missed
    it after one reminder, F-633), the event page says so and keeps Approve off; adding the title by hand
    rebuilds the plan, which costs about one cent.
+   Approve also needs every field of the Edit details box (F-645, D-341): an open one opens the box, and
+   "Save and approve" rebuilds the plan (one AI run, up to $0.05) and approves it when ready. That last step
+   runs in the open page: closing it, or a question from the planner, leaves the rebuilt plan to approve by
+   hand. A club with no partner clubs sees "None" as a default to check.
 6. **Facts learned before 30 November may show `[PHONE]` or `[EMAIL]`.** Until D-174 (30 Nov), phone numbers
    and e-mail addresses were replaced with these placeholders before the text reached the model, so facts
    learned then were saved that way. New facts keep them (D-174, D-267), but old facts were not rewritten:

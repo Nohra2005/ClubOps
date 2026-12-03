@@ -155,7 +155,7 @@ export function eventFor(
     sponsors: clubName === 'Running Club' ? 'yes' : '',
     has_prizes: 'no',
     catering: 'no',
-    partner_clubs: '',
+    partner_clubs: 'None',
     description:
       'An easy-paced, welcoming run around campus. Meet the cabinet, find your pace group, and stay for a chat afterward.',
   };

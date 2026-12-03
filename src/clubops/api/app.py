@@ -848,6 +848,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             assert plan is not None  # noqa: S101 (plan_outdated is False)
             if not (spec.title and spec.start and spec.end):
                 raise HTTPException(422, "Add the event's title, date and times before approving.")
+            if missing := views.unfilled(spec):  # the proposal needs every detail (F-645)
+                names = ", ".join(k.removeprefix("has_").replace("_", " ") for k in missing)
+                raise HTTPException(422, f"Fill every event detail before approving. Still open: {names}.")
             owners, changes = owners_of(member.club_id, event), api.task_changes()
             dismissed = {k for k, v in api.approval_statuses(event_id).items() if v == "not_needed"}
             plan = plan.model_copy(update={"tasks": [t for t in plan.tasks if t.requirement_id not in dismissed]})
@@ -1819,6 +1822,8 @@ def _choice(key: str, value: str) -> str:
 
 
 def _club_ids(text: str) -> list[str]:
+    if text.lower() in {"", "none", "no"}:  # the box shows "None" for no partner clubs (F-645)
+        return []
     ids = [re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") for name in text.split(",") if name.strip()]
     if any(len(i) < 2 for i in ids):
         raise ValueError("partner clubs are names of two letters or more, separated by commas")

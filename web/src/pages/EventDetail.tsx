@@ -27,11 +27,12 @@ import {
   type ProposalAnswer,
   type DraftType,
   type Warning,
+  unfilledFields,
 } from '../api/types';
 import { AgentSteps } from '../components/AgentSteps';
 import { reminderFingerprint } from './reminderState';
 import { DraftCard } from '../components/DraftCard';
-import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
+import { EventFieldsForm, fieldLabels, validateEventFields } from '../components/EventFieldsForm';
 import { Feedback } from '../components/Feedback';
 import {
   PageHeading,
@@ -59,37 +60,73 @@ import { LimitedTextarea } from '../components/LimitedTextarea';
 
 function EditEvent({
   event,
+  approve = false,
   onClose,
   onSaved,
 }: {
   event: EventData;
+  /** Opened by Approve: every field is required, and saving rebuilds and approves (F-645). */
+  approve?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { api } = useApp();
+  const navigate = useNavigate();
   const action = useAction();
   const [fields, setFields] = useState(event.fields);
   const [error, setError] = useState('');
+  // A field the person changed is theirs; an untouched one keeps the server's tag (Default, Missing…).
+  const origins = Object.fromEntries(
+    (Object.keys(fields) as (keyof typeof fields)[]).map((key) => [
+      key,
+      fields[key] !== event.fields[key] || !event.origins?.[key]
+        ? { origin: fields[key] ? 'stated' : 'missing' }
+        : event.origins[key],
+    ]),
+  ) as EventData['origins'];
   return (
-    <Modal open title="Edit event details" onClose={onClose}>
+    <Modal
+      open
+      title={approve ? 'Fill in every detail to approve' : 'Edit event details'}
+      onClose={onClose}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          const error = validateEventFields(fields);
+          const open = approve ? unfilledFields(fields) : [];
+          const error = open.length
+            ? `Fill in: ${open.map((key) => fieldLabels[key]).join(', ')}.`
+            : validateEventFields(fields);
           setError(error ?? '');
           if (error) return;
-          const result = await action.run(() => api.editEvent(event.event_id, fields));
-          if (result.ok) onSaved();
+          const result = await action.run(async () => {
+            await api.editEvent(event.event_id, fields);
+            return approve ? (await api.rebuild(event.event_id)).run_id : '';
+          });
+          if (!result.ok) return;
+          // The new details need a rebuilt plan; the planning page approves it once it is ready.
+          if (result.value)
+            navigate(
+              `/events/new?run=${encodeURIComponent(result.value)}&approve=${encodeURIComponent(event.event_id)}`,
+            );
+          else onSaved();
         }}
       >
         <p>
-          Changing details creates a new revision. Review a rebuilt plan before approving it again.
+          {approve
+            ? 'The OSA proposal needs every detail. Saving rebuilds the plan with them (one AI run, up to $0.05) and approves it as soon as it is ready.'
+            : 'Changing details creates a new revision. Review a rebuilt plan before approving it again.'}
         </p>
-        <EventFieldsForm fields={fields} onChange={setFields} />
+        <EventFieldsForm
+          fields={fields}
+          origins={origins}
+          onChange={setFields}
+          requireAll={approve}
+        />
         <ErrorNotice message={error || action.error} />
         <div className="form-actions">
           <button className="button primary" disabled={action.pending}>
-            {action.pending ? 'Saving…' : 'Save details'}
+            {action.pending ? 'Saving…' : approve ? 'Save and approve' : 'Save details'}
           </button>
           <button type="button" className="button" onClick={onClose}>
             Cancel
@@ -487,7 +524,7 @@ export default function EventDetail() {
   // One list: each approval is its task (D-304). An old ?tab=approvals link opens the tasks.
   const asked = search.get('tab');
   const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<false | 'edit' | 'approve'>(false);
   const [rebuild, setRebuild] = useState(false);
   const [staleApproval, setStaleApproval] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
@@ -523,7 +560,7 @@ export default function EventDetail() {
                     </Link>
                   )}
                   {canEdit && (
-                    <button className="button" onClick={() => setEditing(true)}>
+                    <button className="button" onClick={() => setEditing('edit')}>
                       <Edit3 size={13} /> Edit details
                     </button>
                   )}
@@ -576,7 +613,7 @@ export default function EventDetail() {
                     Earliest possible date: {formatDate(data.agent_run.infeasible.earliest_date)}.
                   </p>
                   {canEdit && (
-                    <button className="button small" onClick={() => setEditing(true)}>
+                    <button className="button small" onClick={() => setEditing('edit')}>
                       Change date
                     </button>
                   )}
@@ -953,14 +990,21 @@ export default function EventDetail() {
                 description={
                   !data.fields.title
                     ? 'The plan has no title yet. Press Request changes, type the title, then rebuild the plan.'
-                    : api.mode === 'demo'
-                      ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
-                      : 'Approving adds the plan’s tasks to your club calendar.'
+                    : unfilledFields(data.fields).length
+                      ? `${unfilledFields(data.fields).length} event details are still open. Approve asks for them first.`
+                      : api.mode === 'demo'
+                        ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
+                        : 'Approving adds the plan’s tasks to your club calendar.'
                 }
                 pending={action.pending || event.loading}
                 blocked={staleApproval || !data.fields.title}
-                onChanges={() => setEditing(true)}
+                onChanges={() => setEditing('edit')}
                 onApprove={async () => {
+                  // The proposal needs every detail: an open one opens the box instead (F-645).
+                  if (unfilledFields(data.fields).length) {
+                    setEditing('approve');
+                    return;
+                  }
                   const result = await action.run(async () => {
                     try {
                       return await api.approvePlan(id, data.revision);
@@ -993,6 +1037,7 @@ export default function EventDetail() {
             {editing && (
               <EditEvent
                 event={data}
+                approve={editing === 'approve'}
                 onClose={() => setEditing(false)}
                 onSaved={() => {
                   setEditing(false);

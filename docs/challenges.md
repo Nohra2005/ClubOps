@@ -105,7 +105,10 @@ four of its fields on save, so saying "no sponsors" changed nothing (F-642, F-64
 can edit must be read back, with one list of choices for the form and the server, checked by a test; and the
 model judges which parts of a habit fit, while code only checks the ids it names. The same habit steps were due
 the day before the event even when the OSA proposal needed them (sponsor signatures), so they came after the
-proposal deadline (F-644). Lesson: a task's date depends on what it feeds, not only on the event day.
+proposal deadline (F-644). Lesson: a task's date depends on what it feeds, not only on the event day. Approve
+still let a plan through with proposal details open in the Edit details box (F-645). Lesson: a gate the
+person asked for is checked by the server, and the page leads straight to the fix (the box opens, one save
+rebuilds and approves) instead of a disabled button.
 
 ## 6. Deploying is manual and fragile
 

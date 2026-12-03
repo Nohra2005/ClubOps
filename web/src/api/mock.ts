@@ -24,6 +24,7 @@ import {
   type ReviewCard,
   type Role,
   type Workspace,
+  unfilledFields,
 } from './types';
 
 export interface StorageLike {
@@ -428,6 +429,8 @@ export function createMockTransport(
       const event = findEvent(data, path.split('/')[2]);
       if (event.plan_outdated || event.revision !== body.revision || event.status !== 'planned')
         throw new ApiError('This plan changed. Rebuild and review it before approving.', 409);
+      if (unfilledFields(event.fields).length)
+        throw new ApiError('Fill every event detail before approving.', 422);
       event.status = 'approved';
       event.approved_at = now();
       event.approved_by =

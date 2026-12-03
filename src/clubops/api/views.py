@@ -133,17 +133,26 @@ def fields(spec: EventSpec) -> dict[str, str]:
         "sponsors": _sponsors(spec),
         "has_prizes": yes_no[spec.has_prizes],
         "catering": yes_no[spec.has_catering],
-        "partner_clubs": ", ".join(spec.collaborating_clubs),
+        # None recorded = none assumed, as the rules read it; shown as a default to check, never as missing (F-645)
+        "partner_clubs": ", ".join(spec.collaborating_clubs) or NO_PARTNERS,
         "description": spec.description or "",
     }
 
 
+NO_PARTNERS = "None"
 FIELD_NAMES = {"end": "end_time", "has_catering": "catering"}
+
+
+def unfilled(spec: EventSpec) -> list[str]:
+    """The Edit details fields still Missing or "Not confirmed yet": Approve needs every one (F-645)."""
+    return [k for k, v in fields(spec).items() if not v]
 
 
 def _origins(spec: EventSpec) -> dict[str, dict[str, str]]:
     # A value the planner set itself (an assumed end, a "not needed" no) is a default, never "You said" (F-621).
     assumed = {FIELD_NAMES.get(k, k) for k in spec.assumed}
+    if not spec.collaborating_clubs:
+        assumed.add("partner_clubs")
     return {
         k: {"origin": "missing" if not v else "default" if k in assumed else "stated"} for k, v in fields(spec).items()
     }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiClient } from './client';
 import { createMockTransport, type StorageLike } from './mock';
+import { unfilledFields } from './types';
 
 let storage: StorageLike;
 beforeEach(() => {
@@ -116,6 +117,29 @@ describe('synthetic API safety boundaries', () => {
     const api = client();
     await api.editEvent('ev-sunset-run', { title: 'Changed event' });
     await expect(api.approvePlan('ev-sunset-run', 1)).rejects.toMatchObject({ status: 409 });
+  });
+  it('refuses approval while an event detail is still open, as the server does (F-645)', async () => {
+    const api = client();
+    const replan = async (fields: Parameters<typeof api.editEvent>[1]) => {
+      await api.editEvent('ev-sunset-run', fields);
+      const { run_id } = await api.rebuild('ev-sunset-run');
+      while ((await api.run(run_id)).status === 'working');
+      return api.event('ev-sunset-run');
+    };
+    const open = await replan({ sponsors: '' });
+    expect(unfilledFields(open.fields)).toEqual(['sponsors']);
+    await expect(api.approvePlan(open.event_id, open.revision)).rejects.toMatchObject({
+      status: 422,
+    });
+    const filled = await replan({ sponsors: 'no' });
+    expect((await api.approvePlan(filled.event_id, filled.revision)).status).toBe('approved');
+  });
+  it('counts only empty details as open: "None", "no" and 0 are answers (F-645)', () => {
+    const filled = { title: 'Run', budget: '0', sponsors: 'no', partner_clubs: 'None' };
+    expect(unfilledFields({ ...filled, catering: ' ', has_prizes: '' } as never)).toEqual([
+      'catering',
+      'has_prizes',
+    ]);
   });
   it('uses the current president approval contract for shared proposals', async () => {
     const api = client();
