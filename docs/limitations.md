@@ -134,3 +134,7 @@ recordings are not in the repo, because they hold real club data; their file has
 ## Inbox fetch recovery
 
 The free fetch command uses the same Gmail service as the app. Run it with the same data directory, CLUBOPS_SESSION_SECRET and optional CLUBOPS_CALENDAR_TOKEN_KEY as the app so it can open the encrypted connection. A saved in-app key takes precedence over the legacy host refresh token. Once that key is revoked, an operator opens Inbox and chooses Reconnect Gmail inbox; the script never silently switches to the host key. If only an old pasted host key exists and it ends, the message also points to Reconnect, not to an `.env` edit (F-630). Temporary network failures return a retry message and retain the connection. Fetching queues mail; it does not run paid learning or prove notification delivery.
+
+## Club identity
+
+A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 pixels per side and 8 megapixels). ClubOps places the logo in the workspace and printable role references. Poster drafts currently provide words only, and existing uploaded documents are not altered. The preview workspace does not save a shared logo; shared storage is available when signed in to a deployed club.

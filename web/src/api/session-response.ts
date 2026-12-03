@@ -1,5 +1,6 @@
 /** Published /api/me view validation; server cookies/roles remain the authorization boundary. */
 import { ApiError } from './errors';
+import { readClubLogo } from './branding';
 import { clubFeatures, roles, type ClubFeature, type Me, type Role } from './types';
 
 function incompatible(): never {
@@ -61,6 +62,7 @@ export function readMe(value: unknown): Me {
       name: text(club.name),
       initials: text(club.initials),
       setup_complete: flag(club.setup_complete),
+      ...(club.logo === undefined ? {} : { logo: readClubLogo(club.logo) }),
     },
     counts: {
       overdue_events: count(counts.overdue_events),

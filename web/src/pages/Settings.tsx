@@ -1,4 +1,5 @@
 import RoleSettings from '../roles/RoleSettings';
+import ClubIdentity from '../components/ClubIdentity';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -61,6 +62,10 @@ export default function Settings() {
       )}
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
+          <a href="#identity">
+            <Upload size={14} />
+            Club identity
+          </a>
           <a href="#cabinet">
             <Users size={14} />
             Cabinet
@@ -83,6 +88,7 @@ export default function Settings() {
           </a>
         </nav>
         <div className="settings-sections">
+          <ClubIdentity key={me.club.id} />
           {isPresident && (
             <section className="panel" id="transition">
               <h2>Cabinet turnover</h2>

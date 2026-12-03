@@ -1472,3 +1472,11 @@ clean axe/keyboard checks. 195 units and 43 tools/types/build pass. Four real-lo
 API reference/approval cases pass. The HTTP boundary fixture needed its existing
 published cabinet GET after live Turnover gained the read-only roster; no write
 expectation was weakened. Full combined CI/deployment are the next gates.
+
+## 2026-12-03 ? C-56 shared club logo
+
+**Owner:** Christophe. **Status:** implemented locally; PR and deployment pending checks. The user explicitly authorized the small backend scope addition. Settings includes president-managed upload, preview, replacement and removal; the shared mark appears in the header and printable role reference. Poster drafts remain words only. API stores bounded, sanitized images per club in the persistent data directory; ordinary SQLite backup captures the database. No AI calls or production club data were used.
+
+**Verification:** 12 logo API tests and real local API desktop/phone flows pass; accessibility, cross-club isolation, reload, two sessions, error recovery, print CSS and initials fallback are covered. Full frontend check passed before final focused accessibility/test adjustments; Python full run reached 94.26% coverage with seven native-Windows bash failures, one temporary-directory placement error and the permissions-map guard subsequently corrected. Rerun CI on Linux.
+
+**Next:** finish full checks, publish PR, merge and deploy when green; verify current main has not advanced before deployment. Decision number block requested in #298/#321.

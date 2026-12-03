@@ -167,3 +167,7 @@ How the screen tells an expired club fact from other items (no new field is need
 - Restore is offered when `status == "may_be_outdated"` **and** `scope == "club"`. An AUB-wide fact (`scope == "aub"`) answers 403 (operator only), so hide the button for it.
 - A disputed fact whose date passed also shows `may_be_outdated` but answers 409 (not a verified expired fact). Show the server's plain `detail` sentence.
 - Errors are `{"detail": "<plain sentence>"}`: 403 not president or AUB-wide, 404 not this club's item, 409 not expired, 422 past date.
+
+## Club identity (C-56)
+
+`GET /api/me` includes `club.logo` as null or `{url, revision, width, height}`. `GET /api/club/logo` reads the current club identity; `POST /api/club/logo` accepts a multipart `file` for the signed-in president, and `DELETE /api/club/logo` removes it. Both return `{club_id, logo}` and require the standard ClubOps request header. `GET /api/club/logo/{revision}` returns the current image only to members of the same club, with private no-store caching. PNG, JPEG and WebP inputs are limited to 2 MiB, 4096 pixels per side and 8 megapixels; animated images are refused. Images are decoded and rewritten as PNG without metadata. Replacing or deleting is atomic and repeating the same operation is safe.

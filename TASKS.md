@@ -846,6 +846,14 @@ Reference documents:
 - What: Implement the frontend from Tatiana's 3 Dec handover-interview spec: one outgoing-officer entry, one optional-answer form and Send, in-place follow-ups, retained drafts/recovery and plain unanswered questions. Remove the raw gap/NotSure box. Work against synthetic mock data until the owner publishes the interview HTTP response, permissions and recovery contract; do not invent live endpoints or model output.
 - Done when: Desktop/phone and keyboard/accessibility acceptance pass; failed reads/submissions retain work; actual HTTP integration is verified when its owner contract exists; PR, green checks and deployment state are published honestly.
 
+### C-56 Shared club logo and clean identity settings
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Add a clean Club identity settings card and proportion-preserving club mark in the app and appropriate printable material. Preserve plain-text draft behavior; poster feature currently generates words only. Shared upload/storage/auth endpoints need an explicit backend scope exception or owner integration, not a browser-only production logo.
+- Done when: Authorized end-to-end save/replace/remove persists per club, image and permission validation passes, fallback and print layouts are accessible on phone/desktop, and green PR/deployment evidence is published with actual limits.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

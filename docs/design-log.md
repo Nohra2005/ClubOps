@@ -368,3 +368,7 @@ frontend view models and example questions are explicit demo fixtures, not an
 invented HTTP contract. #321 requests the actual interface and outgoing identity
 rules. Current HTTP Turnover gains useful read-only cabinet/reference/work links
 without a fake Start button. No new decision number outside Christophe's range.
+
+### C-56 club identity (decision number pending allocation)
+
+Store one president-managed image per club in the persistent data directory rather than browser storage. Decode and re-encode bounded PNG/JPEG/WebP uploads, retain proportions and transparent pixels, and serve the current revision only within the signed-in club. Use the image beside the club name and on the existing printable role reference; show initials when unavailable. Poster drafts are text only, so they remain text until a real poster-layout/export feature exists. User explicitly authorized the necessary backend scope addition. Christophe's decision-number block is exhausted; allocation was requested in #298 and #321.
