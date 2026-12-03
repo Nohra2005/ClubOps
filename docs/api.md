@@ -56,11 +56,11 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Calendar | `GET /api/calendar/callback?code=&state=` | president only, the page Google sends the president back to; answers with a redirect to `/calendar?google=connected`, `denied` or `failed`. |
 | Calendar | `DELETE /api/calendar/connect` | president only (204): forgets the key and asks Google to cancel it; queued items stay queued. |
 | Calendar | `POST /api/calendar/share-cabinet` | president only: `{queued}`; gives the current cabinet read-only access. Adding or removing a cabinet member does this by itself. |
-| Knowledge | `GET /api/knowledge?tab=&q=` | live (tabs rules, tips, contacts, sponsors; `documents` empty) |
+| Knowledge | `GET /api/knowledge?tab=&q=` | live (tabs rules, tips, contacts, sponsors, documents) |
 | Knowledge | `GET /api/knowledge/{item_id}` | live |
 | Handover | `GET /api/handover/{role}` | live (C-19): current approved knowledge, all citations and explicit gaps; deterministic, no model call |
 | Settings | `GET /api/cabinet`, `POST /api/cabinet`, `DELETE /api/cabinet {member_id}` | live |
-| Settings | `POST /api/documents` (multipart `file`) | live: .txt, .md, .csv, .eml, .xlsx up to 2 MB, .pdf up to 10 MB (text only: pictures are not read and the answer says how many were skipped; a PDF with no text is refused; long text is cut in code into pieces of about 5,500 characters, 12 pieces at most); past expense forms become a price list without AI; returns a `documents` knowledge item saying how many facts went to Review |
+| Settings | `POST /api/documents` (multipart `file`) | Original-library v1 below. Retains the original before reading; 10 MB maximum. Returns a document knowledge item; unsupported or unreadable input returns 422 with the saved original available in Documents. |
 | Settings | `GET /api/usage` | live (monthly model cost of every feature, with `by_feature`; optional `run_metrics`, `trace_metrics`, `trace_metrics_available`, `metrics_note` explain C-20 outcomes and recorded coverage) |
 | Setup | `POST /api/setup/next` | 501 until C-21 |
 | Inbox | `GET /api/inbox/gmail` | live, cabinet only: `{state, source, can_connect, can_manage, daily}`. `state` is `not_set_up`, `not_connected`, `connected` or `reconnect`; `can_manage` is true for an operator; `daily` is the last daily read `{day, at, fetched, read, failed, left, problems}` (D-272), or `null` when the daily read is off or has not run. Never returns a key, address or mail. |
@@ -167,3 +167,36 @@ How the screen tells an expired club fact from other items (no new field is need
 - Restore is offered when `status == "may_be_outdated"` **and** `scope == "club"`. An AUB-wide fact (`scope == "aub"`) answers 403 (operator only), so hide the button for it.
 - A disputed fact whose date passed also shows `may_be_outdated` but answers 409 (not a verified expired fact). Show the server's plain `detail` sentence.
 - Errors are `{"detail": "<plain sentence>"}`: 403 not president or AUB-wide, 404 not this club's item, 409 not expired, 422 past date.
+
+## Original-library HTTP contract v1 (J-31)
+
+This additive view contract covers original retention, authenticated downloads and explicit logo selection.
+The implementation PR follows this contract PR. Existing knowledge, calendar and capability schemas keep
+their published shapes. Tatiana and Christophe review the API/view additions before integration.
+
+All routes are scoped to the signed-in club. An ID from another club returns 404. Mutating routes require
+the existing upload feature and CSRF header. GETs require sign-in and make no model calls.
+
+| Route | Behavior |
+|---|---|
+| POST /api/documents | Multipart file, up to 10 MB. Persist exact bytes, sanitized filename, SHA-256, byte size, uploader and timestamp before extraction. Text-bearing PDFs, TXT, MD, CSV, EML and XLSX use existing extraction and Review. Recognized PNG/JPEG/WebP images are saved without AI. Unsupported or unreadable files remain saved and return an actionable 422. |
+| GET /api/documents/{id}/download | Original bytes with attachment disposition, private/no-store caching and nosniff. No public filesystem paths or unauthenticated URLs. Legacy or unavailable originals return 404. |
+| POST /api/documents/{id}/extract | Explicit paid-read action for retained supported documents. Ready documents return their existing view without a second read. Active extraction returns 409. Failed reads can retry; completed batches are checkpointed. An interrupted extraction lease can be reclaimed after 15 minutes. |
+| GET /api/documents/logo | Object with document_id and image_url, both null until a logo is selected. |
+| POST /api/documents/{id}/logo | Explicitly select a retained PNG/JPEG/WebP image; other types return 422. Returns the current logo object. Existing files remain retained when the selected logo changes. |
+| GET /api/documents/{id}/image | Authenticated raster-image response for a retained PNG/JPEG/WebP. Other inputs return 404. SVG/HTML are attachment downloads. |
+
+Document knowledge items retain item_id, title, uploaded_at, uploaded_by, facts_sent and learned.
+Optional added fields are file_status (saved, extracting, failed, ready, legacy, unavailable), mime_type,
+size_bytes, sha256, origin (upload or email), purpose (document or logo), note and download_url (relative
+path or null). Newly learned source views may include original_id pointing to the exact upload version;
+filenames are display labels. Repeated uploads create distinct version IDs, even with the same filename.
+
+A legacy upload record remains visible with file_status=legacy and no download. Discarded originals need
+re-uploading. Metadata and original bytes are private runtime data, excluded from repository and traces.
+
+Accepted email attachments, including named files and embedded MIME images with Content-ID, are saved
+without AI and deduplicated by checked message and MIME-part identity. Previously accepted messages still
+in Gmail are backfilled once after their sender/fingerprint checks pass. Refused mail and remote image
+URLs are excluded. Attachments over 10 MB produce an unavailable record with the actual size/hash and
+an explanatory note. Images never select themselves as the club logo. Facts still follow Review rules.
