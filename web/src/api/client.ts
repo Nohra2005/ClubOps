@@ -268,8 +268,11 @@ export class ApiClient {
     const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/rebuild`);
     return this.mode === 'http' ? readRunStart(value) : (value as { run_id: string });
   }
-  approvePlan(id: string, revision: number) {
-    return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, { revision });
+  approvePlan(id: string, revision: number, repeatWeeks = 0) {
+    return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, {
+      revision,
+      ...(repeatWeeks > 0 ? { repeat_weeks: repeatWeeks } : {}),
+    });
   }
   cancelEvent(id: string) {
     return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/cancel`);

@@ -67,6 +67,7 @@ from clubops.api.security import (
     read_session_issued,
     sign_session,
 )
+from clubops.api.series import MAX_REPEATS, repeat_id, week_later
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
@@ -236,6 +237,7 @@ class InterviewSubmission(BaseModel):
 
 class ApproveBody(BaseModel):
     revision: int = Field(ge=1)
+    repeat_weeks: int = Field(default=0, ge=0, le=MAX_REPEATS, description="also approve this many weekly repeats")
 
 
 class TaskBody(BaseModel):
@@ -1008,6 +1010,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             record = directory.event(event_id)
             if record is not None:
                 directory.put_event(record.model_copy(update={"status": EventStatus.APPROVED}))
+            for week in range(1, body.repeat_weeks + 1):  # a weekly run: each week is its own approved event (F-660)
+                if api.event(repeat_id(event_id, week)) is not None:
+                    continue  # approved twice: never a second copy
+                later, later_record = week_later(event, week, today())
+                api.save_event(later)
+                directory.put_event(later_record)
+                put_on_calendar(member.club_id, later, api, background)
         return event_detail(member.club_id, event_id, member.member_id)
 
     @app.post("/api/events/{event_id}/cancel")

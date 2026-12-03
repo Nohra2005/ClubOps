@@ -562,6 +562,7 @@ export default function EventDetail() {
   const { api, me, hasFeature, notify, refresh } = useApp();
   const canEdit = hasFeature('plan_events');
   const [staleApproval, setStaleApproval] = useState(false);
+  const [repeatWeeks, setRepeatWeeks] = useState(0);
   const [unconfirmedApproval, setUnconfirmedApproval] = useState(false);
   const rebuildRecoveryKey = `clubops.unconfirmed-rebuild.${me.club.id}.${me.user.member_id}.${id}`;
   const [unconfirmedRebuild, setUnconfirmedRebuild] = useState(
@@ -1136,6 +1137,8 @@ export default function EventDetail() {
                   staleApproval || unconfirmedApproval || event.loading || !data.fields.title
                 }
                 onChanges={() => setEditing('edit')}
+                repeatWeeks={repeatWeeks}
+                onRepeatWeeks={api.mode === 'demo' ? undefined : setRepeatWeeks}
                 onApprove={async () => {
                   // The proposal needs every detail: an open one opens the box instead (F-645).
                   if (unfilledFields(data.fields).length) {
@@ -1144,7 +1147,7 @@ export default function EventDetail() {
                   }
                   const result = await action.run(async () => {
                     try {
-                      return await api.approvePlan(id, data.revision);
+                      return await api.approvePlan(id, data.revision, repeatWeeks);
                     } catch (error) {
                       if (error instanceof ApiError && error.status === 409) setStaleApproval(true);
                       else if (isUnconfirmedMutation(error)) setUnconfirmedApproval(true);
