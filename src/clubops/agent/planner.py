@@ -79,6 +79,9 @@ from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
 PROMPT_VERSION = "planner-v30"
+# One step's answer, thinking included. 1200 cut off a step that recorded many facts at once, three times in a row,
+# and stopped the run (F-653). Only the tokens used are paid for, so the higher ceiling costs nothing extra.
+STEP_TOKENS = 4000
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -393,6 +396,14 @@ def _contact(item: KnowHowItem) -> str:
     return f" [contact: {line}]" if line else ""
 
 
+def _consistent(merged: dict[str, Any]) -> dict[str, Any]:
+    """The "other" wording only belongs with type "other": a leftover one (the type changed, or the model filled both)
+    made every update fail (F-654). Code drops it; the type the model chose stands."""
+    if merged.get("event_type") is None or EventType(merged["event_type"]) is not EventType.OTHER:
+        merged["event_type_other"] = None
+    return merged
+
+
 class ModelDecider:
     """The real decider: one model call per step, checked against ``NextStep``."""
 
@@ -408,7 +419,7 @@ class ModelDecider:
                 prompt_version=self.version,
                 system=SYSTEM,
                 user=prompt,
-                max_tokens=1200,
+                max_tokens=STEP_TOKENS,
                 temperature=self.temperature,
                 # The facts inside NextStep grew (F-344): a strict schema this size made the provider hang
                 # until timeout, not refuse. Plain JSON with the shape in the instructions answers in seconds.
@@ -904,7 +915,11 @@ class Planner:
         skipped = {
             k: redact(why).text.strip()[:200]
             for k, why in facts.not_needed.items()
-            if k in _NOT_NEEDED and k not in changes and k not in state.protected_fields and why.strip()
+            if k in _NOT_NEEDED
+            and k not in changes
+            and k not in state.protected_fields
+            and getattr(spec, k) is None  # a recorded fact is never replaced by "not needed" (F-655)
+            and why.strip()
         }
         changes |= {k: _NOT_NEEDED[k] for k in skipped}
         if "funding" in changes and spec.has_sponsors is not None:
@@ -954,7 +969,7 @@ class Planner:
         kept = {k: v for k, v in spec.assumed.items() if k not in changes}
         changes["assumed"] = kept | skipped | ({"end": ASSUMED_END} if guessed else {})
         try:
-            new = EventSpec.model_validate({**spec.model_dump(), **changes, "revision": spec.revision + 1})
+            new = EventSpec.model_validate(_consistent({**spec.model_dump(), **changes, "revision": spec.revision + 1}))
         except ValidationError as err:
             # Name the field and the reason: "1 validation error for EventSpec" left the model retrying blind (F-597).
             raise Refused(f"Those facts don't fit together: {explain(err)}") from None

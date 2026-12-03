@@ -1714,3 +1714,48 @@ def test_every_step_of_a_chosen_habit_is_judged_for_this_event(memory: KnowHowSt
     assert len(failed) == 2
     titles = [t.title for t in state.plan.tasks if t.from_item == "kh-race-habit"]
     assert titles == ["Post the meeting point in the group chat"]
+
+
+def test_a_type_and_a_leftover_other_wording_are_recorded_not_refused(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-654 (UI test, 3 Dec, a panel): the model gave a listed type with an "other" wording, and the contract
+    refused the whole update twice ("event_type_other is given exactly when event_type is 'other'"). Code now
+    drops the wording unless the type is "other"; the type itself is recorded."""
+    facts = EventFacts(
+        event_type=EventType.LECTURE,
+        event_type_other="panel discussion",
+        quotes={"event_type": "Panel discussion", "event_type_other": "Panel discussion"},
+    )
+    script = Script(step(Tool.UPDATE_EVENT, facts=facts))
+    state = planner(memory, directory, script, step_limit=1).start(request("Panel discussion with alumni"), "r-type")
+    assert state.run.steps[0].state is StepState.DONE
+    assert state.spec.event_type is EventType.LECTURE and state.spec.event_type_other is None
+
+
+def test_not_needed_never_replaces_a_recorded_fact(memory: KnowHowStore, directory: Directory) -> None:
+    """F-655 (UI test, 3 Dec): free entry was recorded, then the model marked admission "not needed" because free
+    entry was already recorded, and code overwrote it with "not applicable": the proposal's Q25 said so. A field
+    already recorded keeps its value; "not needed" only fills an unknown one."""
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=EventFacts(admission=Admission.FREE, quotes={"admission": "free"})),
+        step(
+            Tool.UPDATE_EVENT,
+            facts=EventFacts(
+                title="Alumni panel",
+                quotes={"title": "Alumni panel"},
+                not_needed={"admission": "free entry is already recorded"},
+            ),
+        ),
+    )
+    state = planner(memory, directory, script, step_limit=2).start(request("Alumni panel, free"), "r-free")
+    assert state.spec.admission is Admission.FREE
+    assert "admission" not in state.spec.assumed
+
+
+def test_a_planner_step_has_room_for_a_long_answer() -> None:
+    """F-653 (UI test, 3 Dec, a race): a step recording many facts was cut off at 1200 tokens three times and the
+    run stopped. Only the tokens used are paid for, so the ceiling is set well above a full answer."""
+    from clubops.agent.planner import STEP_TOKENS
+
+    assert STEP_TOKENS >= 3000
