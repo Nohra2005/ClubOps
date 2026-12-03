@@ -25,6 +25,10 @@ and once as the planner (no speaker recorded), and the plan carried both answers
 exactly without judging either: it names the disagreement once and lets the model settle it, and the Proposal tab
 stays typeable if it doesn't.
 
+Lesson from A04 (F-636): an example in a prompt is read as a rule. "A workshop held for members is an event" sent a
+cabinet training (recorded as a Workshop, and titled "for members" by our own test script) to "applies". Say what
+decides (who attends and why), not which names fall on which side, and check the test script adds no facts.
+
 Lesson from merging two lists (D-304): a merge can drop what only one list held. Approvals with no notice period had
 no date, so they vanished until F-619 made them tasks too.
 

@@ -77,6 +77,12 @@ def cost(client: TestClient) -> Decimal:
     return Decimal(str(client.get("/api/usage").json()["cost_usd"]))
 
 
+def own_title(event: dict[str, Any]) -> str:
+    """The title from the event's own opening words. "<Kind> for members" added an audience the event never said:
+    "Training for members" turned A04's cabinet training into a members' workshop for the rule judge (F-636)."""
+    return re.split(r" (?:on )?\{date\}| at \d| in \d|[.,:?]", event["text"])[0].strip()
+
+
 def full_answer(event: dict[str, Any]) -> str:
     """One reply that settles every fact the model may ask about, from the event's own definition, so a question
     is never left unanswered by the test script itself (the first batch looped because of a fixed reply)."""
@@ -84,7 +90,7 @@ def full_answer(event: dict[str, Any]) -> str:
     # Never contradict the event's own text: a default start or type that differs made the model ask again.
     timed = re.search(r"\d\s*(?:am|pm)(?![a-z])|\d:\d\d|noon", event["text"], re.I)
     parts = [
-        f"Title: {f['title'] if 'title' in own else event['kind'].capitalize() + ' for members'}.",
+        f"Title: {f['title'] if 'title' in own else own_title(event)}.",
         f"Type of event: {f['event_type'] if 'event_type' in own else event['kind']}.",
         *([f"It starts at {f['start']}."] if "start" in own or not timed else []),
         f"Venue: {f['venue']}.",
