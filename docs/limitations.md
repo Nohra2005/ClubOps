@@ -108,7 +108,8 @@ claimed fixed until it is merged and deployed.
     3 Dec). A long first answer is recorded only for the points the planner asked; it can ask the title or "free or
     ticket" in a second round. The money rules ($200, $1,000, expense form) now wait on one question about the club's own spending (F-676);
     Hostler, WebReserve or SAU questions can still be asked for a place the model recorded as on campus or left
-    unrecorded, which costs one more answer round. The
+    unrecorded, which costs one more answer round. After an answer the planner is made to read it for new facts before the rules are checked (F-679), but a fact the model
+    still does not propose is shown as not confirmed. The
     model judges; a model can also keep a club-habit step that does not fit an event another organization runs. The
     cabinet marks such a task not needed (F-652). The external-organization row can appear for a business that
     sponsors an event.
