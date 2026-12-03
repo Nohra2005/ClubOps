@@ -525,6 +525,13 @@ def test_uploading_an_expense_form_proposes_prices(app_client: tuple[TestClient,
         "Prices at Campus Bookshop",
         "Prices at Print Shop X",
     }
+    for card in c.get("/api/review").json():
+        approved = c.post(f"/api/review/{card['id']}", json={"decision": "approve"}, headers=HEADERS)
+        assert approved.status_code == 200
+    [original] = c.get("/api/knowledge?tab=documents").json()
+    assert len(original["learned"]) == 2
+    for fact in original["learned"]:
+        assert c.get(f"/api/knowledge/{fact['item_id']}").json()["sources"][0]["original_id"] == doc["item_id"]
 
 
 def test_unreadable_files_are_refused(app_client: tuple[TestClient, Provider]) -> None:

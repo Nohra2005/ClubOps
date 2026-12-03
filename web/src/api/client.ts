@@ -39,6 +39,7 @@ import type {
 
 import { ApiError } from './errors';
 import { readMe } from './session-response';
+import { readLogoResult } from './branding';
 import { readSkippedEmail, readWaitingEmail } from '../inbox/http-metadata';
 import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from './action-responses';
 import {
@@ -58,6 +59,10 @@ export interface RequestOptions {
 }
 const PLAIN_ERROR_STATUSES = [404, 409, 422, 502, 503, 504];
 const GENERIC_ERROR = "ClubOps couldn't finish this. Your edits are still on this page.";
+export function originalUrl(id: string, image = false) {
+  const base = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+  return `${base}/documents/${encodeURIComponent(id)}/${image ? 'image' : 'download'}`;
+}
 export type Transport = (path: string, options?: RequestOptions) => Promise<unknown>;
 
 export class ApiClient {
@@ -89,6 +94,27 @@ export class ApiClient {
   async me() {
     const value = await this.request<unknown>('/me');
     return this.mode === 'http' ? readMe(value) : (value as Me);
+  }
+  async saveClubLogo(file: File, clubId: string) {
+    const body = new FormData();
+    body.append('file', file);
+    return readLogoResult(
+      await this.request('/club/logo', {
+        method: 'POST',
+        body,
+        publicErrorDetail: 'plain',
+      }),
+      clubId,
+    );
+  }
+  async removeClubLogo(clubId: string) {
+    return readLogoResult(
+      await this.request('/club/logo', {
+        method: 'DELETE',
+        publicErrorDetail: 'plain',
+      }),
+      clubId,
+    );
   }
   signInGoogle(credential: string) {
     if (this.mode !== 'http')
@@ -365,14 +391,25 @@ export class ApiClient {
   }
   upload(file: File) {
     if (this.mode === 'http') {
-      if (!/\.(txt|md|csv|eml|xlsx)$/i.test(file.name))
-        return Promise.reject(new ApiError('Choose a text, Markdown, CSV, EML or XLSX file.', 422));
-      if (file.size > 2 * 1024 * 1024)
-        return Promise.reject(new ApiError('Choose a document no larger than 2 MB.', 413));
+      if (file.size > 10 * 1024 * 1024)
+        return Promise.reject(new ApiError('Choose a document no larger than 10 MB.', 413));
     }
     const body = new FormData();
     body.append('file', file);
-    return this.post<KnowledgeItem>('/documents', body);
+    return this.request<KnowledgeItem>('/documents', {
+      method: 'POST',
+      body,
+      publicErrorDetail: 'plain',
+    });
+  }
+  readDocument(id: string) {
+    return this.request<KnowledgeItem>(`/documents/${encodeURIComponent(id)}/extract`, {
+      method: 'POST',
+      publicErrorDetail: 'plain',
+    });
+  }
+  selectLogo(id: string) {
+    return this.post(`/documents/${encodeURIComponent(id)}/logo`);
   }
   usage() {
     return this.request<Usage>('/usage');

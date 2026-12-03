@@ -12,6 +12,7 @@ import type { AgentRun } from '../api/types';
 import { ErrorNotice, FallbackNotice } from './ui';
 import { AiActivity } from './AiActivity';
 import { LimitedTextarea } from './LimitedTextarea';
+import { QuestionText } from './QuestionText';
 
 export function AgentSteps({
   run,
@@ -89,7 +90,14 @@ export function AgentSteps({
                     <Square size={11} />
                   )}
                 </span>
-                <div>{step.text}</div>
+                <div>
+                  {step.state === 'question' ||
+                  (step.tool === 'ask-user' && step.state === 'done') ? (
+                    <QuestionText text={step.text} />
+                  ) : (
+                    step.text
+                  )}
+                </div>
                 {step.state === 'not_done' && <small>Not done</small>}
                 {step.state === 'failed' && <small>Failed</small>}
               </li>
@@ -113,7 +121,9 @@ export function AgentSteps({
               }}
             >
               <label className="field">
-                <span>{run.question.text}</span>
+                <span>
+                  <QuestionText text={run.question.text} />
+                </span>
                 <LimitedTextarea
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}

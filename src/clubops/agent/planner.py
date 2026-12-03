@@ -78,7 +78,10 @@ from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 from clubops.redaction import redact
 
-PROMPT_VERSION = "planner-v30"
+PROMPT_VERSION = "planner-v31"  # v31: the club's budget, 0 when it spends nothing (F-658)
+# One step's answer, thinking included. 1200 cut off a step that recorded many facts at once, three times in a row,
+# and stopped the run (F-653). Only the tokens used are paid for, so the higher ceiling costs nothing extra.
+STEP_TOKENS = 4000
 REPEAT_ASK = "declined repeat question:"
 MAX_REPEAT_ASKS = 3
 LONG_ASK = "declined long question:"
@@ -163,7 +166,11 @@ class EventFacts(Contract):
     has_prizes: bool | None = None
     has_sales: bool | None = None
     needs_materials: bool | None = None
-    estimated_budget: Money | None = None
+    estimated_budget: Money | None = Field(
+        default=None,
+        description="what the club itself spends, in USD: the amount it says, or 0 when it says the club spends "
+        "nothing (a sponsor or another organization pays). Not what other people pay (F-658)",
+    )
     ticket_price: Money | None = None
     catering_items: list[str] | None = None
     catering: Catering | None = Field(
@@ -256,6 +263,31 @@ class NextStep(Contract):
         return self
 
 
+class HabitChoice(Contract):
+    """The club habits and habit steps a plan kept and left out, with the facts that decide them (F-657)."""
+
+    habits: list[str]
+    keep_steps: list[str]
+    skip_steps: dict[str, str]
+    proposal_steps: list[str] | None
+    facts: dict[str, str]
+
+
+def _habit_facts(spec: EventSpec) -> dict[str, str]:
+    """The recorded facts that say what kind of event this is, for the habits. Compared exactly, never worded."""
+    venue = spec.venue.kind if spec.venue else None
+    return {
+        k: getattr(v, "value", "")
+        for k, v in {
+            "type": spec.event_type,
+            "audience": spec.audience,
+            "organizer": spec.organizer,
+            "venue": venue,
+            "admission": spec.admission,
+        }.items()
+    }
+
+
 class RunState(Contract):
     """Everything needed to show a run and to resume it after the user answers."""
 
@@ -277,6 +309,10 @@ class RunState(Contract):
     plan: Plan | None = None
     earlier: tuple[EventSpec, RuleApplication] | None = Field(
         default=None, description="what the judge read and decided for the plan this run re-plans (F-598)"
+    )
+    habit_choice: HabitChoice | None = Field(default=None, description="the habit steps this run's plan kept")
+    earlier_habits: HabitChoice | None = Field(
+        default=None, description="the habit steps the plan this run re-plans kept (F-657)"
     )
 
 
@@ -393,6 +429,57 @@ def _contact(item: KnowHowItem) -> str:
     return f" [contact: {line}]" if line else ""
 
 
+def _choice(
+    spec: EventSpec, chosen: list[KnowHowItem], keep: set[str], skip: dict[str, str], feeds: list[str] | None
+) -> HabitChoice:
+    return HabitChoice(
+        habits=[h.item_id for h in chosen],
+        keep_steps=sorted(keep),
+        skip_steps=skip,
+        proposal_steps=feeds,
+        facts=_habit_facts(spec),
+    )
+
+
+def _step_ids(habit: KnowHowItem) -> set[str]:
+    return (
+        {step_id(habit, s.order) for s in habit.details.steps} if isinstance(habit.details, ProcedureDetails) else set()
+    )
+
+
+def _earlier_choice(state: RunState, step: NextStep, habits: dict[str, KnowHowItem]) -> tuple[NextStep, bool]:
+    """A re-plan keeps the habit steps its earlier plan kept and left out, while the recorded facts that say what kind
+    of event it is are the same. The model's reading of the same words varied between plans, so a hike's rebuild,
+    approved without a second look, gained a run's poll and route tasks (F-657). The model still judges the first
+    plan; code compares only recorded facts. A habit that changed since (a step added or gone) is judged again."""
+    before = state.earlier_habits
+    if before is None or before.facts != _habit_facts(state.spec) or not set(before.habits) <= habits.keys():
+        return step, False
+    if set().union(*(_step_ids(habits[h]) for h in before.habits)) != {*before.keep_steps, *before.skip_steps}:
+        return step, False
+    kept = step.model_copy(
+        update={
+            "habits": before.habits,
+            "keep_steps": before.keep_steps,
+            "skip_steps": before.skip_steps,
+            "proposal_steps": before.proposal_steps,
+        }
+    )
+    return kept, True
+
+
+def _consistent(merged: dict[str, Any]) -> dict[str, Any]:
+    """The "other" wording only belongs with type "other": a leftover one (the type changed, or the model filled both)
+    made every update fail (F-654). Code drops it; the type the model chose stands."""
+    if merged.get("event_type") is None or EventType(merged["event_type"]) is not EventType.OTHER:
+        merged["event_type_other"] = None
+    if merged.get("ticket_price") is not None and merged.get("admission") != Admission.TICKET:
+        # A price said before the entry is known to be by ticket ("each pays 12 dollars") failed the whole update
+        # (F-656). The price is dropped, not guessed into a ticket; the cabinet is asked how people get in.
+        merged["ticket_price"] = None
+    return merged
+
+
 class ModelDecider:
     """The real decider: one model call per step, checked against ``NextStep``."""
 
@@ -408,7 +495,7 @@ class ModelDecider:
                 prompt_version=self.version,
                 system=SYSTEM,
                 user=prompt,
-                max_tokens=1200,
+                max_tokens=STEP_TOKENS,
                 temperature=self.temperature,
                 # The facts inside NextStep grew (F-344): a strict schema this size made the provider hang
                 # until timeout, not refuse. Plain JSON with the shape in the instructions answers in seconds.
@@ -536,6 +623,11 @@ def earlier_reading(old: RunState | None) -> tuple[EventSpec, RuleApplication] |
     if old is None or old.rules is None or old.rules.spec_revision != old.spec.revision:
         return None
     return _for_judge(old), old.rules
+
+
+def earlier_habits(old: RunState | None) -> HabitChoice | None:
+    """The habit steps a finished plan kept and left out, for a re-plan to keep (F-657)."""
+    return old.habit_choice if old is not None and old.plan is not None else None
 
 
 def _day_not_given(state: RunState) -> bool:
@@ -666,6 +758,7 @@ class Planner:
         *,
         defer_record: bool = False,
         earlier: tuple[EventSpec, RuleApplication] | None = None,
+        earlier_habits: HabitChoice | None = None,
     ) -> RunState:
         """Plan a new event, or re-plan ``spec`` (an existing event's latest details). ``earlier`` is the last
         plan's rule reading (`earlier_reading`): its verdicts stand unless the edit gives new evidence (F-598)."""
@@ -695,6 +788,7 @@ class Planner:
             base_revision=spec.revision if spec else None,
             defer_record=defer_record,
             earlier=earlier if spec else None,
+            earlier_habits=earlier_habits if spec else None,
             protected_fields={
                 key
                 # "activities" is rewritten from the latest words on every run, so it is never kept as given (F-624).
@@ -904,7 +998,11 @@ class Planner:
         skipped = {
             k: redact(why).text.strip()[:200]
             for k, why in facts.not_needed.items()
-            if k in _NOT_NEEDED and k not in changes and k not in state.protected_fields and why.strip()
+            if k in _NOT_NEEDED
+            and k not in changes
+            and k not in state.protected_fields
+            and getattr(spec, k) is None  # a recorded fact is never replaced by "not needed" (F-655)
+            and why.strip()
         }
         changes |= {k: _NOT_NEEDED[k] for k in skipped}
         if "funding" in changes and spec.has_sponsors is not None:
@@ -954,7 +1052,7 @@ class Planner:
         kept = {k: v for k, v in spec.assumed.items() if k not in changes}
         changes["assumed"] = kept | skipped | ({"end": ASSUMED_END} if guessed else {})
         try:
-            new = EventSpec.model_validate({**spec.model_dump(), **changes, "revision": spec.revision + 1})
+            new = EventSpec.model_validate(_consistent({**spec.model_dump(), **changes, "revision": spec.revision + 1}))
         except ValidationError as err:
             # Name the field and the reason: "1 validation error for EventSpec" left the model retrying blind (F-597).
             raise Refused(f"Those facts don't fit together: {explain(err)}") from None
@@ -976,6 +1074,7 @@ class Planner:
                 "(YYYY-MM-DDT00:00:00+03:00 if the time is unknown)"
             )
         habits = {h.item_id: h for h in self._habits(state)}
+        step, repeated = _earlier_choice(state, step, habits)
         unknown = [h for h in step.habits or [] if h not in habits]
         if unknown:
             raise Refused(f"Not a club habit: {', '.join(unknown)[:120]}. Use only the ids listed")
@@ -1030,7 +1129,7 @@ class Planner:
         }
         plan, moved = move_off_holidays(with_event_steps(outcome.data, steps), state.today)
         plan, early = before_proposal(plan, frozenset(task_of[k] for k in feeds), state.today)
-        note = f"plan: {len(plan.tasks)} tasks"
+        note = f"plan: {len(plan.tasks)} tasks" + (" (habit choices kept from the earlier plan)" if repeated else "")
         if chosen:
             note += f" (club habits: {', '.join(h.title for h in chosen)[:160]})"
         if skip:
@@ -1041,7 +1140,8 @@ class Planner:
             note += "; for the proposal: " + "; ".join(early)
         if not plan.feasible:
             note += f"; some deadlines already passed (earliest workable date {plan.earliest_feasible_date})"
-        return state.model_copy(update={"plan": plan}), note
+        choice = _choice(spec, chosen, keep, skip, feeds if step.proposal_steps is not None else None)
+        return state.model_copy(update={"plan": plan, "habit_choice": choice}), note
 
     def _habits(self, state: RunState) -> list[KnowHowItem]:
         """The club's approved habits (procedures) for the planner to match; AUB tips are not the club's habits."""

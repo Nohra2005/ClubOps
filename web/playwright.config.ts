@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   testIgnore: [
+    'club-branding-live.spec.ts',
     'reliability-c54-http.spec.ts',
     'reliability-c54-followup.spec.ts',
     'reliability-c54-live.spec.ts',
@@ -16,6 +17,7 @@ export default defineConfig({
     'inbox-actions.spec.ts',
     'restore-http.spec.ts',
     'live-api.spec.ts',
+    'original-documents.spec.ts',
     'local-login.spec.ts',
     'setup-live.spec.ts',
     'routing.spec.ts',

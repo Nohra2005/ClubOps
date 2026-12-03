@@ -1,6 +1,8 @@
 import RoleSettings from '../roles/RoleSettings';
+import ClubIdentity from '../components/ClubIdentity';
+import DocumentActions from '../components/DocumentActions';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   ArrowUpRight,
@@ -46,7 +48,6 @@ export default function Settings() {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('events');
   const [pasted, setPasted] = useState('');
-  const uploadRef = useRef<HTMLInputElement>(null);
   const cost = usage.value;
   return (
     <>
@@ -61,6 +62,10 @@ export default function Settings() {
       )}
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
+          <a href="#identity">
+            <Upload size={14} />
+            Club identity
+          </a>
           <a href="#cabinet">
             <Users size={14} />
             Cabinet
@@ -83,6 +88,7 @@ export default function Settings() {
           </a>
         </nav>
         <div className="settings-sections">
+          <ClubIdentity key={me.club.id} />
           {isPresident && (
             <section className="panel" id="transition">
               <h2>Cabinet turnover</h2>
@@ -254,35 +260,6 @@ export default function Settings() {
                 <h2>Source documents</h2>
                 <p>Keep the source and its year. Re-check anything that may be outdated.</p>
               </div>
-              {hasFeature('upload') && (
-                <>
-                  <input
-                    className="sr-only"
-                    type="file"
-                    accept={api.mode === 'http' ? '.pdf,.txt,.md,.csv,.eml,.xlsx' : '.pdf,.txt'}
-                    ref={uploadRef}
-                    aria-label="Upload source document"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const result = await action.run(() => api.upload(file));
-                      if (result.ok) {
-                        documents.reload();
-                        refresh();
-                        notify('Document uploaded for review. Its contents are not approved yet.');
-                      }
-                      e.target.value = '';
-                    }}
-                  />
-                  <button
-                    className="button small"
-                    disabled={action.pending}
-                    onClick={() => uploadRef.current?.click()}
-                  >
-                    <Upload size={12} /> Upload
-                  </button>
-                </>
-              )}
             </div>
             <Resource loading={documents.loading} error={documents.error} retry={documents.reload}>
               {documents.value?.length ? (
@@ -292,6 +269,8 @@ export default function Settings() {
                     <div>
                       <Link to={`/knowledge/${document.item_id}`}>{document.title}</Link>
                       <small>{document.year ?? 'Year not recorded'}</small>
+                      <p>{document.statement}</p>
+                      <DocumentActions item={document} reload={documents.reload} />
                     </div>
                     <StatusBadge status={document.status} />
                   </div>
@@ -299,19 +278,13 @@ export default function Settings() {
               ) : (
                 <EmptyState
                   title="No documents yet."
-                  description={
-                    api.mode === 'http'
-                      ? 'Upload an authorized text document or expense spreadsheet to begin.'
-                      : 'Upload an authorized PDF or text file to begin.'
-                  }
+                  description="Add an authorized document from Chat with the + button."
                 />
               )}
             </Resource>
             <p className="inline-note upload-note">
-              {api.mode === 'http'
-                ? 'TXT, MD, CSV, EML or XLSX · up to 2 MB'
-                : 'PDF or text · up to 10 MB'}
-              {' · uploaded content stays unverified until reviewed.'}
+              To add a document, open <Link to="/chat">Chat</Link> and press +. Uploaded content
+              stays unverified until reviewed.
             </p>
           </section>
           <section className="panel" id="usage">

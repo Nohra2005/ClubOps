@@ -8,6 +8,7 @@ import './theme/glass.css';
 import './theme/controls.css';
 import './theme/workspaces.css';
 import './theme/bottom-dock.css';
+import './theme/chat.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 

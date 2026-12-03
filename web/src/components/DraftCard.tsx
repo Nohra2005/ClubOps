@@ -7,6 +7,7 @@ import { copyText } from '../lib';
 import { ErrorNotice, Modal } from './ui';
 import { AiActivity } from './AiActivity';
 import { LimitedTextarea } from './LimitedTextarea';
+import './draft-card.css';
 
 export function DraftCard({
   type,
@@ -72,9 +73,9 @@ export function DraftCard({
         <span className="draft-type-icon">
           <PenLine size={17} />
         </span>
-        <div>
+        <div className="draft-title">
           <h3>{draftLabels[type]}</h3>
-          <span className="draft-label">Draft · not sent</span>
+          <span className="draft-label">{draft ? 'Draft · not sent' : 'Not written yet'}</span>
         </div>
       </div>
       {draft ? (
@@ -132,22 +133,31 @@ export function DraftCard({
         </>
       ) : (
         <div className="draft-empty">
-          <p>
-            Write this only when you need it.
-            <br />
-            Nothing is generated automatically.
-          </p>
-          {canEdit && tonePicker}
+          {writing && !rewrite ? (
+            <div className="draft-writing">
+              <div className="draft-skeleton" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </div>
+              <AiActivity label="Writing your draft…" />
+            </div>
+          ) : (
+            !canEdit && <p className="draft-hint">No draft yet.</p>
+          )}
           {canEdit && (
-            <button className="button small" disabled={action.pending} onClick={() => generate()}>
-              <PenLine size={13} />
-              {action.pending ? 'Writing…' : 'Write draft'}
-            </button>
+            <div className="draft-controls">
+              {tonePicker}
+              <button className="button small" disabled={action.pending} onClick={() => generate()}>
+                <PenLine size={13} />
+                {action.pending ? 'Writing…' : 'Write draft'}
+              </button>
+            </div>
           )}
         </div>
       )}
+      {draft && writing && !rewrite && <AiActivity label="Writing your draft…" />}
       <ErrorNotice message={action.error} />
-      {writing && !rewrite && <AiActivity label="Writing your draft…" />}
       <Modal
         open={rewrite}
         title={`Rewrite ${draftLabels[type].toLowerCase()}`}

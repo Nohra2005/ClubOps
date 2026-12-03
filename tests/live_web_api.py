@@ -12,6 +12,7 @@ from scripts.load_rulebook import load
 from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
 from clubops.contracts.common import Role
+from clubops.documents import DocumentLibrary
 from tests.test_api import NOW, PLAN, Scripts
 
 
@@ -27,6 +28,12 @@ def build() -> FastAPI:
         club = f"setup-{browser}"
         members.add(club, "Synthetic Setup President", f"{club}@example.com", Role.PRESIDENT)
         members.add(club, "Synthetic Setup Adviser", f"{club}-adviser@example.com", Role.ADVISER)
+        members.add(
+            f"documents-{browser}", "Synthetic Document Officer", f"documents-{browser}@example.com", Role.PRESIDENT
+        )
+        library = DocumentLibrary(data_dir, f"documents-{browser}")
+        original = library.save("synthetic-retry.txt", b" ", NOW, "Synthetic Officer")
+        library.finish(original, "failed", 0, "Synthetic interrupted read. Original saved.")
     members.close()
     scripts = Scripts()
     scripts.queue = [PLAN for _ in range(256)]

@@ -1,6 +1,10 @@
-import type { TextareaHTMLAttributes } from 'react';
+import type { Ref, TextareaHTMLAttributes } from 'react';
 
-type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string; maxLength: number };
+type Props = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  value: string;
+  maxLength: number;
+  ref?: Ref<HTMLTextAreaElement>;
+};
 
 /** A textarea that says how close it is to its limit (F-634). The browser cuts a longer paste without a word,
  * so from 90% of the limit the count shows, and at the limit it says the end was not kept. */
