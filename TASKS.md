@@ -921,6 +921,14 @@ Reference documents:
 - What: Render HTTP(S) addresses in chat replies as clickable short labels with the full destination preserved.
 - Done when: known/unknown/learned replies link safely, long query strings do not fill the message, and regressions plus release checks pass.
 
+### C-63 Address the 3 December day-to-day UX audit
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
+- Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

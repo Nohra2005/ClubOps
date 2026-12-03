@@ -215,6 +215,10 @@ Nested attached-message MIME containers are not retained as separate downloadabl
 
 A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 pixels per side and 8 megapixels). ClubOps places the logo in the workspace and printable role references. Poster drafts currently provide words only, and existing uploaded documents are not altered. The preview workspace does not save a shared logo; shared storage is available when signed in to a deployed club.
 
+### 3 December day-to-day UX audit (C-63)
+
+Weekly repeats remain independent events: edit/cancel each occurrence separately. Handover and welcome lists now include dates. Historical approvals whose member was deleted have no recoverable name in the event record; the web UI says the name is unavailable rather than displaying the internal ID. Plan notes direct the cabinet to Edit details or Request changes and a fresh plan; they have no inline yes/no mutation. Showing a hidden draft is a local display preference per browser, mode, club, member and event. Activation warns about unanswered handovers and immediate access loss, but a president may intentionally proceed. Google delivery still requires a configured connection; local handover discovery and notes do not.
+
 ## Members' own tasks and calendar entries (J-32)
 
 - A task a member added cannot be edited or deleted: mark it not needed and add a new one.

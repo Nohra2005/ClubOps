@@ -566,8 +566,7 @@ export function createMockTransport(
         throw new ApiError('Fill every event detail before approving.', 422);
       event.status = 'approved';
       event.approved_at = now();
-      event.approved_by =
-        data.members.find((m) => m.role === session.role)?.name ?? roleLabels[session.role];
+      event.approved_by = data.members.find((m) => m.role === session.role)?.member_id ?? '';
       data.review = data.review.filter((r) => r.type !== 'plan' || r.event_id !== event.event_id);
       result = event;
     } else if (/^\/events\/[^/]+\/drafts\/[^/]+$/.test(path) && method === 'POST') {

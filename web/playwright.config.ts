@@ -25,6 +25,7 @@ export default defineConfig({
     'routing.spec.ts',
     'demo-rehearsal.spec.ts',
     'planner-questions.spec.ts',
+    'ux-audit-http.spec.ts',
   ],
   fullyParallel: true,
   workers: 2,

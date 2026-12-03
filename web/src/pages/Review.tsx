@@ -142,7 +142,13 @@ function ReviewItem({
           <Icon size={18} />
         </span>
         <div>
-          <span className="tiny-label">{card.type === 'rule' ? 'Shared rule' : card.kind}</span>
+          <span className="tiny-label">
+            {card.type === 'rule'
+              ? 'Shared rule'
+              : card.kind === 'gotcha'
+                ? 'Lesson learned'
+                : card.kind}
+          </span>
           <h3>{card.title}</h3>
           {isShared(card) && <span className="tiny-label">Shared with all AUB clubs</span>}
           {updated && <span className="update-label">Needs review — updated</span>}

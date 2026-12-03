@@ -149,6 +149,7 @@ def test_manual_tasks_survive_a_rebuild_and_wait_for_the_new_approval(
     """F-425: the planner replaces its own plan; a member's task keeps its state and owner."""
     event_id = new_event(client, scripts)
     kept = add(client, event_id, body(client, event_id)).json()
+    approve(client, event_id)
     client.patch(f"/api/tasks/{kept['task_id']}", json={"state": "done"}, headers=HEADERS)
     client.patch(f"/api/tasks/{kept['task_id']}", json={"owner_role": "treasurer"}, headers=HEADERS)
     approve(client, event_id)
@@ -166,7 +167,8 @@ def test_manual_tasks_survive_a_rebuild_and_wait_for_the_new_approval(
     assert items(data_dir) == before  # no calendar write for an unapproved plan
     approve(client, event_id)
     after = items(data_dir)
-    assert str(after[kept["task_id"]].status) == str(after[late["task_id"]].status) == "open"
+    assert str(after[kept["task_id"]].status) == "done"
+    assert str(after[late["task_id"]].status) == "open"
     assert len(manual(client, event_id)) == 2  # approving did not copy them into the plan
 
 
@@ -217,7 +219,7 @@ def test_a_dismissed_task_comes_back_with_its_state_and_owner(
     assert str(items(data_dir)[task["task_id"]].status) == "cancelled"
     back = client.patch(url, json={"needed": True}, headers=HEADERS).json()
     assert "not_needed" not in back and (back["state"], back["owner_role"]) == ("done", "treasurer")
-    assert str(items(data_dir)[task["task_id"]].status) == "open"
+    assert str(items(data_dir)[task["task_id"]].status) == "done"
 
 
 def test_retrying_the_add_of_a_dismissed_task_does_not_bring_it_back(

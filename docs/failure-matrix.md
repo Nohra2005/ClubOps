@@ -6,6 +6,21 @@ When a new failure is found (in evaluation, red-teaming or real use), add a row 
 
 Categories follow the course brief: invalid input · ambiguous input · tool failure · malformed output · rate limit · malicious input · unauthorized action.
 
+### C-63 UX audit regressions (3 Dec; F allocation pending #298/#321)
+
+| Audit failure | Response | Regression evidence | Status |
+|---|---|---|---|
+| After-event JSON was treated as a missing query parameter | Module-level body model accepts the published JSON, saves Review candidates and the impact draft | `tests/test_api.py::test_audit_after_event_accepts_json_and_keeps_lessons_in_review` | covered |
+| Task completion never changed Calendar; impact-form returned 404; re-approval revived reminders | Persist and queue matching calendar item state; alias impact-form to impact-report; reapply task edits on calendar generation | `tests/test_api.py::test_audit_task_completion_updates_calendar_and_impact_alias`, existing done-item reminder cleanup in `tests/test_calendar_sync.py` | covered |
+| No Google meant no handover note; unanswered handovers were hidden; live page falsely claimed demo-only storage | Store local note always, link exact officer, expose own pending handover on Events, complete note only on answer receipt; warn on activation | `tests/test_handover_interview.py::test_audit_handover_note_is_available_without_google`, `test_audit_answering_handover_completes_its_calendar_note`, `web/e2e/ux-audit-http.spec.ts`, `web/e2e/cabinet-turnover.spec.ts` | covered |
+| Inbox nav exposed an unusable page, null rule scope looked unfinished, calendar task names were truncated by event IDs, Teach showed Ask chips | Feature-filter Inbox, describe default scope, put task title first with event context, hide Ask chips in Teach mode | `web/e2e/ux-audit-http.spec.ts`, `web/e2e/club-features.spec.ts`, `web/src/calendarTitle.test.ts` | covered |
+
+C-63 CI follow-up: demo approvals use member IDs, while legacy demo names resolve against the cabinet. Demo club-wide reminders keep their supported completion action, except interview notes that must be answered. Strict session/rehearsal fixtures register the new read-only handover discovery call; manual-task browser fixtures approve before completion. Regressions: `web/e2e/planning.spec.ts`, `web/e2e/calendar.spec.ts`, `web/e2e/manual-tasks.spec.ts`, `web/e2e/session-http.spec.ts`, `web/e2e/demo-rehearsal.spec.ts`.
+
+Other audit polish: unavailable historical approver names have an honest fallback; notes explain how to answer; repeated events include dates in handover lists; hidden draft visibility survives reload; completed detail step shows a check; cancelled events have their own group; document upload instructions and Social Media naming agree. Tasks cannot be completed before current-plan approval (409 at the API).
+
+## Numbered failure records
+
 | ID | Failure | Category | Detected by | System response | Test | Status |
 |---|---|---|---|---|---|---|
 | F-697 | A planning run hit an error that is not a CapabilityError (for example a locked database), or the server restarted mid-step during a deploy, and the saved run stayed "running": the event page polled forever with no way to start again | reliability / stuck state | the API tracks which runs this process is stepping; a saved "running" run outside that set, or a run that failed before its first step, is read as cut off | the run is marked failed with "Nothing was approved. Start the plan again.", so the page stops waiting and offers a new run; the error is logged | `tests/test_api.py::test_an_unexpected_error_mid_plan_fails_the_run_instead_of_leaving_it_running`, `tests/test_api.py::test_an_error_before_any_step_is_saved_still_ends_the_run`, `tests/test_api.py::test_a_run_left_running_by_a_restart_reads_as_failed_and_a_new_plan_works` | covered |

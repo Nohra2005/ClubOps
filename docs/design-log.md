@@ -376,6 +376,11 @@ in #298; no identifier outside Christophe's range was taken.
 | D-208 | 2026-12-03 | Checked email MIME attachments are retained and deduplicated without AI. Older accepted mail is backfilled once after source/fingerprint revalidation. Reading attachments and selecting a raster club logo each require an explicit authorized action. Failed extraction retains the original and checkpoints completed batches; an interrupted lease expires after 15 minutes. | Automatically learn every attachment or select a signature image as the logo | Retention preserves evidence without granting authority or buying background model reads. PNG/JPEG/WebP can be previewed; other files are downloads. | decided |
 
 
+
+### C-63 day-to-day UX audit (3 Dec; decision allocation pending #298/#321)
+
+Use existing HTTP/view contracts to repair the audited workflows; the user explicitly authorized Tatiana/Joey-owned fixes in this thread. Store all handover notes locally even without Google, and queue task status changes through the existing approved-item sync path. Map the impact-form calendar ID to the existing impact-report task. Re-approval preserves completion; cancelled entries stay cancelled. An officer answers a handover via its dedicated form rather than marking its calendar note done. The activation dialog warns about access loss and lists unanswered officers, without blocking an intentional activation. Default null rule scope is displayed as checked against every event, matching the planner. UI-only draft visibility is saved per mode, club, member and event. Weekly copies remain independent; add their dates rather than introducing series-wide mutation semantics. Missing historical approver names are labelled unavailable, never fabricated. Alternatives: new calendar-completion endpoint or series contract (unnecessary API changes); silently mark handovers done (loses their answers); block activation (changes the agreed turnover design). Christophe's reserved D/F ranges are exhausted; keep this task-labelled entry pending allocation, as C-55 to C-60 do.
+
 ### C-55 handover interaction (3 Dec; decision allocation pending #298/#321)
 
 Replace the raw gap sidebar with one optional-answer interview form and named,
