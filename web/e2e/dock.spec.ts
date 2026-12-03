@@ -55,6 +55,19 @@ test.describe('mouse', () => {
     await expectHidden(page);
   });
 
+  test('switching from keyboard navigation to mouse does not pin old focus', async ({ page }) => {
+    await ready(page, '/events');
+    await menuOf(page).focus();
+    await page.keyboard.press('Tab');
+    await expect(dockOf(page).getByRole('link', { name: 'Chat', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/chat$/);
+    await dockOf(page).getByRole('link', { name: 'Calendar', exact: true }).click();
+    await expect(page).toHaveURL(/\/calendar$/);
+    await page.mouse.move(200, 200);
+    await expectHidden(page);
+  });
+
   test('does not pop up from passing, scrolling, dragging or the corners', async ({ page }) => {
     await ready(page, '/events');
     const { width, height } = page.viewportSize()!;

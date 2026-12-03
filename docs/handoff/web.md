@@ -1512,3 +1512,5 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** `npm run check` passed (235 unit, 43 tool tests); demo browser suite 120 passed, 4 skipped (mouse cases on phone); HTTP suite 198 passed; live-API and Compose suites left to CI. Unit timing tests (`dockIntent.test.ts`) and desktop/phone browser tests (`web/e2e/dock.spec.ts`) use synthetic demo data in automated Chrome; screenshots were inspected for hidden, open, phone and short-laptop states. Not tried on a physical trackpad or touch device, in Safari or Firefox, or with a screen reader.
 
 **Next:** review and merge, then try the timings by hand before deploying. The hidden dock also hides its overdue/Review counts (recorded in `docs/limitations.md`).
+
+**Independent review follow-up:** fixed retained keyboard focus when subsequently clicking another dock link with the mouse; regression checks that leaving then hides it. Toasts move above the revealed dock. Keyboard activation keeps focus visible by design.

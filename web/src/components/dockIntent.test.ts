@@ -142,7 +142,7 @@ describe('hidden dock intent (F-580)', () => {
     expect(changes).toEqual(['hover', 'pinned']);
   });
 
-  it('after a link, stays under a mouse and closes for touch or keyboard', () => {
+  it('after a link, keeps mouse intent and clears explicit touch or keyboard intent', () => {
     const { intent, changes } = setup();
     intent.toggle();
     intent.activated(true);

@@ -38,7 +38,14 @@ export function BottomDock({
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
     // detail is 0 when the keyboard activated the link.
-    intent.activated(event.detail > 0 && pointer.current === 'mouse');
+    const mouse = event.detail > 0 && pointer.current === 'mouse';
+    if (mouse) {
+      // A previous keyboard selection can still own focus because mouse-down does not move it.
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && nav.current?.contains(focused)) focused.blur();
+      setKeyboard(false);
+    }
+    intent.activated(mouse);
     if (pathname === to) return;
     event.preventDefault();
     animateChange(() => navigate(to));

@@ -80,7 +80,10 @@ html:has(.app-shell--dock) {
   bottom: calc(var(--dock-toggle-height) + 8px + env(safe-area-inset-bottom));
 }
 html:has(.app-shell--dock) .toast {
-  bottom: calc(var(--dock-toggle-height) + 12px + env(safe-area-inset-bottom));
+  bottom: calc(40px + env(safe-area-inset-bottom));
+}
+html:has(.bottom-dock[data-open='true'], .bottom-dock:focus-within) .toast {
+  bottom: calc(134px + env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -100,5 +103,14 @@ html:has(.app-shell--dock) .toast {
   }
   .app-shell.app-shell--dock .app-body {
     padding-bottom: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  html:has(.app-shell--dock) .toast {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+  html:has(.bottom-dock[data-open='true'], .bottom-dock:focus-within) .toast {
+    bottom: calc(150px + env(safe-area-inset-bottom));
   }
 }
