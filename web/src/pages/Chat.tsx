@@ -1,5 +1,5 @@
 import { Linkified } from '../components/Linkified';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   ArrowUp,
@@ -222,19 +222,24 @@ function ChatPanel({
   const [lastAction, setLastAction] = useState<'send' | 'upload'>('send');
   const action = useAction();
   const sending = useRef(false);
-  const bottom = useRef<HTMLDivElement>(null);
+  const messageViewport = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
+  const manualScroll = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    bottom.current?.scrollIntoView({
+    const viewport = messageViewport.current;
+    if (!viewport || !followLatest.current) return;
+    manualScroll.current = false;
+    viewport.scrollTo({
+      top: viewport.scrollHeight,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 'instant'
         : 'smooth',
-      block: 'end',
     });
   }, [messages, api.mode, action.pending]);
   // The message box grows with what is typed, up to a limit, like other chat apps.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = input.current;
     if (!box) return;
     box.style.height = 'auto';
@@ -255,6 +260,7 @@ function ChatPanel({
   async function send(content = text, inputMode = mode) {
     if (!content.trim() || !canEdit || !begin()) return;
     setLastAction('send');
+    followLatest.current = true;
     const submitted = content;
     const userMessage: ChatMessage = { id: crypto.randomUUID(), role: 'user', text: submitted };
     setMessages([...messages, userMessage]);
@@ -445,7 +451,29 @@ function ChatPanel({
         className={`chat-workspace${empty ? ' is-empty' : ''}`}
         aria-label={eventTitle ? `Chat about ${eventTitle}` : 'Chat'}
       >
-        <div className="chat-messages" aria-live="polite" aria-relevant="additions">
+        <div
+          className="chat-messages"
+          ref={messageViewport}
+          onWheel={() => {
+            manualScroll.current = true;
+          }}
+          onTouchStart={() => {
+            manualScroll.current = true;
+          }}
+          onPointerDown={() => {
+            manualScroll.current = true;
+          }}
+          onKeyDown={() => {
+            manualScroll.current = true;
+          }}
+          onScroll={(event) => {
+            if (!manualScroll.current) return;
+            const view = event.currentTarget;
+            followLatest.current = view.scrollHeight - view.scrollTop - view.clientHeight < 96;
+          }}
+          aria-live="polite"
+          aria-relevant="additions"
+        >
           {empty ? (
             <div className="chat-welcome">
               <h2>{eventTitle ? `Ask about ${eventTitle}` : `How can I help, ${firstName}?`}</h2>
@@ -517,7 +545,6 @@ function ChatPanel({
               )}
             </div>
           )}
-          <div ref={bottom} />
         </div>
         {composer}
         {empty && canEdit && (

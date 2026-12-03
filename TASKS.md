@@ -921,6 +921,14 @@ Reference documents:
 - What: Render HTTP(S) addresses in chat replies as clickable short labels with the full destination preserved.
 - Done when: known/unknown/learned replies link safely, long query strings do not fill the message, and regressions plus release checks pass.
 
+### C-63 Stable chat viewport and scrolling
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Stop chat auto-scroll from moving the whole document and keep the composer inside the available viewport.
+- Done when: waiting/reply transitions do not move the outer page; messages scroll internally; short desktop and phone layouts keep the composer accessible.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

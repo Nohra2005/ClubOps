@@ -1408,3 +1408,75 @@ test('HTTP chat links have compact labels and retain full form destinations', as
     await expect(link).toHaveAttribute('title', url);
   }
 });
+
+test('HTTP chat keeps the page and composer still while messages scroll', async ({ page }) => {
+  let release: (() => void) | undefined;
+  let hold: Promise<void> | undefined;
+  await page.route('**/api/chat/ask', async (route) => {
+    if (hold) await hold;
+    await route.fulfill({
+      json: {
+        known: true,
+        basis: 'single_source',
+        citations: ['kh-wire-example'],
+        text: 'Synthetic event guidance for the club. '.repeat(30),
+      },
+    });
+  });
+  await page.goto('/chat');
+  const input = page.getByLabel('Ask your club', { exact: true });
+  const send = page.getByRole('button', { name: 'Ask ClubOps', exact: true });
+  const still = async () => {
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1),
+    ).toBe(true);
+    const box = await input.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y + box!.height).toBeLessThan(page.viewportSize()!.height);
+  };
+  await still();
+  await input.fill('First synthetic question');
+  await send.click();
+  await expect(page.locator('.reply-content')).toHaveCount(1);
+  await expect(page.locator('.thinking')).toHaveCount(0);
+  const initial = (await page.locator('.chat-compose').boundingBox())!;
+  for (let i = 0; i < 3; i++) {
+    hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await input.fill(`Synthetic question ${i}`);
+    await send.click();
+    await still();
+    expect(
+      Math.abs((await page.locator('.chat-compose').boundingBox())!.y - initial.y),
+    ).toBeLessThan(2);
+    release!();
+    hold = undefined;
+    await expect(page.locator('.reply-content')).toHaveCount(i + 2);
+    await expect(page.locator('.thinking')).toHaveCount(0);
+    await still();
+    expect(
+      Math.abs((await page.locator('.chat-compose').boundingBox())!.y - initial.y),
+    ).toBeLessThan(2);
+  }
+  const messages = page.locator('.chat-messages');
+  expect(await messages.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await input.fill('Another synthetic question');
+  await send.click();
+  await expect(page.locator('.thinking')).toHaveCount(1);
+  await messages.hover();
+  await page.mouse.wheel(0, -10000);
+  await expect.poll(() => messages.evaluate((el) => el.scrollTop)).toBe(0);
+  release!();
+  hold = undefined;
+  await expect(page.locator('.reply-content')).toHaveCount(5);
+  await expect(page.locator('.thinking')).toHaveCount(0);
+  await expect.poll(() => messages.evaluate((el) => el.scrollTop)).toBe(0);
+  await still();
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
+  await still();
+});

@@ -1569,3 +1569,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** frontend check passes (259 units, 43 tools, lint/format/types/build); two synthetic HTTP browser tests pass on desktop/phone for known and uncertain replies. Unit cases cover compact labels/full destinations and unsafe schemes/HTML. No production data or model calls. F-584; unnumbered design note pending allocation.
 
 **Next:** green CI, merge and deploy the tested revision.
+
+## 2026-12-03 - C-63 stable chat viewport
+
+**Owner:** Christophe. **Status:** implementation complete; PR/release pending. Chat scrolls inside its message list; reply updates cannot scroll the page. The shell allocates remaining height to conversation/library, keeping the composer anchored. Textarea resizing occurs before paint. Reading older messages suspends follow-to-bottom; a new user send restores it. Empty-state suggestions are hidden in short windows to keep input reachable.
+
+**Verification:** frontend check passed (259 units, 43 tools, types/lint/format/build). Two desktop/phone HTTP regressions cover waiting/reply stability, document height/scrollY, long transcript scrolling, manual reading position and a 480px window. Demo chat, event-chat and dock checks: 23 passed, five mouse-only phone skips. No production data or model calls. F-585.
+
+**Next:** green CI, merge and verify deployment.
