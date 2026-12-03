@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-03T07:30:53.670Z",
+  "finished_at_utc": "2026-12-03T07:31:00.886Z",
+  "source_sha": "77f8cc66a5ab207a13d30ecc917aa4437e977c3d",
+  "source_dirty": true,
+  "source_file_sha256": {
+    "api/client.ts": "fc328e7488f0505c091734e0cef624a0712f1ed419c3d7fcf74bc79c0dc3274e",
+    "api/contract-responses.ts": "efa02f21f7fca8337b9dba6597c0d2e288c02c557e472b754b52f0066af1ed62",
+    "pages/NewEvent.tsx": "60142747b79e32c968a4c8a28eb38155423628c86460ec4482bf2e382dbc443b",
+    "pages/EventDetail.tsx": "5011d3b26b4d9d530075086374b38494eabe268b85557e0fe93935e6ccc02084",
+    "components/AgentSteps.tsx": "f9e42994bd2e3487aed7a004f5ff2c059fe979654e6cf789cece12944f48d5bb",
+    "AppContext.tsx": "5a1937d0e9728eb71a89bafe95e5bdbf8139caecf32af5944215cb54db2d8fe8"
+  },
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "passed",
+  "rows": [
+    {
+      "case_id": "I02",
+      "title": "I02 merged approval dialog reconciles an unconfirmed write",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1833,
+      "errors": [],
+      "receipt": {
+        "case_id": "I02",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "saves": 1,
+        "rebuilds": 0,
+        "reads": 3,
+        "requests": {
+          "GET /me": 3,
+          "GET /cabinet": 2
+        }
+      }
+    },
+    {
+      "case_id": "I01",
+      "title": "I01 merged approval dialog reconciles an unconfirmed write",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1883,
+      "errors": [],
+      "receipt": {
+        "case_id": "I01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "saves": 1,
+        "rebuilds": 1,
+        "reads": 3,
+        "requests": {
+          "GET /me": 3,
+          "GET /cabinet": 2
+        }
+      }
+    },
+    {
+      "case_id": "I01",
+      "title": "I01 merged approval dialog reconciles an unconfirmed write",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1960,
+      "errors": [],
+      "receipt": {
+        "case_id": "I01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "saves": 1,
+        "rebuilds": 1,
+        "reads": 3,
+        "requests": {
+          "GET /me": 3,
+          "GET /cabinet": 2
+        }
+      }
+    },
+    {
+      "case_id": "I02",
+      "title": "I02 merged approval dialog reconciles an unconfirmed write",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1886,
+      "errors": [],
+      "receipt": {
+        "case_id": "I02",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "saves": 1,
+        "rebuilds": 0,
+        "reads": 3,
+        "requests": {
+          "GET /me": 3,
+          "GET /cabinet": 2
+        }
+      }
+    }
+  ]
+}

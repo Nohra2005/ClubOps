@@ -92,6 +92,10 @@ export const runStatuses = {
 } as const satisfies Record<string, AgentRun['status']>;
 export const stepStates = ['running', 'done', 'question', 'failed'] as const;
 
+export function readRunStart(value: unknown): { run_id: string } {
+  return { run_id: text(object(value).run_id, 64, 2) };
+}
+
 export function readSetupStep(value: unknown): SetupStep {
   const data = object(value);
   const index = decimal(data.index);

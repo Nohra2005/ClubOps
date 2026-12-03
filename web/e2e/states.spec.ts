@@ -39,6 +39,10 @@ test('an AI failure preserves the description and makes retry explicit', async (
   );
   await expect(page.getByLabel('Describe your event')).toHaveValue(description);
   await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
+  const workspace = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('clubops.demo.workspace.v1.running-club')!),
+  );
+  expect(Object.keys(workspace.runs)).toHaveLength(0);
 });
 
 test('a double click starts one paid run', async ({ page }) => {

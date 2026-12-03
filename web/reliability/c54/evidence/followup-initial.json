@@ -1,0 +1,2257 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-02T22:35:10.473Z",
+  "finished_at_utc": "2026-12-02T22:36:31.724Z",
+  "source_sha": "963fbab7c0a28e5109978bfa5cf250af7ccd724b",
+  "source_dirty": false,
+  "source_file_sha256": {
+    "api/client.ts": "10cef8c0ef0ed76b432a844f030bb77e7743714d0abdf742368b51d21a3675c9",
+    "api/contract-responses.ts": "8a96c9f1a2f9b5aac7c31cd6c48232195be21ed603cd443b4c6b59c8fda0948a",
+    "pages/NewEvent.tsx": "ce410a4bef64e1f78da5f083c7b7d74d87ee89a7c389d4e4ac534b893d317744",
+    "pages/EventDetail.tsx": "814954bab21cc1f502195be13eedc340a347dfea319a372476a070897803d61d",
+    "components/AgentSteps.tsx": "7636df203ac6fd273f68e9577ac67bd1acd6e68b43fc6158b6227ad61af413a2",
+    "AppContext.tsx": "5a1937d0e9728eb71a89bafe95e5bdbf8139caecf32af5944215cb54db2d8fe8"
+  },
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "failed",
+  "rows": [
+    {
+      "case_id": "R01",
+      "title": "R01 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1617,
+      "errors": [],
+      "receipt": {
+        "case_id": "R01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 4
+        },
+        "response_statuses": [200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R03",
+      "title": "R03 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1689,
+      "errors": [],
+      "receipt": {
+        "case_id": "R03",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 5,
+          "POST /events/plan": 1,
+          "GET /events": 2,
+          "GET /tasks/late": 2
+        },
+        "response_statuses": [200, 200, 503, 200, 200, 200, 200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R04",
+      "title": "R04 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1617,
+      "errors": [],
+      "receipt": {
+        "case_id": "R04",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R05",
+      "title": "R05 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1326,
+      "errors": [],
+      "receipt": {
+        "case_id": "R05",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 2,
+          "GET /runs/run-c54-r05": 1
+        },
+        "response_statuses": [200, 200, 503, 202, 200],
+        "starts": 2,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R02",
+      "title": "R02 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6244,
+      "errors": [
+        "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('alert')\nExpected substring: \"Synthetic denied action\"\nReceived string:    \"You don't have permission for this action. Try again\"\nTimeout: 5000ms\n\nCall log:\n  - Expect \"toContainText\" getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('alert')\n    14 × locator resolved to <div role=\"alert\" class=\"notice error\">…</div>\n       - unexpected value \"You don't have permission for this action. Try again\"\n"
+      ],
+      "receipt": {
+        "case_id": "R02",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2
+        },
+        "response_statuses": [200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R06",
+      "title": "R06 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1145,
+      "errors": [],
+      "receipt": {
+        "case_id": "R06",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r06": 3,
+          "POST /runs/run-c54-r06/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 1,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R08",
+      "title": "R08 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1177,
+      "errors": [],
+      "receipt": {
+        "case_id": "R08",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r08": 2,
+          "POST /runs/run-c54-r08/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 2,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R07",
+      "title": "R07 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1474,
+      "errors": [],
+      "receipt": {
+        "case_id": "R07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r07": 3,
+          "POST /runs/run-c54-r07/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R09",
+      "title": "R09 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1179,
+      "errors": [],
+      "receipt": {
+        "case_id": "R09",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r09": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R10",
+      "title": "R10 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1232,
+      "errors": [],
+      "receipt": {
+        "case_id": "R10",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r10": 2,
+          "POST /runs/run-c54-r10/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R12",
+      "title": "R12 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1885,
+      "errors": [],
+      "receipt": {
+        "case_id": "R12",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R11",
+      "title": "R11 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3452,
+      "errors": [],
+      "receipt": {
+        "case_id": "R11",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r11": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R01",
+      "title": "R01 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2034,
+      "errors": [],
+      "receipt": {
+        "case_id": "R01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 4
+        },
+        "response_statuses": [200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R03",
+      "title": "R03 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1805,
+      "errors": [],
+      "receipt": {
+        "case_id": "R03",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 5,
+          "POST /events/plan": 1,
+          "GET /events": 2,
+          "GET /tasks/late": 2
+        },
+        "response_statuses": [200, 200, 503, 200, 200, 200, 200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R04",
+      "title": "R04 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1629,
+      "errors": [],
+      "receipt": {
+        "case_id": "R04",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R05",
+      "title": "R05 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1291,
+      "errors": [],
+      "receipt": {
+        "case_id": "R05",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 2,
+          "GET /runs/run-c54-r05": 1
+        },
+        "response_statuses": [200, 200, 503, 202, 200],
+        "starts": 2,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R06",
+      "title": "R06 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1087,
+      "errors": [],
+      "receipt": {
+        "case_id": "R06",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r06": 3,
+          "POST /runs/run-c54-r06/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 1,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R02",
+      "title": "R02 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6352,
+      "errors": [
+        "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('alert')\nExpected substring: \"Synthetic denied action\"\nReceived string:    \"You don't have permission for this action. Try again\"\nTimeout: 5000ms\n\nCall log:\n  - Expect \"toContainText\" getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('alert')\n    14 × locator resolved to <div role=\"alert\" class=\"notice error\">…</div>\n       - unexpected value \"You don't have permission for this action. Try again\"\n"
+      ],
+      "receipt": {
+        "case_id": "R02",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2
+        },
+        "response_statuses": [200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R07",
+      "title": "R07 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1283,
+      "errors": [],
+      "receipt": {
+        "case_id": "R07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r07": 3,
+          "POST /runs/run-c54-r07/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R08",
+      "title": "R08 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1362,
+      "errors": [],
+      "receipt": {
+        "case_id": "R08",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r08": 2,
+          "POST /runs/run-c54-r08/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 2,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R09",
+      "title": "R09 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1110,
+      "errors": [],
+      "receipt": {
+        "case_id": "R09",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r09": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R10",
+      "title": "R10 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1223,
+      "errors": [],
+      "receipt": {
+        "case_id": "R10",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r10": 2,
+          "POST /runs/run-c54-r10/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R12",
+      "title": "R12 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 2057,
+      "errors": [],
+      "receipt": {
+        "case_id": "R12",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R11",
+      "title": "R11 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3403,
+      "errors": [],
+      "receipt": {
+        "case_id": "R11",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r11": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R01",
+      "title": "R01 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1662,
+      "errors": [],
+      "receipt": {
+        "case_id": "R01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 4
+        },
+        "response_statuses": [200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R03",
+      "title": "R03 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1648,
+      "errors": [],
+      "receipt": {
+        "case_id": "R03",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 5,
+          "POST /events/plan": 1,
+          "GET /events": 2,
+          "GET /tasks/late": 2
+        },
+        "response_statuses": [200, 200, 503, 200, 200, 200, 200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R04",
+      "title": "R04 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1653,
+      "errors": [],
+      "receipt": {
+        "case_id": "R04",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R05",
+      "title": "R05 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1324,
+      "errors": [],
+      "receipt": {
+        "case_id": "R05",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 2,
+          "GET /runs/run-c54-r05": 1
+        },
+        "response_statuses": [200, 200, 503, 202, 200],
+        "starts": 2,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R02",
+      "title": "R02 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6270,
+      "errors": [
+        "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('alert')\nExpected substring: \"Synthetic denied action\"\nReceived string:    \"You don't have permission for this action. Try again\"\nTimeout: 5000ms\n\nCall log:\n  - Expect \"toContainText\" getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('alert')\n    14 × locator resolved to <div role=\"alert\" class=\"notice error\">…</div>\n       - unexpected value \"You don't have permission for this action. Try again\"\n"
+      ],
+      "receipt": {
+        "case_id": "R02",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2
+        },
+        "response_statuses": [200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R06",
+      "title": "R06 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1130,
+      "errors": [],
+      "receipt": {
+        "case_id": "R06",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r06": 3,
+          "POST /runs/run-c54-r06/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 1,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R08",
+      "title": "R08 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1165,
+      "errors": [],
+      "receipt": {
+        "case_id": "R08",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r08": 2,
+          "POST /runs/run-c54-r08/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 2,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R07",
+      "title": "R07 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1379,
+      "errors": [],
+      "receipt": {
+        "case_id": "R07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r07": 3,
+          "POST /runs/run-c54-r07/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R09",
+      "title": "R09 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1107,
+      "errors": [],
+      "receipt": {
+        "case_id": "R09",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r09": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R10",
+      "title": "R10 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1198,
+      "errors": [],
+      "receipt": {
+        "case_id": "R10",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r10": 2,
+          "POST /runs/run-c54-r10/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R12",
+      "title": "R12 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1958,
+      "errors": [],
+      "receipt": {
+        "case_id": "R12",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R11",
+      "title": "R11 fresh recovery and waiting practice",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3390,
+      "errors": [],
+      "receipt": {
+        "case_id": "R11",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r11": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R01",
+      "title": "R01 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1629,
+      "errors": [],
+      "receipt": {
+        "case_id": "R01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 4
+        },
+        "response_statuses": [200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R03",
+      "title": "R03 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1655,
+      "errors": [],
+      "receipt": {
+        "case_id": "R03",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 5,
+          "POST /events/plan": 1,
+          "GET /events": 2,
+          "GET /tasks/late": 2
+        },
+        "response_statuses": [200, 200, 503, 200, 200, 200, 200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R04",
+      "title": "R04 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1568,
+      "errors": [],
+      "receipt": {
+        "case_id": "R04",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R05",
+      "title": "R05 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1308,
+      "errors": [],
+      "receipt": {
+        "case_id": "R05",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 2,
+          "GET /runs/run-c54-r05": 1
+        },
+        "response_statuses": [200, 200, 503, 202, 200],
+        "starts": 2,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R06",
+      "title": "R06 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1053,
+      "errors": [],
+      "receipt": {
+        "case_id": "R06",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r06": 3,
+          "POST /runs/run-c54-r06/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 1,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R02",
+      "title": "R02 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6336,
+      "errors": [
+        "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('alert')\nExpected substring: \"Synthetic denied action\"\nReceived string:    \"You don't have permission for this action. Try again\"\nTimeout: 5000ms\n\nCall log:\n  - Expect \"toContainText\" getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('alert')\n    14 × locator resolved to <div role=\"alert\" class=\"notice error\">…</div>\n       - unexpected value \"You don't have permission for this action. Try again\"\n"
+      ],
+      "receipt": {
+        "case_id": "R02",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2
+        },
+        "response_statuses": [200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R07",
+      "title": "R07 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1164,
+      "errors": [],
+      "receipt": {
+        "case_id": "R07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r07": 3,
+          "POST /runs/run-c54-r07/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R09",
+      "title": "R09 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1122,
+      "errors": [],
+      "receipt": {
+        "case_id": "R09",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r09": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R08",
+      "title": "R08 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1366,
+      "errors": [],
+      "receipt": {
+        "case_id": "R08",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r08": 2,
+          "POST /runs/run-c54-r08/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 2,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R10",
+      "title": "R10 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1073,
+      "errors": [],
+      "receipt": {
+        "case_id": "R10",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r10": 2,
+          "POST /runs/run-c54-r10/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R12",
+      "title": "R12 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1702,
+      "errors": [],
+      "receipt": {
+        "case_id": "R12",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R11",
+      "title": "R11 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3408,
+      "errors": [],
+      "receipt": {
+        "case_id": "R11",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r11": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R01",
+      "title": "R01 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1587,
+      "errors": [],
+      "receipt": {
+        "case_id": "R01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 4
+        },
+        "response_statuses": [200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R03",
+      "title": "R03 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1706,
+      "errors": [],
+      "receipt": {
+        "case_id": "R03",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 5,
+          "POST /events/plan": 1,
+          "GET /events": 2,
+          "GET /tasks/late": 2
+        },
+        "response_statuses": [200, 200, 503, 200, 200, 200, 200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R04",
+      "title": "R04 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1548,
+      "errors": [],
+      "receipt": {
+        "case_id": "R04",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R05",
+      "title": "R05 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1273,
+      "errors": [],
+      "receipt": {
+        "case_id": "R05",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 2,
+          "GET /runs/run-c54-r05": 1
+        },
+        "response_statuses": [200, 200, 503, 202, 200],
+        "starts": 2,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R06",
+      "title": "R06 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1038,
+      "errors": [],
+      "receipt": {
+        "case_id": "R06",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r06": 3,
+          "POST /runs/run-c54-r06/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 1,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R02",
+      "title": "R02 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6244,
+      "errors": [
+        "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('alert')\nExpected substring: \"Synthetic denied action\"\nReceived string:    \"You don't have permission for this action. Try again\"\nTimeout: 5000ms\n\nCall log:\n  - Expect \"toContainText\" getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('alert')\n    14 × locator resolved to <div role=\"alert\" class=\"notice error\">…</div>\n       - unexpected value \"You don't have permission for this action. Try again\"\n"
+      ],
+      "receipt": {
+        "case_id": "R02",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2
+        },
+        "response_statuses": [200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R07",
+      "title": "R07 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1188,
+      "errors": [],
+      "receipt": {
+        "case_id": "R07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r07": 3,
+          "POST /runs/run-c54-r07/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R09",
+      "title": "R09 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 996,
+      "errors": [],
+      "receipt": {
+        "case_id": "R09",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r09": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R08",
+      "title": "R08 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1372,
+      "errors": [],
+      "receipt": {
+        "case_id": "R08",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r08": 2,
+          "POST /runs/run-c54-r08/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 2,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R10",
+      "title": "R10 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1067,
+      "errors": [],
+      "receipt": {
+        "case_id": "R10",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r10": 2,
+          "POST /runs/run-c54-r10/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R12",
+      "title": "R12 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1802,
+      "errors": [],
+      "receipt": {
+        "case_id": "R12",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R11",
+      "title": "R11 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3411,
+      "errors": [],
+      "receipt": {
+        "case_id": "R11",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r11": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R01",
+      "title": "R01 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1600,
+      "errors": [],
+      "receipt": {
+        "case_id": "R01",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 4
+        },
+        "response_statuses": [200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R03",
+      "title": "R03 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1663,
+      "errors": [],
+      "receipt": {
+        "case_id": "R03",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 5,
+          "POST /events/plan": 1,
+          "GET /events": 2,
+          "GET /tasks/late": 2
+        },
+        "response_statuses": [200, 200, 503, 200, 200, 200, 200, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R04",
+      "title": "R04 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1524,
+      "errors": [],
+      "receipt": {
+        "case_id": "R04",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R05",
+      "title": "R05 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1333,
+      "errors": [],
+      "receipt": {
+        "case_id": "R05",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 2,
+          "GET /runs/run-c54-r05": 1
+        },
+        "response_statuses": [200, 200, 503, 202, 200],
+        "starts": 2,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R02",
+      "title": "R02 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "failed",
+      "expected_status": "passed",
+      "duration_ms": 6244,
+      "errors": [
+        "Error: expect(locator).toContainText(expected) failed\n\nLocator: getByRole('alert')\nExpected substring: \"Synthetic denied action\"\nReceived string:    \"You don't have permission for this action. Try again\"\nTimeout: 5000ms\n\nCall log:\n  - Expect \"toContainText\" getByRole('alert') with timeout 5000ms\n  - waiting for getByRole('alert')\n    14 × locator resolved to <div role=\"alert\" class=\"notice error\">…</div>\n       - unexpected value \"You don't have permission for this action. Try again\"\n"
+      ],
+      "receipt": {
+        "case_id": "R02",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2
+        },
+        "response_statuses": [200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R06",
+      "title": "R06 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1062,
+      "errors": [],
+      "receipt": {
+        "case_id": "R06",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r06": 3,
+          "POST /runs/run-c54-r06/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 1,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R08",
+      "title": "R08 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1101,
+      "errors": [],
+      "receipt": {
+        "case_id": "R08",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r08": 2,
+          "POST /runs/run-c54-r08/continue": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 2,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R07",
+      "title": "R07 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1385,
+      "errors": [],
+      "receipt": {
+        "case_id": "R07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r07": 3,
+          "POST /runs/run-c54-r07/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 503, 503, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 3,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R09",
+      "title": "R09 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1069,
+      "errors": [],
+      "receipt": {
+        "case_id": "R09",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r09": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 1,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R10",
+      "title": "R10 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1162,
+      "errors": [],
+      "receipt": {
+        "case_id": "R10",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r10": 2,
+          "POST /runs/run-c54-r10/answer": 1
+        },
+        "response_statuses": [200, 200, 202, 200, 200, 200],
+        "starts": 1,
+        "answers": 1,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R12",
+      "title": "R12 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 1843,
+      "errors": [],
+      "receipt": {
+        "case_id": "R12",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1
+        },
+        "response_statuses": [200, 200, 503],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 0,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "R11",
+      "title": "R11 fresh recovery and waiting practice",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3362,
+      "errors": [],
+      "receipt": {
+        "case_id": "R11",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "POST /events/plan": 1,
+          "GET /runs/run-c54-r11": 1
+        },
+        "response_statuses": [200, 200, 202, 200],
+        "starts": 1,
+        "answers": 0,
+        "continues": 0,
+        "polls": 2,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    }
+  ]
+}

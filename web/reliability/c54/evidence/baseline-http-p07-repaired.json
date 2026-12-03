@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "started_at_utc": "2026-12-02T22:12:05.457Z",
+  "finished_at_utc": "2026-12-02T22:12:21.310Z",
+  "source_sha": "69e9ec6920d2bb9eaac3cf352c36264da82e4962",
+  "protocol_sha256": "0a1c97001f273a5049121194d6f8e184b7165963d925f4c345eae9acf8ac6c2e",
+  "status": "passed",
+  "rows": [
+    {
+      "case_id": "P07",
+      "title": "P07 synthetic planner contract recovery",
+      "project": "desktop",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3828,
+      "errors": [],
+      "receipt": {
+        "case_id": "P07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "GET /runs/run-c54-p07": 4
+        },
+        "response_statuses": [200, 200, 200, 200, 503, 200],
+        "starts": 0,
+        "answers": 0,
+        "continues": 0,
+        "polls": 4,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "P07",
+      "title": "P07 synthetic planner contract recovery",
+      "project": "desktop",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3864,
+      "errors": [],
+      "receipt": {
+        "case_id": "P07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "GET /runs/run-c54-p07": 4
+        },
+        "response_statuses": [200, 200, 200, 200, 503, 200],
+        "starts": 0,
+        "answers": 0,
+        "continues": 0,
+        "polls": 4,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "P07",
+      "title": "P07 synthetic planner contract recovery",
+      "project": "desktop",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3647,
+      "errors": [],
+      "receipt": {
+        "case_id": "P07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "GET /runs/run-c54-p07": 4
+        },
+        "response_statuses": [200, 200, 200, 200, 503, 200],
+        "starts": 0,
+        "answers": 0,
+        "continues": 0,
+        "polls": 4,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "P07",
+      "title": "P07 synthetic planner contract recovery",
+      "project": "phone",
+      "repeat": 1,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3666,
+      "errors": [],
+      "receipt": {
+        "case_id": "P07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "GET /runs/run-c54-p07": 4
+        },
+        "response_statuses": [200, 200, 200, 200, 503, 200],
+        "starts": 0,
+        "answers": 0,
+        "continues": 0,
+        "polls": 4,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "P07",
+      "title": "P07 synthetic planner contract recovery",
+      "project": "phone",
+      "repeat": 2,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3707,
+      "errors": [],
+      "receipt": {
+        "case_id": "P07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "GET /runs/run-c54-p07": 4
+        },
+        "response_statuses": [200, 200, 200, 200, 503, 200],
+        "starts": 0,
+        "answers": 0,
+        "continues": 0,
+        "polls": 4,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    },
+    {
+      "case_id": "P07",
+      "title": "P07 synthetic planner contract recovery",
+      "project": "phone",
+      "repeat": 3,
+      "retry": 0,
+      "status": "passed",
+      "expected_status": "passed",
+      "duration_ms": 3722,
+      "errors": [],
+      "receipt": {
+        "case_id": "P07",
+        "layer": "http_fixture",
+        "synthetic": true,
+        "provider_cost_usd": 0,
+        "model_tokens": null,
+        "scripted_run_meter_usd": 0.001,
+        "requests": {
+          "GET /me": 2,
+          "GET /runs/run-c54-p07": 4
+        },
+        "response_statuses": [200, 200, 200, 200, 503, 200],
+        "starts": 0,
+        "answers": 0,
+        "continues": 0,
+        "polls": 4,
+        "semantic_scoring": "unavailable: scripted output",
+        "officer_accepted": null
+      }
+    }
+  ]
+}

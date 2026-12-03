@@ -36,7 +36,13 @@ import { ApiError } from './errors';
 import { readMe } from './session-response';
 import { readSkippedEmail, readWaitingEmail } from '../inbox/http-metadata';
 import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from './action-responses';
-import { readAgentRun, readAnswer, readDraft, readSetupStep } from './contract-responses';
+import {
+  readAgentRun,
+  readAnswer,
+  readDraft,
+  readRunStart,
+  readSetupStep,
+} from './contract-responses';
 export { ApiError } from './errors';
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -187,8 +193,9 @@ export class ApiClient {
   event(id: string) {
     return this.request<EventDetail>(`/events/${encodeURIComponent(id)}`);
   }
-  plan(description: string) {
-    return this.post<{ run_id: string }>('/events/plan', { description });
+  async plan(description: string) {
+    const value = await this.post<unknown>('/events/plan', { description });
+    return this.mode === 'http' ? readRunStart(value) : (value as { run_id: string });
   }
   async run(id: string, signal?: AbortSignal) {
     const value = await this.request<unknown>(`/runs/${encodeURIComponent(id)}`, { signal });
@@ -204,8 +211,9 @@ export class ApiClient {
       body: { fields },
     });
   }
-  rebuild(id: string) {
-    return this.post<{ run_id: string }>(`/events/${encodeURIComponent(id)}/rebuild`);
+  async rebuild(id: string) {
+    const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/rebuild`);
+    return this.mode === 'http' ? readRunStart(value) : (value as { run_id: string });
   }
   approvePlan(id: string, revision: number) {
     return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, { revision });
@@ -432,6 +440,7 @@ export function httpTransport(base = '/api'): Transport {
           : undefined,
         signal: controller.signal,
       });
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('clubops-reachable'));
       if (!response.ok) {
         let explanation: string | undefined;
         if (

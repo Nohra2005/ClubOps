@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { ApiError } from '../api/client';
+import { isUnconfirmedMutation } from '../api/errors';
+import { storage } from '../api';
 import { DEMO_TODAY } from '../api/fixtures';
 import {
   draftLabels,
@@ -70,11 +72,16 @@ function EditEvent({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { api } = useApp();
+  const { api, me } = useApp();
   const navigate = useNavigate();
   const action = useAction();
   const [fields, setFields] = useState(event.fields);
   const [error, setError] = useState('');
+  const rebuildRecoveryKey = `clubops.unconfirmed-rebuild.${me.club.id}.${me.user.member_id}.${event.event_id}`;
+  const [unconfirmedRebuild, setUnconfirmedRebuild] = useState(
+    () => storage.getItem(rebuildRecoveryKey) === 'yes',
+  );
+  const [unconfirmedSave, setUnconfirmedSave] = useState(false);
   // A field the person changed is theirs; an untouched one keeps the server's tag (Default, Missing…).
   const origins = Object.fromEntries(
     (Object.keys(fields) as (keyof typeof fields)[]).map((key) => [
@@ -93,6 +100,7 @@ function EditEvent({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (unconfirmedRebuild || unconfirmedSave) return;
           const open = approve ? unfilledFields(fields) : [];
           const error = open.length
             ? `Fill in: ${open.map((key) => fieldLabels[key]).join(', ')}.`
@@ -100,8 +108,25 @@ function EditEvent({
           setError(error ?? '');
           if (error) return;
           const result = await action.run(async () => {
-            await api.editEvent(event.event_id, fields);
-            return approve ? (await api.rebuild(event.event_id)).run_id : '';
+            try {
+              await api.editEvent(event.event_id, fields);
+            } catch (error) {
+              if (isUnconfirmedMutation(error)) setUnconfirmedSave(true);
+              throw error;
+            }
+            if (!approve) return '';
+            storage.setItem(rebuildRecoveryKey, 'yes');
+            try {
+              const rebuilt = await api.rebuild(event.event_id);
+              storage.setItem(rebuildRecoveryKey, '');
+              setUnconfirmedRebuild(false);
+              return rebuilt.run_id;
+            } catch (error) {
+              const uncertain = isUnconfirmedMutation(error);
+              setUnconfirmedRebuild(uncertain);
+              if (!uncertain) storage.setItem(rebuildRecoveryKey, '');
+              throw error;
+            }
           });
           if (!result.ok) return;
           // The new details need a rebuilt plan; the planning page approves it once it is ready.
@@ -124,8 +149,28 @@ function EditEvent({
           requireAll={approve}
         />
         <ErrorNotice message={error || action.error} />
+        {(unconfirmedSave || unconfirmedRebuild) && (
+          <div className="notice warning" role="status">
+            <div>
+              <strong>
+                {unconfirmedRebuild
+                  ? 'The rebuild was not confirmed.'
+                  : 'The save was not confirmed.'}
+              </strong>
+              <p>
+                Your request may already have succeeded. Check the saved plan before trying again.
+              </p>
+              <button type="button" className="button" onClick={onSaved}>
+                Check saved plan
+              </button>
+            </div>
+          </div>
+        )}
         <div className="form-actions">
-          <button className="button primary" disabled={action.pending}>
+          <button
+            className="button primary"
+            disabled={action.pending || unconfirmedSave || unconfirmedRebuild}
+          >
             {action.pending ? 'Saving…' : approve ? 'Save and approve' : 'Save details'}
           </button>
           <button type="button" className="button" onClick={onClose}>
@@ -516,7 +561,38 @@ export default function EventDetail() {
   const { id = '' } = useParams();
   const { api, me, hasFeature, notify, refresh } = useApp();
   const canEdit = hasFeature('plan_events');
-  const event = useResource(() => api.event(id), [api, id], true);
+  const [staleApproval, setStaleApproval] = useState(false);
+  const [unconfirmedApproval, setUnconfirmedApproval] = useState(false);
+  const rebuildRecoveryKey = `clubops.unconfirmed-rebuild.${me.club.id}.${me.user.member_id}.${id}`;
+  const [unconfirmedRebuild, setUnconfirmedRebuild] = useState(
+    () => storage.getItem(rebuildRecoveryKey) === 'yes',
+  );
+  const [separateRebuild, setSeparateRebuild] = useState(false);
+  const event = useResource(
+    async () => {
+      const current = await api.event(id);
+      if (
+        !current ||
+        current.event_id !== id ||
+        !Number.isInteger(current.revision) ||
+        current.revision < 1 ||
+        !['draft', 'planned', 'approved', 'done', 'closed', 'cancelled'].includes(current.status)
+      )
+        throw new ApiError(
+          'The current event status was not confirmed. Reload before trying again.',
+          502,
+        );
+      setStaleApproval(false);
+      setUnconfirmedApproval(false);
+      if (!current.plan_outdated && ['planned', 'approved'].includes(current.status)) {
+        setUnconfirmedRebuild(false);
+        storage.setItem(rebuildRecoveryKey, '');
+      }
+      return current;
+    },
+    [api, id],
+    true,
+  );
   const members = useResource(() => api.cabinet(), [api]);
   const action = useAction();
   const navigate = useNavigate();
@@ -526,7 +602,6 @@ export default function EventDetail() {
   const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
   const [editing, setEditing] = useState<false | 'edit' | 'approve'>(false);
   const [rebuild, setRebuild] = useState(false);
-  const [staleApproval, setStaleApproval] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value?.event_id === id ? event.value : undefined;
   const reloaded = () => {
@@ -671,7 +746,9 @@ export default function EventDetail() {
                       retry={event.reload}
                     />
                   )}
-                  <ErrorNotice message={staleApproval ? undefined : action.error} />
+                  <ErrorNotice
+                    message={staleApproval || unconfirmedApproval ? undefined : action.error}
+                  />
                   <div className="task-list">
                     {[...data.tasks]
                       .sort((a, b) => a.due.localeCompare(b.due))
@@ -966,14 +1043,15 @@ export default function EventDetail() {
               message={
                 staleApproval
                   ? 'This plan changed in another session. Load the latest revision and review it before approving.'
-                  : action.error
+                  : unconfirmedApproval
+                    ? 'Approval was not confirmed. It may already have succeeded. Load the latest revision before trying again.'
+                    : action.error
               }
               retryLabel="Load latest revision"
               retry={
-                staleApproval
+                staleApproval || unconfirmedApproval
                   ? () => {
                       action.clearError();
-                      setStaleApproval(false);
                       event.reload();
                     }
                   : undefined
@@ -996,8 +1074,10 @@ export default function EventDetail() {
                         ? 'Demo approval updates this workspace only. No Google Calendar is changed.'
                         : 'Approving adds the plan’s tasks to your club calendar.'
                 }
-                pending={action.pending || event.loading}
-                blocked={staleApproval || !data.fields.title}
+                pending={action.pending}
+                blocked={
+                  staleApproval || unconfirmedApproval || event.loading || !data.fields.title
+                }
                 onChanges={() => setEditing('edit')}
                 onApprove={async () => {
                   // The proposal needs every detail: an open one opens the box instead (F-645).
@@ -1010,6 +1090,7 @@ export default function EventDetail() {
                       return await api.approvePlan(id, data.revision);
                     } catch (error) {
                       if (error instanceof ApiError && error.status === 409) setStaleApproval(true);
+                      else if (isUnconfirmedMutation(error)) setUnconfirmedApproval(true);
                       throw error;
                     }
                   });
@@ -1101,14 +1182,59 @@ export default function EventDetail() {
               </p>
               <p>Your saved draft stays available. The new plan needs your approval.</p>
               <ErrorNotice message={action.error} />
+              {unconfirmedRebuild && (
+                <div className="notice warning">
+                  <div>
+                    <strong>The previous rebuild was not confirmed.</strong>
+                    <p>
+                      It may still be running or already saved. Check the saved plan before starting
+                      another run.
+                    </p>
+                    <button
+                      className="button"
+                      onClick={() => {
+                        action.clearError();
+                        setRebuild(false);
+                        event.reload();
+                      }}
+                    >
+                      Check saved plan
+                    </button>
+                    <label className="check-line">
+                      <input
+                        type="checkbox"
+                        checked={separateRebuild}
+                        onChange={(e) => setSeparateRebuild(e.target.checked)}
+                      />
+                      I want a separate rebuild even if the previous run exists, with another
+                      allowance of up to $0.05.
+                    </label>
+                  </div>
+                </div>
+              )}
               <div className="form-actions">
                 <button
                   className="button primary"
-                  disabled={action.pending}
+                  disabled={action.pending || (unconfirmedRebuild && !separateRebuild)}
                   onClick={async () => {
-                    const result = await action.run(() => api.rebuild(id));
-                    if (result.ok)
+                    if (unconfirmedRebuild && !separateRebuild) return;
+                    storage.setItem(rebuildRecoveryKey, 'yes');
+                    setSeparateRebuild(false);
+                    const result = await action.run(async () => {
+                      try {
+                        return await api.rebuild(id);
+                      } catch (error) {
+                        const unconfirmed = isUnconfirmedMutation(error);
+                        setUnconfirmedRebuild(unconfirmed);
+                        if (!unconfirmed) storage.setItem(rebuildRecoveryKey, '');
+                        throw error;
+                      }
+                    });
+                    if (result.ok) {
+                      storage.setItem(rebuildRecoveryKey, '');
+                      setUnconfirmedRebuild(false);
                       navigate(`/events/new?run=${encodeURIComponent(result.value.run_id)}`);
+                    }
                   }}
                 >
                   {action.pending ? 'Starting…' : 'Rebuild plan'}

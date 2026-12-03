@@ -337,3 +337,14 @@ On an approval 409 the client disables repeat approval and offers an explicit re
 | D-345 | 2026-12-03 | SDGs are asked for at finish only when the plan files an OSA proposal (exact task-id check), and the prompt says what decides an SDG (what the activity gives the people it reaches; running the club gives none) (F-649) | Drop SDGs for every meeting type (a code rule by event type: a members' talk labelled "meeting" can serve a goal); hide Q12 when no SDG fits (the cabinet could not add one, F-637); keep pressing on every plan (drew SDG 16 for meetings) | Q12 is optional and only exists in the proposal, so code checks the one exact thing (is a proposal filed) and the model judges fit with the decider named, not a list of names. Accepted limits: a model may still pick a weak SDG for a meeting that files a proposal; it shows as "Guessed · check this" | decided | Tatiana (3 Dec: fix all queue bugs at the root) |
 
 | D-206 | 2026-12-02 | J-29 delegates the free fetch CLI to GmailService.fetch, using the same settings and encryption key as the app. A revoked app connection requires Reconnect Gmail. | Keep separate environment-token and intake logic in the script | Reusing the service preserves stored-key precedence, safe errors and intake rules. The operator only reconnects for an authentication failure; temporary outages retain the connection. | decided |
+
+### C-54 uncertain write recovery (3 Dec)
+
+A missing response does not establish that a mutation failed. Keep transient,
+member/club-scoped browser markers for uncertain start/rebuild requests, validate
+run acknowledgements, and offer reads before another write. A separate paid run
+requires explicit acknowledgement of its duplication and budget risk. Known
+rejections retain ordinary retry; server idempotency and unknown-run recovery
+remain contract-owner work under #298. This is a client safeguard, not an
+exactly-once provider guarantee. The next decision-ID allocation was requested
+in #298; no identifier outside Christophe's range was taken.

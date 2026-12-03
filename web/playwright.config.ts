@@ -3,6 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   testIgnore: [
+    'reliability-c54-http.spec.ts',
+    'reliability-c54-followup.spec.ts',
+    'reliability-c54-live.spec.ts',
     'contracts.spec.ts',
     'google-connections.spec.ts',
     'role-learning.spec.ts',

@@ -57,11 +57,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.addEventListener('clubops-offline', down);
     window.addEventListener('offline', down);
     window.addEventListener('online', up);
+    window.addEventListener('clubops-reachable', up);
     window.addEventListener('clubops-storage-unavailable', storage);
     return () => {
       window.removeEventListener('clubops-offline', down);
       window.removeEventListener('offline', down);
       window.removeEventListener('online', up);
+      window.removeEventListener('clubops-reachable', up);
       window.removeEventListener('clubops-storage-unavailable', storage);
     };
   }, []);

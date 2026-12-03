@@ -7,6 +7,7 @@ import {
   readAnswer,
   readDraft,
   readSetupStep,
+  readRunStart,
   runStatuses,
   stepStates,
   draftTypes,
@@ -45,6 +46,23 @@ const draft = {
 };
 
 describe('published 0.2.0 contract responses', () => {
+  it('requires a usable run identifier before leaving intake or a rebuild', () => {
+    expect(readRunStart({ run_id: 'run-synthetic-start' })).toEqual({
+      run_id: 'run-synthetic-start',
+    });
+    for (const value of [
+      undefined,
+      null,
+      [],
+      {},
+      { run_id: 1 },
+      { run_id: '' },
+      { run_id: ' ' },
+      { run_id: 'x'.repeat(65) },
+    ])
+      expect(() => readRunStart(value)).toThrow('incompatible data');
+  });
+
   it('rejects malformed setup progress instead of clearing the answer or showing completion', () => {
     const step = {
       question: 'Synthetic question',

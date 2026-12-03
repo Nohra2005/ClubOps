@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "recorded_at_utc": "2026-12-03T07:29:06.706855+00:00",
+  "source_sha": "77f8cc6",
+  "purpose": "Verify C-54 guards cover Tatiana F-645 Save and approve entry point after merge. Synthetic practice only.",
+  "cases": [
+    {
+      "id": "I01",
+      "expected": "With all detail fields supplied, an unconfirmed rebuild response blocks Save and approve, preserves inputs, and offers a read of the saved plan without a second rebuild POST."
+    },
+    {
+      "id": "I02",
+      "expected": "An unconfirmed details save preserves input, blocks repeat Save and approve, offers a saved-plan read and starts no rebuild. Fresh integration regression, no matched before claim."
+    }
+  ],
+  "projects": ["desktop", "phone"],
+  "repeats": 1,
+  "planned_attempts_per_phase": 2,
+  "provider_spend_usd": 0,
+  "i02_declared_at_utc": "2026-12-03T07:30:49.916051+00:00",
+  "planned_attempts_after": 4
+}

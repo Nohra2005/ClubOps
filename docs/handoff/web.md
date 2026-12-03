@@ -1375,3 +1375,67 @@ web/PRESENTATION_READINESS.md alongside the two outstanding API dependencies.
 **Did:** At Chris?s request to finish and merge remaining own PRs, synced #183 with main 3ad0973. Retained current feature-grant checks and pending-response scrolling while integrating sample event/General conversation history. The completed sample preview is the merge scope; the HTTP conversation contract is still absent under #184, so C-41 remains blocked for live persistence/context.
 
 **Verified:** Frontend checks pass (175 units, 43 tooling tests), plus six desktop/phone chat and conversation regressions. Fresh combined CI is required before merge. No live conversation endpoint was invented and no production event data was used.
+
+## 2026-12-03 - Christophe (C-54 campaign protocol)
+
+**Did:** Started at 21:59:13 UTC on 2 Dec, with deadline 02:59:13 UTC on 3 Dec (five hours). Recorded 24 synthetic practice cases, three repeats and desktop/phone projects before running the campaign. T-64 remains todo; no held-out access or paid call. The primary scope is contract recovery and final local state, not semantic planner accuracy or officer acceptance.
+
+**Next:** Implement the bounded harness, run and preserve baseline failures, investigate and retest frontend fixes, report backend dependencies without modifying their implementation. Protocol: web/reliability/c54/protocol.json.
+
+## 2026-12-03 - Christophe (C-54 baseline and first fixes)
+
+**Did:** Preserved 120 HTTP-fixture and 24 real-local-API initial attempts. Three
+HTTP contract failures reproduced 6/6 each; the poll-outage setup had a StrictMode
+race, preserved as a harness fault and repaired for six successful reruns. Added
+predeclared real response-loss variants: accepted start, approval and rebuild
+responses were dropped, and the existing recovery repeated writes; the global
+connection banner remained after a successful retry. All original artifacts are
+under web/reliability/c54/evidence. No real model call or held-out input.
+
+**Fixes:** Start/rebuild acknowledgement validation, explicit reconciliation and
+separate-run consent, uncertain answer/continue/approval guards, and reachable-API
+connection recovery. Targeted smoke checks pass after documenting one V03 setup
+correction; full fixed batches and CI are pending. Server contract follow-up and
+new decision-ID range requested in #298. Provider key/model are absent locally;
+paid spend remains $0 of $5.
+
+
+## 2026-12-03 - Christophe (C-54 measured retests and publication)
+
+**Did:** Published the predeclared synthetic primary comparison (126/144 before,
+144/144 after), response-loss comparison (0/24 before, 24/24 after), and 72 fresh
+recovery/waiting cases. Original failures and all harness corrections are retained.
+Added a summary generator with denominator/matching checks, grader commands and
+linked report under web/reliability/c54. Campaign cases now join the regular
+HTTP/live browser suites and strict types. Actual provider spend remains $0.
+
+**Verification:** Full frontend check passed before the suite integration;
+1367 Python tests passed, 1 skipped, seven known native-Windows Bash deployment
+launch failures, coverage 94.09%. Fresh combined browser/CI gates are pending.
+
+**Next:** Publish PR, pass required checks, merge and deploy. Continue the five-hour
+campaign until 02:59:13 UTC. Independent C-53 reproduction, T-64 officer/semantic
+results and J-28 Google delivery proof remain explicit owner dependencies. #298
+requests server recovery semantics and a new Christophe decision-ID allocation.
+
+
+## 2026-12-03 - Christophe (C-54 merge integration)
+
+**Did:** Synced Tatiana's merged planning fixes and #319, retaining complete-field
+approval and proposal missing-state behavior. Resolved EventDetail/NewEvent
+conflicts by combining readiness and uncertain-write guards. A focused regression
+found Save and approve's new rebuild entry point needed the same guard; initial
+I01 failed 2/2, fixed I01 passed 2/2, fresh uncertain-save I02 passed 2/2. Preserved
+all integration receipts. Added configurable synthetic API port to avoid an
+unrelated local service on 8001 without stopping it.
+
+**Next:** Pass final combined CI for #313, merge and deploy exact green revision.
+The overnight goal was paused; this is Chris's separately authorized merge task.
+
+
+**C-54 final CI follow-up:** CI 47059167195 passed HTTP/live, backend, quality,
+audit and container gates, but the two demo AI-failure cases expected ordinary
+retry. The demo injects a definite rejection before any local write. Scoped
+start uncertainty to real HTTP, retained the original demo retry, and added an
+assertion proving zero demo runs were saved. Both targeted demo cases pass;
+fresh full CI is required. The original failed CI run remains linked on #313.
