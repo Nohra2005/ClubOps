@@ -276,6 +276,7 @@ def _open(base: RuleVerdict, rule: KnowHowItem, reason: str, question: str | Non
     )
 
 
+OPEN_REASON = "the event's details leave it open"  # the model asked but gave no reason (F-690)
 CABINET_REASON = "only the club's cabinet attends; ask OSA whether such a gathering needs it"
 
 
@@ -365,7 +366,7 @@ def read_answer(
     if judged.verdict == "ask":
         if base.verdict is not Applicability.UNCERTAIN:
             return base  # a recorded fact settles it ("AUB students only"): a guess never reopens it (F-604)
-        return _open(base, rule, judged.reason, judged.question, judged.ask_who)
+        return _open(base, rule, judged.reason or OPEN_REASON, judged.question, judged.ask_who)
     has_quote = bool(judged.quote and judged.quote.strip())
     if (judged.verdict == "applies" and not has_quote) or (has_quote and not quote_found(judged.quote, spec, facts)):
         why = f"the model's words are not in the event ({judged.reason})"

@@ -156,6 +156,9 @@ claimed fixed until it is merged and deployed.
 14. **The debug log is off in production.** `CLUBOPS_DEBUG_LOG` is empty in prod, so a failed live run leaves
     only the normal traces and error messages; reproducing it needs the debug log switched on and the run
     repeated.
+15. **A planning run cut off by a restart is not resumed** (F-697, D-376). If the server restarts mid-plan, the run is shown as
+    failed and the cabinet starts it again. This check assumes one API worker; with several workers a run being
+    planned by another worker would look cut off.
 
 ## Hidden navigation
 
@@ -228,7 +231,7 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - A session issued in the same millisecond as an activation, for someone whose place changed, is refused too; that person signs in again.
 - A handover interview (C-55) the outgoing officer did not send before activation stays open, because they can no longer sign in to answer it. The president can cancel it from Cabinet turnover and start a new one for whoever holds the role now. Nothing stops activation while a handover is open.
 
-## Not done in time (closed 3 December, D-359)
+## Not done in time (closed 3 December, D-375)
 
 These tasks were closed without being done. They needed real people or dates we no longer have:
 - **No real pilot event (T-32).** ClubOps was not used to plan a real Running Club event from start to finish. Our evidence comes from synthetic and past events only.
