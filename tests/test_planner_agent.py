@@ -1892,6 +1892,18 @@ def test_a_quote_of_a_recorded_fact_is_found_the_way_the_judge_is_told_to_write_
         assert not quote_found(invented, spec), invented
 
 
+def test_an_open_rule_the_model_gave_no_reason_for_still_says_why() -> None:
+    """F-690 (live C05): the judge asked about mass e-mail with an empty reason, so the plan row was bare."""
+    from clubops.agent.rules_check import judge
+    from clubops.agent.rules_judge import OPEN_REASON, JudgedRule, read_answer
+
+    r = rule("kh-no-mass")
+    spec = EventSpec(event_id="ev-open", club_id=CLUB, revision=1)
+    base = judge(spec, r)
+    row = JudgedRule(item_id=r.item_id, verdict="ask", reason="", question="Will you send mass e-mail?")
+    assert read_answer(base, r, row, spec).reason == OPEN_REASON
+
+
 def test_a_rebuild_keeps_the_habit_steps_the_first_plan_kept(memory: KnowHowStore, directory: Directory) -> None:
     """F-657 (UI test, 3 Dec, a hike): the first plan left a run's steps out; the rebuild after the Edit details box,
     approved without a second look, added four of them. The same words were read differently the second time. A
