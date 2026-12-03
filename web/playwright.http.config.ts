@@ -6,6 +6,7 @@ export default defineConfig({
   testIgnore: [],
   testMatch: [
     'contracts.spec.ts',
+    'handover-reference-http.spec.ts',
     'reliability-c54-http.spec.ts',
     'reliability-c54-followup.spec.ts',
     'google-connections.spec.ts',

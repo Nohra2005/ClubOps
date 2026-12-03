@@ -354,3 +354,18 @@ in #298; no identifier outside Christophe's range was taken.
 
 | D-207 | 2026-12-03 | J-31 retains original bytes and metadata together in a private SQLite library per club, under originals/*.db. Authenticated routes download exact bytes; IDs and source references identify versions independently of filenames. | Files on disk with separate metadata commits; text-only retention | Atomic file/metadata writes avoid orphan records, and the existing recursive .db backup includes the library. Existing metadata-only records remain visible. Cost: more disk and backup space; no automatic purge. | decided |
 | D-208 | 2026-12-03 | Checked email MIME attachments are retained and deduplicated without AI. Older accepted mail is backfilled once after source/fingerprint revalidation. Reading attachments and selecting a raster club logo each require an explicit authorized action. Failed extraction retains the original and checkpoints completed batches; an interrupted lease expires after 15 minutes. | Automatically learn every attachment or select a signature image as the logo | Retention preserves evidence without granting authority or buying background model reads. PNG/JPEG/WebP can be previewed; other files are downloads. | decided |
+
+
+### C-55 handover interaction (3 Dec; decision allocation pending #298/#321)
+
+Replace the raw gap sidebar with one optional-answer interview form and named,
+plain open questions on the role reference. Preserve exact unsent text in scoped
+tab storage, distinguish acknowledged submission from approval, and reconcile
+uncertain sends before retry. The interview is a focused task: its back link and
+header navigation remain, while the floating dock is omitted so it does not cover
+answer fields on a phone. Approved references and existing server routes remain.
+The spec assigns new planner/endpoints to Tatiana and says nothing is built;
+frontend view models and example questions are explicit demo fixtures, not an
+invented HTTP contract. #321 requests the actual interface and outgoing identity
+rules. Current HTTP Turnover gains useful read-only cabinet/reference/work links
+without a fake Start button. No new decision number outside Christophe's range.

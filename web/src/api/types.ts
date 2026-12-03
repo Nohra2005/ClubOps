@@ -1,4 +1,5 @@
 import type { TurnoverState } from '../turnover/model';
+import type { HandoverInterview } from '../handover/interview';
 
 /** Frontend view models from the UI spec. These do not change the Python contracts. */
 export type Role =
@@ -103,7 +104,7 @@ export interface Source {
   item_id: string;
   label: string;
   quote?: string;
-  kind?: 'document' | 'email' | 'note' | 'debrief';
+  kind?: 'document' | 'email' | 'note' | 'debrief' | 'interview';
   authority?: 'official_document' | 'office_email' | 'stated_by_president';
 }
 export interface Provenance {
@@ -464,6 +465,7 @@ export interface SetupStep {
   rules_count: number;
 }
 export interface Workspace {
+  handover_interviews?: Partial<Record<Role, HandoverInterview>>;
   turnover?: TurnoverState;
   events: EventDetail[];
   review: ReviewCard[];

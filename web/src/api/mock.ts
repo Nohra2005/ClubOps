@@ -1,6 +1,8 @@
 import { applyTurnover, initialTurnover, type TurnoverAction, localDate } from '../turnover/model';
 import { ApiError, type RequestOptions, type Transport } from './client';
 import { isShared } from './review-policy';
+import { isInterviewRole, type InterviewSubmission } from '../handover/interview';
+import { sampleInterview, submitSampleInterview } from '../handover/mockInterview';
 import {
   clubs,
   createWorkspace,
@@ -189,7 +191,95 @@ export function createMockTransport(
       throw new ApiError("ClubOps couldn't finish this. Nothing was saved or sent.", 503);
     let result: unknown;
 
-    if (path === '/__ui/turnover') {
+    if (path.startsWith('/__ui/handover-interviews')) {
+      const actor = data.members.find((member) => member.role === session.role);
+      if (!actor) throw new ApiError('This demo role has no cabinet member.', 403);
+      const interviews = (data.handover_interviews ??= {});
+      const part = path.split('/')[3];
+      if (!part && method === 'GET') result = Object.values(interviews);
+      else if (part === 'start' && method === 'POST') {
+        mutateAllowed(true);
+        const role = body.role;
+        if (!isInterviewRole(role)) throw new ApiError('Choose an outgoing cabinet role.', 422);
+        const outgoing = data.members.find(
+          (m) => m.member_id === body.member_id && m.role === role,
+        );
+        if (!outgoing)
+          throw new ApiError('This officer is no longer on the outgoing cabinet.', 409);
+        const term = data.turnover?.draft?.id;
+        if (!term) throw new ApiError('Save the next term before starting a handover.', 409);
+        let interview = interviews[role];
+        if (!interview || (interview.status === 'done' && interview.term_id !== term)) {
+          const preparation =
+            options.scenario === 'interview-fallback'
+              ? 'fallback'
+              : options.scenario === 'interview-cost-limit'
+                ? 'cost_limit'
+                : 'full';
+          if (
+            preparation !== 'full' &&
+            !data.knowledge.some((k) => k.item_id === 'kh-demo-unchecked-club-note')
+          )
+            data.knowledge.push({
+              item_id: 'kh-demo-unchecked-club-note',
+              title: 'The club equipment cupboard',
+              statement: 'Synthetic club equipment note: confirm who holds the cupboard key.',
+              tab: 'tips',
+              kind: 'procedure',
+              scope: 'club',
+              status: 'current',
+              last_checked: '2024-01-01',
+              sources: [],
+              history: [],
+              used_in: [],
+            });
+          interview = sampleInterview(club.id, term, role, outgoing, data.knowledge, preparation);
+          interviews[role] = interview;
+        } else if (
+          body.retry &&
+          interview.preparation === 'fallback' &&
+          interview.answered_count === 0
+        ) {
+          const refreshed = sampleInterview(club.id, term, role, outgoing, data.knowledge);
+          interviews[role] = interview = {
+            ...refreshed,
+            id: interview.id,
+            revision: interview.revision + 1,
+          };
+        }
+        result = interview;
+      } else {
+        if (!isInterviewRole(part)) throw new ApiError('Unknown handover role.', 404);
+        const interview = interviews[part];
+        if (path.endsWith('/answers') && method === 'POST') {
+          if (!interview) throw new ApiError('This handover has not started.', 404);
+          if (options.scenario === 'interview-extraction-error')
+            throw new ApiError(
+              'Your answers could not be sent for review. They are kept here. Please try again.',
+              503,
+            );
+          const submitted = submitSampleInterview(
+            interview,
+            body as unknown as InterviewSubmission,
+            actor,
+          );
+          interviews[part] = submitted.interview;
+          for (const statement of submitted.statements) {
+            const card = addFact(data, statement, `Handover: ${roleLabels[part]} · ${actor.name}`);
+            card.source.kind = 'interview';
+          }
+          result = submitted.interview;
+          if (options.scenario === 'interview-lost-response') {
+            save(data);
+            throw new ApiError(
+              'Sending was not confirmed. Check saved status before trying again.',
+              503,
+            );
+          }
+        } else if (method === 'GET') result = interview ?? null;
+        else throw new ApiError('Choose a valid handover action.', 422);
+      }
+    } else if (path === '/__ui/turnover') {
       const actor = data.members.find((member) => member.role === session.role);
       if (!actor) throw new ApiError('This demo role has no cabinet member.', 403);
       if (method === 'GET') {
