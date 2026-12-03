@@ -117,6 +117,11 @@ still let a plan through with proposal details open in the Edit details box (F-6
 person asked for is checked by the server, and the page leads straight to the fix (the box opens, one save
 rebuilds and approves) instead of a disabled button.
 
+A race the club only joined (members sign up on another organization's site) got the club's own race habit and the
+OSA forms as tasks (F-651): nothing could say "someone else organizes this", so every rule and habit step assumed the
+club did. Lesson: when plans are wrong across many rules, look for a missing fact in the model of the world, not for
+a better prompt; and a list that was written for one kind of event must be judged step by step against each event.
+
 ## 6. Deploying is manual and fragile
 
 - Deploys run by hand through the Azure serial console, which garbles multi-line pastes. We use one line:

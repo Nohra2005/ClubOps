@@ -150,6 +150,7 @@ export function eventFor(
     end_time: '18:30',
     venue: 'Campus meeting point',
     audience: 'AUB students only',
+    organizer: 'Our club',
     expected_attendance: '30–40',
     budget: '0',
     sponsors: clubName === 'Running Club' ? 'yes' : '',

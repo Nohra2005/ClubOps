@@ -14,6 +14,7 @@ export const fieldLabels: Record<keyof EventFields, string> = {
   end_time: 'Ending time',
   venue: 'Place',
   audience: 'Audience',
+  organizer: 'Who organizes it?',
   expected_attendance: 'Expected people',
   budget: 'Budget (USD)',
   sponsors: 'Will there be sponsors?',

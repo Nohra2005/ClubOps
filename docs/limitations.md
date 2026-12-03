@@ -93,7 +93,7 @@ claimed fixed until it is merged and deployed.
     the old date, and the Description box shows it until the cabinet edits it (the page says so).
 16. **Which club-habit steps fit an event is the model's judgement** (F-642, D-339). When the planner matches a
     habit, it leaves out the steps the event's facts rule out (a sponsor step when the cabinet said no sponsors)
-    and the plan's step note says which and why. It may still keep a step that does not fit. A habit task cannot
+    and the plan's step note says which and why. Every step of a chosen habit must be judged (F-651), but it may still keep a step that does not fit. A habit task cannot
     be marked not needed, so a wrongly kept or left-out step is fixed by correcting the facts in Edit details and
     rebuilding the plan.
 17. **Which habit steps feed the OSA proposal is the model's judgement** (F-644, D-340). Those it names are due

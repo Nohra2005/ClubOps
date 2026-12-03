@@ -116,6 +116,7 @@ export interface EventFields {
   end_time: string;
   venue: string;
   audience: string;
+  organizer: string;
   expected_attendance: string;
   budget: string;
   sponsors: string;

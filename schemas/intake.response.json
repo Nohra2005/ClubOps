@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.15.0 \u00b7 capability intake 0.2.2 \u00b7 generated",
+  "$comment": "clubops 0.16.0 \u00b7 capability intake 0.2.2 \u00b7 generated",
   "$defs": {
     "Admission": {
       "enum": [
@@ -462,6 +462,18 @@
           "default": null,
           "title": "Needs Materials"
         },
+        "organizer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Organizer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "who runs the event; unknown is read as the club (Edit details shows it as a default to check)"
+        },
         "revision": {
           "description": "bumped on every change; downstream outputs record the revision they used",
           "minimum": 1,
@@ -809,6 +821,15 @@
       ],
       "title": "Money",
       "type": "object"
+    },
+    "Organizer": {
+      "description": "Who runs the event. Not an OSA form question: it tells the rule check and the habits whether the club runs\nthe event or its members only take part in one another organization runs, such as an outside race (F-651).",
+      "enum": [
+        "club",
+        "other_organization"
+      ],
+      "title": "Organizer",
+      "type": "string"
     },
     "Origin": {
       "description": "Where a value came from. ``INFERRED`` values must be checked by a human.",

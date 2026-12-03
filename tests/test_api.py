@@ -313,6 +313,7 @@ def test_every_field_the_edit_box_shows_is_read_back(client: TestClient, scripts
         "audience": "AUB students only",
         "has_prizes": "yes",
         "catering": "yes",
+        "organizer": "Another organization; our members take part",
     }
     covered = {"title", "date", "time", "end_time", "venue", "description"}  # read back by the older tests
     assert set(before) == set(edits) | covered  # a new box field must be read back too
@@ -320,7 +321,12 @@ def test_every_field_the_edit_box_shows_is_read_back(client: TestClient, scripts
     assert {k: after[k] for k in edits} == edits | {"partner_clubs": "hiking-club"}
     no = client.patch(url, json={"fields": {"sponsors": "no"}}, headers=HEADERS).json()
     assert no["fields"]["sponsors"] == "no" and no["fields"]["budget"] == "120.50"
-    for bad in ({"audience": "Club members"}, {"sponsors": "maybe"}, {"expected_attendance": "lots"}):
+    for bad in (
+        {"audience": "Club members"},
+        {"organizer": "NAC"},
+        {"sponsors": "maybe"},
+        {"expected_attendance": "lots"},
+    ):
         assert client.patch(url, json={"fields": bad}, headers=HEADERS).status_code == 422, bad
 
 
