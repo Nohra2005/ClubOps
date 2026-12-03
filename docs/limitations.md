@@ -225,3 +225,11 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).
 - A session issued in the same millisecond as an activation, for someone whose place changed, is refused too; that person signs in again.
 - A handover interview (C-55) the outgoing officer did not send before activation stays open: they can no longer sign in to answer it, and starting one for that role again returns the old one. Send handovers before activating. Removing a member from Cabinet has the same effect.
+
+## Not done in time (closed 3 December, D-358)
+
+These tasks were closed without being done. They needed real people or dates we no longer have:
+- **No real pilot event (T-32).** ClubOps was not used to plan a real Running Club event from start to finish. Our evidence comes from synthetic and past events only.
+- **No volunteer handover test (T-33).** The blind test with 8 volunteers (`eval/handover-test.md`) was not run, so we have no measured claim that ClubOps makes a handover faster.
+- **Drafts not checked by the cabinet (J-07, J-08).** All eight draft writers are tested on synthetic data, but no cabinet member confirmed a draft could be sent without edits.
+- **No measured new-club learning curve (J-20).** The staged runner exists; onboarding ASME as the second club takes its place.
