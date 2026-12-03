@@ -993,9 +993,8 @@ export default function EventDetail() {
             )}
             {tab === 'drafts' && (
               <>
-                <p className="inline-note">
-                  Write only what you need. Each Write draft or Rewrite click uses AI. All text
-                  stays a draft until you copy or open it.
+                <p className="inline-note draft-intro">
+                  AI writes a draft only when you click. Nothing is sent until you copy or open it.
                 </p>
                 <div className="draft-grid">
                   {(
