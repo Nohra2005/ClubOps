@@ -74,6 +74,10 @@ claimed fixed until it is merged and deployed.
 13. **Each text box has a length limit** (an answer to a planner question holds 1000 characters). A longer paste
     is cut by the browser; from 90% of the limit the box shows its count, and at the limit it says the end was
     not kept, so the person can shorten it or add the rest later (F-634).
+14. **A draft's tone is the model's judgement** (F-639, D-336). The cabinet picks Usual, Casual (with emoji) or
+    Formal; the model is told to keep every name, number, link and contact exact in any tone. Code does not check
+    that a formal draft has no emoji or that no fact was dropped, because a draft may rightly leave a fact out.
+    Every draft stays a draft: read it before sharing, edit it in the box, or rewrite it with another tone.
 
 ## Evaluation
 

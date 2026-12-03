@@ -66,7 +66,7 @@ from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
 from clubops.contracts.calendar import ItemStatus as CalendarStatus
 from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceRef, Untrusted
-from clubops.contracts.drafts import Draft, DraftRequest, DraftType
+from clubops.contracts.drafts import Draft, DraftRequest, DraftType, Tone
 from clubops.contracts.event import Audience, EventSpec, EventStatus, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
@@ -178,6 +178,7 @@ class PlanBody(BaseModel):
 
 class DraftBody(BaseModel):
     instruction: str | None = Field(default=None, max_length=1000)
+    tone: Tone = Tone.USUAL  # an unknown tone is refused with 422, never passed to the model
 
 
 class ProposalAnswerBody(BaseModel):
@@ -1436,6 +1437,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             event_id=event_id,
             draft_type=kind,
             instruction=untrusted(instruction, SourceKind.USER_INPUT, f"draft/{event_id}") if instruction else None,
+            tone=body.tone,
         )
         writer = draft_whatsapp if kind in WHATSAPP_DRAFTS else draft_template
         try:

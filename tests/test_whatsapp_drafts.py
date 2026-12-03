@@ -38,7 +38,7 @@ def test_whatsapp_uses_only_approved_examples_from_this_club_and_redacts() -> No
     assert (draft.event_id, draft.draft_type, draft.template_version) == (
         "ev-example",
         DraftType.WHATSAPP_ANNOUNCEMENT,
-        "whatsapp-style-1",
+        "whatsapp-style-2",
     )
     assert model.prompt is not None
     payload = json.loads(model.prompt.user)

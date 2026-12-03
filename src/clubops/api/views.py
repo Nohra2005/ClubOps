@@ -368,6 +368,7 @@ def draft(d: Draft) -> dict[str, Any]:
         "template_version": d.template_version,
         "based_on": d.based_on,
         "state": d.state,
+        "tone": d.tone.value,
     }
     if d.subject is not None:
         out["subject"] = d.subject

@@ -12,6 +12,7 @@ import type {
   CalendarData,
   ChatReply,
   Draft,
+  DraftTone,
   DraftType,
   EventDetail,
   EventFields,
@@ -226,11 +227,11 @@ export class ApiClient {
       body: fields,
     });
   }
-  async draft(id: string, type: DraftType, instruction?: string) {
+  async draft(id: string, type: DraftType, instruction?: string, tone: DraftTone = 'usual') {
     try {
       const value = await this.request<unknown>(
         `/events/${encodeURIComponent(id)}/drafts/${type}`,
-        { method: 'POST', body: { instruction }, publicErrorDetail: 'plain' },
+        { method: 'POST', body: { instruction, tone }, publicErrorDetail: 'plain' },
       );
       return this.mode === 'http' ? readDraft(value, id, type) : (value as Draft);
     } catch (error) {

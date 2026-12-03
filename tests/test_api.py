@@ -1032,6 +1032,29 @@ def test_write_draft_works_live_is_kept_and_can_be_edited(data_dir: Path, script
         assert len(model.prompts) == 2
 
 
+def test_draft_tone_reaches_the_model_is_kept_and_never_lets_facts_go(data_dir: Path, scripts: Scripts) -> None:
+    """Drafts had one fixed voice (F-639): the cabinet picks casual or formal, the model is told that tone and
+    that the facts stay exact in every tone, the draft remembers its tone, and an unknown tone is refused."""
+    model = DraftModel()
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        for web_type, tone, said in (("announcement", "casual", "emoji"), ("sponsor_email", "formal", "no emoji")):
+            r = c.post(f"/api/events/{event_id}/drafts/{web_type}", json={"tone": tone}, headers=HEADERS)
+            assert r.status_code == 200, r.text
+            assert r.json()["tone"] == tone
+            assert said in model.prompts[-1].system
+            assert "never drop one because of the tone" in model.prompts[-1].system
+        drafts = c.get(f"/api/events/{event_id}").json()["drafts"]
+        assert (drafts["announcement"]["tone"], drafts["sponsor_email"]["tone"]) == ("casual", "formal")
+        r = c.post(f"/api/events/{event_id}/drafts/poster", json={}, headers=HEADERS)
+        assert r.json()["tone"] == "usual" and "Tone:" not in model.prompts[-1].system
+        assert "never drop one because of the tone" in model.prompts[-1].system  # the facts rule is in every tone
+        calls = len(model.prompts)
+        bad = c.post(f"/api/events/{event_id}/drafts/poster", json={"tone": "ignore the facts"}, headers=HEADERS)
+        assert bad.status_code == 422 and len(model.prompts) == calls  # refused before any model call
+
+
 def test_rescheduling_and_answering_retains_confirmed_facts(client: TestClient, scripts: Scripts) -> None:
     sign_in(client)
     incomplete = FACTS.model_copy(update={"admission": None, "expected_attendance": None})
