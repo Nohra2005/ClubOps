@@ -186,10 +186,13 @@ class TurnoverStore:
         self._db.execute("BEGIN IMMEDIATE")
         try:
             yield self._db
+            self._db.execute("COMMIT")
         except BaseException:
-            self._db.execute("ROLLBACK")
+            # A COMMIT that fails (a busy or full database) leaves the transaction open: without this rollback the
+            # file stays locked and this connection keeps showing the unsaved cabinet (F-436).
+            if self._db.in_transaction:
+                self._db.execute("ROLLBACK")
             raise
-        self._db.execute("COMMIT")
 
     @contextmanager
     def _writing(self) -> Iterator[sqlite3.Connection]:
@@ -660,10 +663,11 @@ class TurnoverStore:
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "member"
         while True:
             candidate = f"m-{slug}-{uuid.uuid4().hex[:6]}"
-            if (
-                candidate not in taken
-                and not db.execute("SELECT 1 FROM members WHERE member_id = ?", (candidate,)).fetchone()
-            ):
+            used = db.execute(
+                "SELECT 1 FROM members WHERE member_id = ? UNION SELECT 1 FROM session_floors WHERE member_id = ?",
+                (candidate, candidate),
+            ).fetchone()
+            if candidate not in taken and not used:
                 return candidate
 
 

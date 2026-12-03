@@ -575,3 +575,49 @@ def test_concurrent_activations_with_different_tokens_switch_the_cabinet_once(ap
     assert sorted(outcomes) == [200, 409, 409, 409]
     with closing(sqlite3.connect(data_dir / "general.db")) as db:
         assert db.execute("SELECT COUNT(*) FROM cabinet_terms").fetchone()[0] == 1
+
+
+def test_a_failed_commit_releases_the_database_and_keeps_the_old_cabinet(app: TestClient, data_dir: Path) -> None:
+    president = browser(app, PRESIDENT)
+    state = ready(president)
+    before = roster(data_dir)
+    members = MemberStore(data_dir)
+    store = TurnoverStore(data_dir, members, ClubRoles(data_dir, members))
+    store._db.execute("PRAGMA busy_timeout = 50")
+    actor = members.by_email(PRESIDENT)
+    assert actor is not None
+    body = ActivateBody(draft_id=state["draft"]["id"], revision=state["revision"], request_id=uuid.uuid4().hex)
+    with closing(sqlite3.connect(data_dir / "general.db", isolation_level=None)) as reader:
+        reader.execute("BEGIN")
+        reader.execute("SELECT * FROM members").fetchall()  # an open read: every write runs, the COMMIT cannot
+        with pytest.raises(TurnoverError) as refused:
+            store.activate(actor, body, NOW, NOW.date())
+        assert refused.value.status == 503
+        reader.execute("COMMIT")
+    assert roster(data_dir) == before  # nothing saved and nothing left locked
+    assert president.get("/api/me").status_code == 200
+    store.activate(actor, body, NOW, NOW.date())  # the same connection works again
+    assert roster(data_dir) != before
+
+
+@pytest.mark.parametrize("how", ["turnover", "cabinet"])
+def test_a_removed_members_id_is_never_given_to_someone_else(app: TestClient, data_dir: Path, how: str) -> None:
+    president = browser(app, PRESIDENT)
+    vice = browser(app, VP)
+    old = MemberStore(data_dir).by_email(VP)
+    assert old is not None
+    if how == "turnover":
+        only = {"name": "Synthetic President", "email": PRESIDENT, "role_key": "president"}
+        state = ready(president, officers=[only])
+        assert activate(president, state).status_code == 200
+    else:
+        gone = president.request("DELETE", "/api/cabinet", json={"member_id": old.member_id}, headers=HEADERS)
+        assert gone.status_code == 204
+    added = president.post(
+        "/api/cabinet",
+        json={"name": old.name, "email": "namesake@example.org", "role_key": "treasurer"},
+        headers=HEADERS,
+    )
+    assert added.status_code == 201, added.text
+    assert added.json()["member_id"] != old.member_id
+    assert vice.get("/api/me").status_code == 401

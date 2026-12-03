@@ -217,3 +217,4 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 - Choosing which advisers stay is in the API (`keep_advisers`) but not on the screen: the screen keeps every current adviser.
 - Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).
 - A session issued in the same millisecond as an activation, for someone whose place changed, is refused too; that person signs in again.
+- A handover interview (C-55) the outgoing officer did not send before activation stays open: they can no longer sign in to answer it, and starting one for that role again returns the old one. Send handovers before activating. Removing a member from Cabinet has the same effect.

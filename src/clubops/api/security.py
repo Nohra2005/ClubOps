@@ -151,7 +151,8 @@ class MemberStore:
                 )
             self._db.execute("UPDATE members SET role_key = role WHERE role_key IS NULL OR role_key = ''")
             # C-39 (D-213): a turnover ends the sessions of everyone whose place in the cabinet changed. A session
-            # issued before ``not_before_ms`` for that member id is refused; the person signs in again.
+            # issued before ``not_before_ms`` for that member id is refused; the person signs in again. Removing a
+            # member writes one too, which also retires the id.
             self._db.execute(
                 "CREATE TABLE IF NOT EXISTS session_floors (member_id TEXT PRIMARY KEY, not_before_ms INTEGER NOT NULL)"
             )
@@ -235,7 +236,8 @@ class MemberStore:
             raise ValueError("only cabinet members and the adviser have accounts")
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "member"
         member_id, n = f"m-{slug}", 1
-        while self.get(member_id) is not None:
+        # A removed member's id keeps its session floor and is never handed out again (F-437).
+        while self.get(member_id) is not None or self.session_floor(member_id):
             n += 1
             member_id = f"m-{slug}-{n}"
         return (member_id, club_id, name.strip(), email, role.value, role_key or legacy_key(role))
@@ -253,7 +255,12 @@ class MemberStore:
     def remove(self, club_id: str, member_id: str) -> bool:
         with self._lock, self._db:
             cur = self._db.execute("DELETE FROM members WHERE member_id = ? AND club_id = ?", (member_id, club_id))
-            return cur.rowcount == 1
+            if cur.rowcount != 1:
+                return False
+            self._db.execute(
+                "INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (member_id, int(time.time() * 1000))
+            )
+            return True
 
 
 # ------------------------------------------------------------------ google
