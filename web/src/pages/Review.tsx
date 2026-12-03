@@ -28,6 +28,7 @@ import {
 import { useAction, useResource } from '../hooks';
 import CardLifecyclePreview from '../inbox/CardLifecyclePreview';
 import { RuleScopeField, scopeEdit, type RuleScope } from '../knowledge/RuleScope';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 function ReviewSource({ source }: { source: Source }) {
   return (
@@ -472,7 +473,7 @@ function ReviewItem({
           {dialog === 'edit' ? (
             <label className="field">
               <span>Proposed statement</span>
-              <textarea
+              <LimitedTextarea
                 rows={5}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -483,7 +484,7 @@ function ReviewItem({
           ) : (
             <label className="field">
               <span>Reason (optional)</span>
-              <textarea
+              <LimitedTextarea
                 rows={4}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

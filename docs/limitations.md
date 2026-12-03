@@ -68,6 +68,9 @@ claimed fixed until it is merged and deployed.
     both show "No" as "Default · check this" (D-329); otherwise the row stays empty and says why. Every empty
     or guessed row says what to do, and the cabinet can type the answer on the tab. Events planned before
     F-629 keep their empty catering fields until the plan is rebuilt.
+13. **Each text box has a length limit** (an answer to a planner question holds 1000 characters). A longer paste
+    is cut by the browser; from 90% of the limit the box shows its count, and at the limit it says the end was
+    not kept, so the person can shorten it or add the rest later (F-634).
 
 ## Evaluation
 

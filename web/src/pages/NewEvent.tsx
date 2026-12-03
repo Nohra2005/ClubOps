@@ -9,6 +9,7 @@ import { EventFieldsForm, validateEventFields } from '../components/EventFieldsF
 import { PageHeading, ErrorNotice } from '../components/ui';
 import { AiActivity } from '../components/AiActivity';
 import { useAction } from '../hooks';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 export default function NewEvent() {
   const { api, me, hasFeature, refresh } = useApp();
@@ -108,7 +109,7 @@ export default function NewEvent() {
           >
             <label className="field">
               <span className="sr-only">Describe your event</span>
-              <textarea
+              <LimitedTextarea
                 rows={7}
                 required
                 minLength={5}

@@ -1,5 +1,6 @@
 import type { EventFields, Provenance } from '../api/types';
 import { OriginTag, SourceChip } from './ui';
+import { LimitedTextarea } from './LimitedTextarea';
 
 export const fieldLabels: Record<keyof EventFields, string> = {
   title: 'Event title',
@@ -66,7 +67,7 @@ export function EventFieldsForm({
               <OriginTag origin={origins[key]?.origin ?? (fields[key] ? 'stated' : 'missing')} />
             </span>
             {key === 'description' ? (
-              <textarea
+              <LimitedTextarea
                 value={fields[key]}
                 onChange={(e) => onChange({ ...fields, [key]: e.target.value })}
                 rows={4}

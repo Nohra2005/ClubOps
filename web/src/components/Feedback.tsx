@@ -3,6 +3,7 @@ import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { useAction } from '../hooks';
 import { ErrorNotice, Modal } from './ui';
+import { LimitedTextarea } from './LimitedTextarea';
 
 export function Feedback({ id }: { id: string }) {
   const { api, canEdit, notify } = useApp();
@@ -50,7 +51,7 @@ export function Feedback({ id }: { id: string }) {
         >
           <label className="field">
             <span>Help us understand</span>
-            <textarea
+            <LimitedTextarea
               rows={4}
               value={reason}
               onChange={(e) => setReason(e.target.value)}

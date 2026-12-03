@@ -9,6 +9,7 @@ import { AiActivity } from '../components/AiActivity';
 import { useAction, useResource } from '../hooks';
 import StarterChecklist from '../components/StarterChecklist';
 import ForwardingPanel from '../inbox/ForwardingPanel';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 export default function Setup() {
   const { api, me, isPresident, refresh } = useApp();
@@ -157,7 +158,7 @@ export default function Setup() {
             >
               <label className="field">
                 <span className="sr-only">Your setup answer</span>
-                <textarea
+                <LimitedTextarea
                   autoFocus
                   rows={5}
                   maxLength={2000}
