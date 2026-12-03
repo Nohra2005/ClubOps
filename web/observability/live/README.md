@@ -10,9 +10,10 @@ Administrator credentials stay in the private host settings and local access
 receipt; they are never committed. C-26 remains doing for the report screenshot
 and detailed model metrics that depend on feature-owner traces.
 
-The main dashboard has six widgets: monitoring status, server error rate,
+The main dashboard has seven widgets: monitoring status, server error rate,
 recorded planner spend this month, successful plans this month, API response-time
-trend, and active alert count. Status refers to the exporter, not a synthetic
+trend, active alert count, and cost per successful plan (D-223, added after the
+1 December verification). Status refers to the exporter, not a synthetic
 claim that every app feature works. Missing data stays unavailable; an idle API
 shows "No traffic" rather than an invented error rate. Detailed model/route
 series remain available in Prometheus without crowding the overview.
@@ -28,10 +29,14 @@ number. It never exports arbitrary diagnostics. See `tests/test_live_monitoring.
 
 Planner figures come from the existing reports, using Beirut calendar months.
 Planner and model spend overlap and must not be added together. Detailed model
-metrics remain unavailable until their owner records them through the reporting
-contract. The coverage metric explicitly shows zero when they are absent; token
-and model-latency measurements are omitted. HTTP latency is measured at Caddy,
-not inferred to be model latency. HTTP counters restart with the observer.
+metrics come from the per-call trace lines the app writes to each club's
+`reports/<club>/traces.jsonl` (J-37): `clubops_month_model_*{feature=...}` and
+`clubops_detailed_model_metrics_available 1`. Until a month has a traced call the
+coverage metric shows zero and the token and model-latency measurements are omitted.
+`latency_ms` is a monthly sum per feature, not a percentile. HTTP latency is measured
+at Caddy, not inferred to be model latency. HTTP counters restart with the observer.
+Cost per successful plan is `clubops_month_cost_per_successful_plan_usd`; it is absent
+until a plan completes in the month.
 
 The installer runs on the Linux host after deploying the exact verified main
 image and taking consistent SQLite backups. It preserves `production.env`,

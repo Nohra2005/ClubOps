@@ -252,7 +252,7 @@ class GoogleCalendarGateway:
                     status = response.status_code
                     if status != 429 and not (status == 403 and _google_code(response) in _RATE_LIMIT_REASONS):
                         break
-                    sleep(delay + random())  # noqa: S311 - retry jitter is not security-sensitive
+                    sleep(delay + random())  # noqa: S311 - retry jitter is not security-sensitive  # nosec B311
                     response = client.request(verb, target, headers=headers, json=payload, params=send)
                 return response
 

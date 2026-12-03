@@ -71,6 +71,7 @@ def draft_whatsapp(
         ),
         user=json.dumps(payload, ensure_ascii=False),
         max_tokens=DRAFT_TOKENS,
+        capability="draft",
     )
     return write_draft_text(request, prompt, model, budget, title=facts["title"])
 

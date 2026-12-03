@@ -12,7 +12,7 @@ import httpx
 
 from clubops.contracts.common import CABINET_ROLES
 
-TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint, not a secret
+TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpoint, not a secret  # nosec B105
 RENEW_HINT = (
     "Gmail key expired or was revoked. In Testing mode Google cancels it every 7 days: "
     "get a new refresh token in the OAuth Playground and replace CLUBOPS_GMAIL_REFRESH_TOKEN."

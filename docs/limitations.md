@@ -242,3 +242,13 @@ These tasks were closed without being done. They needed real people or dates we 
 - **No volunteer handover test (T-33).** The blind test with 8 volunteers (`eval/handover-test.md`) was not run, so we have no measured claim that ClubOps makes a handover faster.
 - **Drafts not checked by the cabinet (J-07, J-08).** All eight draft writers are tested on synthetic data, but no cabinet member confirmed a draft could be sent without edits.
 - **No measured new-club learning curve (J-20).** The staged runner exists; onboarding ASME as the second club takes its place.
+
+## Model call traces and cost per successful plan (J-37)
+
+- Traces start when J-37 is deployed. Earlier calls cannot be recovered, and no measured live figures are published yet.
+- A line is one `ModelClient.complete` call. The client's own HTTP retries (and its plain-JSON second request) are inside that one line; an attempt the provider billed but never answered shows no tokens.
+- Only model calls are written. Planner tools are timed in the saved run (`tool_ms`), and a line has no run id, so the calls of one plan cannot be grouped from the trace file. The optional OpenTelemetry exporter (C-25) is still not connected to the app.
+- `latency_ms` in the reports is a monthly sum per capability, not a median or percentile.
+- Nothing rotates or deletes `traces.jsonl`. The monitoring exporter refuses a report file over 16 MiB (roughly 40,000 calls for one club) and then shows no monthly figures for any club. One damaged line has the same effect there, and hides that club's model metrics in Settings until the line is removed by hand.
+- Cost per successful plan counts planning runs only (planner and rule judge), not drafts, chat or learning. A "successful plan" is a run that reached `done`: a rebuild counts again, a run saved without a day (F-626) counts, and approval is not required. It is not the evaluation's "successful packet".
+- A planner answer cut off at the length limit is counted in the trace line's cost but not in the run's cost or the plan's money limit (an older gap in `Budget`, seen during J-37, not changed), so cost per successful plan can be slightly low.

@@ -24,12 +24,12 @@
 | T3 | Unauthorized or tampered action | Authenticated actor, role check, same club, payload-hash binding, expiry | F-17 to F-19, F-21 |
 | T4 | Duplicate side effects on retry | Idempotency key per action | F-20 |
 | T5 | Personal data leaking through traces or logs | Traces carry metadata only; requester details are secrets held for one draft | F-29 |
-| T6 | Personal data leaking through the repo | Raw data never committed (`data/raw/` ignored); fixtures are synthetic; dependency audit in CI | `.gitignore`, CI |
+| T6 | Personal data leaking through the repo | Raw data never committed (`data/raw/` ignored); fixtures are synthetic; secret scan of the whole history and dependency audit in CI | `.gitignore`, `.github/workflows/ci.yml` |
 | T7 | Cross-club leakage | Every request scoped to the actor's club; only AUB-wide rules are shared | F-17, F-30 |
 | T8 | Hallucinated know-how presented as fact | Answers must cite or say "not known"; handover facts must cite verified items | F-22, F-23 |
 | T9 | Former officer keeps access | Access follows the role; transfer is an approved action | planned (Phase 2) |
 | T10 | Cost runaway (denial of wallet) | Per-packet budget with fallback | F-34, planned |
-| T11 | API key leak | Keys only in environment variables; `.env` ignored; never in code or traces | `.env.example` |
+| T11 | API key leak | Keys only in environment variables; `.env` ignored; never in code or traces; gitleaks fails CI on a committed key (it matches known patterns, so it can miss one, and a key it finds must still be revoked) | `.env.example`, `.gitleaks.toml` |
 
 ## Out of scope
 

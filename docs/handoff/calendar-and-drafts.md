@@ -666,3 +666,23 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **State:** Synthetic tests only; nothing deployed.
 
 **Next:** C-55 owner: let a new interview replace one left open by a departed officer.
+
+## 2026-12-03 - Joey: J-37 per-call model traces (feat/j37-per-call-traces)
+
+**Did:** `ModelClient.complete` writes one metadata-only line per call to the club's `reports/<club>/traces.jsonl` (new `model/trace.py`, `ModelRequest.capability`, club bound in `app.py` and `scripts/seed_club.py`). A damaged trace file no longer breaks `/api/usage`. Grafana overview got a cost-per-successful-plan panel; the figure itself already existed. Rubric map, API notes and limitations updated. D-222, D-223, F-455 to F-460. No contract or schema change. Cross-owner (Tatiana's backend, Christophe's reports and dashboard), requested by Joey.
+
+**State:** In review. Synthetic tests with a fake provider only; no live model call, nothing deployed. Check results are in the PR.
+
+**Next:** Tatiana and Christophe review; after a deploy, make one chat question and check that Settings shows `ask` model metrics and the exporter reports `clubops_detailed_model_metrics_available 1`. The new Grafana panel needs the monitoring files re-installed.
+
+**Open questions / blockers:** `Budget` does not count an answer cut off at the length limit (see limitations): fix it with the planner owner?
+
+## 2026-12-03 - Joey: J-16 secret scanning and security lint (feat/j16-secret-scanning)
+
+**Did:** Added the gitleaks `secrets` job and a Bandit step to `ci.yml`, `make security`, `.gitleaks.toml` and `[tool.bandit]` (D-221). gitleaks (full history, default rules): every hit is a false positive in two narrowly allowlisted places, replay lookup hashes in `tests/fixtures/learning-recordings/` and a synthetic test token in `tests/test_gmail_access.py`. Bandit: 10 findings once B101 is skipped (5 medium B608, 4 low B105, 1 low B311), none a real vulnerability; the one B608 over a database-supplied table name now accepts only a plain identifier. No behaviour change, so no failure-matrix row. `.github/` and `# nosec` comments in teammates' files, as Tatiana asked.
+
+**State:** In review. Local `make check`: lint, types, schemas, tasks and Bandit pass; 1539 tests pass, 1 skipped, and the 7 `tests/test_deploy_vm.py` tests fail on this Windows machine, as they do on plain `main`.
+
+**Next:** Independent review; after merge, confirm both gates are green on `main`.
+
+**Open questions / blockers:** Making `secrets` a required check needs repo admin (Tatiana): Settings -> Branches -> main -> required checks.

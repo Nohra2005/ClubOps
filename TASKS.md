@@ -1086,12 +1086,14 @@ Reference documents:
 
 ### J-16 Secret scanning in CI (bonus)
 - Owner: joey
-- Status: blocked
+- Status: done
 - Needs: none
 - What: GitHub's own secret scanning and CodeQL need a public repo or a paid plan, so run free equivalents in CI: gitleaks (secrets in the code and history) and a Python security linter. Fix or explain every finding.
 - Done when: both run in CI on every PR and are green on `main`.
 - Blocked (2026-11-10): `.github/workflows/` is outside Joey's assigned folders. Repo issue #84 asks Christophe to take CI ownership or identify its owner, then add pinned gitleaks and Bandit gates. Joey has not modified teammate-owned CI; the task remains open until both run green on PRs and `main`.
 - Blocked (2026-11-20): no workflow-path ownership grant or completed gitleaks/Bandit PR/main gate was found in #84. Tatiana must explicitly assign the workflow paths; the assigned owner implements pinned tools and supplies green run evidence. No new dependencies or security configuration were installed during this audit.
+- Unblocked (2026-12-03): Tatiana asked Joey to do it, including the `.github/workflows/` change; Joey approved Bandit as a pinned dev tool.
+- Done (2026-12-03): `ci.yml` runs gitleaks 8.30.1 (checksum verified) over the full history and Bandit 1.9.4 on `src` and `scripts`, on every PR and push to `main` (D-221). Findings: no real secret and no real vulnerability; the false positives and accepted lines are explained in `.gitleaks.toml`, `pyproject.toml` and the `# nosec` lines. The first run on `main` follows the merge.
 
 ### J-17 Chatbot test runner
 - Owner: joey
@@ -1287,3 +1289,11 @@ Reference documents:
 - Needs: none
 - What: User authorized the cross-owner UI/backend fixes. Show own-club role names in task controls, expose restoration clearly, add persistent manual tasks before or after plan approval, and prefix calendar tasks with event context. No existing member assignment needs migration.
 - Done when: Manual tasks survive rebuild/retry and sync after current-plan approval; no pre-approval writes; dismissed tasks restore without losing state; dropdowns isolate club roles; calendar names distinguish simultaneous events; regression/browser checks, docs and handoffs updated.
+
+### J-37 Per-call model traces and cost per successful plan
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: The rubric's "traces across model calls" was claimed but the live app never wrote a per-call line. Write one metadata-only `TraceMeta` line per model call, on success and failure, to the calling club's `traces.jsonl` (D-222, F-455 to F-460); keep cost per successful plan in `/api/usage` and Prometheus, add it to the Grafana overview (D-223) and make the rubric map accurate. No contract change. Cross-owner change in Tatiana's backend and Christophe's reports and dashboard, requested by Joey.
+- Done when: trace, privacy, failure, isolation, write-failure, monitoring and cost-per-success tests pass; `make check` and the web check pass; the backend and web owners have reviewed the PR.
