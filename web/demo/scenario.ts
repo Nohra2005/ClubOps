@@ -254,6 +254,21 @@ export class RehearsalScenario {
       if (name === `/runs/${RUN_ID}`) return ok(this.run(false));
       if (name === `/runs/${LIMIT_ID}`) return ok(this.run(true));
       if (name === '/cabinet') return ok([this.me().user]);
+      // The event page offers task owners from the club's own roles (J-32).
+      if (name === '/roles')
+        return ok({
+          roles: (['president', 'events'] as const).map((key) => ({
+            key,
+            name: key === 'president' ? 'President' : 'Events',
+            task_label: key,
+            features: [],
+            base: key === 'president',
+            editable: key !== 'president',
+            holders: key === 'president' ? 1 : 0,
+          })),
+          features: [],
+          task_labels: ['events'],
+        });
       if (name === '/calendar/connection' || name === '/inbox/gmail')
         return ok({
           state: 'not_set_up',
