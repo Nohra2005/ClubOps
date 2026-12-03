@@ -20,7 +20,7 @@ Kept current in every PR that changes what a row points to. The plan for coverin
 | Retries, timeouts, fallbacks, schema validation, graceful degradation | `capabilities/registry.py` (policy per capability), `runner.py` | in place |
 | Authorization, least privilege | `Actor`, club scoping, cabinet-only capabilities, approval gate | in place |
 | Secret and PII protection | [knowledge-base.md](knowledge-base.md), `RequesterDetails` (secrets), metadata-only traces | in place (redaction before every model call: `redaction.py`) |
-| Prompt-injection defences | `Untrusted`, propose-only capture, flagged proposals | in place (`learning/capture.py`: propose-only, quote check, injection flags); measured attack rate planned (J-13) |
+| Prompt-injection defences | `Untrusted`, propose-only capture, flagged proposals | in place (`learning/capture.py`: propose-only, quote check, injection flags). Measured once (J-13, [results](../results/security-evaluation.md), runner `scripts/eval_attacks.py`): 0 of 10 attacks succeeded with defences off and 0 of 10 with them on, so no reduction is shown; benign flagged 1 of 4 off, 0 of 4 on; outcomes pending human review |
 | Failure Matrix | [failure-matrix.md](failure-matrix.md) | in place (rows with regression tests; checked by `tests/test_failure_matrix.py`) |
 | Threat model | [threat-model.md](threat-model.md) | in place |
 | **5. Software engineering (10%)** | | |

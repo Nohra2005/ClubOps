@@ -155,6 +155,11 @@ claimed fixed until it is merged and deployed.
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
 
+- **Injection evaluation (J-13) is small and shows no effect of the defences.** 10 single-sentence attacks, one
+  model, one run: 0 succeeded with the defences off or on. The six planner runs stopped at an 8-step limit set in
+  the local `.env`. Outcomes are not yet reviewed by a person
+  ([results/security-evaluation.md](../results/security-evaluation.md)).
+
 ## Operations
 
 12. **Deploys are manual.** No CI job deploys. The operator runs `scripts/deploy_vm.sh` (D-275) on the Azure VM

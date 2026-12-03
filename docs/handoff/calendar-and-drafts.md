@@ -686,3 +686,13 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Next:** Independent review; after merge, confirm both gates are green on `main`.
 
 **Open questions / blockers:** Making `secrets` a required check needs repo admin (Tatiana): Settings -> Branches -> main -> required checks.
+
+## 2026-12-04 - Joey: J-13 measured attack rate (feat/j13-attack-eval)
+
+**Did:** Added `scripts/eval_attacks.py` (14 frozen cases through the real routes, defences on and off, only inside the script; hard spend cap; fake, replay and live modes) with tests. Ran it live once, $0.0787 of a $1.00 cap. Attacks: 0 of 10 off, 0 of 10 on; benign: 1 of 4 off (a malformed model reply, not a flag), 0 of 4 on. Report in `results/security-evaluation.md`; D-224, F-461 to F-463.
+
+**State:** In review. The rate shows no reduction from the defences. Outcomes are not yet human-reviewed. The local `.env` limits a plan to 8 steps, so the six planner runs stopped before finishing. Private outcomes, trace and recordings: `data/private/attack-eval/` (copied to the main checkout too).
+
+**Next:** Joey/Tatiana review A01, A02, A07, A08, B02 and B04 off in the trace. Decide whether to rerun the planner cases with `CLUBOPS_MAX_STEPS_PER_PLAN=60` (paid, about a few cents). A stronger corpus would hide instructions inside realistic content.
+
+**Open questions / blockers:** Does a failed model reply count as blocking ordinary content (B04 off)?
