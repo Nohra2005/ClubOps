@@ -445,6 +445,31 @@ export interface HandoverGuide {
   signed_off_at?: string;
   signed_off_by?: string;
 }
+export interface HandoverOverviewTask {
+  task_id: string;
+  event_id: string;
+  event: string;
+  title: string;
+  due: string;
+  state: TaskState;
+}
+/** One cabinet role: what is still open and moves to the next officer (read-only, no model call). */
+export interface HandoverOverviewRole {
+  role: Role;
+  name: string;
+  events: { event_id: string; title: string; start: string; status: EventStatus }[];
+  tasks: HandoverOverviewTask[];
+  approvals: HandoverOverviewTask[];
+  knowledge: {
+    count: number;
+    expiring: { item_id: string; title: string; valid_to: string; days_left: number }[];
+  };
+  needs_interview: boolean;
+}
+export interface HandoverOverview {
+  as_of: string;
+  roles: HandoverOverviewRole[];
+}
 export interface Usage {
   month: string;
   cost_usd: number;

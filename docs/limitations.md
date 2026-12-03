@@ -112,6 +112,12 @@ claimed fixed until it is merged and deployed.
     cabinet marks such a task not needed (F-652). The external-organization row can appear for a business that
     sponsors an event.
 
+15. **The handover overview is a snapshot, not a transfer.** `GET /api/handover-overview` lists each cabinet role's open
+    tasks, pending approvals, events and thin or soon-expiring knowledge. It does not move any task to a new owner
+    (that is still done on the event page), and a role counts as "needs an interview" by a simple rule (fewer than
+    3 role-specific approved facts, or one expiring within 30 days), not by judging how good the facts are. Demo mode
+    has no overview panel; it shows in the live app only.
+
 ## Evaluation
 
 9. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic

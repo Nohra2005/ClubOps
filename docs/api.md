@@ -59,6 +59,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Calendar | `POST /api/calendar/share-cabinet` | president only: `{queued}`; gives the current cabinet read-only access. Adding or removing a cabinet member does this by itself. |
 | Knowledge | `GET /api/knowledge?tab=&q=` | live (tabs rules, tips, contacts, sponsors, documents) |
 | Knowledge | `GET /api/knowledge/{item_id}` | live |
+| Handover overview | `GET /api/handover-overview` | live: per cabinet role held in the club, `tasks`, `approvals` (open OSA requirement tasks) and `events` that move to the next officer, plus `knowledge: {count, expiring[]}` and `needs_interview`; read-only, no model call |
 | Handover | `GET /api/handover/{role}` | live (C-19): current approved knowledge, all citations and explicit gaps; deterministic, no model call |
 | Settings | `GET /api/cabinet`, `POST /api/cabinet`, `DELETE /api/cabinet {member_id}` | live |
 | Settings | `POST /api/documents` (multipart `file`) | Original-library v1 below. Retains the original before reading; 10 MB maximum. Returns a document knowledge item; unsupported or unreadable input returns 422 with the saved original available in Documents. |

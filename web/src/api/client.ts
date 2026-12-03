@@ -23,6 +23,7 @@ import type {
   EventFields,
   EventSummary,
   HandoverGuide,
+  HandoverOverview,
   KnowledgeItem,
   KnowledgeTab,
   LateTask,
@@ -329,6 +330,11 @@ export class ApiClient {
   }
   handover(role: Role) {
     return this.request<HandoverGuide>(`/handover/${role}`);
+  }
+  /** HTTP only: demo data has no open-work summary yet, so the panel stays hidden there. */
+  async handoverOverview(): Promise<HandoverOverview | null> {
+    if (this.mode === 'demo') return null;
+    return this.request<HandoverOverview>('/handover-overview');
   }
   /** Synthetic preview adapters only until #321 publishes the production wire contract. */
   async handoverInterviews(): Promise<HandoverInterview[]> {
