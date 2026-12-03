@@ -67,6 +67,8 @@ connection errors in the model client and record the error type (live-round bug 
 - Our own scripted "cabinet replies" invented facts the event text did not say (Instagram posts for every
   event, 30 people at a 3-person meeting). Findings caused by the script are not counted as app bugs until the
   script is fixed.
+- The script also cut each reply at the 1000-character answer limit without saying so. On 3 Dec that dropped
+  T03's "Posters: none, Filming: none", and the report blamed the app (F-634). It now stops instead of cutting.
 - CI uses recorded answers, so it is free and repeatable but does not prove live quality.
 
 ## 5. Learning needs a person in the loop, and the loop had gaps

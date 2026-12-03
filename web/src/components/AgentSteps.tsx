@@ -11,6 +11,7 @@ import {
 import type { AgentRun } from '../api/types';
 import { ErrorNotice, FallbackNotice } from './ui';
 import { AiActivity } from './AiActivity';
+import { LimitedTextarea } from './LimitedTextarea';
 
 export function AgentSteps({
   run,
@@ -111,7 +112,7 @@ export function AgentSteps({
             >
               <label className="field">
                 <span>{run.question.text}</span>
-                <textarea
+                <LimitedTextarea
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   required

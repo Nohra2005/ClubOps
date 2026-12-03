@@ -25,6 +25,7 @@ import {
 } from '../components/ui';
 import { useAction, useResource } from '../hooks';
 import ForwardingPanel from '../inbox/ForwardingPanel';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 export default function Settings() {
   const { api, me, canEdit, hasFeature, isPresident, notify, refresh } = useApp();
@@ -227,7 +228,7 @@ export default function Settings() {
               >
                 <label className="field">
                   <span>Or paste an authorized email</span>
-                  <textarea
+                  <LimitedTextarea
                     rows={5}
                     value={pasted}
                     onChange={(e) => setPasted(e.target.value)}

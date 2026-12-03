@@ -55,6 +55,7 @@ import {
   proposalSummary,
   todayInBeirut,
 } from '../lib';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 function EditEvent({
   event,
@@ -131,7 +132,7 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
           >
             <label className="field">
               <span className="sr-only">Answer to {answer.label}</span>
-              <textarea
+              <LimitedTextarea
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 rows={3}
@@ -371,7 +372,7 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
                   readOnly={!canEdit}
                 />
               ) : (
-                <textarea
+                <LimitedTextarea
                   rows={3}
                   value={answers[key]}
                   maxLength={2000}

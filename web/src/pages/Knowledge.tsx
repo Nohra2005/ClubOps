@@ -29,6 +29,7 @@ import { useAction, useResource } from '../hooks';
 import { formatDate } from '../lib';
 import RestoreFact from '../knowledge/RestoreFact';
 import { RuleScopeField, SHOWS_UP, scopeEdit, type RuleScope } from '../knowledge/RuleScope';
+import { LimitedTextarea } from '../components/LimitedTextarea';
 
 const tabs: { value: KnowledgeTab; label: string }[] = [
   { value: 'rules', label: 'AUB rules' },
@@ -544,7 +545,7 @@ export function KnowledgeFact() {
                 </p>
                 <label className="field">
                   <span>Statement</span>
-                  <textarea
+                  <LimitedTextarea
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     rows={6}

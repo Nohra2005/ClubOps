@@ -6,6 +6,7 @@ import { useAction } from '../hooks';
 import { copyText } from '../lib';
 import { ErrorNotice, Modal } from './ui';
 import { AiActivity } from './AiActivity';
+import { LimitedTextarea } from './LimitedTextarea';
 
 export function DraftCard({
   type,
@@ -132,7 +133,7 @@ export function DraftCard({
         >
           <label className="field">
             <span>What should change?</span>
-            <textarea
+            <LimitedTextarea
               autoFocus
               rows={4}
               value={instruction}
