@@ -5,6 +5,7 @@ import { roleLabels, roles, type Role } from '../api/types';
 import { ErrorNotice, PageHeading, Resource, SourceChip } from '../components/ui';
 import { useResource } from '../hooks';
 import { downloadText } from '../lib';
+import { ClubMark } from '../components/ClubMark';
 
 export default function Handover() {
   const { api, me } = useApp();
@@ -60,6 +61,10 @@ export default function Handover() {
       </Link>
       <PageHeading title="Role reference" />
       <section className="handover-reference" aria-label="Role reference sources">
+        <div className="club-print-heading">
+          <ClubMark club={me.club} large />
+          <strong>{me.club.name}</strong>
+        </div>
         <header className="page-heading">
           <div>
             <h2>Approved knowledge</h2>

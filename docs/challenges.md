@@ -186,3 +186,7 @@ extraction, with version IDs and authenticated downloads. The real-browser test 
 initialization when Documents and the logo panel loaded together; creating the full schema in one
 IF NOT EXISTS statement fixes it. Unreadable originals remain visible, and unsupported reading is stated
 without losing the file. Existing discarded uploads still need re-uploading.
+
+## C-56 club identity
+
+A logo must persist for every member without letting one club view or change another club's image. C-56 stores sanitized images by authenticated club, retains the previous image on failed validation, and tests permissions, cross-club reads, recovery and desktop/phone layouts. The demo remains a preview rather than a substitute for shared storage.

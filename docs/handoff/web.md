@@ -1484,3 +1484,36 @@ clean axe/keyboard checks. 195 units and 43 tools/types/build pass. Four real-lo
 API reference/approval cases pass. The HTTP boundary fixture needed its existing
 published cabinet GET after live Turnover gained the read-only roster; no write
 expectation was weakened. Full combined CI/deployment are the next gates.
+
+## 2026-12-03 ? C-56 shared club logo
+
+**Owner:** Christophe. **Status:** implemented locally; PR and deployment pending checks. The user explicitly authorized the small backend scope addition. Settings includes president-managed upload, preview, replacement and removal; the shared mark appears in the header and printable role reference. Poster drafts remain words only. API stores bounded, sanitized images per club in the persistent data directory; ordinary SQLite backup captures the database. No AI calls or production club data were used.
+
+**Verification:** 12 logo API tests and real local API desktop/phone flows pass; accessibility, cross-club isolation, reload, two sessions, error recovery, print CSS and initials fallback are covered. Full frontend check passed before final focused accessibility/test adjustments; Python full run reached 94.26% coverage with seven native-Windows bash failures, one temporary-directory placement error and the permissions-map guard subsequently corrected. Rerun CI on Linux.
+
+**Next:** finish full checks, publish PR, merge and deploy when green; verify current main has not advanced before deployment. Decision number block requested in #298/#321.
+
+## 2026-12-03 - C-57 chat redesign and upload in the chat
+
+**Owner:** Christophe. **Status:** PR open for review. Chat is now an open, centred conversation: user bubbles on the right, ClubOps answers as plain readable text with sources as rounded chips, a typing indicator, and one rounded composer holding a + menu (Upload a document, Paste text), the Ask / Teach the club switch and a round send button. When a conversation is empty, the greeting, composer and suggestion chips are centred together. Styles are in `web/src/theme/chat.css`, loaded last. Upload moved from Settings to the chat's +: same endpoint, same `upload` permission, and the file shows as a card followed by links to the document and Review. Settings keeps the document list and points to Chat; Knowledge's "Upload a document" now opens Chat.
+
+**Verification:** `npm run check` passes; demo browser suite 102/102 and HTTP suite 198/198 on desktop and phone (axe accessibility included); demo rehearsal 4/4. Tests that uploaded from Settings now upload from Chat. No model calls, no real data.
+
+**Next:** review and merge, then deploy. A D-number for the design-log row is still pending (#298/#321).
+
+## 2026-12-03 - Joey: J-33 planner question lines (fix/planner-question-lines)
+
+**Did:** The planning panel shows each grouped planner question on its own marked line (`questionLines.ts`, `QuestionText.tsx`). Display only. D-209 / F-422.
+
+**State:** In review. Changes Christophe's `web/` folder, including one assertion in `reliability-c54-http.spec.ts`.
+
+**Next:** Christophe reviews and merges if happy.
+
+**Open questions / blockers:** Two questions joined in one sentence ("What time, and will there be posters?") stay on one line.
+
+## 2026-12-03 - C-57 deployed; C-58 UI polish
+
+**Owner:** Christophe. **Status:** done and deployed. C-57 (chat redesign, upload in the chat's +) went live as main `fd80f91`. C-58 fixed three screens in parallel PRs: event draft cards (#332), Inbox skipped emails (#333) and the top bar (#334). A separate review pass found one blocking bug in #334: at 421-500px the search sizing outranked the phone rules, so the page scrolled sideways and the account menu went off screen. It was fixed before merge, with a regression test in `web/e2e/shell.spec.ts`. The same PR fixed a stray `?` separator in the event header. Deployed main `19dfad1` (which also includes Joey's #335): 8/8 checks green, 8 SQLite backups, healthy, and public endpoint checks passed.
+
+**Follow-ups (not done):** the Inbox note above "Waiting email" still reads robotically; the writing placeholder on a draft card pushes the Write button down; the `skip-reasons` map ships two fixture-only codes.
+

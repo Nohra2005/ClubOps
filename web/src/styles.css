@@ -1574,6 +1574,9 @@ kbd {
   line-height: 1.55;
   min-width: 0;
 }
+.question-line {
+  display: block;
+}
 .agent-question textarea {
   width: 100%;
   min-height: 86px;
@@ -4902,4 +4905,116 @@ h1 {
   flex: 1;
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Shared club identity: original proportions, quiet framing, usable without an image. */
+.club-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+.club-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.club-mark--large {
+  width: 112px;
+  height: 112px;
+  padding: 12px;
+  border-radius: 18px;
+  font-size: 24px;
+}
+.club-identity-content {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.club-identity-preview {
+  width: 136px;
+  height: 136px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.club-identity-preview > img {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+}
+.club-identity-preview .club-mark {
+  border: 0;
+  background: transparent;
+}
+.club-identity-details {
+  min-width: 0;
+}
+.club-identity-details h3 {
+  margin: 0 0 6px;
+}
+.club-identity-details p {
+  overflow-wrap: anywhere;
+}
+.club-identity-details .compact-actions {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.club-identity input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.club-print-heading {
+  display: none;
+}
+@media (max-width: 600px) {
+  .club-identity-content {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .club-identity-preview {
+    width: 112px;
+    height: 112px;
+  }
+  .club-identity-preview > img {
+    width: 88px;
+    height: 88px;
+  }
+}
+@media print {
+  .bottom-dock,
+  .back-link {
+    display: none !important;
+  }
+  .club-print-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    break-inside: avoid;
+  }
+  .club-print-heading .club-mark {
+    width: 72px;
+    height: 72px;
+    border: 0;
+    padding: 0;
+  }
 }

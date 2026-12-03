@@ -553,6 +553,26 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 
 **Open questions / blockers:** Begin with synthetic data. Record any unavailable officer, private labels or provider access in the final report. Each owner should bring one measured result, one technical decision and one observation that would change their recommendation to the joint rehearsal.
 
+## 2026-12-02 - Joey: J-28 lost calendar acknowledgement
+
+**Did:** Added three queue regression cases for a lost acknowledgement after the primary item or either reminder is persisted. Added a real local API/app restart test with a simulated HTTP provider that persists POST before timing out. Checks verify retained pending work, unchanged committed payloads, unique provider IDs, recovery status and a repeat sync. Existing production logic passes. D-205 / F-412.
+
+**State:** Step 1 implemented. J-28 remains doing because security, accuracy and presentation work remain. All 90 calendar tests passed. Lint, formatting, strict types, task validation and schema drift checks passed. Full repository verification is recorded in the PR.
+
+**Next:** Step 2, when authorized, pairs denied and legitimate actions and reports security fixture outcomes.
+
+**Open questions / blockers:** Tests use synthetic people, a real local API and SQLite, and a simulated Google HTTP provider. Actual Google notification delivery and the browser rendering of sync status were not exercised.
+
+## 2026-12-02 - Joey: J-28 browser status verification
+
+**Did:** Ran the existing google-connections.spec.ts browser suite against local Vite with HTTP fixtures, desktop and phone. All 10 tests passed. A temporary Playwright check additionally verified the waiting count and reason, disabled Retrying button, cleared warning after retry, Connected panel after reload and absence of horizontal overflow. Both desktop and phone cases passed. The temporary check and screenshots are in the workstation temp directory clubops-calendar-browser-check. It uses fixture responses and the existing web app; it is not a committed regression.
+
+**State:** Browser rendering verified with synthetic HTTP responses. Real Google invitation and scheduled reminder delivery remain unverified. Both browser tools failed to open the deployed ClubOps host with ERR_CONNECTION_CLOSED. The shared Google Calendar browser session is signed in; the separate CLI browser profile was signed out.
+
+**Next:** Restore access to the deployed ClubOps calendar and use an authorized test event addressed only to the approved recipient. Observe invitation receipt and scheduled reminder separately, with timestamp and organizer/recipient roles. App write success alone does not verify either delivery.
+
+**Open questions / blockers:** No saved Calendar connection exists in the configured local runtime. The deployed approval flow is unreachable from the test browsers. No real test event or notification was sent. Browser test artifacts contain synthetic UI only.
+
 ## 2026-12-02 - Joey: J-29 shared Gmail fetch recovery
 
 **Did:** Took over the script fix under the user's explicit cross-owner authorization. fetch_inbox.py delegates to the app Gmail service, keeping encrypted app-key precedence and safe network errors. Reconnect Gmail names the recovery action. D-206 / F-413.
@@ -580,3 +600,31 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Next:** Review contract #326 with Tatiana and Christophe, then review the implementation and merge it into the contract branch first. Verify deployed upload/download, intended Gmail attachment backfill and logo selection after an explicitly approved deployment.
 
 **Open questions / blockers:** Existing discarded upload bytes cannot be recovered from extracted text; re-upload them. Attachments can be backfilled only while their checked email remains in Gmail. No OCR, malware certification, automatic retention purge or individual-file removal UI. Originals have no application-layer encryption. Store and back up the runtime directory privately. The selected logo is displayed in Settings and downloadable; OSA form submission remains manual.
+
+## 2026-12-03 - Joey: J-30 live-round batch-1 reconciliation
+
+**Did:** Compared the supplied live-round-batch1-2026-12-01.md (including its 2 Dec batch-2 update) against merged GitHub PRs and main fb62137. All eleven numbered patterns have merged implementations. No remaining implementation defect was reproduced in this audit. The report's suggested fixes are evaluated against the actual merged design; an unknown cabinet fact is not silently converted into a sourced negative.
+
+| Pattern | Merged fixes | Current regression evidence |
+|---|---|---|
+| 1. Repeated rule questions | #257; loop follow-ups #273, #277, #279, #291 | test_planner_agent.py: test_facts_and_rules_are_asked_in_one_question_and_never_again, test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail |
+| 2. Cabinet facts routed to OSA | #257; clearer evidence reading #282 | test_rulebook.py: test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked; planner answer retention tests |
+| 3. Date-only edits change unrelated verdicts | #259 | test_planner_agent.py: test_a_date_only_edit_keeps_the_earlier_rule_verdicts; positive controls allow a new date or removed evidence to change a verdict |
+| 4. Guest/speaker approval on AUB-only events | #257, #267 | test_rulebook.py: test_an_ask_never_reopens_a_rule_the_recorded_facts_settle |
+| 5. Poster approval without posters | #257, #267; judge clarification #282 | test_rulebook.py: test_poster_approval_is_not_for_every_event; facts must be read and unknowns remain explicit |
+| 6. Past deadlines as plain dates | #257, #262, #281 | test_api.py: test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date; test_late_tasks.py; test_calendar_sync.py: test_a_task_whose_date_passed_goes_to_the_calendar_today |
+| 7. Unhelpful validation and repeated refusal loop | #258; missing-day/long-question follow-ups #277, #279, #291 | test_planner_agent.py: test_a_refused_edit_names_the_field_and_three_identical_refusals_ask_the_cabinet; test_three_identical_refusals_of_another_step_stop_the_run |
+| 8. Irrelevant publicity gotchas everywhere | #267 | test_rulebook.py: test_a_limit_is_a_warning_only_when_the_event_triggers_it_and_says_why; relevant sponsor warning retained, other limits deduplicated in Tips |
+| 9. Empty gotcha reason | #267 | Same warning test explicitly supplies empty reasons and verifies they are absent from warnings |
+| 10. Taught-rule approval returns 422 | #264; separate protection against rule/habit replacement #294 | test_learning.py: test_a_rule_taught_in_chat_gets_its_scope_label_and_approves; test_a_new_version_of_a_labelled_rule_keeps_its_label_without_a_model_call |
+| 11. Teach usage shows zero | #266 | test_learning.py: test_teaching_counts_in_ai_cost; test_a_failed_teach_still_counts_what_it_paid |
+
+PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are under tests/. Regression checks use synthetic data and scripted models.
+
+**State:** Implementation audit complete. Regression result recorded below. No new production logic, model calls, deploys or real user data changes.
+
+**Next:** On the deployed submission candidate, rerun L02/L06/L08/O01 with the corrected rule-answer script, the L03 date-only edit, S03 validation recovery, K01/K02 teaching and usage, and O07/O09/S05 short-notice cases. Check persisted event/plan/Calendar state and the visible warning/tip text. Include a relevant speaker/poster/sponsor case so filtering does not hide legitimate requirements.
+
+**Open questions / blockers:** Merged and regression-tested does not establish live resolution. The supplied recheck supports pattern 1 after #257, while many later failure rows explicitly lack live verification. Batch 2 used a script that left rule questions unanswered. The source report's implementation queue is superseded by the merged PRs above; paid final/live acceptance remains a separate run.
+
+**Regression result:** 502 passed, 1 skipped (optional MLflow), one dependency deprecation warning. Command: uv run pytest -o addopts= -q tests/test_planner_agent.py tests/test_rulebook.py tests/test_plan.py tests/test_calendar_deadlines.py tests/test_calendar_sync.py tests/test_late_tasks.py tests/test_learning.py tests/test_api.py tests/test_tracking.py tests/test_usage_reports.py. Task validation and git diff --check passed. Full make check and web checks were not rerun for this documentation-only reconciliation; the inspected main derives from PR #296's all-green checks.

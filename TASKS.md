@@ -846,6 +846,30 @@ Reference documents:
 - What: Implement the frontend from Tatiana's 3 Dec handover-interview spec: one outgoing-officer entry, one optional-answer form and Send, in-place follow-ups, retained drafts/recovery and plain unanswered questions. Remove the raw gap/NotSure box. Work against synthetic mock data until the owner publishes the interview HTTP response, permissions and recovery contract; do not invent live endpoints or model output.
 - Done when: Desktop/phone and keyboard/accessibility acceptance pass; failed reads/submissions retain work; actual HTTP integration is verified when its owner contract exists; PR, green checks and deployment state are published honestly.
 
+### C-56 Shared club logo and clean identity settings
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Add a clean Club identity settings card and proportion-preserving club mark in the app and appropriate printable material. Preserve plain-text draft behavior; poster feature currently generates words only. Shared upload/storage/auth endpoints need an explicit backend scope exception or owner integration, not a browser-only production logo.
+- Done when: Authorized end-to-end save/replace/remove persists per club, image and permission validation passes, fallback and print layouts are accessible on phone/desktop, and green PR/deployment evidence is published with actual limits.
+
+### C-57 Open chat layout and document upload from the chat's +
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Redesign the chat as an open, centred conversation like mainstream chat apps: right-aligned user bubbles, readable 15px assistant text, one rounded composer with a + menu (upload a document, paste text), the Ask/Teach switch and a round send button, greeting and suggestion chips centred when empty. Move document upload out of Settings into the chat's +; Settings keeps the read-only document list and points to Chat. Same upload endpoint, permission (`upload`) and Review-first rule.
+- Done when: `npm run check`, demo and HTTP browser suites pass on desktop and phone (accessibility included), and the PR is reviewed.
+
+### C-58 UI polish: event drafts, Inbox skipped emails, top bar
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Fix three screens that looked unfinished. Event draft cards: Tone and Write draft side by side, short copy, writing placeholder inside the card, no stretched empty cards (#332). Inbox skipped emails: plain sentences instead of raw reason codes, consistent links, shorter copy (#333). Top bar: removed the ↵ hint, plain round bell, even spacing, truncated name; narrow-phone overflow fixed (#334).
+- Done when: merged with green CI and deployed (main `19dfad1`, 3 Dec).
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
@@ -1125,7 +1149,7 @@ Reference documents:
 ### J-28 Verify retry safety, approval boundaries and user-facing accuracy
 
 - Owner: joey
-- Status: todo
+- Status: doing
 - Needs: none
 - What: Budget 8h. J-13/J-12/J-17/J-26: 3h calendar lost-acknowledgement regression and any needed fix; 2h permission and trusted-input controls; 1h score chatbot and draft outcomes; 2h prepare poster, independently run Christophe's walkthrough and rehearse.
 - Acceptance test: In tests/test_calendar_sync.py use a synthetic provider that persists the write then loses its acknowledgement. Restart the queue, retry the same approved revision and query provider state. Require one external item per intended destination, correct payload, empty queue after success and a consistent user-visible status. Test a denied attempt followed by legitimate approval; compare before/after state and sanitized trace. Run uv run pytest tests/test_calendar_sync.py tests/security tests/test_eval_chat.py tests/test_eval_proposals.py.
@@ -1144,5 +1168,21 @@ Reference documents:
 - Owner: joey
 - Status: review
 - Needs: none
-- What: User explicitly authorized implementation across backend, inbox and web ownership. Keep private originals, link exact source versions, provide authenticated downloads and extraction recovery, retain checked email attachments and let an officer select a club logo.
+- What: User explicitly authorized implementation across backend, inbox and web ownership. Keep private originals, link exact source versions, provide authenticated downloads and extraction recovery, retain checked email attachments and let the president make a retained image the shared C-56 club logo.
 - Done when: Upload/download bytes match; failed extraction preserves the original; repeated fetches do not duplicate attachments; same-name uploads have distinct source IDs; cross-club access fails; logo selection and browser document actions work; checks, API docs and handoffs updated.
+
+### J-30 Reconcile the live-round batch-1 bug report with merged fixes
+
+- Owner: joey
+- Status: done
+- Needs: none
+- What: Audit all eleven numbered patterns in the supplied 1 Dec report and its 2 Dec update against merged PRs, current implementation and regression tests. Implement only reproduced remaining faults.
+- Done when: Each pattern has a merged PR and current regression evidence or a reproduced open issue; record the implementation/live-verification distinction in Joey's handoff.
+
+### J-33 Show each grouped planner question on its own line
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: The planner's grouped step question is one block of prose. The planning panel shows each question on its own line marked with a question-mark emoji; the stored text and answer matching are unchanged (D-209, F-422).
+- Done when: formatting and stored-run tests pass, `make check` and the web check pass, and the web owner has reviewed the PR.

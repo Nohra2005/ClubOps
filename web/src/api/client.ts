@@ -39,6 +39,7 @@ import type {
 
 import { ApiError } from './errors';
 import { readMe } from './session-response';
+import { readLogoResult } from './branding';
 import { readSkippedEmail, readWaitingEmail } from '../inbox/http-metadata';
 import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from './action-responses';
 import {
@@ -93,6 +94,27 @@ export class ApiClient {
   async me() {
     const value = await this.request<unknown>('/me');
     return this.mode === 'http' ? readMe(value) : (value as Me);
+  }
+  async saveClubLogo(file: File, clubId: string) {
+    const body = new FormData();
+    body.append('file', file);
+    return readLogoResult(
+      await this.request('/club/logo', {
+        method: 'POST',
+        body,
+        publicErrorDetail: 'plain',
+      }),
+      clubId,
+    );
+  }
+  async removeClubLogo(clubId: string) {
+    return readLogoResult(
+      await this.request('/club/logo', {
+        method: 'DELETE',
+        publicErrorDetail: 'plain',
+      }),
+      clubId,
+    );
   }
   signInGoogle(credential: string) {
     if (this.mode !== 'http')
@@ -385,11 +407,6 @@ export class ApiClient {
       method: 'POST',
       publicErrorDetail: 'plain',
     });
-  }
-  clubLogo(): Promise<{ document_id: string | null; image_url: string | null }> {
-    return this.mode === 'demo'
-      ? Promise.resolve({ document_id: null, image_url: null })
-      : this.request('/documents/logo');
   }
   selectLogo(id: string) {
     return this.post(`/documents/${encodeURIComponent(id)}/logo`);

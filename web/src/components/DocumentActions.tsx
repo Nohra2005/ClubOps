@@ -11,7 +11,7 @@ export default function DocumentActions({
   item: KnowledgeItem;
   reload: () => void;
 }) {
-  const { api, hasFeature, notify } = useApp();
+  const { api, hasFeature, isPresident, notify, refresh } = useApp();
   const action = useAction();
   const isImage = /^image\/(png|jpeg|webp)$/.test(item.mime_type || '');
   const readable = /\.(pdf|txt|md|csv|eml|xlsx)$/i.test(item.title);
@@ -53,7 +53,7 @@ export default function DocumentActions({
                     : 'Read for facts'}
               </button>
             )}
-            {isImage && item.download_url && (
+            {isImage && item.download_url && isPresident && (
               <button
                 className="button small"
                 disabled={action.pending}
@@ -61,7 +61,8 @@ export default function DocumentActions({
                   const result = await action.run(() => api.selectLogo(item.item_id));
                   if (result.ok) {
                     reload();
-                    notify('Club logo selected.');
+                    refresh(); // the header and Club identity show the new shared logo (C-56)
+                    notify('Club logo saved for your club.');
                   }
                 }}
               >

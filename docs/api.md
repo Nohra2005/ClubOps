@@ -172,7 +172,7 @@ How the screen tells an expired club fact from other items (no new field is need
 
 This additive view contract covers original retention, authenticated downloads and explicit logo selection.
 The implementation PR follows this contract PR. Existing knowledge, calendar and capability schemas keep
-their published shapes. Tatiana and Christophe review the API/view additions before integration.
+their published shapes. The club logo itself is the C-56 shared logo; this contract only adds a way to pick it from a retained image. Tatiana and Christophe review the API/view additions before integration.
 
 All routes are scoped to the signed-in club. An ID from another club returns 404. Mutating routes require
 the existing upload feature and CSRF header. GETs require sign-in and make no model calls.
@@ -182,8 +182,7 @@ the existing upload feature and CSRF header. GETs require sign-in and make no mo
 | POST /api/documents | Multipart file, up to 10 MB. Persist exact bytes, sanitized filename, SHA-256, byte size, uploader and timestamp before extraction. Text-bearing PDFs, TXT, MD, CSV, EML and XLSX use existing extraction and Review. Recognized PNG/JPEG/WebP images are saved without AI. Unsupported or unreadable files remain saved and return an actionable 422. |
 | GET /api/documents/{id}/download | Original bytes with attachment disposition, private/no-store caching and nosniff. No public filesystem paths or unauthenticated URLs. Legacy or unavailable originals return 404. |
 | POST /api/documents/{id}/extract | Explicit paid-read action for retained supported documents. Ready documents return their existing view without a second read. Active extraction returns 409. Transient failed reads can retry; unsupported formats keep their original with an explanation. Completed batches are checkpointed. An interrupted extraction lease can be reclaimed after 15 minutes. |
-| GET /api/documents/logo | Object with document_id and image_url, both null until a logo is selected. |
-| POST /api/documents/{id}/logo | Explicitly select a retained PNG/JPEG/WebP image; other types return 422. Returns the current logo object. Existing files remain retained when the selected logo changes. |
+| POST /api/documents/{id}/logo | President only. Makes a retained PNG/JPEG/WebP image the club's one shared logo (C-56 `/api/club/logo` store, same image checks); other types return 422. Returns `{club_id, logo}` like `POST /api/club/logo`. The original file stays retained; `GET /api/club/logo` is the only way to read the current logo. |
 | GET /api/documents/{id}/image | Authenticated raster-image response for a retained PNG/JPEG/WebP. Other inputs return 404. SVG/HTML are attachment downloads. |
 
 Document knowledge items retain item_id, title, uploaded_at, uploaded_by, facts_sent and learned.
@@ -200,3 +199,7 @@ without AI and deduplicated by checked message and MIME-part identity. Previousl
 in Gmail are backfilled once after their sender/fingerprint checks pass. Refused mail and remote image
 URLs are excluded. Attachments over 10 MB produce an unavailable record with the actual size/hash and
 an explanatory note. Images never select themselves as the club logo. Facts still follow Review rules.
+
+## Club identity (C-56)
+
+`GET /api/me` includes `club.logo` as null or `{url, revision, width, height}`. `GET /api/club/logo` reads the current club identity; `POST /api/club/logo` accepts a multipart `file` for the signed-in president, and `DELETE /api/club/logo` removes it. Both return `{club_id, logo}` and require the standard ClubOps request header. `GET /api/club/logo/{revision}` returns the current image only to members of the same club, with private no-store caching. PNG, JPEG and WebP inputs are limited to 2 MiB, 4096 pixels per side and 8 megapixels; animated images are refused. Images are decoded and rewritten as PNG without metadata. Replacing or deleting is atomic and repeating the same operation is safe.

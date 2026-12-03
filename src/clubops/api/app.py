@@ -34,11 +34,20 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from clubops import late_tasks as late
-from clubops.agent.planner import ModelDecider, Planner, RunState, earlier_reading, planned_record
+from clubops.agent.planner import (
+    HabitChoice,
+    ModelDecider,
+    Planner,
+    RunState,
+    earlier_habits,
+    earlier_reading,
+    planned_record,
+)
 from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
 from clubops.api import roles as perms
 from clubops.api import views
+from clubops.api.branding import LogoStore, logo_router
 from clubops.api.handover import guide_view
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
@@ -378,6 +387,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     roles.migrate()  # J-25: additive and idempotent; every club with members gets its roles
     club_requests = ClubRequests(config.data_dir, members, roles)
     setup_service = SetupService(config.data_dir)
+    logos = LogoStore(config.data_dir)
     calendar_service = CalendarService(
         config.data_dir,
         config.calendar or CalendarSettings({}),
@@ -509,6 +519,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(403, "Only an operator of this ClubOps host can do this.")
         return member
 
+    app.include_router(logo_router(logos, signed_in, president))
+
     plan_events = requires(perms.PLAN_EVENTS)
     approve_plans = requires(perms.APPROVE_PLANS)
     tasks_feature = requires(perms.TASKS)
@@ -604,6 +616,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "id": member.club_id,
                 "name": name,
                 "initials": "".join(w[0] for w in name.split())[:3].upper(),
+                "logo": logos.view(member.club_id),
                 "setup_complete": member.club_id in SET_UP_BEFORE_C21 or setup_service.complete(member.club_id),
             },
             "counts": {
@@ -683,6 +696,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         description: str,
         spec: EventSpec | None,
         earlier: tuple[EventSpec, RuleApplication] | None = None,
+        *,
+        habits: HabitChoice | None = None,
     ) -> None:
         with club(club_id) as (store, directory, runs, api):
 
@@ -703,6 +718,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     spec,
                     defer_record=True,
                     earlier=earlier,
+                    earlier_habits=habits,
                 )
                 finish(state, runs, api)
             except CapabilityError:
@@ -762,7 +778,15 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         run_id = f"run-{uuid.uuid4().hex[:12]}"
         starting[run_id] = member.club_id
         earlier = earlier_reading(last)  # the last plan's rule verdicts stand unless the edit changes them (F-598)
-        background.add_task(run_plan, member.club_id, run_id, event.spec.description or "re-plan", event.spec, earlier)
+        background.add_task(
+            run_plan,
+            member.club_id,
+            run_id,
+            event.spec.description or "re-plan",
+            event.spec,
+            earlier,
+            habits=earlier_habits(last),  # so is its habit choice, unless the facts that decide it changed (F-657)
+        )
         return {"run_id": run_id}
 
     def load_run(member: Member, run_id: str) -> RunState:
@@ -1596,11 +1620,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             },
         )
 
-    @app.get("/api/documents/logo")
-    def club_logo(member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
-        doc_id = DocumentLibrary(config.data_dir, member.club_id).logo()
-        return {"document_id": doc_id, "image_url": f"/api/documents/{doc_id}/image" if doc_id else None}
-
     @app.get("/api/documents/{doc_id}/image")
     def original_image(doc_id: str, member: Member = Depends(signed_in)) -> Response:  # noqa: B008
         saved = DocumentLibrary(config.data_dir, member.club_id).content(doc_id)
@@ -1616,15 +1635,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         )
 
     @app.post("/api/documents/{doc_id}/logo")
-    def select_logo(doc_id: str, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008
+    def select_logo(doc_id: str, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
+        """A retained image becomes the club's one shared logo (C-56): same store, checks and president rule."""
         library = DocumentLibrary(config.data_dir, member.club_id)
         saved = library.content(doc_id)
         if saved is None:
             raise HTTPException(404, "No such document.")
         if image_type(saved[0]) is None:
             raise HTTPException(422, "Select a PNG, JPEG or WebP image for the logo.")
+        logo = logos.save(member.club_id, saved[0])
         library.set_logo(doc_id)
-        return club_logo(member)
+        return {"club_id": member.club_id, "logo": logo}
 
     @app.post("/api/documents")
     async def upload(file: UploadFile, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008

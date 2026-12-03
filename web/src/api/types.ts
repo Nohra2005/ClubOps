@@ -1,5 +1,6 @@
 import type { TurnoverState } from '../turnover/model';
 import type { HandoverInterview } from '../handover/interview';
+import type { ClubLogo } from './branding';
 
 /** Frontend view models from the UI spec. These do not change the Python contracts. */
 export type Role =
@@ -55,6 +56,7 @@ export const draftLabels: Record<DraftType, string> = {
   impact_report: 'Impact report',
 };
 export interface Club {
+  logo?: ClubLogo | null;
   id: string;
   name: string;
   initials: string;
@@ -308,6 +310,8 @@ export interface ChatMessage {
   text: string;
   reply?: ChatReply;
   feedback?: 'up' | 'down';
+  /** A document added from the chat's + menu; `item_id` is set once the server has accepted it. */
+  attachment?: { title: string; item_id?: string };
 }
 export type ReviewType = 'fact' | 'merge' | 'document' | 'plan' | 'rule';
 /** The Review screen shows one list ('all'); the other filters stay for API callers. */

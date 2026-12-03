@@ -68,3 +68,14 @@ test('F-514: the bottom dock follows navigation and leaves the composer reachabl
   await expect(page).toHaveURL(/\/events$/);
   await expect(events).toHaveAttribute('aria-current', 'page');
 });
+
+test('the top bar fits narrow phones without sideways scroll (421-500px)', async ({ page }) => {
+  for (const width of [430, 480]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/events');
+    await expect(page.locator('.user-menu summary')).toBeInViewport();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+  }
+});

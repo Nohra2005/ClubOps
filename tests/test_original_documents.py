@@ -72,11 +72,13 @@ def test_download_and_logo_are_club_scoped_and_require_approval_to_set(
     uploaded = client.post("/api/documents", files={"file": ("logo.png", PNG)}, headers=HEADERS).json()
     doc_id = uploaded["item_id"]
     assert provider.prompts == []
-    assert client.get("/api/documents/logo").json()["document_id"] is None
+    assert client.get("/api/club/logo").json()["logo"] is None
     selected = client.post(f"/api/documents/{doc_id}/logo", headers=HEADERS)
     assert selected.status_code == 200
-    assert client.get(selected.json()["image_url"]).content == PNG
-    assert client.get(uploaded["download_url"]).content == PNG
+    logo = selected.json()["logo"]  # the retained image is now the club's one shared logo (C-56)
+    assert client.get("/api/club/logo").json()["logo"] == logo
+    assert client.get(logo["url"]).headers["content-type"] == "image/png"
+    assert client.get(uploaded["download_url"]).content == PNG  # the original stays as uploaded
 
     client.post("/api/auth/dev", json={"email": "ta03@aub.edu.lb"}, headers=HEADERS)
     assert client.post(f"/api/documents/{doc_id}/logo", headers=HEADERS).status_code == 403
@@ -86,7 +88,8 @@ def test_download_and_logo_are_club_scoped_and_require_approval_to_set(
     members.close()
     client.post("/api/auth/dev", json={"email": "officer@example.test"}, headers=HEADERS)
     assert client.get(uploaded["download_url"]).status_code == 404
-    assert client.get(selected.json()["image_url"]).status_code == 404
+    assert client.get(logo["url"]).status_code == 404
+    assert client.get("/api/club/logo").json()["logo"] is None
     assert client.post(f"/api/documents/{doc_id}/logo", headers=HEADERS).status_code == 404
     client.cookies.clear()
     assert client.get(uploaded["download_url"]).status_code == 401

@@ -1,8 +1,8 @@
 import RoleSettings from '../roles/RoleSettings';
+import ClubIdentity from '../components/ClubIdentity';
 import DocumentActions from '../components/DocumentActions';
-import { originalUrl } from '../api/client';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   ArrowUpRight,
@@ -40,11 +40,6 @@ export default function Settings() {
   const [roleKey, setRoleKey] = useState('treasurer');
   const usage = useResource(() => api.usage(), [api]);
   const documents = useResource(() => api.knowledge('documents'), [api]);
-  const hasLogo = documents.value?.some((document) => document.purpose === 'logo') ?? false;
-  const logo = useResource(
-    () => (hasLogo ? api.clubLogo() : Promise.resolve({ document_id: null, image_url: null })),
-    [api, hasLogo],
-  );
   const calendar = useResource(() => api.calendar('2026-10'), [api]);
   const action = useAction();
   const [adding, setAdding] = useState(false);
@@ -53,7 +48,6 @@ export default function Settings() {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('events');
   const [pasted, setPasted] = useState('');
-  const uploadRef = useRef<HTMLInputElement>(null);
   const cost = usage.value;
   return (
     <>
@@ -68,6 +62,10 @@ export default function Settings() {
       )}
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
+          <a href="#identity">
+            <Upload size={14} />
+            Club identity
+          </a>
           <a href="#cabinet">
             <Users size={14} />
             Cabinet
@@ -90,6 +88,7 @@ export default function Settings() {
           </a>
         </nav>
         <div className="settings-sections">
+          <ClubIdentity key={me.club.id} />
           {isPresident && (
             <section className="panel" id="transition">
               <h2>Cabinet turnover</h2>
@@ -261,65 +260,7 @@ export default function Settings() {
                 <h2>Source documents</h2>
                 <p>Keep the source and its year. Re-check anything that may be outdated.</p>
               </div>
-              {hasFeature('upload') && (
-                <>
-                  <input
-                    className="sr-only"
-                    type="file"
-                    accept={
-                      api.mode === 'http'
-                        ? '.pdf,.txt,.md,.csv,.eml,.xlsx,.png,.jpg,.jpeg,.webp,.docx'
-                        : '.pdf,.txt'
-                    }
-                    ref={uploadRef}
-                    aria-label="Upload source document"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const result = await action.run(() => api.upload(file));
-                      documents.reload();
-                      if (result.ok) {
-                        refresh();
-                        notify(
-                          result.value.file_status === 'saved'
-                            ? 'Original saved.'
-                            : 'Document read. Check Review for proposed facts.',
-                        );
-                      }
-                      e.target.value = '';
-                    }}
-                  />
-                  <button
-                    className="button small"
-                    disabled={action.pending}
-                    onClick={() => uploadRef.current?.click()}
-                  >
-                    <Upload size={12} /> Upload
-                  </button>
-                </>
-              )}
             </div>
-            {logo.value?.document_id && (
-              <div className="document-row">
-                <img
-                  src={originalUrl(logo.value.document_id, true)}
-                  alt="Club logo"
-                  width={80}
-                  height={80}
-                  style={{ objectFit: 'contain' }}
-                />
-                <span>Club logo</span>
-                <a href={originalUrl(logo.value.document_id)} download>
-                  Download logo
-                </a>
-              </div>
-            )}
-            <ErrorNotice message={logo.error} />
-            {logo.error && (
-              <button className="button small" onClick={logo.reload}>
-                Retry logo
-              </button>
-            )}
             <Resource loading={documents.loading} error={documents.error} retry={documents.reload}>
               {documents.value?.length ? (
                 documents.value.map((document) => (
@@ -329,13 +270,7 @@ export default function Settings() {
                       <Link to={`/knowledge/${document.item_id}`}>{document.title}</Link>
                       <small>{document.year ?? 'Year not recorded'}</small>
                       <p>{document.statement}</p>
-                      <DocumentActions
-                        item={document}
-                        reload={() => {
-                          documents.reload();
-                          logo.reload();
-                        }}
-                      />
+                      <DocumentActions item={document} reload={documents.reload} />
                     </div>
                     <StatusBadge status={document.status} />
                   </div>
@@ -343,19 +278,13 @@ export default function Settings() {
               ) : (
                 <EmptyState
                   title="No documents yet."
-                  description={
-                    api.mode === 'http'
-                      ? 'Upload an authorized source file or club image to keep its original.'
-                      : 'Upload an authorized PDF or text file to begin.'
-                  }
+                  description="Add an authorized document from Chat with the + button."
                 />
               )}
             </Resource>
             <p className="inline-note upload-note">
-              {api.mode === 'http'
-                ? 'Originals up to 10 MB. PDF, text and spreadsheets can be read; images can be used as the logo.'
-                : 'PDF or text · up to 10 MB'}
-              {' · uploaded content stays unverified until reviewed.'}
+              To add a document, open <Link to="/chat">Chat</Link> and press +. Uploaded content
+              stays unverified until reviewed.
             </p>
           </section>
           <section className="panel" id="usage">

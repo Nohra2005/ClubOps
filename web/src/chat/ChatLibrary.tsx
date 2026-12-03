@@ -1,6 +1,6 @@
 import { useId, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { CalendarDays, ChevronDown, MessageCircle, Plus } from 'lucide-react';
+import { CalendarDays, ChevronDown, MessageCircle, SquarePen } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { storage } from '../api';
 import type { ChatMessage, EventSummary } from '../api/types';
@@ -198,11 +198,11 @@ function ChatScope({
           </div>
           {canEdit && (
             <button
-              className="button primary"
+              className="chat-new"
               disabled={pending}
               onClick={() => setSelected(crypto.randomUUID())}
             >
-              <Plus size={15} /> New chat
+              <SquarePen size={16} /> New chat
             </button>
           )}
         </header>

@@ -622,7 +622,7 @@ export default function EventDetail() {
           <>
             <PageHeading
               title={data.title}
-              description={`Revision ${data.revision} ? ${formatDate(data.start, true)} · ${formatTime(data.start)}–${formatTime(data.end)} · ${data.venue}`}
+              description={`Revision ${data.revision} · ${formatDate(data.start, true)} · ${formatTime(data.start)}–${formatTime(data.end)} · ${data.venue}`}
               action={
                 <div className="event-heading-actions">
                   <StatusBadge status={data.status} />
@@ -993,9 +993,8 @@ export default function EventDetail() {
             )}
             {tab === 'drafts' && (
               <>
-                <p className="inline-note">
-                  Write only what you need. Each Write draft or Rewrite click uses AI. All text
-                  stays a draft until you copy or open it.
+                <p className="inline-note draft-intro">
+                  AI writes a draft only when you click. Nothing is sent until you copy or open it.
                 </p>
                 <div className="draft-grid">
                   {(

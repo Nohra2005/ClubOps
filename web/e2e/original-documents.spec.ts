@@ -6,7 +6,7 @@ const png = Buffer.from(
   'base64',
 );
 
-test('retains an unreadable original and persists a selected logo', async ({
+test('retains an unreadable original and makes a retained image the shared club logo', async ({
   page,
   context,
 }, testInfo) => {
@@ -20,14 +20,20 @@ test('retains an unreadable original and persists a selected logo', async ({
   await interrupted.getByRole('button', { name: 'Retry reading' }).click();
   await expect(interrupted.getByRole('button', { name: 'Retry reading' })).toHaveCount(0);
   await expect(interrupted).toContainText('No facts found in this file.');
-  await page.getByLabel('Upload source document').setInputFiles({
-    name: 'synthetic-broken.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from('Synthetic unreadable PDF'),
-  });
-  await expect(
-    page.getByRole('alert').filter({ hasText: 'Original saved in Documents' }).first(),
-  ).toBeVisible();
+  // Settings lists documents; adding one happens in Chat (+), so the files arrive through the API here.
+  const upload = (name: string, mimeType: string, buffer: Buffer) =>
+    context.request.post('/api/documents', {
+      headers: { 'X-Requested-With': 'ClubOps' },
+      multipart: { file: { name, mimeType, buffer } },
+    });
+  const broken = await upload(
+    'synthetic-broken.pdf',
+    'application/pdf',
+    Buffer.from('Synthetic unreadable PDF'),
+  );
+  expect(broken.status()).toBe(422);
+  expect((await broken.json()).detail).toContain('Original saved in Documents');
+  await page.reload();
   const pdf = page.locator('.document-row').filter({ hasText: 'synthetic-broken.pdf' });
   await expect(pdf.getByRole('link', { name: 'Download original' })).toBeVisible();
   const href = await pdf.getByRole('link', { name: 'Download original' }).getAttribute('href');
@@ -37,20 +43,18 @@ test('retains an unreadable original and persists a selected logo', async ({
   await expect(pdf.getByText(/Original saved/)).toBeVisible();
   expect(await pdf.count()).toBe(1);
 
-  await page.getByLabel('Upload source document').setInputFiles({
-    name: 'synthetic-logo.png',
-    mimeType: 'image/png',
-    buffer: png,
-  });
+  expect((await upload('synthetic-logo.png', 'image/png', png)).ok()).toBe(true);
+  await page.reload();
   const image = page.locator('.document-row').filter({ hasText: 'synthetic-logo.png' });
   await image.getByRole('button', { name: 'Use as club logo' }).click();
-  await expect(page.getByRole('img', { name: 'Club logo', exact: true })).toBeVisible();
+  await expect(page.getByText('Club logo saved for your club.')).toBeVisible();
+  // The image becomes the one shared club logo (C-56), shown in Club identity after a reload.
   await page.reload();
-  const logo = page.getByRole('img', { name: 'Club logo', exact: true });
-  await expect(logo).toBeVisible();
-  await expect.poll(() => logo.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(1);
-  const logoDownload = await page.getByRole('link', { name: 'Download logo' }).getAttribute('href');
-  expect(await (await context.request.get(logoDownload!)).body()).toEqual(png);
+  const card = page.getByRole('region', { name: 'Club identity', exact: true });
+  await expect(card.getByRole('button', { name: 'Replace logo', exact: true })).toBeVisible();
+  const identity = await (await context.request.get('/api/club/logo')).json();
+  expect(identity.logo.width).toBe(1);
+  expect((await context.request.get(identity.logo.url)).ok()).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('originals-and-logo.png'), fullPage: true });
 });

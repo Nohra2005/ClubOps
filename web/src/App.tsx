@@ -25,6 +25,7 @@ import {
   Settings2,
 } from 'lucide-react';
 import { AppProvider, useApp } from './AppContext';
+import { ClubMark } from './components/ClubMark';
 import { clubs } from './api/fixtures';
 import { roleLabels, roles } from './api/types';
 import Events from './pages/Events';
@@ -44,6 +45,7 @@ import Privacy from './pages/Privacy';
 import { storage } from './api';
 import { animateChange, PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
+import './theme/topbar.css';
 
 const navigation = [
   { to: '/chat', label: 'Chat', icon: MessageCircle },
@@ -173,7 +175,7 @@ function Shell() {
             </span>
           </Link>
           <div className="club-selector">
-            <span className="club-monogram">{me.club.initials}</span>
+            <ClubMark key={me.club.id} club={me.club} />
             <div>
               {api.mode === 'demo' ? (
                 <label>
@@ -215,7 +217,6 @@ function Shell() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <kbd>↵</kbd>
           </form>
           <div className="topbar-actions">
             <details className="popover">
