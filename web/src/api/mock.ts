@@ -627,10 +627,8 @@ export function createMockTransport(
         task.owner_role = body.owner_role as Role;
       }
       if (body.needed !== undefined) {
-        // A rule's approval is its task: dismiss it or restore it from the task list (D-304).
+        // Any task can be dismissed as not needed and restored from the task list (D-304, F-652).
         if (typeof body.needed !== 'boolean') throw new ApiError('Unknown value.', 422);
-        if (!task.requirement_id)
-          throw new ApiError('Only a task that comes from a rule can be marked not needed.', 422);
         const all = [...event.tasks, ...(event.dismissed_tasks ?? [])];
         if (body.needed) delete task.not_needed;
         else task.not_needed = true;

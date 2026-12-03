@@ -48,6 +48,7 @@ from clubops.contracts.event import (
     EventType,
     Funding,
     Materials,
+    Organizer,
     Speaker,
     Venue,
     VenueKind,
@@ -942,7 +943,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v29"
+    assert PROMPT_VERSION == "planner-v30"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1059,7 +1060,7 @@ def test_an_approved_club_habit_becomes_tasks_on_the_events_it_fits(memory: Know
     steps = full_plan()
     plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
     steps[plan_at:plan_at] = [step(Tool.PLAN_TASKS, habits=["kh-unapproved-habit"])]  # refused, then retried
-    steps[plan_at + 1] = step(Tool.PLAN_TASKS, habits=["kh-speakers-each-run"])
+    steps[plan_at + 1] = step(Tool.PLAN_TASKS, habits=["kh-speakers-each-run"], keep_steps=["kh-speakers-each-run#1"])
     script = Script(*steps)
     state = planner(memory, directory, script).start(request(), "run-h1")
 
@@ -1094,12 +1095,13 @@ def test_a_habit_step_the_facts_rule_out_is_left_out(memory: KnowHowStore, direc
     memory.backend.append(habit)
     steps = full_plan()
     plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
+    fun, keep1 = ["kh-fun-run-habit"], ["kh-fun-run-habit#1"]
     steps[plan_at:plan_at] = [  # a made-up step id and a step with no reason are refused, then retried
-        step(Tool.PLAN_TASKS, habits=["kh-fun-run-habit"], skip_steps={"kh-fun-run-habit#9": "no sponsors"}),
-        step(Tool.PLAN_TASKS, habits=["kh-fun-run-habit"], skip_steps={"kh-fun-run-habit#2": " "}),
+        step(Tool.PLAN_TASKS, habits=fun, keep_steps=keep1, skip_steps={"kh-fun-run-habit#9": "no sponsors"}),
+        step(Tool.PLAN_TASKS, habits=fun, keep_steps=keep1, skip_steps={"kh-fun-run-habit#2": " "}),
     ]
     steps[plan_at + 2] = step(
-        Tool.PLAN_TASKS, habits=["kh-fun-run-habit"], skip_steps={"kh-fun-run-habit#2": "the event has no sponsors"}
+        Tool.PLAN_TASKS, habits=fun, keep_steps=keep1, skip_steps={"kh-fun-run-habit#2": "the event has no sponsors"}
     )
     script = Script(*steps)
     state = planner(memory, directory, script).start(request(), "run-h2")
@@ -1149,7 +1151,11 @@ def test_a_habit_step_that_feeds_the_proposal_is_due_before_it(memory: KnowHowSt
     memory.backend.append(habit)
     steps = full_plan()
     plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
-    chose = {"habits": ["kh-fun-run-habit"], "skip_steps": {"kh-fun-run-habit#3": "no prizes"}}
+    chose = {
+        "habits": ["kh-fun-run-habit"],
+        "keep_steps": ["kh-fun-run-habit#1", "kh-fun-run-habit#2"],
+        "skip_steps": {"kh-fun-run-habit#3": "no prizes"},
+    }
     steps[plan_at:plan_at] = [
         step(Tool.PLAN_TASKS, **chose),  # silent on the proposal: refused
         step(Tool.PLAN_TASKS, **chose, proposal_steps=["kh-fun-run-habit#3"]),  # a left-out step: refused
@@ -1504,6 +1510,26 @@ def test_a_start_given_in_two_sentences_is_recorded_from_its_quoted_pieces(
     assert 'joined with " ... "' in SYSTEM
 
 
+def test_a_short_answer_is_recorded_when_its_quote_is_a_whole_word(memory: KnowHowStore, directory: Directory) -> None:
+    """F-650 (live, a trail run): the cabinet answered a grouped question with "50" for how many people; the model
+    quoted "50", a quote under 3 letters was always refused, and the run stopped after 3 tries. A short quote is
+    accepted only as a whole word of the event's words or answers, so "5" inside "50" or "15" is still refused."""
+    script = Script(
+        step(Tool.ASK_USER, question="How many people, and is entry free?"),
+        step(
+            Tool.UPDATE_EVENT,
+            facts=EventFacts(
+                expected_attendance=AttendanceRange(low=50, high=50), quotes={"expected_attendance": "50"}
+            ),
+        ),
+    )
+    agent = planner(memory, directory, script, step_limit=2)
+    state = agent.answer(agent.start(request(), "run-short-quote"), "50, free")
+    assert state.spec.expected_attendance == AttendanceRange(low=50, high=50)
+    assert quote_found("50", state.spec) and quote_found("free", state.spec)
+    assert not quote_found("5", state.spec) and not quote_found("0", state.spec)
+
+
 def test_catering_materials_and_sdgs_are_recorded_with_quotes(memory: KnowHowStore, directory: Directory) -> None:
     """F-629 (live S01, S03): the people count, the caterer and "a table" had no field to go to, and no SDG was ever
     chosen. The planner records each with its quote; a later answer adds to the counts given; an SDG without the
@@ -1638,3 +1664,53 @@ def test_a_plan_with_no_osa_proposal_is_not_pressed_to_choose_sdgs(memory: KnowH
     assert not any(t.task_id == "osa-proposal" for t in state.plan.tasks)
     assert not any(n.startswith("refused finish: No SDG chosen") for n in state.notes)
     assert "only manages the club itself" in " ".join(SYSTEM.split())
+
+
+def test_every_step_of_a_chosen_habit_is_judged_for_this_event(memory: KnowHowStore, directory: Directory) -> None:
+    """F-651: a habit's steps all became tasks unless a recorded fact ruled one out, so the club's own race habit gave
+    stations, campus offices and worker vouchers to a race another organization ran. The planner records who
+    organizes the event (quoted like any fact) and must judge every step of each habit it picks, keep or skip with
+    a reason; code refuses a step left unjudged or given both answers, and adds only the kept ones."""
+    habit = verified(
+        item(
+            "kh-race-habit",
+            title="Race checklist",
+            statement="For each race, set the stations, ask campus offices to open access, and post the meeting point.",
+            details={
+                "kind": "procedure",
+                "goal": "A smooth race",
+                "steps": [
+                    {"order": 1, "action": "Determine the time needed at each station"},
+                    {"order": 2, "action": "Ask the campus offices to open access"},
+                    {"order": 3, "action": "Post the meeting point in the group chat"},
+                ],
+                "applies_when": ["each race"],
+            },
+        )
+    )
+    memory.backend.append(habit)
+    words = "Members join a trail race organized by an outside group; each signs up on its website"
+    joined = EventFacts(organizer=Organizer.OTHER, quotes={"organizer": "organized by an outside group"})
+    race = ["kh-race-habit"]
+    not_ours = {"kh-race-habit#1": "the outside group runs the race", "kh-race-habit#2": "off campus, not ours"}
+    steps = full_plan()
+    plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
+    steps[1:1] = [step(Tool.UPDATE_EVENT, facts=joined)]
+    plan_at += 1
+    steps[plan_at:plan_at] = [
+        step(Tool.PLAN_TASKS, habits=race),  # silent on the steps: refused
+        step(Tool.PLAN_TASKS, habits=race, keep_steps=["kh-race-habit#3", "kh-race-habit#1"], skip_steps=not_ours),
+    ]
+    steps[plan_at + 2] = step(Tool.PLAN_TASKS, habits=race, keep_steps=["kh-race-habit#3"], skip_steps=not_ours)
+    script = Script(*steps)
+    state = planner(memory, directory, script).start(request(words), "run-h4")
+
+    assert state.run.status is RunStatus.DONE and state.plan is not None
+    assert state.spec.organizer is Organizer.OTHER
+    from clubops.agent.planner import SYSTEM
+
+    assert "judge EVERY step" in SYSTEM
+    failed = [s for s in state.run.steps if s.tool == "plan-tasks" and s.state is StepState.FAILED]
+    assert len(failed) == 2
+    titles = [t.title for t in state.plan.tasks if t.from_item == "kh-race-habit"]
+    assert titles == ["Post the meeting point in the group chat"]

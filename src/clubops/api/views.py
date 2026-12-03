@@ -17,7 +17,7 @@ from clubops.api.store import PlannedEvent, UploadRecord
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.common import Role, SourceKind, SourceRef
 from clubops.contracts.drafts import Draft, DraftType
-from clubops.contracts.event import Audience, EventRecord, EventSpec, Funding
+from clubops.contracts.event import Audience, EventRecord, EventSpec, Funding, Organizer
 from clubops.contracts.knowhow import (
     ItemStatus,
     Kind,
@@ -28,7 +28,7 @@ from clubops.contracts.knowhow import (
     RuleDetails,
     Scope,
 )
-from clubops.contracts.planning import TaskState
+from clubops.contracts.planning import PlanTask, TaskState
 from clubops.contracts.rules import Applicability, DerivedRequirement, RuleVerdict
 from clubops.knowhow.store import AUTO_MEMBER
 
@@ -94,10 +94,12 @@ AUDIENCES = {
     Audience.AUB_AND_GUESTS: "AUB and outside guests",
     Audience.CABINET_ONLY: "Only the club's cabinet",
 }
+ORGANIZERS = {Organizer.CLUB: "Our club", Organizer.OTHER: "Another organization; our members take part"}
 # The values a choice field takes, besides "" (not confirmed yet). The web form offers exactly these (its
 # web/src/api/fieldChoices.json is checked against this in the tests), so a choice never shows blank (F-643).
 CHOICES = {
     "audience": list(AUDIENCES.values()),
+    "organizer": list(ORGANIZERS.values()),
     "sponsors": ["yes", "no"],
     "has_prizes": ["yes", "no"],
     "catering": ["yes", "no"],
@@ -132,6 +134,8 @@ def fields(spec: EventSpec) -> dict[str, str]:
         "end_time": end.strftime("%H:%M") if end else "",
         "venue": spec.venue.name if spec.venue else "",
         "audience": AUDIENCES[spec.audience] if spec.audience else "",
+        # None recorded = run by the club, as the rules read it; shown as a default to check (F-651)
+        "organizer": ORGANIZERS[spec.organizer or Organizer.CLUB],
         "expected_attendance": people,
         "budget": str(spec.estimated_budget.amount) if spec.estimated_budget else "",
         "sponsors": _sponsors(spec),
@@ -175,6 +179,8 @@ def _origins(spec: EventSpec) -> dict[str, dict[str, str]]:
     assumed = {FIELD_NAMES.get(k, k) for k in spec.assumed}
     if not spec.collaborating_clubs:
         assumed.add("partner_clubs")
+    if spec.organizer is None:
+        assumed.add("organizer")
     return {
         k: {"origin": "missing" if not v else "default" if k in assumed else "stated"} for k, v in fields(spec).items()
     }
@@ -190,9 +196,9 @@ def tasks(
     statuses: dict[str, str] | None = None,
     dismissed: bool = False,
 ) -> list[dict[str, Any]]:
-    """The event's tasks. A rule's approval is its task: it carries the rule's source, is ticked done like any task
-    and can be dismissed as not needed (D-180). ``dismissed=True`` returns only the dismissed ones, so the event page
-    can list them for restoring; they never count as open work (D-304, F-607)."""
+    """The event's tasks. A rule's approval is its task: it carries the rule's source, is ticked done like any task.
+    Every task can be dismissed as not needed (D-180, F-652). ``dismissed=True`` returns only the dismissed ones, so
+    the event page can list them for restoring; they never count as open work (D-304, F-607)."""
     if event.plan is None:
         return []
     by_req = {}
@@ -202,7 +208,7 @@ def tasks(
     out = []
     for t in event.plan.tasks:
         status = (statuses or {}).get(t.requirement_id or "")
-        if (status == "not_needed") != dismissed:  # the president dismissed it (D-180)
+        if ((statuses or {}).get(dismiss_key(t)) == "not_needed") != dismissed:  # marked not needed (D-180, F-652)
             continue
         task_id = f"{event.spec.event_id}/{t.task_id}"
         state, owner = changes.get(task_id, (None, None))
@@ -235,6 +241,12 @@ def tasks(
             row["not_needed"] = True
         out.append(row)
     return out
+
+
+def dismiss_key(task: PlanTask) -> str:
+    """Where a task's "not needed" mark is kept: a rule's task under its rule, so the mark is the approval's own
+    (D-304); any other task (a club habit step, a standard step) under its own id, which a rebuild keeps (F-652)."""
+    return task.requirement_id or f"task:{task.task_id}"
 
 
 def _restriction(d: DerivedRequirement) -> bool:

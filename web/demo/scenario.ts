@@ -42,6 +42,7 @@ function event(id: string): EventDetail {
       end_time: '17:00',
       venue: 'Synthetic Room',
       audience: 'AUB students only',
+      organizer: 'Our club',
       expected_attendance: '20',
       budget: '0',
       sponsors: 'None',

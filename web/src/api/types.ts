@@ -117,6 +117,7 @@ export interface EventFields {
   end_time: string;
   venue: string;
   audience: string;
+  organizer: string;
   expected_attendance: string;
   budget: string;
   sponsors: string;
@@ -163,7 +164,7 @@ export interface Task {
   draft_type?: DraftType;
   /** The approved club habit this task comes from. */
   from_item?: string;
-  /** A rule's task the cabinet marked not needed; listed for restoring (D-304). */
+  /** A task the cabinet marked not needed; listed for restoring (D-304, F-652). */
   not_needed?: boolean;
   /** An OSA approval past its date: ask OSA for an exception (F-599). */
   too_late?: boolean;
@@ -246,7 +247,7 @@ export interface EventDetail extends EventSummary {
   not_needed?: NotNeeded[];
   /** Each approval is its task (D-304). Open rule questions are plan notes, never tasks. */
   tasks: Task[];
-  /** Rule tasks marked not needed for this event, restorable from the task list. Absent in older data. */
+  /** Tasks marked not needed for this event, restorable from the task list. Absent in older data. */
   dismissed_tasks?: Task[];
   proposal: ProposalAnswer[];
   drafts: Partial<Record<DraftType, Draft>>;
