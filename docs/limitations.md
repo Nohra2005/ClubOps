@@ -130,6 +130,7 @@ claimed fixed until it is merged and deployed.
     Term preparation and activation are still not built.
 
 - Which drafts show is decided only from recorded facts (sponsors, funding, audience, organizer). A fact nobody recorded hides nothing, and a draft the cabinet needs that a fact hides (a poster for an outside race) is one click away under "Show" (F-390).
+- The expense sheet download fills only the club, event and date. Items, quantities, prices, retailers and sponsor names are not recorded anywhere, so the cabinet types them into the sheet (F-391).
 
 ## Evaluation
 

@@ -66,6 +66,10 @@ export function originalUrl(id: string, image = false) {
   const base = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
   return `${base}/documents/${encodeURIComponent(id)}/${image ? 'image' : 'download'}`;
 }
+export function expenseSheetUrl(eventId: string) {
+  const base = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/$/, '');
+  return `${base}/events/${encodeURIComponent(eventId)}/expense-form.xlsx`;
+}
 export type Transport = (path: string, options?: RequestOptions) => Promise<unknown>;
 
 export class ApiClient {

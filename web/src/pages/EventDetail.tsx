@@ -17,7 +17,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { ApiError } from '../api/client';
+import { ApiError, expenseSheetUrl } from '../api/client';
 import { isUnconfirmedMutation } from '../api/errors';
 import { storage } from '../api';
 import { DEMO_TODAY } from '../api/fixtures';
@@ -1086,22 +1086,40 @@ export default function EventDetail() {
                     ] as DraftType[]
                   )
                     .filter((type) => !hiddenDrafts.some((h) => h.type === type))
-                    .map((type) => (
-                      <DraftCard
-                        key={type}
-                        type={type}
-                        draft={data.drafts[type]}
-                        canEdit={hasFeature('drafts')}
-                        onGenerate={async (instruction, tone) => {
-                          await api.draft(id, type, instruction, tone);
-                          event.reload();
-                        }}
-                        onSave={async (text) => {
-                          await api.saveDraft(id, type, text);
-                          event.reload();
-                        }}
-                      />
-                    ))}
+                    .map((type) =>
+                      type === 'expense' ? (
+                        <section className="draft-card" key={type}>
+                          <div className="draft-title">
+                            <h3>{draftLabels.expense}</h3>
+                            <span className="draft-label">AUB's own sheet · not sent</span>
+                          </div>
+                          <p className="inline-note">
+                            The club, event and date are filled in. Add the items, prices and
+                            retailers, then submit it as usual.
+                          </p>
+                          <div className="draft-actions">
+                            <a className="button small" href={expenseSheetUrl(id)} download>
+                              Download the expense sheet
+                            </a>
+                          </div>
+                        </section>
+                      ) : (
+                        <DraftCard
+                          key={type}
+                          type={type}
+                          draft={data.drafts[type]}
+                          canEdit={hasFeature('drafts')}
+                          onGenerate={async (instruction, tone) => {
+                            await api.draft(id, type, instruction, tone);
+                            event.reload();
+                          }}
+                          onSave={async (text) => {
+                            await api.saveDraft(id, type, text);
+                            event.reload();
+                          }}
+                        />
+                      ),
+                    )}
                 </div>
               </>
             )}
