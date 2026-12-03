@@ -35,6 +35,7 @@ import Review from './pages/Review';
 import Calendar from './pages/Calendar';
 import Knowledge, { KnowledgeFact } from './pages/Knowledge';
 import Handover from './pages/Handover';
+import HandoverInterviewPage from './pages/HandoverInterview';
 import Settings from './pages/Settings';
 import Setup from './pages/Setup';
 import Inbox from './pages/Inbox';
@@ -119,10 +120,15 @@ function Shell() {
   const location = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const inInterview = location.pathname.startsWith('/handover/interview/');
   const [searchOpen, setSearchOpen] = useState(false);
   const title =
     navigation.find((n) => location.pathname.startsWith(n.to))?.label ??
-    (location.pathname === '/handover' ? 'Role reference' : 'Workspace');
+    (location.pathname === '/handover'
+      ? 'Role reference'
+      : location.pathname.startsWith('/handover/interview/')
+        ? 'Handover interview'
+        : 'Workspace');
   useEffect(() => {
     document.title = `${title} · ClubOps`;
   }, [title]);
@@ -143,17 +149,19 @@ function Shell() {
   };
   return (
     <div
-      className={`app-shell app-shell--dock${location.pathname === '/chat' ? ' app-shell--chat' : ''}`}
+      className={`app-shell app-shell--dock${location.pathname === '/chat' ? ' app-shell--chat' : ''}${inInterview ? ' app-shell--interview' : ''}`}
     >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <BottomDock
-        items={navigation.filter((item) => item.to !== '/settings' || isPresident)}
-        pathname={location.pathname}
-        reviewCount={me.counts.review}
-        overdueCount={me.counts.overdue_events}
-      />
+      {!inInterview && (
+        <BottomDock
+          items={navigation.filter((item) => item.to !== '/settings' || isPresident)}
+          pathname={location.pathname}
+          reviewCount={me.counts.review}
+          overdueCount={me.counts.overdue_events}
+        />
+      )}
       <div className="app-body">
         <header className="topbar">
           <Link className="dock-brand" to="/events">
@@ -335,6 +343,7 @@ export default function App() {
             <Route path="knowledge" element={<Knowledge />} />
             <Route path="knowledge/:id" element={<KnowledgeFact />} />
             <Route path="handover" element={<Handover />} />
+            <Route path="handover/interview/:role" element={<HandoverInterviewPage />} />
             <Route path="settings" element={<Settings />} />
             <Route path="settings/turnover" element={<Turnover />} />
             <Route path="setup" element={<Setup />} />
