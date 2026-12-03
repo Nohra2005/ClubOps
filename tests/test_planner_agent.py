@@ -939,7 +939,7 @@ def test_the_planner_is_told_not_to_ask_whether_an_event_is_allowed() -> None:
     from clubops.agent.planner import PROMPT_VERSION, SYSTEM
 
     assert "Never ask whether the event is allowed" in SYSTEM
-    assert PROMPT_VERSION == "planner-v26"
+    assert PROMPT_VERSION == "planner-v27"
 
 
 def test_rules_are_checked_only_after_the_description_s_facts_are_recorded(
@@ -1107,6 +1107,65 @@ def test_a_habit_step_the_facts_rule_out_is_left_out(memory: KnowHowStore, direc
     titles = [t.title for t in state.plan.tasks if t.from_item == "kh-fun-run-habit"]
     assert titles == ["Walk the route with the cabinet"]
     assert any("left out: Talk to sponsors" in n and "no sponsors" in n for n in state.notes)
+
+
+def test_a_habit_step_that_feeds_the_proposal_is_due_before_it(memory: KnowHowStore, directory: Directory) -> None:
+    """F-644: a habit step with no lead time is due the day before the event, so "get sponsor signatures", which the
+    OSA proposal needs, came after the proposal deadline. The model names the kept steps that feed the proposal;
+    code checks the ids and moves each to the working day before the proposal. With a proposal to file it must
+    say, even [], so a step is not forgotten silently."""
+    from clubops.agent.planner import SYSTEM
+    from clubops.capabilities.plan import before_proposal
+    from clubops.holidays import working_days_before
+
+    form = Requirement(
+        requirement_id="osa-proposal",
+        kind=RequirementKind.FORM,
+        name="OSA event proposal",
+        lead_time_days=10,
+        working_days=True,
+    )
+    memory.backend.append(verified(rule("kh-rule-proposal", form)))
+    habit = verified(
+        item(
+            "kh-fun-run-habit",
+            title="Fun run checklist",
+            statement="For each fun run, walk the route and get sponsor signatures.",
+            details={
+                "kind": "procedure",
+                "goal": "A smooth fun run",
+                "steps": [
+                    {"order": 1, "action": "Walk the route with the cabinet"},
+                    {"order": 2, "action": "Talk to sponsors and get their signatures"},
+                    {"order": 3, "action": "Buy the prizes"},
+                ],
+                "applies_when": ["each fun run"],
+            },
+        )
+    )
+    memory.backend.append(habit)
+    steps = full_plan()
+    plan_at = next(i for i, s in enumerate(steps) if s.tool is Tool.PLAN_TASKS)
+    chose = {"habits": ["kh-fun-run-habit"], "skip_steps": {"kh-fun-run-habit#3": "no prizes"}}
+    steps[plan_at:plan_at] = [
+        step(Tool.PLAN_TASKS, **chose),  # silent on the proposal: refused
+        step(Tool.PLAN_TASKS, **chose, proposal_steps=["kh-fun-run-habit#3"]),  # a left-out step: refused
+    ]
+    steps[plan_at + 2] = step(Tool.PLAN_TASKS, **chose, proposal_steps=["kh-fun-run-habit#2"])
+    script = Script(*steps)
+    state = planner(memory, directory, script).start(request(), "run-h3")
+
+    assert state.run.status is RunStatus.DONE and state.plan is not None
+    assert 'In "proposal_steps"' in SYSTEM
+    assert sum(s.tool == "plan-tasks" and s.state is StepState.FAILED for s in state.run.steps) == 2
+    due = {t.task_id: t.due for t in state.plan.tasks}
+    assert due["osa-proposal"] == working_days_before(START.date(), 10)
+    assert due["fun-run-habit-2"] == working_days_before(due["osa-proposal"], 1)
+    assert due["fun-run-habit-1"] == START.date() - timedelta(days=1)  # not for the proposal: unchanged
+    assert any("for the proposal: Talk to sponsors" in n for n in state.notes)
+    # No proposal to file (its window closed): nothing moves.
+    later = state.plan.model_copy(update={"tasks": [t for t in state.plan.tasks if t.task_id != "osa-proposal"]})
+    assert before_proposal(later, frozenset({"fun-run-habit-1"}), TODAY) == (later, [])
 
 
 def test_the_cabinets_no_on_sponsors_wins_over_a_reading_of_the_words() -> None:

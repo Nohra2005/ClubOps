@@ -103,7 +103,9 @@ decides where it reaches a plan, so an update may never change it. A club habit 
 event's facts ruled one out (sponsor signatures for a run with no sponsors), and the Edit details box dropped
 four of its fields on save, so saying "no sponsors" changed nothing (F-642, F-643). Lessons: a field a person
 can edit must be read back, with one list of choices for the form and the server, checked by a test; and the
-model judges which parts of a habit fit, while code only checks the ids it names.
+model judges which parts of a habit fit, while code only checks the ids it names. The same habit steps were due
+the day before the event even when the OSA proposal needed them (sponsor signatures), so they came after the
+proposal deadline (F-644). Lesson: a task's date depends on what it feeds, not only on the event day.
 
 ## 6. Deploying is manual and fragile
 
