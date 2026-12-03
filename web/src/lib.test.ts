@@ -28,3 +28,13 @@ it('counts what the proposal still needs and marks files as attached by a person
   expect(proposalLine(rows[3])).toContain('[Attach the file on the OSA form]');
   expect(proposalSummary([row])).toContain('Every answer is filled');
 });
+
+it('counts speaker words with a part not given as still to fill (F-648)', () => {
+  const row = {
+    field_id: 'q21',
+    label: 'Speakers',
+    value: 'name not given, nationality not given, Injury care',
+    origin: 'missing' as const,
+  };
+  expect(proposalSummary([row])).toBe('1 questions. You still have: 1 to fill.');
+});

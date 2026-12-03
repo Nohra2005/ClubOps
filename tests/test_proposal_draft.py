@@ -238,6 +238,23 @@ def test_speaker_details_are_an_answer_beside_the_cv_file(template: FormTemplate
     assert not [i for i in validate_answers(template, draft) if i.path == "answers.q21"]
 
 
+def test_a_speaker_with_a_part_not_given_is_not_an_answer_yet(template: FormTemplate) -> None:
+    """F-648 (live batch 3 Dec, L08, T07): Q21 read "name not given, nationality not given, subject not given" as a
+    stated answer, so an unfinished row looked done. The note now says it is not finished; Q18 names no empty "()"."""
+    from clubops.drafts.proposal import CV_NOTE, SPEAKER_GAP_NOTE
+
+    base = request(template)
+    whole = Speaker(first_name="Sam", last_name="Synthetic", nationality="Lebanese", topic="Sports nutrition")
+    blank = Speaker(first_name="", last_name=" ", nationality="", topic="")
+    done = draft_proposal(base.model_copy(update={"spec": base.spec.model_copy(update={"speakers": [whole]})}))
+    assert done.answers["q21"].note == CV_NOTE
+    spec = base.spec.model_copy(update={"speakers": [whole, blank]})
+    draft = draft_proposal(base.model_copy(update={"spec": spec}))
+    assert draft.answers["q21"].note == SPEAKER_GAP_NOTE
+    assert "name not given, nationality not given, subject not given" in str(draft.answers["q21"].value)
+    assert "Speakers: Sam Synthetic (Sports nutrition); name not given." in str(draft.answers["q18"].value)
+
+
 def test_the_description_says_what_happens_and_follows_a_date_edit(template: FormTemplate) -> None:
     """F-624: Q18 held only the facts in fields; what happens at the event was left for the cabinet to add by hand."""
     base = request(template)

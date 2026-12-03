@@ -18,7 +18,7 @@ from clubops.contracts.common import CABINET_ROLES, Role
 from clubops.contracts.event import EventSpec
 from clubops.contracts.forms import DraftProposalRequest, FormTemplate
 from clubops.contracts.rules import Applicability, RuleApplication
-from clubops.drafts.proposal import FILE_WITH_TEXT, MISSING_NOTE, draft_proposal
+from clubops.drafts.proposal import FILE_TEXT_OPEN, FILE_WITH_TEXT, MISSING_NOTE, draft_proposal
 
 # Relative to the working directory, like the rulebook: the image runs from /app and copies data/forms there.
 TEMPLATE = Path("data/forms/osa_event_proposal_2026_2027.json")
@@ -150,11 +150,18 @@ def proposal_rows(
             note = NO_SDG_NOTE
         if cond is None and value is None and not field.required and not typed and not speakerless and not no_sdg:
             continue  # optional and empty
+        # Words with a part not given ("name not given") are kept to edit but are not an answer yet (F-648).
+        unfinished = not typed and answer is not None and field.source in FILE_TEXT_OPEN
+        unfinished = unfinished and FILE_TEXT_OPEN[field.source](spec)
         row = {
             "field_id": field.field_id,
             "label": field.label,
             "value": "" if value is None else ", ".join(value) if isinstance(value, list) else value,
-            "origin": "missing" if value is None else "stated" if typed or answer is None else answer.origin.value,
+            "origin": "missing"
+            if value is None or unfinished
+            else "stated"
+            if typed or answer is None
+            else answer.origin.value,
             "editable": field.source not in NEVER_STORED,
         }
         note = note or (MISSING_NOTE if value is None else None)
