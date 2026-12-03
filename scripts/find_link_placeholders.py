@@ -12,9 +12,9 @@ for f in sorted(d.rglob("*.db")):
         continue
     db = sqlite3.connect(f"file:{f}?mode=ro", uri=True)
     for (t,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'"):
-        if t.startswith("items_fts"):
-            continue
-        for row in db.execute(f'SELECT * FROM "{t}"'):  # noqa: S608 - table names come from the file itself, read-only  # nosec B608
+        if t.startswith("items_fts") or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", t):
+            continue  # only a plain identifier is ever put into the query below
+        for row in db.execute(f'SELECT * FROM "{t}"'):  # noqa: S608 - name checked to be a plain identifier  # nosec B608
             for v in row:
                 if not isinstance(v, str) or "[LINK " not in v:
                     continue

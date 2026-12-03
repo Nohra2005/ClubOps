@@ -72,7 +72,8 @@ ignore_missing_imports = true
 [tool.bandit]
 # Security lint (J-16): `make security` and the CI check job. Accepted findings carry `# nosec BXXX` on the line.
 # B101 (assert) is skipped here because ruff's S101 already makes every assert in src/ justify itself with a
-# `noqa: S101` reason; tests are not scanned.
+# `noqa: S101` reason. scripts/ is scanned too; its asserts are operator checks in local tools, not access control.
+# Tests are not scanned.
 skips = ["B101"]
 
 [tool.coverage.run]
