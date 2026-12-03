@@ -98,6 +98,29 @@ describe('planner question lines (F-422)', () => {
     expect(renderToStaticMarkup(<AgentSteps run={broken} />)).toContain('<small>Failed</small>');
   });
 
+  it('shows a refused attempt the planner got past as retried, not failed', () => {
+    const run = readAgentRun(
+      {
+        run_id: 'run-synthetic',
+        club_id: 'club-synthetic',
+        status: 'done',
+        steps: [
+          { n: 1, tool: 'plan-tasks', text: 'Choosing habit steps', state: 'failed' },
+          { n: 2, tool: 'plan-tasks', text: 'Choosing habit steps', state: 'done' },
+        ],
+        steps_used: 2,
+        step_limit: 60,
+        cost_usd: '0.002',
+        cost_limit_usd: '0.05',
+        event_id: 'ev-synthetic',
+      },
+      'run-synthetic',
+    );
+    const html = renderToStaticMarkup(<AgentSteps run={run} />);
+    expect(html).toContain('<small>Retried</small>');
+    expect(html).not.toContain('Failed');
+  });
+
   it('leaves a declined ask-user line as it is', () => {
     const run = storedRun('done', 'failed', "Using the cabinet's earlier answer");
     expect(renderToStaticMarkup(<AgentSteps run={run} />)).not.toContain('question-line');
