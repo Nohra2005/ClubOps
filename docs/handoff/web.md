@@ -1549,3 +1549,5 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **C-59/C-60 integration:** C-59 merged as #339 after 8/8 CI checks. C-60 received an independent Sonnet review; C-59 received a separate Codex review after the Claude usage limit. Corrected the reported boundary/pending/identity failures and mixed-input dock focus; retained both shared logs and Joey?s quotation/parser and original-document work. Combined frontend quality and focused dock/question browser checks pass locally; final CI and deployment verification remain the release gates.
 
 **C-61:** user requested removing the event-header revision label; the header now starts with the event date. Internal revision checks for stale approval remain in use. Included in the pending UI release.
+
+**C-61 regression update:** live stale-approval test expected the removed header counter. It now checks the displayed event/venue and asserts the actual approval request carries the current revision; stale 409, zero calendar writes, and persistence checks remain.
