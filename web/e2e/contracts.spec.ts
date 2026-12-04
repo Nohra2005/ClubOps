@@ -1,5 +1,5 @@
 /** These tests use the real HTTP adapter with intercepted synthetic responses, not a deployed API. */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { clubs, createWorkspace } from '../src/api/fixtures';
 import { todayInBeirut } from '../src/lib';
@@ -482,6 +482,12 @@ test('HTTP stop leaves a limited run paused without sending an unsupported actio
   expect(writes).toBe(0);
 });
 
+/** The chat sidebar lists events and saved conversations; these specs only exercise replies. */
+async function stubChatLibrary(page: Page) {
+  await page.route('**/api/events', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/chat/threads', (route) => route.fulfill({ json: [] }));
+}
+
 test('HTTP chat handles nullable uncertainty, citation IDs and HTTP-200 failures', async ({
   page,
 }) => {
@@ -516,14 +522,15 @@ test('HTTP chat handles nullable uncertainty, citation IDs and HTTP-200 failures
             };
     return route.fulfill({ json });
   });
+  await stubChatLibrary(page);
   await page.goto('/chat');
   await page.getByLabel('Ask your club', { exact: true }).fill('A synthetic first question');
   await page.getByRole('button', { name: 'Ask ClubOps' }).click();
   await expect(
     page.getByText('Ask the example office about this specific case.', { exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.not-sure')).toContainText('Example office');
-  await expect(page.locator('.not-sure')).not.toContainText('Look in');
+  await expect(page.locator('.reply-caption')).toHaveText('Who might know: Example office');
+  await expect(page.locator('.not-sure')).toHaveCount(0);
   await expect(page.getByText(/Simple version: some checks were skipped/)).toBeVisible();
   await page.getByLabel('Ask your club', { exact: true }).fill('A synthetic second question');
   await page.getByRole('button', { name: 'Ask ClubOps' }).click();
@@ -1436,6 +1443,7 @@ test('HTTP chat links have compact labels and retain full form destinations', as
             },
     }),
   );
+  await stubChatLibrary(page);
   await page.goto('/chat');
   for (const message of ['Give me the proposal link', 'Which form should I check?']) {
     await page.getByLabel('Ask your club', { exact: true }).fill(message);
@@ -1465,6 +1473,7 @@ test('HTTP chat keeps the page and composer still while messages scroll', async 
       },
     });
   });
+  await stubChatLibrary(page);
   await page.goto('/chat');
   const input = page.getByLabel('Ask your club', { exact: true });
   const send = page.getByRole('button', { name: 'Ask ClubOps', exact: true });

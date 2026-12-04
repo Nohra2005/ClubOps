@@ -248,7 +248,7 @@ export class RehearsalScenario {
     if (method === 'GET') {
       if (name === '/me') return ok(this.me());
       if (name === '/events') return ok([this.normal, this.restricted]);
-      if (name === '/tasks/late') return ok([]);
+      if (name === '/tasks/late' || name === '/chat/threads') return ok([]);
       if (name === '/handover-interviews/president') return ok(null);
       if (name === `/events/${EVENT_ID}`) return ok(this.normal);
       if (name === `/events/${DENIED_ID}`) return ok(this.restricted);

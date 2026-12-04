@@ -86,7 +86,15 @@ async function fixture(page: Page, role: Role = 'president', member = 'm-role-te
           ],
         },
       });
-    if (['/api/events', '/api/tasks/late', '/api/knowledge', '/api/review'].includes(path))
+    if (
+      [
+        '/api/events',
+        '/api/tasks/late',
+        '/api/knowledge',
+        '/api/review',
+        '/api/chat/threads',
+      ].includes(path)
+    )
       return route.fulfill({ json: [] });
     if (path === '/api/cabinet') return route.fulfill({ json: workspace.members });
     if (path === '/api/turnover')

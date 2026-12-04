@@ -1,6 +1,17 @@
 /** Published capability contracts -> screen models. HTTP endpoint envelopes remain part of T-22. */
 import { ApiError } from './errors';
-import type { AgentRun, AgentStep, ChatReply, Draft, DraftType, SetupStep, Source } from './types';
+import type {
+  AgentRun,
+  AgentStep,
+  ChatMessage,
+  ChatReply,
+  ChatThread,
+  ChatThreadSummary,
+  Draft,
+  DraftType,
+  SetupStep,
+  Source,
+} from './types';
 
 const incompatible = () =>
   new ApiError(
@@ -176,11 +187,23 @@ export function readAgentRun(value: unknown, expectedId: string): AgentRun {
 }
 
 export function readAnswer(value: unknown): ChatReply {
+  const reply = readReply(value);
+  const data = object(value);
+  if (data.thread_id == null) return reply;
+  return { ...reply, thread_id: text(data.thread_id, 64, 1) };
+}
+
+function readReply(value: unknown): ChatReply {
   const { data, fallback: degraded } = payload(value);
   const fallback = degraded || data.fallback === true;
   const answer = text(data.text, 1500);
   if (data.kind === 'learned')
     return { kind: 'learned', text: answer, review_id: text(data.review_id, 200) };
+  if (data.kind === 'chat') {
+    if (data.known !== false || data.basis !== 'none') throw incompatible();
+    if (Array.isArray(data.citations) && data.citations.length) throw incompatible();
+    return { kind: 'chat', known: false, text: answer, basis: 'none', citations: [], fallback };
+  }
   if (data.kind !== undefined && data.kind !== (data.known ? 'answer' : 'unknown'))
     throw incompatible();
   const citations: Source[] =
@@ -264,5 +287,47 @@ export function readDraft(value: unknown, eventId: string, type: DraftType): Dra
     based_on: itemIds(data.based_on),
     state: 'draft',
     tone: data.tone === 'casual' || data.tone === 'formal' ? data.tone : 'usual',
+  };
+}
+
+function readThreadSummary(value: unknown): ChatThreadSummary {
+  const data = object(value);
+  if (typeof data.messages !== 'number' || !Number.isInteger(data.messages) || data.messages < 0)
+    throw incompatible();
+  return {
+    id: text(data.id, 64, 1),
+    title: text(data.title, 200),
+    event_id: data.event_id == null ? null : text(data.event_id, 100, 1),
+    updated_at: text(data.updated_at, 64),
+    messages: data.messages,
+  };
+}
+
+export function readChatThreads(value: unknown): ChatThreadSummary[] {
+  if (!Array.isArray(value)) throw incompatible();
+  return value.map(readThreadSummary);
+}
+
+export function readChatThread(value: unknown): ChatThread {
+  const data = object(value);
+  if (!Array.isArray(data.messages)) throw incompatible();
+  const summary = readThreadSummary({ ...data, messages: data.messages.length });
+  const messages = data.messages.map((entry): ChatMessage => {
+    const item = object(entry);
+    if (item.role !== 'user' && item.role !== 'assistant') throw incompatible();
+    const message: ChatMessage = {
+      id: text(item.id, 64, 1),
+      role: item.role,
+      text: text(item.text, 5000),
+    };
+    if (item.role === 'assistant' && item.reply != null) message.reply = readReply(item.reply);
+    return message;
+  });
+  return {
+    id: summary.id,
+    title: summary.title,
+    event_id: summary.event_id,
+    updated_at: summary.updated_at,
+    messages,
   };
 }

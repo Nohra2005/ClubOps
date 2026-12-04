@@ -1,6 +1,7 @@
 import { applyTurnover, initialTurnover, type TurnoverAction, localDate } from '../turnover/model';
 import { ApiError, type RequestOptions, type Transport } from './client';
 import { isShared } from './review-policy';
+import { answerFromEvent } from '../chat/conversations';
 import type { RoleDirectory } from '../roles/model';
 import { isInterviewRole, type InterviewSubmission } from '../handover/interview';
 import { sampleInterview, submitSampleInterview } from '../handover/mockInterview';
@@ -18,6 +19,7 @@ import {
   type AgentRun,
   type CalendarItem,
   type ChatReply,
+  type ChatThread,
   type Draft,
   type DraftType,
   type EventDetail,
@@ -109,6 +111,38 @@ const setupQuestions = [
   'What practical lesson should the next cabinet carry forward?',
 ];
 
+/** Friendly replies for greetings and small talk; anything about the club still needs a record. */
+function smallTalk(text: string, firstName: string): ChatReply | undefined {
+  const t = text
+    .trim()
+    .toLowerCase()
+    .replace(/[!.?\s]+$/, '');
+  const chat = (reply: string): ChatReply => ({
+    kind: 'chat',
+    known: false,
+    text: reply,
+    basis: 'none',
+    citations: [],
+  });
+  if (
+    /^(hi+|hey+|hello+|hola|yo|salam|marhaba|good (morning|afternoon|evening))( there| clubops)?$/.test(
+      t,
+    ) ||
+    t.length < 3
+  )
+    return chat(`Hi ${firstName}! What would you like to know about your club today?`);
+  if (/^how are you( doing)?( today)?$/.test(t))
+    return chat(`I'm doing well, thanks for asking, ${firstName}. What can I help you with?`);
+  if (/^(thanks|thank you|thx|ty|cheers)( a lot| so much)?$/.test(t))
+    return chat("You're welcome! Ask me anything else about the club whenever you like.");
+  if (/^(bye|goodbye|see you|good night)( later)?$/.test(t))
+    return chat(`Bye ${firstName}! Come back any time.`);
+  if (/^(who are you|what can you do|what do you do|help)$/.test(t))
+    return chat(
+      "I'm ClubOps. I can answer questions from your club's approved records, help you plan events, and take notes you want the club to remember. What would you like to do?",
+    );
+}
+
 export function createMockTransport(
   storage: StorageLike,
   session: DemoSession,
@@ -146,6 +180,47 @@ export function createMockTransport(
     } else data.usage.by_feature.push({ name: feature, calls: 1, cost_usd: amount });
     data.usage.most_expensive_feature =
       [...data.usage.by_feature].sort((a, b) => b.cost_usd - a.cost_usd)[0]?.name ?? 'None yet';
+  };
+  // Saved conversations belong to one member of one club, like the real server's store.
+  const threadsKey = `clubops.demo.chat.threads.v1.${club.id}.${session.role}`;
+  const loadThreads = (): ChatThread[] => {
+    try {
+      const stored: unknown = JSON.parse(storage.getItem(threadsKey) ?? '[]');
+      return Array.isArray(stored) ? (stored as ChatThread[]) : [];
+    } catch {
+      return [];
+    }
+  };
+  const saveThreads = (store: ChatThread[], thread: ChatThread) => {
+    thread.updated_at = new Date().toISOString();
+    storage.setItem(
+      threadsKey,
+      JSON.stringify([...store.filter((t) => t.id !== thread.id), thread]),
+    );
+  };
+  const findThread = (store: ChatThread[], threadId: string) => {
+    const found = store.find((t) => t.id === threadId);
+    if (!found) throw new ApiError('This conversation could not be found.', 404);
+    return found;
+  };
+  const threadFor = (
+    store: ChatThread[],
+    threadId: unknown,
+    eventId: unknown,
+    text: string,
+    data: Workspace,
+  ): ChatThread => {
+    if (typeof threadId === 'string' && threadId) return findThread(store, threadId);
+    const space = typeof eventId === 'string' && eventId ? eventId : null;
+    if (space && !data.events.some((e) => e.event_id === space))
+      throw new ApiError('This event could not be found in your club.', 404);
+    return {
+      id: id('thread'),
+      title: text.length > 80 ? `${text.slice(0, 79)}…` : text,
+      event_id: space,
+      updated_at: new Date().toISOString(),
+      messages: [],
+    };
   };
   const findEvent = (data: Workspace, eventId: string) => {
     const event = data.events.find((e) => e.event_id === eventId);
@@ -709,8 +784,26 @@ export function createMockTransport(
       event.overdue_tasks = event.tasks.filter((t) => t.state === 'overdue').length;
       result = task;
     } else if (path === '/chat/ask' && method === 'POST') {
-      const text = requiredText(body.text);
+      const text = requiredText(body.text, 500);
+      const store = loadThreads();
+      const thread = threadFor(store, body.thread_id, body.event_id, text, data);
       charge(data, 'Chat');
+      const firstName = (
+        data.members.find((m) => m.role === session.role)?.name ?? 'Taylor Quinn'
+      ).split(' ')[0];
+      const eventDetail = thread.event_id ? findEvent(data, thread.event_id) : undefined;
+      const earlier = thread.messages;
+      const previous = earlier.at(-1)?.reply;
+      let reply: ChatReply | undefined =
+        (eventDetail ? answerFromEvent(eventDetail, text, earlier) : undefined) ??
+        smallTalk(text, firstName);
+      if (
+        !reply &&
+        /^can you repeat that\??$/i.test(text) &&
+        previous?.kind === 'answer' &&
+        !previous.event_source
+      )
+        reply = previous;
       const disputed = /disagree|conflict/i.test(text)
         ? data.review.find((card) => card.updated && card.status === 'pending')
         : undefined;
@@ -724,7 +817,7 @@ export function createMockTransport(
       const item = data.knowledge.find(
         (item) => item.item_id === itemId && item.status === 'current',
       );
-      result =
+      reply ??=
         disputed && disputed.alternative
           ? ({
               kind: 'answer',
@@ -747,7 +840,7 @@ export function createMockTransport(
             : ({
                 kind: 'unknown',
                 known: false,
-                text: "I don't know this yet.",
+                text: "I don't have that in your club's records yet.",
                 basis: 'none',
                 ask: {
                   who: 'Student Activities Office or the outgoing cabinet',
@@ -756,11 +849,44 @@ export function createMockTransport(
                 look_in: 'The current official club handbook and approved cabinet notes',
                 fallback: options.scenario === 'fallback',
               } satisfies ChatReply);
+      thread.messages.push(
+        { id: id('msg'), role: 'user', text },
+        { id: id('msg'), role: 'assistant', text: reply.text, reply },
+      );
+      saveThreads(store, thread);
+      result = { ...reply, thread_id: thread.id };
     } else if (path === '/chat/teach' && method === 'POST') {
       const text = requiredText(body.text);
+      const store = loadThreads();
+      const thread = threadFor(store, body.thread_id, body.event_id, text, data);
       const card = addFact(data, text);
       charge(data, 'Learning');
-      result = { kind: 'learned', text, review_id: card.id } satisfies ChatReply;
+      const reply: ChatReply = { kind: 'learned', text, review_id: card.id };
+      thread.messages.push(
+        { id: id('msg'), role: 'user', text },
+        { id: id('msg'), role: 'assistant', text, reply },
+      );
+      saveThreads(store, thread);
+      result = { ...reply, thread_id: thread.id };
+    } else if (path === '/chat/threads' && method === 'GET') {
+      const space = url.searchParams.get('event_id') || null;
+      result = loadThreads()
+        .filter((t) => t.event_id === space)
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .slice(0, 100)
+        .map((t) => ({
+          id: t.id,
+          title: t.title,
+          event_id: t.event_id,
+          updated_at: t.updated_at,
+          messages: t.messages.length,
+        }));
+    } else if (/^\/chat\/threads\/[^/]+$/.test(path) && method === 'GET') {
+      result = findThread(loadThreads(), path.split('/')[3]);
+    } else if (/^\/chat\/threads\/[^/]+$/.test(path) && method === 'DELETE') {
+      const store = loadThreads();
+      const found = findThread(store, path.split('/')[3]);
+      storage.setItem(threadsKey, JSON.stringify(store.filter((t) => t !== found)));
     } else if (path === '/review' && method === 'GET') {
       const filter = url.searchParams.get('filter');
       result =

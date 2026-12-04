@@ -1,75 +1,19 @@
 import { useId, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { CalendarDays, ChevronDown, MessageCircle, SquarePen } from 'lucide-react';
+import { CalendarDays, ChevronDown, MessageCircle, SquarePen, Trash2 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import { storage } from '../api';
-import type { ChatMessage, EventSummary } from '../api/types';
-import { PageHeading, Resource } from '../components/ui';
-import { useResource } from '../hooks';
+import type { ChatMessage, ChatThreadSummary, EventSummary } from '../api/types';
+import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
+import { useAction, useResource } from '../hooks';
 import type { ChatPanelProps } from '../pages/Chat';
-import { answerFromEvent, type Conversation } from './conversations';
-
-function isMessage(value: unknown): value is ChatMessage {
-  if (!value || typeof value !== 'object') return false;
-  const item = value as Partial<ChatMessage>;
-  return (
-    typeof item.id === 'string' &&
-    typeof item.text === 'string' &&
-    (item.role === 'user' || item.role === 'assistant')
-  );
-}
-
-function readHistory(key: string, legacyKey: string): Conversation[] {
-  try {
-    const current = storage.getItem(key);
-    if (current) {
-      const threads: unknown = JSON.parse(current);
-      return Array.isArray(threads)
-        ? threads.filter(
-            (thread) =>
-              thread &&
-              typeof thread.id === 'string' &&
-              (thread.eventId === null || typeof thread.eventId === 'string') &&
-              Array.isArray(thread.messages) &&
-              thread.messages.length > 0 &&
-              thread.messages.every(isMessage),
-          )
-        : [];
-    }
-    const previous: unknown = JSON.parse(storage.getItem(legacyKey) ?? '[]');
-    const messages = Array.isArray(previous) ? previous.filter(isMessage) : [];
-    return messages.length > 0 ? [{ id: 'previous-chat', eventId: null, messages }] : [];
-  } catch {
-    return [];
-  }
-}
 
 export function ChatLibrary({ panel: Panel }: { panel: ComponentType<ChatPanelProps> }) {
-  const { api, me } = useApp();
+  const { api } = useApp();
   const [search] = useSearchParams();
   const eventId = search.get('event');
   const events = useResource(() => api.events(), [api], true);
-  const identity = JSON.stringify([me.club.id, me.user.member_id]);
-  const historyKey = `clubops.chat.demo.threads.${identity}`;
-  const legacyKey = `clubops.chat.demo.${me.club.id}.${me.user.member_id}`;
-  const [threads, setThreads] = useState(() => readHistory(historyKey, legacyKey));
+  const threads = useResource(() => api.chatThreads(eventId), [api, eventId], true);
   const event = events.value?.find((item) => item.event_id === eventId);
-
-  function save(id: string, messages: ChatMessage[]) {
-    const current = readHistory(historyKey, legacyKey);
-    const previous = current.find((thread) => thread.id === id && thread.eventId === eventId);
-    const known = new Set(previous?.messages.map((message) => message.id));
-    const transcript = [
-      ...(previous?.messages ?? []),
-      ...messages.filter((message) => !known.has(message.id)),
-    ];
-    const next = [
-      { id, eventId, messages: transcript },
-      ...current.filter((thread) => thread.id !== id || thread.eventId !== eventId),
-    ];
-    storage.setItem(historyKey, JSON.stringify(next));
-    setThreads(next);
-  }
 
   const spaces = (
     <nav aria-label="Chat spaces">
@@ -121,8 +65,10 @@ export function ChatLibrary({ panel: Panel }: { panel: ComponentType<ChatPanelPr
             search.get('new'),
           ])}
           event={event}
-          threads={threads.filter((thread) => thread.eventId === eventId)}
-          save={save}
+          threads={threads.value ?? []}
+          threadsLoading={threads.loading && !threads.value}
+          threadsError={threads.error}
+          reloadThreads={threads.reload}
           panel={Panel}
           spaces={spaces}
         />
@@ -134,29 +80,57 @@ export function ChatLibrary({ panel: Panel }: { panel: ComponentType<ChatPanelPr
 function ChatScope({
   event,
   threads,
-  save,
+  threadsLoading,
+  threadsError,
+  reloadThreads,
   panel: Panel,
   spaces,
 }: {
   event?: EventSummary;
-  threads: Conversation[];
-  save: (id: string, messages: ChatMessage[]) => void;
+  threads: ChatThreadSummary[];
+  threadsLoading: boolean;
+  threadsError?: string;
+  reloadThreads: () => void;
   spaces: ReactNode;
   panel: ComponentType<ChatPanelProps>;
 }) {
   const { api, hasFeature } = useApp();
   const canEdit = hasFeature('chat');
-  const [search] = useSearchParams();
-  const [selected, setSelected] = useState(
-    () =>
-      (search.get('prepare') !== '1' && !search.has('role') && !search.has('new')
-        ? threads[0]?.id
-        : undefined) ?? crypto.randomUUID(),
-  );
+  // The open conversation: `activeId` is null until the first reply creates it on the server.
+  // `panelKey` only changes when a different conversation is opened, so a new chat keeps its
+  // messages when it gains an id.
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [panelKey, setPanelKey] = useState('new-0');
+  const [initial, setInitial] = useState<ChatMessage[]>([]);
   const [pending, setPending] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [removing, setRemoving] = useState<ChatThreadSummary | null>(null);
+  const open = useAction();
+  const remove = useAction();
   const historyId = useId();
-  const active = threads.find((thread) => thread.id === selected);
+
+  function startNew() {
+    setActiveId(null);
+    setInitial([]);
+    setPanelKey(`new-${crypto.randomUUID()}`);
+    open.clearError();
+  }
+  async function openThread(id: string) {
+    const result = await open.run(() => api.chatThread(id));
+    if (!result.ok) return;
+    setActiveId(id);
+    setInitial(result.value.messages);
+    setPanelKey(`thread-${id}-${crypto.randomUUID()}`);
+    setExpanded(false);
+  }
+  async function confirmRemove() {
+    if (!removing) return;
+    const result = await remove.run(() => api.deleteChatThread(removing.id));
+    if (!result.ok) return;
+    if (removing.id === activeId) startNew();
+    setRemoving(null);
+    reloadThreads();
+  }
 
   return (
     <div className="chat-library">
@@ -174,18 +148,44 @@ function ChatScope({
           {spaces}
           <nav className="chat-threads" aria-label="Conversations">
             <h2>Conversations</h2>
-            {threads.length === 0 && <p>No conversations yet</p>}
+            {threadsLoading && <p>Loading conversations…</p>}
+            {threadsError && !threadsLoading && (
+              <p>
+                Conversations could not load.{' '}
+                <button type="button" className="text-button" onClick={reloadThreads}>
+                  Try again
+                </button>
+              </p>
+            )}
+            {!threadsLoading && !threadsError && threads.length === 0 && (
+              <p>No conversations yet</p>
+            )}
             {threads.map((thread) => (
-              <button
-                key={thread.id}
-                className="chat-scope"
-                aria-current={selected === thread.id ? 'true' : undefined}
-                disabled={pending}
-                onClick={() => setSelected(thread.id)}
-              >
-                <MessageCircle size={14} />
-                <span>{thread.messages[0].text}</span>
-              </button>
+              <div className="chat-thread-row" key={thread.id}>
+                <button
+                  className="chat-scope"
+                  aria-current={activeId === thread.id ? 'true' : undefined}
+                  disabled={pending || open.pending}
+                  onClick={() => openThread(thread.id)}
+                >
+                  <MessageCircle size={14} />
+                  <span>{thread.title}</span>
+                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="chat-thread-delete"
+                    aria-label={`Delete conversation ${thread.title}`}
+                    disabled={pending}
+                    onClick={() => {
+                      remove.clearError();
+                      setRemoving(thread);
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </div>
             ))}
           </nav>
         </div>
@@ -197,37 +197,47 @@ function ChatScope({
             {event && <Link to={`/events/${encodeURIComponent(event.event_id)}`}>View event</Link>}
           </div>
           {canEdit && (
-            <button
-              className="chat-new"
-              disabled={pending}
-              onClick={() => setSelected(crypto.randomUUID())}
-            >
+            <button className="chat-new" disabled={pending} onClick={startNew}>
               <SquarePen size={16} /> New chat
             </button>
           )}
         </header>
+        <ErrorNotice message={open.error} />
         <Panel
-          key={selected}
-          initialMessages={active?.messages}
+          key={panelKey}
+          initialMessages={initial}
+          threadId={activeId ?? undefined}
+          eventId={event?.event_id}
           eventTitle={event?.title}
-          onTurn={(messages) => save(selected, messages)}
+          onThread={(id) => {
+            setActiveId(id);
+            reloadThreads();
+          }}
           onActivity={setPending}
           suggestions={
             event ? ['When is this event?', 'Where is it?', 'What tasks are open?'] : undefined
           }
-          previewAsk={async (text, messages) => {
-            if (event) {
-              const answer = answerFromEvent(await api.event(event.event_id), text, messages);
-              if (answer) return answer;
-            }
-            const previous = messages.at(-1)?.reply;
-            if (/^can you repeat that\??$/i.test(text.trim()) && previous?.kind === 'answer') {
-              if (!previous.event_source) return previous;
-            }
-            return api.ask(text);
-          }}
         />
       </div>
+      <Modal
+        open={removing !== null}
+        title="Delete conversation?"
+        onClose={() => setRemoving(null)}
+      >
+        <p>
+          “{removing?.title}” and its messages are removed for good. Facts you taught the club stay
+          in Review.
+        </p>
+        <ErrorNotice message={remove.error} />
+        <div className="form-actions">
+          <button className="button primary" disabled={remove.pending} onClick={confirmRemove}>
+            Delete conversation
+          </button>
+          <button className="button" onClick={() => setRemoving(null)}>
+            Keep it
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

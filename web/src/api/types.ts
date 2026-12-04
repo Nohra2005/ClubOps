@@ -304,7 +304,32 @@ export interface AgentRun {
   fallback?: boolean;
   infeasible?: { name: string; lead_time_days: number; earliest_date: string };
 }
-export type ChatReply =
+export type ChatReply = ChatReplyBody & { thread_id?: string };
+export interface ChatThreadSummary {
+  id: string;
+  title: string;
+  event_id: string | null;
+  updated_at: string;
+  messages: number;
+}
+export interface ChatThread {
+  id: string;
+  title: string;
+  event_id: string | null;
+  updated_at: string;
+  messages: ChatMessage[];
+}
+type ChatReplyBody =
+  | {
+      kind: 'chat';
+      known: false;
+      text: string;
+      basis: 'none';
+      citations: [];
+      ask?: null;
+      look_in?: null;
+      fallback?: boolean;
+    }
   | {
       kind: 'answer';
       known: true;
