@@ -1,5 +1,5 @@
-import { useId, useState, type ComponentType, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { CalendarDays, ChevronDown, MessageCircle, SquarePen, Trash2 } from 'lucide-react';
 import { useApp } from '../AppContext';
 import type { ChatMessage, ChatThreadSummary, EventSummary } from '../api/types';
@@ -94,8 +94,11 @@ function ChatScope({
   spaces: ReactNode;
   panel: ComponentType<ChatPanelProps>;
 }) {
-  const { api, hasFeature } = useApp();
+  const { api, hasFeature, notify } = useApp();
   const canEdit = hasFeature('chat');
+  const navigate = useNavigate();
+  const [search] = useSearchParams();
+  const move = useAction();
   // The open conversation: `activeId` is null until the first reply creates it on the server.
   // `panelKey` only changes when a different conversation is opened, so a new chat keeps its
   // messages when it gains an id.
@@ -108,6 +111,24 @@ function ChatScope({
   const open = useAction();
   const remove = useAction();
   const historyId = useId();
+
+  // A conversation just moved here from General (or linked directly) opens straight away (C-69).
+  const linked = useRef(search.get('thread'));
+  useEffect(() => {
+    const id = linked.current;
+    linked.current = null;
+    if (id) void openThread(id);
+  }, []);
+
+  async function moveToEvent(threadId: string, target: { event_id: string; title: string }) {
+    const result = await move.run(() => api.moveChatThread(threadId, target.event_id));
+    if (!result.ok) return false;
+    notify(`Conversation moved to ${target.title}.`);
+    navigate(
+      `/chat?event=${encodeURIComponent(target.event_id)}&thread=${encodeURIComponent(threadId)}`,
+    );
+    return true;
+  }
 
   function startNew() {
     setActiveId(null);
@@ -203,6 +224,7 @@ function ChatScope({
           )}
         </header>
         <ErrorNotice message={open.error} />
+        <ErrorNotice message={move.error} />
         <Panel
           key={panelKey}
           initialMessages={initial}
@@ -214,6 +236,7 @@ function ChatScope({
             reloadThreads();
           }}
           onActivity={setPending}
+          onMoveToEvent={event ? undefined : moveToEvent}
           suggestions={
             event ? ['When is this event?', 'Where is it?', 'What tasks are open?'] : undefined
           }

@@ -1650,3 +1650,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Verification:** measured 1280/1440/1920 windows before (library 898-901px) and after (1176/1326/1806px); new desktop regression in `web/e2e/chat.spec.ts`; web check and chat browser specs on desktop and phone.
 
+## 2026-12-04 - C-69 chat recognises events asked about in General
+
+**Owner:** Christophe (backend chat changes authorized by the user, as for C-67). **Status:** done in the PR. A General question about an event is answered from that event and offers "Move it to this event" or "Keep in General"; moving opens the conversation under the event (`?event=…&thread=…`). New route `PATCH /api/chat/threads/{id}` with `{event_id}`; replies may carry `suggested_event: {event_id, title}`. The "Who might know" caption is muted 13px again (a later `.reply-content p` rule had overridden it). F-557.
+
+**Verification:** backend ruff, mypy and chat/API/roles/learning tests; web lint, types, units (mock move and validator), chat and event-chat browser specs on desktop and phone. Synthetic data only, no paid calls.
+

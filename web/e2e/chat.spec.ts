@@ -19,6 +19,8 @@ test('chat shows sources, admits uncertainty and queues teaching for review', as
   await page.getByRole('button', { name: 'Ask ClubOps' }).click();
   await expect(page.getByText("I don't have that in your club's records yet.")).toBeVisible();
   await expect(page.getByText('Who might know:')).toBeVisible();
+  // C-69: the caption is muted and smaller than the reply, not body text.
+  await expect(page.locator('.reply-caption')).toHaveCSS('font-size', '13px');
   await expect(page.getByText("I don't know this yet.")).toHaveCount(0);
   await expect(page.locator('.not-sure')).toHaveCount(0);
   await page.getByRole('button', { name: 'Teach the club', exact: true }).click();

@@ -194,6 +194,17 @@ export function readAnswer(value: unknown): ChatReply {
 }
 
 function readReply(value: unknown): ChatReply {
+  const reply = readReplyBody(value);
+  const suggested = object(value).suggested_event;
+  if (suggested == null || reply.kind === 'learned') return reply;
+  const event = object(suggested);
+  return {
+    ...reply,
+    suggested_event: { event_id: text(event.event_id, 100, 1), title: text(event.title, 300, 1) },
+  };
+}
+
+function readReplyBody(value: unknown): ChatReply {
   const { data, fallback: degraded } = payload(value);
   const fallback = degraded || data.fallback === true;
   const answer = text(data.text, 1500);
