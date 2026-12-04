@@ -1040,7 +1040,7 @@ Reference documents:
 ### C-78 ClubOps interface polish
 
 - Owner: christophe
-- Status: doing
+- Status: done
 - Needs: none
 - What: Audit the web app and improve section navigation, action affordances, spacing and interface copy.
 - Done when: Related section controls share equal widths and animate smoothly, Calendar controls have room below the connection card, and representative desktop and phone flows pass checks.
