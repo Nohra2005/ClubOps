@@ -65,6 +65,12 @@ from clubops.api.expense_sheet import MIME as EXPENSE_MIME
 from clubops.api.expense_sheet import expense_sheet
 from clubops.api.handover import guide_view
 from clubops.api.handover_overview import overview as handover_overview
+from clubops.api.invites import (
+    InviteError,
+    InviteStore,
+    beta_test_users,
+    invite_mail,
+)
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
@@ -86,7 +92,13 @@ from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
 from clubops.api.turnover import AccessChange, TurnoverError, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
-from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
+from clubops.calendar.service import (
+    CalendarKeyError,
+    CalendarService,
+    CalendarSettings,
+    ConnectError,
+    settings_from_env,
+)
 from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.converse import candidates_for, chat_turn, converse, missing_fact
 from clubops.chat.threads import ChatThreads
@@ -151,8 +163,9 @@ class ApiConfig:
     gmail: GmailSettings | None = None  # the host's private Gmail settings and operators (T-47, D-156)
     daily_inbox: bool = False  # fetch and read OSA mail every day without a click (D-272); live/record mode only
     daily_inbox_max_reads: int = MAX_READS
+    beta_test_users: frozenset[str] = frozenset()  # beta only: invitees must be Google test users; empty = no check
+    public_url: str | None = None  # the site's own address for links in invitations and decision e-mails (J-38)
     late_notes: bool = False  # a calendar note to owner + president when a task becomes late (D-282); live only
-    public_url: str | None = None  # J-38: the app's address for links in e-mails; else the request's own address
 
 
 def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env")) -> ApiConfig:
@@ -171,6 +184,8 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
         cookie_secure=values.get("CLUBOPS_COOKIE_SECURE", "1") != "0",
         calendar=settings_from_env(values),
         gmail=gmail_settings_from_env(values),
+        beta_test_users=beta_test_users(values),
+        public_url=(values.get("CLUBOPS_PUBLIC_URL") or "").rstrip("/") or None,
         # A replay-mode app has no recordings for real mail, so it never schedules paid reads (D-272)
         daily_inbox=values.get("CLUBOPS_INBOX_DAILY", "1") != "0"
         and values.get("CLUBOPS_MODEL_MODE", "replay") in {"live", "record"},
@@ -178,7 +193,6 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
         # Like the daily read: a test or replay app never e-mails the cabinet on its own (D-282)
         late_notes=values.get("CLUBOPS_LATE_NOTES", "1") != "0"
         and values.get("CLUBOPS_MODEL_MODE", "replay") in {"live", "record"},
-        public_url=values.get("CLUBOPS_PUBLIC_URL") or None,
     )
 
 
@@ -252,6 +266,16 @@ class StartInterviewBody(BaseModel):
 
 class HandOverBody(BaseModel):
     interview_id: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=3, max_length=254)
+
+
+class AcceptInviteBody(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    credential: str = Field(min_length=1, max_length=4000)
+
+
+class SetPresidentBody(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     email: str = Field(min_length=3, max_length=254)
 
@@ -460,6 +484,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             threading.Thread(
                 target=late.loop, args=(send_late_notes, clock, stop), name="late-tasks", daemon=True
             ).start()
+        if calendar_transport is None:  # the real host, not a test: clear old ClubOps reminder entries once (D-397)
+            threading.Thread(target=clean_calendars, name="calendar-clean", daemon=True).start()
         yield
         stop.set()
 
@@ -475,6 +501,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     )
     audit = AdminAudit(config.data_dir)
     turnover = TurnoverStore(config.data_dir, members, roles)
+    invites = InviteStore(config.data_dir)
     setup_service = SetupService(config.data_dir)
     logos = LogoStore(config.data_dir)
     calendar_service = CalendarService(
@@ -492,6 +519,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     gmail_service.archived = registry.archived  # J-38: an archived club's forwarded mail is skipped
     calendar_service.paused = lambda club_id: not registry.is_active(club_id)
     app.state.calendar_service = calendar_service  # tests check the archive pause is wired (F-447)
+
+    def clean_calendars() -> None:
+        for club in sorted(calendar_service.settings.calendar_ids):
+            try:
+                calendar_service.remove_stale_entries(club)
+            except (CalendarKeyError, OSError, httpx.HTTPError) as exc:
+                logging.getLogger(__name__).warning("calendar clean-up for %s waits: %s", club, type(exc).__name__)
+
     starting: dict[str, str] = {}  # run_id -> club, between "plan" and the agent's first saved step
     working: set[str] = set()  # runs this process is stepping now; a saved "running" run outside it was cut off (F-697)
     crashed: dict[str, str] = {}  # run_id -> club, for a run that failed before saving any step (F-697)
@@ -795,6 +830,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "setup_complete": member.club_id in SET_UP_BEFORE_C21 or setup_service.complete(member.club_id),
             },
             "term": turnover.term_of(member),
+            "handover_accepted": [
+                invite_view(i)
+                for i in invites.listing(clock(), member.club_id)
+                if i["status"] == "accepted" and (member.role is Role.PRESIDENT or i["outgoing_id"] == member.member_id)
+            ],
             "counts": {
                 "overdue_events": sum(e["overdue_tasks"] > 0 for e in events),
                 "review": pending,
@@ -1319,6 +1359,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         """Retry now, own club only. Sends only what an approved plan queued; it never creates anything."""
         calendar_service.drain(member.club_id)
         return calendar_service.status(member.club_id)
+
+    @app.post("/api/calendar/clean-up")
+    def calendar_clean_up(member: Member = Depends(president)) -> dict[str, int]:  # noqa: B008
+        """Own club, president only: remove the "Reminder: ..." entries and orphaned entries ClubOps made on the
+        Google calendar. Never touches an entry a person made (D-397)."""
+        try:
+            return calendar_service.remove_stale_entries(member.club_id)
+        except CalendarKeyError as exc:
+            raise HTTPException(409, str(exc)) from None
+        except (OSError, httpx.HTTPError):
+            raise HTTPException(502, "Google could not be reached. Try again in a minute.") from None
 
     @app.get("/api/calendar/connection")
     def calendar_connection(member: Member = Depends(calendar_reader)) -> dict[str, Any]:  # noqa: B008
@@ -1900,35 +1951,199 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             send_to_calendar(notes, api, background)
         return interviews.view(member.club_id, updated)
 
+    # ------------------------------------------------- handover invitations
+
+    def club_title(club_id: str) -> str:
+        return club_id.replace("-", " ").title()
+
+    def invite_failed(err: InviteError) -> HTTPException:
+        return HTTPException(err.status, err.message)
+
+    def invite_for(member: Member, invite_id: str) -> dict[str, Any]:
+        """An invitation of this club that the president, or the officer being replaced, may act on."""
+        try:
+            found = invites.get(invite_id, clock())
+        except InviteError as err:
+            raise invite_failed(err) from None
+        if found["club_id"] != member.club_id or (
+            member.role is not Role.PRESIDENT and found["outgoing_id"] != member.member_id
+        ):
+            raise HTTPException(404, "No such invitation.")
+        return found
+
+    def invite_view(found: dict[str, Any]) -> dict[str, Any]:
+        outgoing = members.get(found["outgoing_id"])
+        return {**found, "outgoing_name": outgoing.name if outgoing else ""}
+
     @app.post("/api/handover-interviews/{role}/hand-over")
     def hand_over_interview(
         role: Role,
         body: HandOverBody,
-        background: BackgroundTasks,
+        request: Request,
         member: Member = Depends(chat),  # noqa: B008
     ) -> dict[str, Any]:
-        """The outgoing officer (or the president) names the successor; the role changes hands at once. Answers
-        already sent stay. The old session ends."""
+        """The outgoing officer (or the president) invites the successor. Nothing changes hands yet: the successor
+        must accept by e-mail link, then the outgoing officer presses Leave (see ``invites.py``)."""
         with club(member.club_id) as (_, _, _, api):
             row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
         if row is None or row["role"] != role.value:
             raise HTTPException(404, "This handover has not started.")
         if row.get("successor"):
             raise HTTPException(409, "This role was already handed over.")
+        outgoing = members.get(row["outgoing_id"])
+        if outgoing is None or outgoing.club_id != member.club_id:
+            raise HTTPException(404, "No such officer to hand over from.")
+        if member.role is not Role.PRESIDENT and member.member_id != outgoing.member_id:
+            raise HTTPException(403, "Only the president or the outgoing officer can hand over this role.")
+        email = body.email.strip().lower()
+        if config.beta_test_users and email not in config.beta_test_users:
+            raise HTTPException(
+                422,
+                f"{email} is not a test user of the beta app. Ask the admin to add it in Google's test users first.",
+            )
+        if members.by_email(email):
+            raise HTTPException(422, "That e-mail is already on a cabinet list. Use the successor's own e-mail.")
+        role_name = roles.name_of(outgoing)
         try:
-            change = turnover.hand_over(member, row["outgoing_id"], body.name, body.email, clock())
-        except TurnoverError as err:
-            raise HTTPException(err.status, err.message) from None
-        updated = {
-            **row,
-            "successor": {"name": body.name.strip(), "email": body.email.strip().lower()},
-            "revision": row["revision"] + 1,
+            invite, token = invites.create(
+                club_id=member.club_id,
+                interview_id=body.interview_id,
+                role=role.value,
+                role_name=role_name,
+                outgoing_id=outgoing.member_id,
+                invited_by=member.member_id,
+                name=body.name,
+                email=email,
+                now=clock(),
+            )
+        except InviteError as err:
+            raise invite_failed(err) from None
+        link = f"{config.public_url or request.headers.get('origin', '')}/accept-invite?token={token}"
+        sent, problem = False, ""
+        subject, text = invite_mail(role_name, club_title(member.club_id), outgoing.name, link)
+        try:
+            gmail_service.send_notice(email, subject, text)
+            sent = True
+        except GmailConnectError as err:
+            problem = str(err)  # the sender is shown the link and this reason instead
+        return {
+            "invited": True,
+            "email_sent": sent,
+            "email_problem": problem,
+            "link": None if sent else link,
+            "invite": invite_view(invite),
         }
+
+    @app.get("/api/handover-invites")
+    def invite_list(member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
+        """Own club: the president sees every invitation, an officer only those replacing them."""
+        found = invites.listing(clock(), member.club_id)
+        if member.role is not Role.PRESIDENT:
+            found = [i for i in found if i["outgoing_id"] == member.member_id]
+        return [invite_view(i) for i in found]
+
+    @app.post("/api/handover-invites/{invite_id}/cancel", status_code=204)
+    def invite_cancel(invite_id: str, member: Member = Depends(chat)) -> None:  # noqa: B008
+        invite_for(member, invite_id)
+        try:
+            invites.set_status(invite_id, "cancelled", only_from=("pending", "accepted"))
+        except InviteError as err:
+            raise invite_failed(err) from None
+
+    @app.post("/api/handover-invites/{invite_id}/leave")
+    def invite_leave(
+        invite_id: str,
+        background: BackgroundTasks,
+        member: Member = Depends(chat),  # noqa: B008
+    ) -> dict[str, Any]:
+        """After the successor accepted: the role changes hands now and the outgoing officer's session ends."""
+        found = invite_for(member, invite_id)
+        if found["status"] != "accepted":
+            raise HTTPException(409, "The successor has not accepted yet.")
+        try:
+            invites.set_status(invite_id, "done", only_from=("accepted",))  # claim it: a double click swaps once
+        except InviteError as err:
+            raise invite_failed(err) from None
+        try:
+            change = turnover.hand_over(member, found["outgoing_id"], found["name"], found["email"], clock())
+        except TurnoverError as err:
+            invites.set_status(invite_id, "accepted", only_from=("done",))
+            raise HTTPException(err.status, err.message) from None
         with club(member.club_id) as (_, _, _, api):
-            api.save_interview(updated, expected_revision=row["revision"])
+            row = next((r for r in api.interviews() if r["interview_id"] == found["interview_id"]), None)
+            if row is not None:
+                api.save_interview(
+                    {
+                        **row,
+                        "successor": {"name": found["name"], "email": found["email"]},
+                        "revision": row["revision"] + 1,
+                    },
+                    expected_revision=row["revision"],
+                )
         if change.grant or change.revoke:
             turnover_access(member.club_id, change, background)
-        return {"handed_over": True, "session_ended": member.member_id == row["outgoing_id"]}
+        return {"left": True, "session_ended": member.member_id == found["outgoing_id"]}
+
+    @app.get("/api/handover-invites/preview")
+    def invite_preview(token: str) -> dict[str, Any]:
+        """Public: what the link is for, shown before the invitee signs in. Needs the secret token."""
+        try:
+            found = invites.by_token(token, clock())
+        except InviteError as err:
+            raise invite_failed(err) from None
+        return {
+            "role_name": found["role_name"],
+            "club_name": club_title(found["club_id"]),
+            "name": found["name"],
+            "status": found["status"],
+        }
+
+    @app.post("/api/handover-invites/accept")
+    def invite_accept(body: AcceptInviteBody) -> dict[str, Any]:
+        """Public: the invitee proves the invited address with Google. Only that account can accept."""
+        try:
+            dev = (
+                body.credential.removeprefix("dev:")
+                if config.dev_login and body.credential.startswith("dev:")
+                else None
+            )
+            found = invites.accept(body.token, dev or verified_email(body.credential), clock())
+        except InviteError as err:
+            raise invite_failed(err) from None
+        return {
+            "role_name": found["role_name"],
+            "club_name": club_title(found["club_id"]),
+            "name": found["name"],
+            "status": found["status"],
+        }
+
+    @app.get("/api/operator/handover-invites")
+    def operator_invites(who: Admin = Depends(admin)) -> list[dict[str, Any]]:  # noqa: B008
+        """The ClubOps admin (J-38; was the operator): every club's invitations, newest first."""
+        return [invite_view(i) for i in invites.listing(clock())]
+
+    @app.post("/api/operator/handover-invites/{invite_id}/cancel", status_code=204)
+    def operator_invite_cancel(invite_id: str, who: Admin = Depends(admin)) -> None:  # noqa: B008
+        try:
+            invites.set_status(invite_id, "cancelled", only_from=("pending", "accepted"))
+        except InviteError as err:
+            raise invite_failed(err) from None
+        audit.record(who, "cancel_invite", f"invite:{invite_id}", clock())
+
+    @app.post("/api/operator/clubs/{club_id}/president")
+    def operator_set_president(
+        club_id: str,
+        body: SetPresidentBody,
+        who: Admin = Depends(admin),  # noqa: B008
+    ) -> dict[str, Any]:
+        """The ClubOps admin (J-38; was the operator): put a named person back as the club's president after a
+        mistake."""
+        try:
+            found = turnover.set_president(club_id, body.name, body.email)
+        except TurnoverError as err:
+            raise HTTPException(err.status, err.message) from None
+        audit.record(who, "set_president", f"club:{club_id}", clock())
+        return found
 
     # --------------------------------------------------------------- usage
 

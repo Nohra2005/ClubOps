@@ -24,6 +24,7 @@ import {
 import { AppProvider, useApp } from './AppContext';
 import { BottomDock } from './components/BottomDock';
 import { ClubMark } from './components/ClubMark';
+import { HandoverNotice } from './components/HandoverNotice';
 import { clubs } from './api/fixtures';
 import { roleLabels, roles } from './api/types';
 import Events from './pages/Events';
@@ -40,6 +41,7 @@ import Setup from './pages/Setup';
 import Inbox from './pages/Inbox';
 import Login from './pages/Login';
 import Privacy from './pages/Privacy';
+import AcceptInvite from './pages/AcceptInvite';
 import { storage } from './api';
 import { PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
@@ -228,6 +230,7 @@ function Shell() {
             Adviser view · browse your club's workspace with read-only access.
           </section>
         )}
+        <HandoverNotice />
         <main
           id="main"
           className="page"
@@ -264,6 +267,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/admin/*" element={<AdminApp />} />
+          <Route path="/accept-invite" element={<AcceptInvite />} />
           <Route element={<Shell />}>
             <Route index element={<Navigate to="/events" replace />} />
             <Route path="events" element={<Events />} />

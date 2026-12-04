@@ -59,3 +59,13 @@ See `docs/handoff/TEMPLATE.md` for the entry format. Append new entries at the b
 **Next:** backend owner review. Then decide whether #321's remaining asks are wanted: model-written follow-up rounds, resumable sends, a cost-limit state, Review progress on the page and showing saved answers.
 
 **Open questions / blockers:** none for these fixes.
+
+## 2026-12-04 - Tatiana, with Claude (`feat/handover-invitations`, T-65)
+
+**Did:** handover is now an invitation (D-397, F-392): invite e-mail, accept page, outgoing officer notice and Leave, beta test-user list, operator routes, `docs/dashboard-spec-handover.md`. Backend in `src/clubops/api/invites.py`; web changes are small additions to the handover page, the shell notice and a public `/accept-invite` page (Christophe to review the web part).
+
+**State:** full Python checks and web checks run locally; `web/e2e/turnover-live.spec.ts` was updated but not run here. Not deployed. Invitations are e-mailed through J-39 (`GmailService.send_notice`); the beta check needs `CLUBOPS_BETA_TEST_USERS`.
+
+**Next:** deploy, then try one invite end to end with a second Google test user.
+
+**Open questions / blockers:** none.

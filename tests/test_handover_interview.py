@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from scripts.load_rulebook import load
@@ -18,6 +19,11 @@ from tests.factories import CLUB
 from tests.test_learning import BLK, LESSON, NOW, Provider
 
 HEADERS = {"X-Requested-With": "ClubOps"}
+GOOGLE = {"email": ""}  # the e-mail the fake Google vouches for in the next accept call
+
+
+def _google(_: httpx.Request) -> httpx.Response:
+    return httpx.Response(200, json={"aud": "client-123", "email": GOOGLE["email"], "email_verified": "true"})
 
 
 @pytest.fixture
@@ -27,8 +33,20 @@ def app_client(tmp_path: Path) -> Iterator[tuple[TestClient, Provider, str]]:
     officer = people.add(CLUB, "Test Events", "te02@mail.aub.edu", Role.EVENTS)
     people.close()
     provider = Provider()
-    config = ApiConfig(data_dir=tmp_path, session_secret="t", dev_login=True, cookie_secure=False)  # noqa: S106
-    with TestClient(create_app(config, clock=lambda: NOW, model_client=lambda: provider.client(tmp_path))) as c:
+    config = ApiConfig(
+        data_dir=tmp_path,
+        session_secret="t",  # noqa: S106
+        dev_login=True,
+        cookie_secure=False,
+        google_client_id="client-123",
+    )
+    app = create_app(
+        config,
+        clock=lambda: NOW,
+        model_client=lambda: provider.client(tmp_path),
+        google_transport=httpx.MockTransport(_google),
+    )
+    with TestClient(app) as c:
         yield c, provider, officer.member_id
 
 
@@ -41,6 +59,19 @@ def start(c: TestClient, officer: str) -> dict[str, object]:
     r = c.post("/api/handover-interviews/start", json={"role": "events", "member_id": officer}, headers=HEADERS)
     assert r.status_code == 200, r.text
     return dict(r.json())
+
+
+def invite_successor(c: TestClient, body: dict[str, object]) -> tuple[dict[str, str], str]:
+    """Press Hand over: the test app has no mail server, so the link comes back to the sender."""
+    r = c.post("/api/handover-interviews/events/hand-over", json=body, headers=HEADERS)
+    assert r.status_code == 200, r.text
+    assert r.json()["invited"] is True and r.json()["email_sent"] is False
+    return r.json()["invite"], r.json()["link"].split("token=")[1]
+
+
+def accept(c: TestClient, token: str, google_email: str) -> httpx.Response:
+    GOOGLE["email"] = google_email
+    return c.post("/api/handover-invites/accept", json={"token": token, "credential": "x"}, headers=HEADERS)
 
 
 def submission(interview: dict[str, object], sid: str, text: str, revision: int | None = None) -> dict[str, object]:
@@ -293,7 +324,14 @@ def test_the_president_can_start_a_handover_over_until_the_role_is_handed_over(
     assert c.get("/api/handover-interviews/events").json() is None
     again = start(c, officer)
     hand = {"interview_id": again["id"], "name": "New Events", "email": "ne09@mail.aub.edu"}
-    assert c.post("/api/handover-interviews/events/hand-over", json=hand, headers=HEADERS).status_code == 200
+    invited = c.post("/api/handover-interviews/events/hand-over", json=hand, headers=HEADERS)
+    assert invited.status_code == 200
+    assert c.post(url, json={"interview_id": again["id"]}, headers=HEADERS).status_code == 204  # still only invited
+    again = start(c, officer)
+    hand = {"interview_id": again["id"], "name": "New Events", "email": "ne09@mail.aub.edu"}
+    invite, token = invite_successor(c, hand)
+    accept(c, token, "ne09@mail.aub.edu")
+    assert c.post(f"/api/handover-invites/{invite['invite_id']}/leave", headers=HEADERS).status_code == 200
     assert c.post(url, json={"interview_id": again["id"]}, headers=HEADERS).status_code == 409  # handed over
 
 
@@ -325,29 +363,3 @@ def test_audit_answering_handover_completes_its_calendar_note(app_client: tuple[
     month = (NOW.date() + timedelta(days=7)).strftime("%Y-%m")
     notes = c.get(f"/api/calendar?month={month}").json()["items"]
     assert next(i for i in notes if i.get("link", "").startswith("/handover/interview/"))["status"] == "done"
-
-
-def test_hand_over_now_swaps_only_that_role_keeps_answers_and_ends_the_old_session(
-    app_client: tuple[TestClient, Provider, str],
-) -> None:
-    """Hand over now (D-385): the outgoing officer names a successor; only that role changes, at once."""
-    c, provider, officer = app_client
-    interview = start(c, officer)
-    provider.answers.append({"facts": [LESSON]})
-    sign_in(c, "te02@mail.aub.edu")
-    url = "/api/handover-interviews/events/answers"
-    assert c.post(url, json=submission(interview, "sub-1", BLK), headers=HEADERS).status_code == 200  # save for later
-    hand = "/api/handover-interviews/events/hand-over"
-    body = {"interview_id": interview["id"], "name": "New Events", "email": "ne09@mail.aub.edu"}
-    bad = c.post(hand, json={**body, "email": "tp01@mail.aub.edu"}, headers=HEADERS)
-    assert bad.status_code == 422  # already on the cabinet list
-    done = c.post(hand, json=body, headers=HEADERS)
-    assert done.status_code == 200 and done.json() == {"handed_over": True, "session_ended": True}
-    assert c.get("/api/me").status_code == 401  # the old officer is out at once
-    sign_in(c, "ne09@mail.aub.edu")
-    me = c.get("/api/me").json()
-    assert me["role"] == "events" and me["user"]["name"] == "New Events"
-    sign_in(c, "tp01@mail.aub.edu")  # the president stays; the sent answers and the successor are on the record
-    record = c.get("/api/handover-interviews/events", params={"member_id": officer}).json()
-    assert record["successor"]["name"] == "New Events" and record["answered_count"] == 1
-    assert c.post(hand, json={**body, "email": "other@mail.aub.edu"}, headers=HEADERS).status_code == 409

@@ -233,7 +233,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 
 - A task a member added cannot be edited or deleted: mark it not needed and add a new one.
 - A task holds a task label, not a role: two roles with the same label are one choice.
-- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394).
+- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394; old ones are removed by the clean-up, D-397).
 - A task added after the event was closed with the after-event form stays in ClubOps only.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
 - Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
@@ -247,6 +247,10 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 - If the server stops or crashes in the middle of a run (for example a restart during a deploy), the saved run stays "working" and the page keeps saying "Working on your plan…" (found in J-34, not changed by it).
 
 ## Cabinet turnover (C-39, J-35)
+
+- Handover invitations are e-mailed from the ClubOps Gmail account (J-39). When that account cannot send, nothing is sent and the person who pressed Hand over is shown the link and the reason to pass on. An invitation link works for 7 days and any one invitation can be replaced by a newer one.
+- While the Google app is in Testing mode only listed test users can sign in. `CLUBOPS_BETA_TEST_USERS` mirrors that list by hand (the app cannot read Google's list), so an address missing from it is refused early and one missing from Google's own list still cannot sign in. Leave it empty in the final app.
+- The invited person is not on the cabinet list until the outgoing officer presses Leave, so they cannot sign in before then. If the outgoing officer never presses Leave, nothing changes.
 
 - No invitation is sent and nobody accepts before activation. Incoming officers sign in with Google after the president activates the term; until then they have no account. Their acknowledgment of the introduction is not proof of training.
 - A term is activated only by the president, with the "Hand over now" button, on any day (there is no date system: a term starts the day it is made and the stored end date is only a year later). Nothing is scheduled.
@@ -278,6 +282,8 @@ These tasks were closed without being done. They needed real people or dates we 
 ## C-72 Operations overview
 
 The expanded dashboard reports stored lifecycle states, not real-world event success/failure. Current clubs are clubs with a registered cabinet member; counts do not represent simultaneous users. Inventory depends on the existing SQLite schema and complete readable stores for at most 100 registered clubs; a query instruction budget or a missing/corrupt store suppresses inventory, not a measured zero. The adapter is read-only and imports no backend stores. Aggregates refresh every 30 seconds; HTTP ingestion every five seconds. Latest recorded planner states may outlive a worker. Monthly charts are cumulative gauges that reset at Beirut month boundaries. The time picker does not redefine their accounting month. Grafana login timed out after 25 seconds from this workstation on 4 December while app login responded in 0.4 seconds; cause and live acceptance remain pending.
+
+- The calendar clean-up (D-397) treats a tagged entry as stale when its item is not open in ClubOps's own record. If the record was reset, still-wanted entries are removed and come back when their plans are approved again.
 
 ## J-38 Platform admin
 

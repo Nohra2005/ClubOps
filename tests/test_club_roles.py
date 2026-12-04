@@ -122,12 +122,18 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/calendar/connect"): "president",
     ("DELETE", "/api/calendar/connect"): "president",
     ("POST", "/api/calendar/share-cabinet"): "president",
+    ("POST", "/api/calendar/clean-up"): "president",
     ("POST", "/api/knowledge/{item_id}/restore"): "president",
     ("POST", "/api/cabinet"): "president",
     ("POST", "/api/handover-interviews/start"): "president",
     ("POST", "/api/handover-interviews/{role}/answers"): perms.CHAT,
     ("POST", "/api/handover-interviews/{role}/cancel"): "president",
     ("POST", "/api/handover-interviews/{role}/hand-over"): perms.CHAT,
+    ("POST", "/api/handover-invites/{invite_id}/cancel"): perms.CHAT,
+    ("POST", "/api/handover-invites/{invite_id}/leave"): perms.CHAT,
+    ("POST", "/api/handover-invites/accept"): "public",  # the invitee is not on any cabinet yet; Google vouches
+    ("POST", "/api/operator/handover-invites/{invite_id}/cancel"): "admin",  # J-38: the admin, no club member
+    ("POST", "/api/operator/clubs/{club_id}/president"): "admin",
     ("DELETE", "/api/cabinet"): "president",
     ("POST", "/api/club/logo"): "president",
     ("DELETE", "/api/club/logo"): "president",
@@ -152,6 +158,7 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/admin/clubs/{club_id}/restore"): "admin",
     ("DELETE", "/api/admin/clubs/{club_id}/members/{member_id}"): "admin",
     ("GET", "/api/admin/activity"): "admin",
+    ("GET", "/api/operator/handover-invites"): "admin",
 }
 # Feature-gated reads: the inbox screens and calendar connection state.
 READS = {

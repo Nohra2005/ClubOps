@@ -238,6 +238,8 @@ const ACTIONS: Record<string, string> = {
   gmail_connect_started: 'Started connecting Gmail',
   gmail_connected: 'Connected Gmail',
   gmail_disconnected: 'Disconnected Gmail',
+  cancel_invite: 'Cancelled a handover invitation',
+  set_president: 'Put a president back',
 };
 
 export function actionLabel(action: string): string {
