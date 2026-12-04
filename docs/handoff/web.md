@@ -1569,3 +1569,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** frontend check passes (259 units, 43 tools, lint/format/types/build); two synthetic HTTP browser tests pass on desktop/phone for known and uncertain replies. Unit cases cover compact labels/full destinations and unsafe schemes/HTML. No production data or model calls. F-584; unnumbered design note pending allocation.
 
 **Next:** green CI, merge and deploy the tested revision.
+
+## 2026-12-03 - C-64 clearer handover interview page
+
+**Owner:** Christophe. **Status:** implementation complete; not committed. The interview intro is one sentence. Other members see the questions greyed out with one line naming who can answer. Sent answers are greyed read-only cards that keep line breaks (F-586). The demo note under the heading is gone (the app shell already marks the demo workspace).
+
+**Verification:** `npm run check` (260 units, 43 tools) and the handover interview browser tests on desktop and phone. Synthetic data only.
+
+**Next:** PR and green CI. PR #367 also edits `HandoverInterview.tsx` (the demo note), so whichever merges second resolves that block by removing the note.

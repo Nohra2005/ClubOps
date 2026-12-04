@@ -234,7 +234,7 @@ test('denied draft storage is explained and sending still uses the exact in-memo
 
 test('another officer can read questions without seeing an editable answer form', async ({
   page,
-}) => {
+}, info) => {
   await seed(page);
   await start(page);
   await page.evaluate(() =>
@@ -244,9 +244,43 @@ test('another officer can read questions without seeing an editable answer form'
     ),
   );
   await page.reload();
-  await expect(page.getByText('Only they can send the answers.', { exact: false })).toBeVisible();
+  await expect(
+    page.getByText('Only Alex Morgan can answer these questions.', { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.interview-question.is-locked')).toHaveCount(5);
   await expect(page.locator('.interview-question textarea')).toHaveCount(0);
+  await page.screenshot({
+    path: `../output/c64-visual/${info.project.name}-locked.png`,
+    fullPage: true,
+  });
   await expect(page.getByRole('button', { name: 'Send answers', exact: true })).toHaveCount(0);
+});
+
+test('sent answers show as read-only cards that keep their line breaks', async ({ page }, info) => {
+  await seed(page);
+  await start(page);
+  await page.evaluate((text) => {
+    const key = 'clubops.demo.workspace.v1.running-club';
+    const w = JSON.parse(localStorage.getItem(key)!);
+    Object.assign(w.handover_interviews.president, {
+      status: 'done',
+      answered_count: 1,
+      sent_answers: [{ question: 'Who do you rely on?', answer: text }],
+    });
+    localStorage.setItem(key, JSON.stringify(w));
+  }, answer);
+  await page.reload();
+  const sent = page.getByRole('list', { name: 'Sent answers' });
+  await expect(sent.locator('.interview-question.is-locked')).toHaveCount(1);
+  await expect(sent.locator('textarea')).toHaveCount(0);
+  await expect(sent.locator('.interview-answer')).toHaveText(answer, { useInnerText: true });
+  await page.screenshot({
+    path: `../output/c64-visual/${info.project.name}-sent.png`,
+    fullPage: true,
+  });
+  const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('a long question wraps completely on both screen sizes', async ({ page }) => {

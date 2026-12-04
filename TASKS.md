@@ -921,6 +921,14 @@ Reference documents:
 - What: Render HTTP(S) addresses in chat replies as clickable short labels with the full destination preserved.
 - Done when: known/unknown/learned replies link safely, long query strings do not fill the message, and regressions plus release checks pass.
 
+### C-64 Clearer handover interview page
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Replace the long handover interview introduction with one sentence, grey out the questions for anyone but the outgoing officer, and show sent answers as greyed read-only cards that keep their line breaks.
+- Done when: owner, other-member and sent-answer views pass on desktop and phone with `npm run check`, and the PR has green CI.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
