@@ -1140,3 +1140,20 @@ def test_a_queued_card_that_would_turn_a_rule_into_a_habit_is_refused(field_rule
     with pytest.raises(CapabilityError):
         field_rule.verify(VerifyRequest(proposal=card, decision=VerifyDecision.ACCEPT), actor(Role.PRESIDENT), NOW)
     assert field_rule.latest("kh-aub-field").kind is Kind.RULE
+
+
+def test_teaching_in_chat_is_saved_into_a_conversation(app_client: tuple[TestClient, Provider]) -> None:
+    """C-67: the message and the "sent for review" reply are kept in a thread, created when none is given."""
+    c, provider = app_client
+    provider.answers.append({"facts": [LESSON]})
+    first = c.post("/api/chat/teach", json={"text": BLK}, headers=HEADERS).json()
+    assert first["thread_id"]
+    provider.answers.append({"facts": []})
+    second = c.post(
+        "/api/chat/teach", json={"text": "One more note.", "thread_id": first["thread_id"]}, headers=HEADERS
+    )
+    assert second.json()["thread_id"] == first["thread_id"]
+    messages = c.get(f"/api/chat/threads/{first['thread_id']}").json()["messages"]
+    assert [m["role"] for m in messages] == ["user", "assistant", "user", "assistant"]
+    assert messages[0]["text"] == BLK and messages[1]["reply"]["review_id"] == first["review_id"]
+    assert c.post("/api/chat/teach", json={"text": BLK, "thread_id": "nope"}, headers=HEADERS).status_code == 404

@@ -1,12 +1,6 @@
 ﻿import type { ChatMessage, ChatReply, EventDetail } from '../api/types';
 import { formatDate, formatTime } from '../lib';
 
-export interface Conversation {
-  id: string;
-  eventId: string | null;
-  messages: ChatMessage[];
-}
-
 type Topic = 'schedule' | 'venue' | 'tasks';
 
 function topicFor(text: string): Topic | undefined {

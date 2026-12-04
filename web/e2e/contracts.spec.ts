@@ -1,5 +1,5 @@
 /** These tests use the real HTTP adapter with intercepted synthetic responses, not a deployed API. */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { clubs, createWorkspace } from '../src/api/fixtures';
 import { todayInBeirut } from '../src/lib';
@@ -290,6 +290,7 @@ test('flagged learning proposals display warnings and stay out of batch approval
   await expect(page.getByText(/This source may be outdated/)).toBeVisible();
   await expect(page.locator('script').filter({ hasText: 'untrusted()' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Approve all facts', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve all', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic clean fact' })).toHaveCount(0);
   expect(decisions).toEqual(['clean-fact']);
   await expect(page.getByRole('heading', { name: 'Synthetic flagged fact' })).toBeVisible();
@@ -482,6 +483,12 @@ test('HTTP stop leaves a limited run paused without sending an unsupported actio
   expect(writes).toBe(0);
 });
 
+/** The chat sidebar lists events and saved conversations; these specs only exercise replies. */
+async function stubChatLibrary(page: Page) {
+  await page.route('**/api/events', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/chat/threads', (route) => route.fulfill({ json: [] }));
+}
+
 test('HTTP chat handles nullable uncertainty, citation IDs and HTTP-200 failures', async ({
   page,
 }) => {
@@ -516,14 +523,15 @@ test('HTTP chat handles nullable uncertainty, citation IDs and HTTP-200 failures
             };
     return route.fulfill({ json });
   });
+  await stubChatLibrary(page);
   await page.goto('/chat');
   await page.getByLabel('Ask your club', { exact: true }).fill('A synthetic first question');
   await page.getByRole('button', { name: 'Ask ClubOps' }).click();
   await expect(
     page.getByText('Ask the example office about this specific case.', { exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.not-sure')).toContainText('Example office');
-  await expect(page.locator('.not-sure')).not.toContainText('Look in');
+  await expect(page.locator('.reply-caption')).toHaveText('Who might know: Example office');
+  await expect(page.locator('.not-sure')).toHaveCount(0);
   await expect(page.getByText(/Simple version: some checks were skipped/)).toBeVisible();
   await page.getByLabel('Ask your club', { exact: true }).fill('A synthetic second question');
   await page.getByRole('button', { name: 'Ask ClubOps' }).click();
@@ -702,6 +710,48 @@ test('HTTP draft rejects a sent result and then accepts a matching published dra
   await card.getByRole('button', { name: 'Write draft', exact: true }).click();
   await expect(card.getByRole('textbox')).toHaveValue('A synthetic announcement for human review.');
   await expect(card).toContainText('Draft · not sent');
+});
+
+test('the WhatsApp card toggles between the announcement and the reminder (F-711)', async ({
+  page,
+}) => {
+  const workspace = createWorkspace('running-club');
+  const event = workspace.events.find((item) => item.event_id === 'ev-sunset-run')!;
+  event.drafts = {};
+  event.agent_run = undefined;
+  const asked: string[] = [];
+  await page.route('**/api/cabinet', (route) => route.fulfill({ json: workspace.members }));
+  await page.route('**/api/events/ev-sunset-run', (route) => route.fulfill({ json: event }));
+  await page.route('**/api/events/ev-sunset-run/drafts/reminder', (route) => {
+    asked.push('reminder');
+    const body = 'A synthetic reminder for human review.';
+    event.drafts.reminder = { type: 'reminder', text: body, state: 'draft' };
+    return route.fulfill({
+      json: {
+        event_id: event.event_id,
+        draft_type: 'reminder_message',
+        template_version: 'synthetic-1',
+        body,
+        based_on: [],
+        subject: null,
+        state: 'draft',
+      },
+    });
+  });
+  await page.goto('/events/ev-sunset-run?tab=drafts');
+  await expect(
+    page.getByRole('heading', { name: 'WhatsApp announcement', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('group', { name: 'WhatsApp message type' })
+    .getByRole('button', { name: 'Reminder', exact: true })
+    .click();
+  const card = page
+    .locator('.draft-card')
+    .filter({ has: page.getByRole('heading', { name: 'Reminder message', exact: true }) });
+  await card.getByRole('button', { name: 'Write draft', exact: true }).click();
+  await expect(card.getByRole('textbox')).toHaveValue('A synthetic reminder for human review.');
+  expect(asked).toEqual(['reminder']);
 });
 
 test('draft tone is sent, kept for a rewrite, and a tone change alone can rewrite (F-639)', async ({
@@ -1394,6 +1444,7 @@ test('HTTP chat links have compact labels and retain full form destinations', as
             },
     }),
   );
+  await stubChatLibrary(page);
   await page.goto('/chat');
   for (const message of ['Give me the proposal link', 'Which form should I check?']) {
     await page.getByLabel('Ask your club', { exact: true }).fill(message);
@@ -1423,6 +1474,7 @@ test('HTTP chat keeps the page and composer still while messages scroll', async 
       },
     });
   });
+  await stubChatLibrary(page);
   await page.goto('/chat');
   const input = page.getByLabel('Ask your club', { exact: true });
   const send = page.getByRole('button', { name: 'Ask ClubOps', exact: true });

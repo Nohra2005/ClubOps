@@ -42,10 +42,7 @@ function IncomingBrief({
   return (
     <section className="panel term-arrival" aria-label="Your new cabinet term">
       <h2>{term.label} handover</h2>
-      <p className="inline-note">
-        {me.role_name ?? roleLabels[me.role]} · {formatDate(term.start_date, true)} –{' '}
-        {formatDate(term.end_date, true)}
-      </p>
+      <p className="inline-note">{me.role_name ?? roleLabels[me.role]}</p>
       <div className="incoming-brief-grid">
         <section aria-label="Inherited work">
           <h3>Work in progress</h3>

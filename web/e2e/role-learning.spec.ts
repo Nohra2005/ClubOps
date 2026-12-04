@@ -86,7 +86,15 @@ async function fixture(page: Page, role: Role = 'president', member = 'm-role-te
           ],
         },
       });
-    if (['/api/events', '/api/tasks/late', '/api/knowledge', '/api/review'].includes(path))
+    if (
+      [
+        '/api/events',
+        '/api/tasks/late',
+        '/api/knowledge',
+        '/api/review',
+        '/api/chat/threads',
+      ].includes(path)
+    )
       return route.fulfill({ json: [] });
     if (path === '/api/cabinet') return route.fulfill({ json: workspace.members });
     if (path === '/api/turnover')
@@ -186,8 +194,8 @@ test('F-506: real turnover reads the server, never a URL, local draft or preview
   );
   await page.goto('/settings/turnover?activate=1&role=president');
   await expect(page.getByRole('heading', { name: 'Cabinet turnover', exact: true })).toBeVisible();
-  await expect(page.getByText('Saved on the server.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Prepare the next term' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Current cabinet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prepare the next term' })).toHaveCount(0);
   await expect(page.getByText('Forged term')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Activate|Confirm activation/ })).toHaveCount(0);
   expect(writes).toEqual([]);

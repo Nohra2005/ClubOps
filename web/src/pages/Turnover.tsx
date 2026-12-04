@@ -5,7 +5,7 @@ import { roleLabels, roles, type EventSummary, type Member } from '../api/types'
 import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
 import { useAction, useResource } from '../hooks';
 import { formatDate } from '../lib';
-import { localDate, type TurnoverAction } from '../turnover/model';
+import type { TurnoverAction } from '../turnover/model';
 import { activationToken } from '../turnover/http';
 
 import PrepareTerm from '../turnover/PrepareTerm';
@@ -104,9 +104,6 @@ function TurnoverFlow() {
   const [confirmation, setConfirmation] = useState('');
   const value = state.value;
   const draft = value?.draft;
-  const today = value?.today ?? localDate();
-  const activationOpen =
-    draft?.activation_open ?? (!!draft && today >= draft.start_date && today <= draft.end_date);
   async function change(next: TurnoverAction) {
     const result = await action.run(() => api.changeTurnover(next));
     if (result.ok) {
@@ -126,21 +123,15 @@ function TurnoverFlow() {
   }
   return (
     <div className="turnover-flow">
-      <p className="inline-note">
-        {live
-          ? 'Saved on the server. Nothing changes until you activate; no invitations are sent.'
-          : 'Demo: saves in this browser; no invitations are sent.'}
-      </p>
+      {!live && (
+        <p className="inline-note">Demo: saves in this browser; no invitations are sent.</p>
+      )}
       <Resource loading={state.loading} error={state.error} retry={state.reload}>
         {value && (
           <>
             {value.active && (
               <section className="panel">
                 <h2>Active term: {value.active.label}</h2>
-                <p>
-                  {formatDate(value.active.start_date, true)} –{' '}
-                  {formatDate(value.active.end_date, true)}
-                </p>
                 <Roster members={value.active.members} />
                 <div className="form-actions">
                   <Link className="button primary" to="/events">
@@ -156,149 +147,151 @@ function TurnoverFlow() {
                 </details>
               </section>
             )}
-            {!draft && value.active && !starting ? (
-              <button className="button" onClick={() => setStarting(true)}>
-                Prepare next turnover
-              </button>
-            ) : !draft || editing ? (
-              <Resource
-                loading={clubRoles.loading}
-                error={clubRoles.error}
-                retry={clubRoles.reload}
-              >
-                <PrepareTerm
-                  key={`${draft?.id ?? 'next'}:${value.revision}`}
-                  initial={draft ?? undefined}
-                  pending={action.pending}
-                  roleChoices={roleChoices}
-                  save={(input) =>
-                    void change({ kind: 'save', revision: value.revision, input, id: draft?.id })
-                  }
-                />
-              </Resource>
-            ) : (
+            {!live && (
               <>
-                <section className="panel">
-                  <div className="panel-header">
-                    <h2>{draft.label}</h2>
-                    <span>{draft.phase === 'ready' ? 'Ready to activate' : 'Draft'}</span>
-                  </div>
-                  <p>
-                    {formatDate(draft.start_date, true)} – {formatDate(draft.end_date, true)}
-                  </p>
-                  <h3>Incoming cabinet</h3>
-                  <Roster members={draft.officers} />
-                  <p>
-                    Unassigned roles:{' '}
-                    {(roleChoices
-                      ? roleChoices
-                          .filter(
-                            (role) =>
-                              !draft.officers.some((officer) => officer.role_key === role.key),
-                          )
-                          .map((role) => role.name)
-                      : cabinetRoles
-                          .filter(
-                            (role) => !draft.officers.some((officer) => officer.role === role),
-                          )
-                          .map((role) => roleLabels[role])
-                    ).join(', ') || 'None'}
-                    .
-                  </p>
-                  <p className="inline-note">Current advisers stay on the cabinet.</p>
-                  <div className="form-actions">
-                    <button
-                      className="button"
-                      disabled={action.pending}
-                      onClick={() => {
-                        setEditing(true);
-                        action.clearError();
-                      }}
-                    >
-                      Edit draft
-                    </button>
-                    <button
-                      className="text-button"
-                      disabled={action.pending}
-                      onClick={() => setConfirm('cancel')}
-                    >
-                      Cancel turnover
-                    </button>
-                  </div>
-                </section>
-                <StartHandovers termId={draft.id} />
-                <WorkToCarry events={events} />
-                <section className="panel">
-                  <h2>
-                    {draft.phase === 'ready' ? 'Activate the next cabinet' : 'Review the handover'}
-                  </h2>
-                  {draft.phase === 'draft' ? (
-                    <>
-                      {draft.review_outdated && (
-                        <p role="status">
-                          The cabinet or its roles changed after your review. Review the draft
-                          again.
-                        </p>
-                      )}
-                      <label className="check-line">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(event) => setChecked(event.target.checked)}
-                        />
-                        I reviewed the incoming cabinet, vacancies and outstanding work.
-                      </label>
-                      <button
-                        className="button primary"
-                        disabled={!checked || action.pending || events.loading || !!events.error}
-                        onClick={() =>
-                          void change({ kind: 'review', revision: value.revision, id: draft.id })
-                        }
-                      >
-                        Mark ready
-                      </button>
-                    </>
-                  ) : (
-                    <>
+                {!draft && value.active && !starting ? (
+                  <button className="button" onClick={() => setStarting(true)}>
+                    Prepare next turnover
+                  </button>
+                ) : !draft || editing ? (
+                  <Resource
+                    loading={clubRoles.loading}
+                    error={clubRoles.error}
+                    retry={clubRoles.reload}
+                  >
+                    <PrepareTerm
+                      key={`${draft?.id ?? 'next'}:${value.revision}`}
+                      initial={draft ?? undefined}
+                      pending={action.pending}
+                      roleChoices={roleChoices}
+                      save={(input) =>
+                        void change({
+                          kind: 'save',
+                          revision: value.revision,
+                          input,
+                          id: draft?.id,
+                        })
+                      }
+                    />
+                  </Resource>
+                ) : (
+                  <>
+                    <section className="panel">
+                      <div className="panel-header">
+                        <h2>{draft.label}</h2>
+                        <span>{draft.phase === 'ready' ? 'Ready to activate' : 'Draft'}</span>
+                      </div>
+                      <h3>Incoming cabinet</h3>
+                      <Roster members={draft.officers} />
                       <p>
-                        Activation replaces the current officers and keeps a record of their
-                        cabinet. Work and knowledge carry forward.
+                        Unassigned roles:{' '}
+                        {(roleChoices
+                          ? roleChoices
+                              .filter(
+                                (role) =>
+                                  !draft.officers.some((officer) => officer.role_key === role.key),
+                              )
+                              .map((role) => role.name)
+                          : cabinetRoles
+                              .filter(
+                                (role) => !draft.officers.some((officer) => officer.role === role),
+                              )
+                              .map((role) => roleLabels[role])
+                        ).join(', ') || 'None'}
+                        .
                       </p>
-                      {!activationOpen && (
-                        <p role="status">
-                          Activate between {formatDate(draft.start_date, true)} and{' '}
-                          {formatDate(draft.end_date, true)}. Dates do not activate a term
-                          automatically.
-                        </p>
+                      <p className="inline-note">Current advisers stay on the cabinet.</p>
+                      <div className="form-actions">
+                        <button
+                          className="button"
+                          disabled={action.pending}
+                          onClick={() => {
+                            setEditing(true);
+                            action.clearError();
+                          }}
+                        >
+                          Edit draft
+                        </button>
+                        <button
+                          className="text-button"
+                          disabled={action.pending}
+                          onClick={() => setConfirm('cancel')}
+                        >
+                          Cancel turnover
+                        </button>
+                      </div>
+                    </section>
+                    <StartHandovers termId={draft.id} />
+                    <WorkToCarry events={events} />
+                    <section className="panel">
+                      <h2>
+                        {draft.phase === 'ready'
+                          ? 'Activate the next cabinet'
+                          : 'Review the handover'}
+                      </h2>
+                      {draft.phase === 'draft' ? (
+                        <>
+                          {draft.review_outdated && (
+                            <p role="status">
+                              The cabinet or its roles changed after your review. Review the draft
+                              again.
+                            </p>
+                          )}
+                          <label className="check-line">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(event) => setChecked(event.target.checked)}
+                            />
+                            I reviewed the incoming cabinet, vacancies and outstanding work.
+                          </label>
+                          <button
+                            className="button primary"
+                            disabled={
+                              !checked || action.pending || events.loading || !!events.error
+                            }
+                            onClick={() =>
+                              void change({
+                                kind: 'review',
+                                revision: value.revision,
+                                id: draft.id,
+                              })
+                            }
+                          >
+                            Mark ready
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p>
+                            Activation replaces the current officers and keeps a record of their
+                            cabinet. Work and knowledge carry forward.
+                          </p>
+                          <button
+                            className="button primary"
+                            disabled={action.pending || events.loading || !!events.error}
+                            onClick={() => {
+                              token.current = activationToken();
+                              setConfirmation('');
+                              setConfirm('activate');
+                            }}
+                          >
+                            Hand over now
+                          </button>
+                        </>
                       )}
-                      <button
-                        className="button primary"
-                        disabled={
-                          action.pending || events.loading || !!events.error || !activationOpen
-                        }
-                        onClick={() => {
-                          token.current = activationToken();
-                          setConfirmation('');
-                          setConfirm('activate');
-                        }}
-                      >
-                        {live ? 'Activate term' : 'Activate demo term'}
-                      </button>
-                    </>
-                  )}
-                </section>
+                    </section>
+                  </>
+                )}
               </>
             )}
-            {live && !draft && <CurrentCabinetHandover />}
+            {live && <CurrentCabinetHandover />}
             {value.history.length > 0 && (
               <section className="panel">
                 <h2>Previous terms</h2>
                 {[...value.history].reverse().map((term) => (
                   <details key={term.id}>
-                    <summary>
-                      {term.label} · {formatDate(term.start_date, true)} –{' '}
-                      {formatDate(term.end_date, true)}
-                    </summary>
+                    <summary>{term.label}</summary>
                     <Roster members={term.members} />
                   </details>
                 ))}
@@ -386,7 +379,6 @@ function StartInterview({ member }: { member: Member }) {
   const { api, me } = useApp();
   const navigate = useNavigate();
   const action = useAction();
-  const [due, setDue] = useState(() => new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10));
   const found = useResource(
     () => api.handoverInterview(member.role, me.club.id, member.member_id),
     [api, member.role, member.member_id],
@@ -401,7 +393,7 @@ function StartInterview({ member }: { member: Member }) {
           {open.status === 'done' ? 'See answers sent' : 'Open handover'}
           <span className="sr-only"> for {member.name}</span>
         </Link>
-        {open.status === 'questions' && api.mode === 'http' && (
+        {!open.successor && api.mode === 'http' && (
           <button
             className="button"
             disabled={action.pending}
@@ -410,7 +402,8 @@ function StartInterview({ member }: { member: Member }) {
               if (result.ok) found.reload();
             }}
           >
-            Cancel handover<span className="sr-only"> for {member.name}</span>
+            {open.status === 'done' ? 'Start over' : 'Cancel handover'}
+            <span className="sr-only"> for {member.name}</span>
           </button>
         )}
         <ErrorNotice message={action.error} />
@@ -419,21 +412,12 @@ function StartInterview({ member }: { member: Member }) {
   }
   return (
     <>
-      <label>
-        Answer by{' '}
-        <input
-          type="date"
-          value={due}
-          min={new Date().toISOString().slice(0, 10)}
-          onChange={(e) => setDue(e.target.value)}
-        />
-      </label>
       <button
         className="button primary"
-        disabled={action.pending || !due}
+        disabled={action.pending}
         onClick={async () => {
           const result = await action.run(() =>
-            api.startHandover(member.role, member.member_id, me.club.id, false, due),
+            api.startHandover(member.role, member.member_id, me.club.id),
           );
           if (result.ok) navigate(page);
         }}

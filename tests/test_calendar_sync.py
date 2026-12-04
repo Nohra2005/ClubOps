@@ -23,6 +23,12 @@ from clubops.contracts.event import EventSpec
 from clubops.contracts.planning import Plan, PlanTask, TaskState
 
 
+@pytest.fixture(autouse=True)
+def _reminder_entries_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests prove the reminder-entry mechanism itself; the app keeps it off (D-394)."""
+    monkeypatch.setattr("clubops.calendar.sync.REMINDER_ENTRIES", True)
+
+
 class FakeGateway:
     def __init__(self) -> None:
         self.events: dict[str, dict[str, object]] = {}
@@ -253,9 +259,9 @@ def test_a_task_whose_date_passed_goes_to_the_calendar_today() -> None:
     proposal, announce, reminder = event_items(spec, plan, approved=True, today=date(2026, 10, 30))[1:]
     assert (proposal.date, proposal.title) == (
         date(2026, 10, 30),
-        "Training [soon]: Too late: OSA event proposal (was due 2026-10-20). Ask OSA for an exception.",
+        "Training: Too late: OSA event proposal (was due 2026-10-20). Ask OSA for an exception.",
     )
-    assert (announce.date, announce.title) == (date(2026, 10, 30), "Training [soon]: Post the event announcement")
+    assert (announce.date, announce.title) == (date(2026, 10, 30), "Training: Post the event announcement")
     assert reminder.date == date(2026, 11, 2)
 
 
@@ -404,12 +410,23 @@ def test_calendar_titles_tell_simultaneous_events_apart() -> None:
         assert event.title == "Study night"  # the event's own entry keeps its name
         report = impact_form_item("math-club", event_id, spec.end, event_title=spec.title)
         titles += [item.title, report.title]
-    assert titles == [
-        "Study night [111111]: Book the room",
-        "Study night [111111]: Fill the OSA impact report",
-        "Study night [222222]: Book the room",
-        "Study night [222222]: Fill the OSA impact report",
-    ]
+    assert titles == ["Study night: Book the room", "Study night: Fill the OSA impact report"] * 2
+    assert not any("[" in t for t in titles)  # F-700: no event code in any title
     long = event_task_title("ev-aaaaaa111111", "x" * 200, "y" * 100)
-    assert len(long) == 200 and long.startswith("y" * 45 + " [111111]: ")
-    assert event_task_title("ev-run-1", "Book") == "[run-1]: Book"
+    assert len(long) == 200 and long.startswith("y" * 45 + ": ")
+    assert event_task_title("ev-run-1", "Book") == "Book"
+
+
+def test_no_reminder_entries_are_written_and_an_old_one_is_removed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F-714: "Reminder: ..." entries crowded the calendars. The item stays; reminders are not written any more."""
+    gateway = FakeGateway()
+    roles = {Role.PRESIDENT: "president@example.com", Role.EVENTS: "events@example.com"}
+    sync = CalendarSync(gateway, {"math-club": "shared"})
+    item = task()
+    assert item.reminders  # the item still carries its default reminders
+    monkeypatch.setattr("clubops.calendar.sync.REMINDER_ENTRIES", True)
+    sync.sync(item, approved=True, role_emails=roles)
+    assert len(gateway.events) > 1  # before: the item plus its reminder entries
+    monkeypatch.setattr("clubops.calendar.sync.REMINDER_ENTRIES", False)
+    sync.sync(item, approved=True, role_emails=roles)
+    assert gateway.events and all(k.endswith(google_id("math-club", item.item_id)) for k in gateway.events)

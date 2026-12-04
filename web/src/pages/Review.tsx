@@ -526,6 +526,7 @@ export default function Review() {
   // F-589: one list. An update of a known fact is marked on its card instead of a separate section.
   const review = useResource(() => api.review('all'), [api]);
   const batch = useAction();
+  const [confirmAll, setConfirmAll] = useState(false);
   const [scopeDrafts, setScopeDrafts] = useState<Set<string>>(new Set());
   const batchEligible = (card: ReviewCard) => canBatchApprove(card) && !scopeDrafts.has(card.id);
   const scopeChanged = useCallback(
@@ -601,12 +602,37 @@ export default function Review() {
                 <button
                   className="text-button"
                   disabled={batch.pending}
-                  onClick={() => approveGroup(cards)}
+                  onClick={() => setConfirmAll(true)}
                 >
                   <CheckCheck size={13} /> Approve all facts
                 </button>
               )}
             </div>
+            <Modal
+              open={confirmAll}
+              title={`Approve ${cards.filter(batchEligible).length} facts?`}
+              onClose={() => setConfirmAll(false)}
+            >
+              <p>
+                These facts become known to the club right away. Only unchanged, unflagged club
+                facts are included. Anything that needs a closer look stays here for you to decide.
+              </p>
+              <div className="form-actions">
+                <button
+                  className="button primary"
+                  disabled={batch.pending}
+                  onClick={async () => {
+                    await approveGroup(cards);
+                    setConfirmAll(false);
+                  }}
+                >
+                  {batch.pending ? 'Approving…' : 'Approve all'}
+                </button>
+                <button type="button" className="button" onClick={() => setConfirmAll(false)}>
+                  Cancel
+                </button>
+              </div>
+            </Modal>
             {cards.map((card) => (
               <ReviewItem
                 key={card.id}

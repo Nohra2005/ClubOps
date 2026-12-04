@@ -74,11 +74,12 @@ from clubops.api.series import MAX_REPEATS, repeat_id, week_later
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
-from clubops.api.turnover import AccessChange, TurnoverStore, turnover_router
+from clubops.api.turnover import AccessChange, TurnoverError, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError, explain
-from clubops.chat.ask import ask as ask_question
+from clubops.chat.converse import candidates_for, chat_turn, converse, missing_fact
+from clubops.chat.threads import ChatThreads
 from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
 from clubops.contracts.calendar import CalendarItem
@@ -88,9 +89,6 @@ from clubops.contracts.drafts import Draft, DraftRequest, DraftType, Tone
 from clubops.contracts.event import AttendanceRange, EventRecord, EventSpec, EventStatus, Funding, Venue, VenueKind
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
-    Answer,
-    AskRequest,
-    AskWho,
     CaptureRequest,
     CaptureResult,
     GapRequest,
@@ -219,10 +217,14 @@ class DraftTextBody(BaseModel):
 
 class ChatBody(BaseModel):
     text: str = Field(min_length=1, max_length=500)
+    thread_id: str | None = Field(default=None, max_length=64)
+    event_id: str | None = Field(default=None, max_length=100)
 
 
 class AnswerBody(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
+    thread_id: str | None = Field(default=None, max_length=64)
+    event_id: str | None = Field(default=None, max_length=100)
 
 
 class StartInterviewBody(BaseModel):
@@ -230,6 +232,12 @@ class StartInterviewBody(BaseModel):
     member_id: str = Field(min_length=1, max_length=100)
     retry: bool = False
     due: date | None = None  # the day the officer should have answered; the calendar note lands on it
+
+
+class HandOverBody(BaseModel):
+    interview_id: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=3, max_length=254)
 
 
 class CancelInterviewBody(BaseModel):
@@ -1354,7 +1362,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 else visible(store, member.club_id)
             )
             rows = [views.knowledge(i, store.history(i.item_id), today()) for i in items]
-        return [r for r in rows if not tab or r["tab"] == tab]
+        return [r for r in rows if not tab or tab in r["tabs"]]
 
     @app.post("/api/knowledge/{item_id}/restore")
     def restore_fact(item_id: str, body: RestoreBody, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
@@ -1724,13 +1732,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         background: BackgroundTasks,
         member: Member = Depends(president),  # noqa: B008
     ) -> None:
-        """Take back a handover that has not been answered, with its calendar note. An answered one stays as history."""
+        """Take a handover back (Start over), answered or not, with its calendar note, until the role is handed over."""
         with club(member.club_id) as (_, _, _, api):
             row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
             if row is None or row["role"] != role.value:
                 raise HTTPException(404, "This handover has not started.")
-            if row["status"] != "questions":
-                raise HTTPException(409, "This handover was already answered, so it can't be cancelled.")
+            if row.get("successor"):
+                raise HTTPException(409, "This role was already handed over, so it can't be cancelled.")
             api.delete_interview(row["interview_id"])
             note = interviews.calendar_note(member.club_id, row, today())
             sent = [i for i in api.calendar() if i.item_id == note.item_id]
@@ -1776,9 +1784,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(403, "Only the officer this handover is for can send answers.")
         if body.id in row["submissions"]:
             return interviews.view(member.club_id, row)
-        if row["status"] != "questions" or body.revision != row["revision"]:
+        if body.revision != row["revision"]:
             raise HTTPException(409, "The saved handover changed. Reload it before sending again.")
-        asked = {q["id"] for q in row["questions"]}
+        # Questions skipped in an earlier send stay open: the officer can answer them later.
+        asked = {q["id"] for q in row["questions"] if not row["answers"].get(q["id"])}
+        if not asked:
+            raise HTTPException(409, "Every question of this handover is already answered.")
         given = {a.question_id: a.text.strip() for a in body.answers if a.text.strip()}
         if not asked.issuperset(a.question_id for a in body.answers):
             raise HTTPException(422, "An answer does not match a question of this handover.")
@@ -1794,11 +1805,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             )
         updated = {
             **row,
-            "answers": given,
+            "answers": {**row["answers"], **given},
             "skipped": len(asked) - len(given),
             "last_sent": len(given),
             "submissions": [*row["submissions"], body.id],
-            "review_ids": review_ids,
+            "review_ids": [*row["review_ids"], *review_ids],
             "revision": row["revision"] + 1,
             "status": "done",
         }
@@ -1813,6 +1824,36 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             ]
             send_to_calendar(notes, api, background)
         return interviews.view(member.club_id, updated)
+
+    @app.post("/api/handover-interviews/{role}/hand-over")
+    def hand_over_interview(
+        role: Role,
+        body: HandOverBody,
+        background: BackgroundTasks,
+        member: Member = Depends(chat),  # noqa: B008
+    ) -> dict[str, Any]:
+        """The outgoing officer (or the president) names the successor; the role changes hands at once. Answers
+        already sent stay. The old session ends."""
+        with club(member.club_id) as (_, _, _, api):
+            row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
+        if row is None or row["role"] != role.value:
+            raise HTTPException(404, "This handover has not started.")
+        if row.get("successor"):
+            raise HTTPException(409, "This role was already handed over.")
+        try:
+            change = turnover.hand_over(member, row["outgoing_id"], body.name, body.email, clock())
+        except TurnoverError as err:
+            raise HTTPException(err.status, err.message) from None
+        updated = {
+            **row,
+            "successor": {"name": body.name.strip(), "email": body.email.strip().lower()},
+            "revision": row["revision"] + 1,
+        }
+        with club(member.club_id) as (_, _, _, api):
+            api.save_interview(updated, expected_revision=row["revision"])
+        if change.grant or change.revoke:
+            turnover_access(member.club_id, change, background)
+        return {"handed_over": True, "session_ended": member.member_id == row["outgoing_id"]}
 
     # --------------------------------------------------------------- usage
 
@@ -1861,17 +1902,49 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             source=SourceRef(kind=kind, source_id=source_id[:200], locator=locator, observed_at=clock()),
         )
 
+    chat_threads = ChatThreads(config.data_dir / "chat-threads.db")
+
+    def chat_thread(member: Member, thread_id: str | None, event_id: str | None) -> tuple[str | None, str | None]:
+        """The member's own thread (404 for an unknown or someone else's) and the event it belongs to.
+        A new conversation (no thread yet) checks that the event is this club's. Nothing is created here."""
+        if thread_id:
+            thread = chat_threads.get(thread_id, member.club_id, member.member_id)
+            if thread is None:
+                raise HTTPException(404, "No such conversation.")
+            return thread.id, thread.event_id
+        if event_id:
+            with club(member.club_id) as (_, _, _, api):
+                event = api.event(event_id)
+            if event is None or event.spec.club_id != member.club_id:
+                raise HTTPException(404, "No such event.")
+        return None, event_id or None
+
+    def save_chat(member: Member, thread_id: str | None, event_id: str | None, text: str, reply: dict[str, Any]) -> str:
+        """Keep the member's message and the reply in their thread, creating the thread on the first message."""
+        now = clock()
+        if thread_id is None:
+            thread_id = chat_threads.create(member.club_id, member.member_id, event_id, text, now)
+        chat_threads.append(thread_id, [("user", text, None), ("assistant", str(reply["text"]), reply)], now)
+        return thread_id
+
     @app.post("/api/chat/teach")
     def teach(body: AnswerBody, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
+        thread_id, event_id = chat_thread(member, body.thread_id, body.event_id)
         ids = learn(
             member, [untrusted(body.text, SourceKind.USER_INPUT, f"chat/{member.member_id}/{clock():%Y%m%d%H%M%S}")]
         )
         if not ids:
-            return {"kind": "learned", "text": "I didn't find a fact to keep in that message.", "review_id": ""}
-        with club(member.club_id) as (store, _, _, _):
-            first = store.pending[ids[0]].candidate.statement
-        more = f" (+{len(ids) - 1} more)" if len(ids) > 1 else ""
-        return {"kind": "learned", "text": f"New fact sent for review: {first}{more}", "review_id": ids[0]}
+            out: dict[str, Any] = {
+                "kind": "learned",
+                "text": "I didn't find a fact to keep in that message.",
+                "review_id": "",
+            }
+        else:
+            with club(member.club_id) as (store, _, _, _):
+                first = store.pending[ids[0]].candidate.statement
+            more = f" (+{len(ids) - 1} more)" if len(ids) > 1 else ""
+            out = {"kind": "learned", "text": f"New fact sent for review: {first}{more}", "review_id": ids[0]}
+        return out | {"thread_id": save_chat(member, thread_id, event_id, body.text, out)}
 
     @app.post("/api/events/{event_id}/after-event")
     def after_event(event_id: str, body: AfterEventBody, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008
@@ -2168,29 +2241,70 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     # ------------------------------------------------------------- chatbot (J-15)
 
+    _GREETINGS = {"hi", "hello", "hey", "hiya", "yo", "good morning", "good afternoon", "good evening"}
+    _THANKS = {"thanks", "thank you", "thx", "ty", "thanks a lot", "thank you so much"}
+
+    def free_reply(text: str, first_name: str) -> str | None:
+        """A plain greeting or thanks is answered without a model call (F-335); anything else goes to the model."""
+        said = re.sub(r"[^\w\s]", "", text).strip().casefold()
+        if len(text.strip()) < 3 or said in _GREETINGS:
+            return (
+                f"Hi {first_name}! Ask me about your club's rules, rooms, sponsors or past events, "
+                "or tell me what you're working on and I'll help."
+            )
+        if said in _THANKS:
+            return f"You're welcome, {first_name}! Anything else I can help with?"
+        return None
+
+    def event_context(club_id: str, event_id: str) -> dict[str, Any] | None:
+        """What the app itself knows about the open event: trusted, so the model may state it without a citation."""
+        with club(club_id) as (_, _, _, api):
+            event = api.event(event_id)
+            changes = api.task_changes()
+        if event is None:
+            return None
+        spec = event.spec
+        tasks = [
+            {"title": t.title, "due": t.due.isoformat()}
+            for t in (event.plan.tasks if event.plan else [])
+            if changes.get(t.task_id, (None, None))[0] not in ("done", "not_needed")
+        ][:15]
+        return {
+            "title": spec.title,
+            "start": spec.start.isoformat() if spec.start else None,
+            "venue": spec.venue.name if spec.venue else None,
+            "open_tasks": tasks,
+        }
+
     @app.post("/api/chat/ask")
     def ask(body: ChatBody, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
-        """A cabinet click asks only the signed-in club's current approved knowledge."""
-        if len(body.text.strip()) < 3:  # "hi" is a greeting, not a failed request; no model call (F-335)
-            return Answer(
-                known=False,
-                text=(
-                    "Hi! Ask me about your club's rules, rooms, sponsors or past events. "
-                    "For example: How early do we book a room?"
-                ),
-                basis="none",
-                ask=AskWho(who="Your president"),
-            ).model_dump(mode="json") | {"kind": "unknown"}
+        """A cabinet click talks to the assistant; club facts come only from the signed-in club's approved knowledge."""
+        thread_id, event_id = chat_thread(member, body.thread_id, body.event_id)
+        first_name = (member.name.split() or ["there"])[0]
+        quick = free_reply(body.text, first_name)
+        if quick is not None:
+            out = chat_turn(quick).reply()
+            return out | {"thread_id": save_chat(member, thread_id, event_id, body.text, out)}
+        history = (
+            [(m.role, m.text) for m in chat_threads.messages(thread_id, limit=12)] if thread_id is not None else []
+        )
+        context = event_context(member.club_id, event_id) if event_id else None
         one_call = Budget(max_usd=Decimal("0.05"), max_steps=1)
         with metered(member.club_id, "ask", one_call) as budget, club(member.club_id) as (store, _, _, _):
-            answer = ask_question(
-                AskRequest(club_id=member.club_id, question=body.text, as_of=today()), store, model_client(), budget
+            found = candidates_for(store, member.club_id, body.text, history, today())
+            turn = converse(
+                question=body.text,
+                history=history,
+                candidates=found,
+                event=context,
+                first_name=first_name,
+                model=model_client(),
+                budget=budget,
             )
+        out = turn.reply()
         with club(member.club_id) as (store, _, _, _):
-            out = answer.model_dump(mode="json")
-            out["kind"] = "answer" if answer.known else "unknown"
             sources = []
-            for item_id in answer.citations:
+            for item_id in turn.citations:
                 item = store.latest(item_id)
                 if item is not None:
                     source = views.source(item)
@@ -2199,7 +2313,46 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     source["label"] = f"{source['label'][:240]}; " + (f"Valid through {end}" if end else "No end date")
                     sources.append(source)
             out["citations"] = sources
-            return out
+        if out["kind"] == "answer" and not sources:
+            # Every cited fact vanished between the search and now: never show (or save) an uncited answer (F-551).
+            out = missing_fact().reply()
+        return out | {"thread_id": save_chat(member, thread_id, event_id, body.text, out)}
+
+    @app.get("/api/chat/threads")
+    def list_chat_threads(
+        event_id: str | None = None,
+        member: Member = Depends(chat),  # noqa: B008
+    ) -> list[dict[str, Any]]:
+        found = chat_threads.listing(member.club_id, member.member_id, event_id or None)
+        return [
+            {"id": t.id, "title": t.title, "event_id": t.event_id, "updated_at": t.updated_at, "messages": t.messages}
+            for t in found
+        ]
+
+    @app.get("/api/chat/threads/{thread_id}")
+    def get_chat_thread(thread_id: str, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
+        thread = chat_threads.get(thread_id, member.club_id, member.member_id)
+        if thread is None:
+            raise HTTPException(404, "No such conversation.")
+        messages: list[dict[str, Any]] = []
+        for m in chat_threads.messages(thread.id):
+            row: dict[str, Any] = {"id": m.id, "role": m.role, "text": m.text}
+            if m.reply is not None:
+                row["reply"] = m.reply
+            messages.append(row)
+        return {
+            "id": thread.id,
+            "title": thread.title,
+            "event_id": thread.event_id,
+            "updated_at": thread.updated_at,
+            "messages": messages,
+        }
+
+    @app.delete("/api/chat/threads/{thread_id}", status_code=204)
+    def delete_chat_thread(thread_id: str, member: Member = Depends(chat)) -> Response:  # noqa: B008
+        if not chat_threads.delete(thread_id, member.club_id, member.member_id):
+            raise HTTPException(404, "No such conversation.")
+        return Response(status_code=204)
 
     # ------------------------------------------------------------- OSA inbox (T-47)
 
@@ -2366,14 +2519,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         with metered(request.club_id, "setup") as budget, club(request.club_id) as (store, _, _, _):
             return Learner(model_client(), store, ScopeLabeller(model_client())).capture(request, today(), budget)
 
-    def setup_submit(proposed: KnowHowProposal) -> None:
+    def setup_submit(proposed: KnowHowProposal, club_id: str) -> None:
         """Queue one proposal for Review, idempotently by id, and never verify it.
 
         A retry after a partial queue failure must not duplicate a card, nor bring back one already
         approved. A proposal the president *rejected* leaves no record in the store, so that one case
         no longer reappears: a rejection is remembered (F-201, F-312).
         """
-        with club(proposed.candidate.club_id or "invalid") as (store, _, _, _):
+        with club(club_id) as (store, _, _, _):
             if proposed.proposal_id in store.pending:
                 return  # already waiting for a decision
             if store.latest(proposed.candidate.item_id) is not None:

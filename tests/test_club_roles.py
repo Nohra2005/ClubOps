@@ -103,6 +103,7 @@ MUTATING: dict[tuple[str, str], str] = {
     ("PUT", "/api/events/{event_id}/proposal/{field_id}"): perms.PLAN_EVENTS,
     ("POST", "/api/chat/ask"): perms.CHAT,
     ("POST", "/api/chat/teach"): perms.CHAT,
+    ("DELETE", "/api/chat/threads/{thread_id}"): perms.CHAT,
     ("POST", "/api/documents"): perms.UPLOAD,
     ("POST", "/api/documents/{doc_id}/extract"): perms.UPLOAD,
     ("POST", "/api/documents/{doc_id}/logo"): "president",
@@ -123,6 +124,7 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/handover-interviews/start"): "president",
     ("POST", "/api/handover-interviews/{role}/answers"): perms.CHAT,
     ("POST", "/api/handover-interviews/{role}/cancel"): "president",
+    ("POST", "/api/handover-interviews/{role}/hand-over"): perms.CHAT,
     ("DELETE", "/api/cabinet"): "president",
     ("POST", "/api/club/logo"): "president",
     ("DELETE", "/api/club/logo"): "president",
@@ -145,6 +147,8 @@ MUTATING: dict[tuple[str, str], str] = {
 READS = {
     ("GET", "/api/inbox"): perms.INBOX,
     ("GET", "/api/inbox/skipped"): perms.INBOX,
+    ("GET", "/api/chat/threads"): perms.CHAT,
+    ("GET", "/api/chat/threads/{thread_id}"): perms.CHAT,
 }
 DEPENDENCY = {"president": "president", "operator": "operator", "setup": "setup_actor", "cabinet": "cabinet"}
 

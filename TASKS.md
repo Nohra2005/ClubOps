@@ -929,6 +929,14 @@ Reference documents:
 - What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
 - Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
 
+### C-67 Conversational chat with saved conversations
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Chat holds a real conversation (greetings, follow-ups, general advice) instead of answering "I don't know this yet." in a yellow card; club facts are still stated only from cited verified facts or the event's own details. Conversations are saved per member on the server and listed in the left panel under General or an event, can be reopened, continued and deleted, in the live app as well as the demo. User authorized the backend chat and API changes across ownership boundaries (4 Dec).
+- Done when: "hi" gets a normal reply; a follow-up uses earlier turns; an invented citation is still refused; a member cannot read, continue or delete another member's conversation; conversations appear in the sidebar after the first reply and reopen with their messages.
+
 ### C-65 Stable chat viewport and scrolling
 
 - Owner: christophe
@@ -936,6 +944,22 @@ Reference documents:
 - Needs: none
 - What: Stop chat auto-scroll from moving the whole document and keep the composer inside the available viewport.
 - Done when: waiting/reply transitions do not move the outer page; messages scroll internally; short desktop and phone layouts keep the composer accessible.
+
+### C-64 Clearer handover interview page
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Replace the long handover interview introduction with one sentence, grey out the questions for anyone but the outgoing officer, and show sent answers as greyed read-only cards that keep their line breaks.
+- Done when: owner, other-member and sent-answer views pass on desktop and phone with `npm run check`, and the PR has green CI.
+
+### C-66 Center Knowledge tabs and smooth category changes
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Center the AUB rules label, animate the selected category and smooth Knowledge results changes without moving the filters or losing keyboard focus.
+- Done when: desktop/phone category and lifetime switches, loading, rapid switching and reduced motion pass; frontend checks and CI pass.
 
 ## Joey: calendar, reminders, drafts
 
@@ -1302,7 +1326,8 @@ Reference documents:
 ### J-37 Per-call model traces and cost per successful plan
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-04): merged in #366; one trace line per model call, cost per successful plan in /api/usage and Grafana.
 - Needs: none
 - What: The rubric's "traces across model calls" was claimed but the live app never wrote a per-call line. Write one metadata-only `TraceMeta` line per model call, on success and failure, to the calling club's `traces.jsonl` (D-222, F-455 to F-460); keep cost per successful plan in `/api/usage` and Prometheus, add it to the Grafana overview (D-223) and make the rubric map accurate. No contract change. Cross-owner change in Tatiana's backend and Christophe's reports and dashboard, requested by Joey.
 - Done when: trace, privacy, failure, isolation, write-failure, monitoring and cost-per-success tests pass; `make check` and the web check pass; the backend and web owners have reviewed the PR.

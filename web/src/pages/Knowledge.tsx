@@ -1,7 +1,8 @@
 import FactValidity, { FactEndDateWarning } from '../knowledge/FactValidity';
 import DocumentActions from '../components/DocumentActions';
 import { Linkified } from '../components/Linkified';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import KnowledgeTabs from '../knowledge/KnowledgeTabs';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
@@ -20,7 +21,6 @@ import {
   PageHeading,
   EmptyState,
   ErrorNotice,
-  FilterTabs,
   Modal,
   Resource,
   SourceChip,
@@ -163,6 +163,17 @@ export default function Knowledge() {
   const tab = knowledgeTab(params.get('tab'), query);
   const result = useResource(() => api.knowledge(tab, query), [api, tab, query]);
   const [lifetime, setLifetime] = useState<'current' | 'archive'>('current');
+  const resultsPanel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = resultsPanel.current;
+    if (!element || result.loading) return;
+    const measure = () =>
+      element.style.setProperty('--knowledge-height', `${element.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [result.loading, tab, query, lifetime]);
   const records = (result.value ?? []).filter(
     (item) =>
       api.mode === 'demo' ||
@@ -208,88 +219,92 @@ export default function Knowledge() {
         </form>
         <span>Plain search. No AI call.</span>
       </div>
-      <FilterTabs
+      <KnowledgeTabs
         value={tab}
         label="Knowledge categories"
         onChange={(tab) => setParams({ tab, ...(query ? { q: query } : {}) })}
         options={[...(query ? [{ value: '' as const, label: 'All results' }] : []), ...tabs]}
       />
-      <Resource loading={result.loading} error={result.error} retry={result.reload}>
-        {api.mode === 'http' && (
-          <>
-            <FilterTabs
-              label="Knowledge lifetime"
-              value={lifetime}
-              onChange={setLifetime}
-              options={[
-                { value: 'current' as const, label: 'Current knowledge' },
-                { value: 'archive' as const, label: 'Archive' },
-              ]}
-            />
-            {lifetime === 'archive' && (
-              <p>
-                Expired and retired facts are kept for reference, not current planning. Presidents
-                can restore eligible expired club facts.
-              </p>
-            )}
-          </>
-        )}
-        {records.length ? (
-          <section className="panel knowledge-panel">
-            <div className="panel-header">
-              <h2>{tab ? tabs.find((t) => t.value === tab)?.label : 'Search results'}</h2>
-              <span className="source-note">
-                {records.length} records{query ? ` matching “${query}”` : ''}
-              </span>
-            </div>
-            {tab === 'contacts'
-              ? contactSections.map((section) => {
-                  const rows = records.filter(
-                    (item) => (item.section ?? 'other') === section.value,
-                  );
-                  return rows.length ? (
-                    <section key={section.value} aria-label={section.label}>
-                      <h3 className="knowledge-section-title">{section.label}</h3>
-                      {rows.map((item) => (
-                        <KnowledgeRow item={item} key={item.item_id} />
-                      ))}
-                    </section>
-                  ) : null;
-                })
-              : records.map((item) => <KnowledgeRow item={item} key={item.item_id} />)}
-          </section>
-        ) : (
-          <EmptyState
-            title={
-              api.mode === 'http' && lifetime === 'archive'
-                ? 'No archived knowledge here.'
-                : query
-                  ? 'No matching knowledge yet.'
-                  : 'Nothing here yet.'
-            }
-            description={
-              api.mode === 'http' && lifetime === 'archive'
-                ? 'Facts that are no longer current will be kept here for reference.'
-                : query
-                  ? 'Try another phrase, or ask the cabinet who has the source.'
-                  : tab === 'documents'
-                    ? 'No original files are recorded here yet. Existing rule citations may come from imported text. Upload an original in Settings to keep a copy.'
-                    : 'Approved knowledge will appear here as your club learns.'
-            }
-            action={
-              api.mode === 'http' && lifetime === 'archive' ? (
-                <button className="button" onClick={() => setLifetime('current')}>
-                  View current knowledge
-                </button>
-              ) : (
-                <Link to="/chat" className="button">
-                  Ask or teach the club →
-                </Link>
-              )
-            }
+      {api.mode === 'http' && (
+        <>
+          <KnowledgeTabs
+            label="Knowledge lifetime"
+            value={lifetime}
+            onChange={setLifetime}
+            options={[
+              { value: 'current' as const, label: 'Current knowledge' },
+              { value: 'archive' as const, label: 'Archive' },
+            ]}
           />
-        )}
-      </Resource>
+          {lifetime === 'archive' && (
+            <p>
+              Expired and retired facts are kept for reference, not current planning. Presidents can
+              restore eligible expired club facts.
+            </p>
+          )}
+        </>
+      )}
+      <div ref={resultsPanel} className="knowledge-results" aria-busy={result.loading}>
+        <Resource loading={result.loading} error={result.error} retry={result.reload}>
+          <div className="knowledge-content" key={`${tab}:${query}:${lifetime}`}>
+            {records.length ? (
+              <section className="panel knowledge-panel">
+                <div className="panel-header">
+                  <h2>{tab ? tabs.find((t) => t.value === tab)?.label : 'Search results'}</h2>
+                  <span className="source-note">
+                    {records.length} records{query ? ` matching “${query}”` : ''}
+                  </span>
+                </div>
+                {tab === 'contacts'
+                  ? contactSections.map((section) => {
+                      const rows = records.filter(
+                        (item) => (item.section ?? 'other') === section.value,
+                      );
+                      return rows.length ? (
+                        <section key={section.value} aria-label={section.label}>
+                          <h3 className="knowledge-section-title">{section.label}</h3>
+                          {rows.map((item) => (
+                            <KnowledgeRow item={item} key={item.item_id} />
+                          ))}
+                        </section>
+                      ) : null;
+                    })
+                  : records.map((item) => <KnowledgeRow item={item} key={item.item_id} />)}
+              </section>
+            ) : (
+              <EmptyState
+                title={
+                  api.mode === 'http' && lifetime === 'archive'
+                    ? 'No archived knowledge here.'
+                    : query
+                      ? 'No matching knowledge yet.'
+                      : 'Nothing here yet.'
+                }
+                description={
+                  api.mode === 'http' && lifetime === 'archive'
+                    ? 'Facts that are no longer current will be kept here for reference.'
+                    : query
+                      ? 'Try another phrase, or ask the cabinet who has the source.'
+                      : tab === 'documents'
+                        ? 'No original files are recorded here yet. Existing rule citations may come from imported text. Upload an original in Settings to keep a copy.'
+                        : 'Approved knowledge will appear here as your club learns.'
+                }
+                action={
+                  api.mode === 'http' && lifetime === 'archive' ? (
+                    <button className="button" onClick={() => setLifetime('current')}>
+                      View current knowledge
+                    </button>
+                  ) : (
+                    <Link to="/chat" className="button">
+                      Ask or teach the club →
+                    </Link>
+                  )
+                }
+              />
+            )}
+          </div>
+        </Resource>
+      </div>
     </>
   );
 }

@@ -1605,3 +1605,41 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** frontend check passed (259 units, 43 tools, types/lint/format/build). Two desktop/phone HTTP regressions cover waiting/reply stability, document height/scrollY, long transcript scrolling, manual reading position and a 480px window. Demo chat, event-chat and dock checks: 23 passed, five mouse-only phone skips. No production data or model calls. F-585.
 
 **Next:** green CI, merge and verify deployment.
+
+## 2026-12-03 - C-64 clearer handover interview page
+
+**Owner:** Christophe. **Status:** implementation complete; not committed. The interview intro is one sentence. Other members see the questions greyed out with one line naming who can answer. Sent answers are greyed read-only cards that keep line breaks (F-586). The demo note under the heading is gone (the app shell already marks the demo workspace).
+
+**Verification:** `npm run check` (260 units, 43 tools) and the handover interview browser tests on desktop and phone. Synthetic data only.
+
+**Next:** PR and green CI. PR #367 also edits `HandoverInterview.tsx` (the demo note), so whichever merges second resolves that block by removing the note.
+
+## 2026-12-04 - Christophe (C-64 cleanup and release)
+
+**Did:** recovered six uncommitted C-64 files and merged current main, preserving skipped-question continuation, Start over and per-officer Hand over now. Kept all shared task and handoff entries. Reviewed and merged status-only #376 after green CI. C-63/#367 and chat-scroll/#368 were already merged.
+
+**State:** frontend check passes (262 units, 43 tooling tests); focused demo chat/dock/interview browser checks 47 passed, five mouse-only phone skips. Types, schema/task validation, lint and security checks pass after syncing the locked Python environment. Full Python and HTTP/live checks are recorded in the PR when complete. Desktop/phone sent-answer screenshots inspected.
+
+**Next:** green PR CI, merge, deploy the exact current-main revision and verify host health, preserved configuration, private backups and public asset hashes. J-13/#370 remains a teammate-owned conflicting evaluation PR awaiting the stated owner review; no claimed paid evaluation acceptance.
+
+## 2026-12-04 - Christophe (C-66 Knowledge tabs)
+
+**Did:** centered all Knowledge tab labels, added a sliding pill on category/lifetime filters and a short results entrance. Lifetime filters stay mounted while requests load; results retain their previous height during loading. Narrow screens keep a single row; reduced motion skips local effects. No backend, API or other filter changes.
+
+**State:** implementation and desktop/phone synthetic HTTP checks pass (four cases, axe included). Frontend quality passes (262 units, 43 tooling tests); final expanded verification and CI are the release gates. Task-scoped decision/failure rows use the pending allocation requested in #298/#321.
+
+**Next:** green CI, merge and deploy; verify matching public assets and preserved runtime settings/data. No paid calls or production data mutations used for acceptance.
+
+**C-66 final local checks:** frontend check passes (262 units, 43 tooling tests, lint/format/types/build); Knowledge/role-learning HTTP checks 10/10 and existing navigation/reduced-motion checks 4/4 on desktop/phone. Separate artifact directories avoid the earlier C-64 harness collision. Task/schema checks and diff whitespace validation pass. CI and deployment remain pending.
+
+**C-66 CI follow-up:** first CI head passed Python (1,585 tests, 94.54% coverage), HTTP (228), live API (42), quality, audit, secret and container checks. Demo had one existing turnover timing failure: the assertion looked for a 4.5-second storage-warning toast after the full activation flow. The test now observes the actual notice concurrently with preparation, retaining the final activation assertion. No product behavior changed or assertion removed. The corrected desktop/phone case passed twice each (four cases) on an isolated local port. Fresh complete CI is required before merge/deployment.
+
+## 2026-12-04 - C-67 conversational chat with saved conversations
+
+**Owner:** Christophe (user authorized the backend chat and API changes across ownership boundaries). **Status:** built; PR, CI, merge and deploy pending. Chat replies to greetings, follow-ups and general questions instead of a yellow "I don't know this yet." card; club facts still need a cited verified fact (F-587). Conversations are saved on the server per member and listed under General or an event in both the demo and the live app, with open, continue and delete; another member's thread is 404 (F-588). New routes: `GET /api/chat/threads`, `GET`/`DELETE /api/chat/threads/{id}`; `/api/chat/ask` and `/teach` take optional `thread_id` and `event_id` and return `thread_id`; new reply kind `chat`.
+
+**Verification:** backend ruff, mypy and chat/API/learning tests pass (the 7 `test_deploy_vm.py` failures are the same without this change on this machine). Web: lint, types, build, 264 unit tests, chat/event-chat/shell/accessibility/contracts browser specs on desktop and phone. Synthetic data only, no paid calls.
+
+**Final review:** real `TestClient` replies (chat, answer with a source, unknown at the length limits, thread list and detail) were fed through `readAnswer`, `readChatThreads` and `readChatThread` and all passed. Two fixes: an answer whose cited facts can no longer be loaded is now returned and saved as `unknown`, since an uncited answer would have made the saved conversation unreadable (F-551); teaching as the first message in an event's space now sends the event, so the thread is listed under that event instead of General (F-552).
+
+**Next:** documents added from the + menu are not saved into the conversation yet (no endpoint); they show until reload.

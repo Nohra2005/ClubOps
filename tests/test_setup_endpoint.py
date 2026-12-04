@@ -44,8 +44,8 @@ class Adapter:
         )
         return CaptureResult(proposals=[proposal(candidate)], sources_seen=1, sources_skipped=0)
 
-    def submit(self, proposed: KnowHowProposal) -> None:
-        store = KnowHowStore(open_club_store_backend(self.data_dir, proposed.candidate.club_id or "invalid"))
+    def submit(self, proposed: KnowHowProposal, club_id: str) -> None:
+        store = KnowHowStore(open_club_store_backend(self.data_dir, club_id))
         try:
             store.submit(proposed)
         finally:

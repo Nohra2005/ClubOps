@@ -543,6 +543,15 @@ def tab(item: KnowHowItem) -> str:
     return "tips"
 
 
+def tabs(item: KnowHowItem) -> list[str]:
+    """Every tab that lists the fact. A lesson tagged "sponsor" is found under Contacts and also stays in the
+    club's tips, so no fact is listed under "all results" yet under no tab (F-686)."""
+    primary = tab(item)
+    if primary == "contacts" and not isinstance(item.details, RelationshipDetails):
+        return ["contacts", "tips"]
+    return [primary]
+
+
 def contact_section(item: KnowHowItem) -> str:
     """Which part of the Contacts tab a contact belongs in: aub, sponsors, organisations, vendors or other."""
     if isinstance(item.details, RelationshipDetails):
@@ -558,6 +567,7 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
         "title": item.title,
         "statement": item.statement,
         "tab": tab(item),
+        "tabs": tabs(item),
         "kind": item.kind.value,
         "scope": item.scope.value,
         "sources": [source(item, s) for s in item.sources],
@@ -576,7 +586,7 @@ def knowledge(item: KnowHowItem, history: list[KnowHowItem], today: date) -> dic
         "auto": bool(history)
         and history[0].verified_by == AUTO_MEMBER,  # first added by code from trusted OSA mail (D-138)
     }
-    if out["tab"] == "contacts":
+    if "contacts" in out["tabs"]:
         out["section"] = contact_section(item)
     if isinstance(item.details, RuleDetails):
         out["triggers"] = ", ".join(item.details.triggers)

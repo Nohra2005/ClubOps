@@ -22,7 +22,7 @@ What the backend gives the calendar part, and what the calendar part does with i
 | `club_id` | string | `running-club` | |
 | `event_id` | string or null | `ev-triathlon-2026` | null for club-wide reminders |
 | `kind` | `event` \| `task` | `task` | |
-| `title` | string | `AUB Sprint Triathlon [n-2026]: Ask Hostler for access to track and pool` | an event's tasks: `<event title> [<last 6 of the event id>]: <task>` (J-32, F-427); the event item and club-wide items have no prefix |
+| `title` | string | `AUB Sprint Triathlon: Ask Hostler for access to track and pool` | an event's tasks: `<event title>: <task>`, no event code (F-700; F-427 had a code); the event item and club-wide items have no prefix |
 | `date` | date | `2026-10-04` | tasks: all-day on this date |
 | `start`, `end` | datetime or null | `2026-10-18T06:00+03:00` | events only, time-zone aware (Asia/Beirut) |
 | `owner_role` | role or `all_cabinet` | `events` | |
@@ -35,6 +35,8 @@ What the backend gives the calendar part, and what the calendar part does with i
 | `edited_by_person` | bool | `false` | a person changed it; later mail never overwrites it |
 
 ## Default reminders
+
+> **Switched off (D-394, 4 Dec 2026).** Calendar sync writes no "Reminder: ..." entries; the table shows what the items still carry. A reminder entry written earlier is deleted when its item next syncs.
 
 | Item | Reminders |
 |---|---|

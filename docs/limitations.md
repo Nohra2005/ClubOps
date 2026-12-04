@@ -129,7 +129,7 @@ claimed fixed until it is merged and deployed.
     3 role-specific approved facts, or one expiring within 30 days), not by judging how good the facts are. Demo mode
     has no overview panel; it shows in the live app only.
 
-16. **The handover interview is one round, with fixed questions.** The questions are three standard ones plus the
+16. **The handover interview has fixed questions; skipped ones can be answered later.** The questions are three standard ones plus the
     role's deterministic gaps (no model writes them), so there are no model-written follow-ups. The president
     starts each interview by hand from Cabinet turnover and picks a due date; the officer gets one calendar note on that
     day (only if the club's calendar is connected; no email is sent), so tell them if it is not. Answers become Review cards only after one paid read; if that call fails nothing is saved and the
@@ -228,7 +228,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 
 - A task a member added cannot be edited or deleted: mark it not needed and add a new one.
 - A task holds a task label, not a role: two roles with the same label are one choice.
-- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back with reminders.
+- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394).
 - A task added after the event was closed with the after-event form stays in ClubOps only.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
 - Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
@@ -244,7 +244,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 ## Cabinet turnover (C-39, J-35)
 
 - No invitation is sent and nobody accepts before activation. Incoming officers sign in with Google after the president activates the term; until then they have no account. Their acknowledgment of the introduction is not proof of training.
-- A term is activated only by the president, only within its dates, and only when it starts after the active term ends. Nothing is scheduled, and terms cannot overlap.
+- A term is activated only by the president, with the "Hand over now" button, on any day (there is no date system: a term starts the day it is made and the stored end date is only a year later). Nothing is scheduled.
 - The president who activates and then leaves or changes role is signed out at once; the new president must sign in to continue.
 - Choosing which advisers stay is in the API (`keep_advisers`) but not on the screen: the screen keeps every current adviser.
 - Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).

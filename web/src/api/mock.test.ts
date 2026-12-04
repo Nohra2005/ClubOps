@@ -59,6 +59,39 @@ describe('synthetic API safety boundaries', () => {
     expect((await restarted.review())[0].status).toBe('pending');
     expect((await api.usage()).calls).toBe(before.calls + 1);
   });
+  it('answers a greeting as plain chat and saves conversations per space, member and club', async () => {
+    const api = client();
+    const hello = await api.ask('hi');
+    expect(hello).toMatchObject({ kind: 'chat', known: false, citations: [] });
+    expect(hello.thread_id).toBeTruthy();
+    const unknown = await api.ask('Who handles open-water insurance?', {
+      threadId: hello.thread_id,
+    });
+    expect(unknown.kind).toBe('unknown');
+    expect(unknown.thread_id).toBe(hello.thread_id);
+    const listed = await api.chatThreads(null);
+    expect(listed).toMatchObject([{ id: hello.thread_id, title: 'hi', messages: 4 }]);
+    const thread = await api.chatThread(hello.thread_id!);
+    expect(thread.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant']);
+    const event = (await api.events())[0];
+    const inEvent = await api.ask('When is this event?', { eventId: event.event_id });
+    expect(inEvent.kind).toBe('answer');
+    expect(await api.chatThreads(event.event_id)).toHaveLength(1);
+    expect(await api.chatThreads(null)).toHaveLength(1);
+    // F-552: teaching first in an event's space files the new conversation under that event.
+    const taught = await api.teach('We always book the hall three weeks ahead.', {
+      eventId: event.event_id,
+    });
+    expect((await api.chatThreads(event.event_id)).map((t) => t.id)).toContain(taught.thread_id);
+    expect(await api.chatThreads(null)).toHaveLength(1);
+    await expect(client('asme').chatThread(hello.thread_id!)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(await client('asme').chatThreads(null)).toEqual([]);
+    await api.deleteChatThread(hello.thread_id!);
+    expect(await api.chatThreads(null)).toEqual([]);
+    await expect(api.chatThread(hello.thread_id!)).rejects.toMatchObject({ status: 404 });
+  });
   it('does not borrow another club’s chat answers or generated event tips', async () => {
     const asme = client('asme');
     expect((await asme.ask('What did we learn from the last run?')).kind).toBe('unknown');
