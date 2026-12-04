@@ -22,9 +22,8 @@ from clubops.contracts.planning import Plan
 
 
 def event_task_title(event_id: str, title: str, event_title: str | None = None) -> str:
-    """``Event title [short id]: task``, so tasks of events running at the same time can be told apart (F-427)."""
-    label = f"{event_title[:45].rstrip()} " if event_title else ""
-    return f"{label}[{event_id.removeprefix('ev-')[-6:]}]: {title}"[:200]
+    """``Event title: task``. The short event code was dropped on 4 Dec: people want only the event name (F-700)."""
+    return (f"{event_title[:45].rstrip()}: {title}" if event_title else title)[:200]
 
 
 def event_items(spec: EventSpec, plan: Plan, *, approved: bool, today: date) -> list[CalendarItem]:

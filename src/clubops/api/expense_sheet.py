@@ -15,7 +15,8 @@ import openpyxl
 from clubops.api.views import _day, _local
 from clubops.contracts.event import EventSpec
 
-TEMPLATE = Path(__file__).resolve().parents[3] / "data" / "forms" / "expense-form-2026-2027.xlsx"
+# Relative to the working directory like the proposal template: the image runs from /app (F-699).
+TEMPLATE = Path("data/forms/expense-form-2026-2027.xlsx")
 MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 SAMPLE_CELLS = ("A9", "B9", "C9", "D9", "H9")  # the template's example item (A4 stickers); the formulas stay
 
