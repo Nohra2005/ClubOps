@@ -88,6 +88,13 @@ test('F-557: a General question about an event is answered and can be moved unde
   await expect(page.getByText(/^If you mean Sunset campus run: .* starts on/)).toBeVisible();
   const offer = page.getByRole('group', { name: 'Where this conversation belongs' });
   await expect(offer).toContainText('Sunset campus run');
+  // C-70: the two choices are real buttons on their own row, not inline text links.
+  await expect(offer.getByRole('button', { name: 'Move it to this event' })).toHaveClass(
+    /(^| )button( |$)/,
+  );
+  await expect(offer.getByRole('button', { name: 'Keep in General' })).toHaveClass(
+    /(^| )button( |$)/,
+  );
 
   // Keeping it in General hides the offer for this event.
   await offer.getByRole('button', { name: 'Keep in General' }).click();
