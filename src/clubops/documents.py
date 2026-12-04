@@ -28,6 +28,26 @@ MIME = {
 }
 
 
+# E-mail keeps documents only. Pictures (signature logos, photos) and signature files are not documents.
+PICTURE_EXTENSIONS = frozenset(
+    {"png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "svg", "ico", "heic", "heif"}
+)
+SIGNATURE_TYPES = frozenset(
+    {"application/pkcs7-signature", "application/x-pkcs7-signature", "application/pgp-signature"}
+)
+
+
+def is_picture_or_signature(name: str, content_type: str) -> bool:
+    """Decided by the file's own type and extension, never by its name or size."""
+    extension = name.lower().rsplit(".", 1)[-1] if "." in name else ""
+    return (
+        content_type.lower().startswith("image/")
+        or content_type.lower() in SIGNATURE_TYPES
+        or extension in PICTURE_EXTENSIONS
+        or extension == "p7s"
+    )
+
+
 def image_type(data: bytes) -> str | None:
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
@@ -150,15 +170,24 @@ class DocumentLibrary:
             row = db.execute("SELECT file_id FROM assets WHERE name='logo'").fetchone()
         return str(row[0]) if row else None
 
+    def drop_email_pictures(self) -> int:
+        """Remove pictures an earlier version kept from e-mail (signature logos). Never touches uploads, the club
+        logo, or a file facts were read from."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            rows = db.execute(
+                "SELECT id, name, mime FROM files WHERE origin='email' AND facts=0 "
+                "AND id NOT IN (SELECT file_id FROM assets)"
+            ).fetchall()
+            ids = [row[0] for row in rows if is_picture_or_signature(str(row[1]), str(row[2]))]
+            db.executemany("DELETE FROM files WHERE id=?", [(doc_id,) for doc_id in ids])
+        return len(ids)
+
     def attachments(self, raw: bytes, message_id: str, now: datetime) -> None:
         """Retain named MIME parts only after the inbox's sender/club checks. No model calls."""
         mail = BytesParser(policy=policy.default).parsebytes(raw)
         for index, part in enumerate(mail.walk()):
             name = part.get_filename()
-            if not name and part.get("Content-ID") and part.get_content_maintype() == "image":
-                extension = {"png": "png", "jpeg": "jpg", "webp": "webp"}.get(part.get_content_subtype(), "bin")
-                name = f"inline-{index}.{extension}"
-            if not name or part.is_multipart():
+            if not name or part.is_multipart() or is_picture_or_signature(name, part.get_content_type()):
                 continue
             data = part.get_payload(decode=True)
             if not isinstance(data, bytes):
