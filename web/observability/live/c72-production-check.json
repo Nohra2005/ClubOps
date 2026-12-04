@@ -1,0 +1,27 @@
+{
+  "task": "C-72",
+  "source_pull_request": "https://github.com/Nohra2005/ClubOps/pull/396",
+  "tested_application_revision": "eb5e64cc76666b71638bed54afe7410f4eb3f2aa",
+  "observed_at_utc": "2026-12-04T16:35:07.563102+00:00",
+  "widgets": 52,
+  "groups": 6,
+  "all_panel_queries_succeeded": true,
+  "health": {
+    "clubops_inventory_read_ok": true,
+    "clubops_reports_read_ok": true,
+    "up{job=\"clubops\"}": true
+  },
+  "access": {
+    "app_login": 200,
+    "app_auth_required": 401,
+    "grafana_auth_required": 401
+  },
+  "grafana_login_status": 200,
+  "grafana_login_seconds": 0.73,
+  "total_verification_seconds": 27.3,
+  "failed_panels": [],
+  "browser_used": false,
+  "paid_model_calls": false,
+  "production_data_mutations": false,
+  "verified": true
+}

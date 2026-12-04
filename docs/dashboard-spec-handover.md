@@ -4,6 +4,10 @@ Written 4 Dec 2026 for the developer dashboard. The handover feature already exp
 routes (`gmail_service.is_operator`, the list in `CLUBOPS_OPERATOR_EMAILS`), so the dashboard calls them and
 nobody edits `general.db` by hand.
 
+Since J-38 these routes need the ClubOps admin session (the same address list, signed in with no club, D-214),
+not a club member on the list; the admin dashboard (`/admin`) is where they belong, and each call is written to
+the admin activity log (`cancel_invite`, `set_president`).
+
 ## Routes that exist now
 
 | Need | Route |

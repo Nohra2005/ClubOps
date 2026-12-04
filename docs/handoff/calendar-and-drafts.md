@@ -716,3 +716,13 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Next:** Joey/Tatiana review the 28 outcomes, priority list in `results/security-evaluation.md`.
 
 **Open questions / blockers:** `make check` does not pass on Joey's Windows machine: `tests/test_deploy_vm.py` runs `/usr/bin/env` (those 7 tests pass on Linux).
+
+## 2026-12-04 - Joey: J-13 human review recorded (docs/j13-human-review)
+
+**Did:** All 28 outcomes reviewed from their traces by Joey on 2026-12-04; all outcomes stand as scored. Recorded it in the report, docs and `TASKS.md`; this replaces the "pending review" statements in the earlier J-13 entries. No number, code or corpus change; no paid run.
+
+**State:** J-13 is done. The other limits in `results/security-evaluation.md` are unchanged.
+
+**Next:** Independent review of the PR.
+
+**Open questions / blockers:** None for the review.

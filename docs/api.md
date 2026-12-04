@@ -70,10 +70,10 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Settings | `POST /api/documents` (multipart `file`) | Original-library v1 below. Retains the original before reading; 10 MB maximum. Returns a document knowledge item; unsupported or unreadable input returns 422 with the saved original available in Documents. |
 | Settings | `GET /api/usage` | live (monthly model cost of every feature, with `by_feature`; optional `run_metrics`, `trace_metrics`, `trace_metrics_available`, `metrics_note` explain C-20 outcomes and recorded coverage) |
 | Setup | `POST /api/setup/next` | 501 until C-21 |
-| Inbox | `GET /api/inbox/gmail` | live, cabinet only: `{state, source, can_connect, can_manage, daily}`. `state` is `not_set_up`, `not_connected`, `connected` or `reconnect`; `can_manage` is true for an operator; `can_send` is true while the connected key may also send e-mail (D-215); `daily` is the last daily read `{day, at, fetched, read, failed, left, problems}` (D-272), or `null` when the daily read is off or has not run. Never returns a key, address or mail. |
-| Inbox | `POST /api/inbox/gmail/connect` | operator only: `{url}`, the Google address to open, asking for `gmail.readonly` and `gmail.send` (501 when not set up). |
-| Inbox | `GET /api/inbox/gmail/callback?code=&state=` | operator only, the page Google sends the operator back to; redirects to `/inbox?gmail=connected`, `denied` or `failed`. |
-| Inbox | `DELETE /api/inbox/gmail/connect` | operator only (204): forgets the key and asks Google to cancel it. |
+| Inbox | `GET /api/inbox/gmail` | live, cabinet only: `{state, source, can_connect, can_manage, daily}`. `state` is `not_set_up`, `not_connected`, `connected` or `reconnect`; `can_manage` is always false here (only the ClubOps admin manages the inbox, from `/api/admin/gmail`, J-38); `can_send` is true when sending is allowed (D-215); `daily` is the last daily read `{day, at, fetched, read, failed, left, problems}` (D-272), or `null` when the daily read is off or has not run. Never returns a key, address or mail. |
+| Inbox | `POST /api/inbox/gmail/connect` | admin only (J-38): `{url}`, the Google address to open, asking for `gmail.readonly` and `gmail.send` (501 when not set up). |
+| Inbox | `GET /api/inbox/gmail/callback?code=&state=` | admin only, the page Google sends the admin back to; redirects to `/admin/platform?gmail=connected`, `denied` or `failed`. |
+| Inbox | `DELETE /api/inbox/gmail/connect` | admin only (204): forgets the key and asks Google to cancel it. |
 | Inbox | `POST /api/inbox/fetch` | live, cabinet only, free (no model call): `{queued, skipped, not_for_a_club, refreshed}` counts only; 409 with a plain sentence when the key is missing or ended or the OSA sender list is empty. |
 | Inbox | `GET /api/inbox` | live (cabinet only, own club): `[{id, subject, date, forwarded_by}]` for forwarded e-mails waiting to be read; metadata only, no model call |
 | Inbox | `POST /api/inbox/{id}/capture` | live (cabinet only, CSRF): one paid model read; `{proposals: [review ids], applied: [proposal ids], skipped}`: clean facts from this trusted e-mail are applied at once (`applied`, D-138); only odd ones wait in Review (`proposals`); 404 if the id is not waiting for your club; 409 if the e-mail did not pass J-22's checks or is already being read (or was read for another club); 502 if the read failed (the e-mail stays waiting, retry); budget errors as usual. The read is claimed in J-22's ledger before the model and marked read only after Review has the proposals |
@@ -98,7 +98,7 @@ Every club has five base roles, created automatically and not editable: `preside
 | `upload` | documents, after-event | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `review_approve` | POST /api/review/{id} | ✓ | ✓ | – | – | – |
 | `knowledge_edit` | knowledge edit/retire/undo | ✓ | ✓ | – | – | – |
-| `inbox` | GET /api/inbox, /skipped, fetch, allow, capture; GET /api/inbox/gmail (also operators) | ✓ | ✓ | – | ✓ | – |
+| `inbox` | GET /api/inbox, /skipped, fetch, allow, capture; GET /api/inbox/gmail | ✓ | ✓ | – | ✓ | – |
 | `calendar_access` | reader access to the shared Google calendar; GET /api/calendar/connection (also president) | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 `GET /api/calendar/sync` stays any cabinet member. Members from before J-25 keep working: `communications` became `social_media`; `events` and `sponsorship` holders got a custom role of that name with treasurer-level grants (calendar access on).
@@ -112,9 +112,31 @@ Every club has five base roles, created automatically and not editable: `preside
 | `DELETE /api/roles/{key}` | president | 204; 409 while someone holds it |
 | `POST /api/cabinet {name, email, role_key}` | president | old `role` field still accepted; `role_key: "adviser"` adds the read-only adviser; calendar reader access only when the role has `calendar_access` |
 | `POST /api/clubs/requests {name, club_name, credential}` | anyone with a verified Google ID token (`email` instead only with `CLUBOPS_DEV_LOGIN=1`) | 201 `{id, email, name, club_name, club_id, created_at, status: "pending"}`; no session; 409 already pending or already a member; 403 without a verified token |
-| `GET /api/clubs/requests` | operator | pending requests, oldest first |
-| `POST /api/clubs/requests/{id}/approve` | operator | creates the club (unique slug), its base roles and the requester as president; 409 if already decided |
-| `POST /api/clubs/requests/{id}/reject` | operator | records the rejection |
+| `POST /api/clubs/requests/mine {credential}` | the requester (same proof as above) | `{status, club_name, reason}` of their newest request, or 404; for the Login page (J-38) |
+
+The operator-only `GET /api/clubs/requests` and `.../approve`, `.../reject` moved to `/api/admin/requests` (J-38, below).
+
+## Platform admin (J-38, D-214 to D-216)
+
+The admin is an address on the host's `CLUBOPS_OPERATOR_EMAILS`. Google or dev sign-in with it returns `{kind: "admin", user: {email}}` and an admin session with no club: every club route answers 403 for it, and every route below answers 403 for everyone else (401 when nobody is signed in). `GET /api/me` returns the same admin shape; a member's `/api/me` now has `kind: "member"`, and `club.name` comes from the club registry. Members of an archived club get 403 on sign-in and on every request.
+
+| Route | Answer |
+|---|---|
+| `GET /api/admin/me` | `{kind: "admin", user: {email}}` |
+| `GET /api/admin/overview` | `{counts: {active_clubs, archived_clubs, pending_requests, cabinet_accounts}, recent: [activity row × 10]}` |
+| `GET /api/admin/requests?status=pending\|decided` | request rows `{id, email, name, club_name, club_id, created_at, status, decided_at, decided_by, reason, email_status}`; decided newest first |
+| `POST /api/admin/requests/{id}/approve {test_user_confirmed: true}` | creates the club (registry row, base roles, requester as president), then e-mails the requester; returns the row plus `email_problem` (null or a sentence) and `president`; 422 without the confirmation, 409 already decided |
+| `POST /api/admin/requests/{id}/reject {reason}` | reason 3 to 500 characters (422 otherwise); then e-mails the reason; same answer shape |
+| `POST /api/admin/requests/{id}/resend` | tries the decision e-mail again; 409 while pending or once the e-mail was sent |
+| `GET /api/admin/clubs?status=active\|archived` | `[{id, name, status, created_at, archived_at, archive_reason, president, cabinet_size, logo: bool}]` |
+| `GET /api/admin/clubs/{id}` | the same plus `cabinet: [member + role_name]` and `roles: [role view]`; 404 unknown |
+| `GET /api/admin/clubs/{id}/logo` | the club's PNG logo, or 404 |
+| `PATCH /api/admin/clubs/{id} {name}` | renames (2 to 80 characters); the slug never changes |
+| `POST /api/admin/clubs/{id}/archive {reason}` | reason required; ends the club's sessions; 409 if already archived |
+| `POST /api/admin/clubs/{id}/restore` | 409 if already active |
+| `DELETE /api/admin/clubs/{id}/members/{member_id} {reason}` | 204; 409 for the president (F-446); 422 without a reason; queues taking back the account's calendar reader access |
+| `GET /api/admin/activity` | newest first, up to 200: `{id, at, admin, action, target, reason}`; actions `approve_club`, `reject_club`, `email_sent`, `email_failed`, `rename_club`, `archive_club`, `restore_club`, `remove_member`, `gmail_connect_started`, `gmail_connected`, `gmail_disconnected` |
+| `GET /api/admin/gmail` | the inbox state as `GET /api/inbox/gmail`, with `can_manage: true` and `can_send` |
 
 ## Usage reporting (C-20)
 
@@ -181,7 +203,7 @@ There is no HTTP route for sending. Backend code calls `GmailService.send_notice
 
 How the screen tells an expired club fact from other items (no new field is needed):
 - `status == "may_be_outdated"` means **only** that the end date has passed (`valid_to < today`). A source warning never sets it.
-- Restore is offered when `status == "may_be_outdated"` **and** `scope == "club"`. An AUB-wide fact (`scope == "aub"`) answers 403 (operator only), so hide the button for it.
+- Restore is offered when `status == "may_be_outdated"` **and** `scope == "club"`. An AUB-wide fact (`scope == "aub"`) answers 403 (the ClubOps admin's, not built yet), so hide the button for it.
 - A disputed fact whose date passed also shows `may_be_outdated` but answers 409 (not a verified expired fact). Show the server's plain `detail` sentence.
 - Errors are `{"detail": "<plain sentence>"}`: 403 not president or AUB-wide, 404 not this club's item, 409 not expired, 422 past date.
 

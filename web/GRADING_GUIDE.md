@@ -192,3 +192,8 @@ The last verified hosted candidate is `6749fb0`, distinct from merged main
 turnover (#170) has a server contract and implementation for #169 in J-35 (in review);
 it is not a verified deployment or an evaluated handover benefit. Recheck PR/deployment state
 before the final presentation.
+
+C-72 update, 4 December: the [52-widget live receipt](observability/live/c72-production-check.json)
+verifies six grouped sections, all 52 panel queries, inventory/report reads,
+observer availability and authentication. No screenshot or permanent latency
+improvement is claimed; the earlier alert test remains dated 1 December evidence.

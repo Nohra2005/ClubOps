@@ -67,7 +67,7 @@ function CardForm({ card }: { card: PreviewCard }) {
                   onChange={(e) => setShared(e.target.value === 'shared')}
                 >
                   <option value="club">Club-only</option>
-                  <option value="shared">AUB-wide · operator approval required</option>
+                  <option value="shared">AUB-wide · ClubOps admin approval required</option>
                 </select>
               </label>
               <label className="starter-confirm">
@@ -103,7 +103,7 @@ function CardForm({ card }: { card: PreviewCard }) {
           )}
           {shared && !card.archived && (
             <p className="notice warning">
-              AUB-wide publication needs the operator workflow. It cannot be approved here.
+              AUB-wide publication needs the ClubOps admin. It cannot be approved here.
             </p>
           )}
         </form>

@@ -208,7 +208,7 @@ export function reducePreview(
         return fail('Choose a future expiry before restoring this sample.');
       if (action.type === 'approve_card' && action.shared)
         return fail(
-          'AUB-wide publication needs the operator workflow. This preview cannot publish shared rules.',
+          'AUB-wide publication needs the ClubOps admin. This preview cannot publish shared rules.',
         );
       return {
         ...next,
