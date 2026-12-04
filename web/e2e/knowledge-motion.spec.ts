@@ -56,6 +56,15 @@ test('Knowledge labels are centered and selection glides without replacing the f
   });
   expect(padding[0]).toBe(padding[1]);
   expect(padding[2]).toBe('center');
+  const boxes = await categories.getByRole('button').evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const { width, y } = button.getBoundingClientRect();
+      return { width, y };
+    }),
+  );
+  expect(boxes).toHaveLength(4);
+  expect(new Set(boxes.map(({ y }) => Math.round(y))).size).toBe(1);
+  expect(new Set(boxes.map(({ width }) => Math.round(width))).size).toBe(1);
   const lifetime = page.getByRole('group', { name: 'Knowledge lifetime' });
   const before = await lifetime.boundingBox();
   await categories.getByRole('button', { name: 'Club tips', exact: true }).click();

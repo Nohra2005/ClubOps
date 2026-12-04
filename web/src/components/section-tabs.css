@@ -11,6 +11,11 @@
   border-radius: 23px;
   background: color-mix(in srgb, var(--control) 45%, transparent);
 }
+.section-tabs:not(:has(> button:nth-of-type(5))) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
 .section-tabs button {
   position: relative;
   z-index: 1;
