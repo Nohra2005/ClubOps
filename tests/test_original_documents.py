@@ -49,7 +49,7 @@ def test_original_survives_failed_extraction_and_restart(
         assert downloaded.status_code == 200 and downloaded.content == data
         assert downloaded.headers["x-content-type-options"] == "nosniff"
         assert downloaded.headers["cache-control"] == "private, no-store"
-        assert downloaded.headers["content-disposition"].startswith("attachment;")
+        assert downloaded.headers["content-disposition"].startswith("inline;")  # a PDF opens in the tab
 
 
 def test_a_model_failure_leaves_the_original_retryable(app_client: tuple[TestClient, Provider]) -> None:
@@ -147,8 +147,8 @@ def test_attachment_retry_preserves_bytes_without_duplicate_records(tmp_path: Pa
     library.attachments(mail.as_bytes(), "synthetic-mail-id", NOW)
     DocumentLibrary(tmp_path, "synthetic-club").attachments(mail.as_bytes(), "synthetic-mail-id", NOW)
     records = library.records()
-    assert len(records) == 2 and {r["status"] for r in records} == {"saved"}
-    assert {library.content(r["id"])[0] for r in records} == {b"Synthetic original", PNG}  # type: ignore[index]
+    assert len(records) == 1 and records[0]["status"] == "saved"  # the signature picture is not kept
+    assert library.content(records[0]["id"])[0] == b"Synthetic original"  # type: ignore[index]
     assert library.logo() is None  # signature images never silently change the club's logo
 
 
@@ -172,9 +172,9 @@ def test_checked_mail_retains_attachments_but_refused_mail_does_not(tmp_path: Pa
     service = GmailService(tmp_path, settings, transport=google.transport())
     assert service.fetch(NOW)["queued"] == 1
     library = DocumentLibrary(tmp_path, "running-club")
-    assert {r["name"] for r in library.records()} == {"source.pdf", "inline-3.png"}
+    assert {r["name"] for r in library.records()} == {"source.pdf"}
     assert GmailService(tmp_path, settings, transport=google.transport()).fetch(NOW)["queued"] == 0
-    assert len(library.records()) == 2
+    assert len(library.records()) == 1
 
 
 def test_sqlite_backup_restores_original_bytes_and_metadata(tmp_path: Path) -> None:
@@ -263,3 +263,45 @@ def test_attachment_storage_failure_is_actionable_and_fetch_can_resume(
         assert "private path" not in str(error.value)
     assert service.fetch(NOW)["queued"] == 1
     assert len(DocumentLibrary(tmp_path, "running-club").records()) == 1
+
+
+def test_email_keeps_documents_only_never_pictures_or_signature_files(tmp_path: Path) -> None:
+    mail = EmailMessage()
+    mail.set_content("Synthetic checked email")
+    mail.add_attachment(b"Synthetic sheet", maintype="application", subtype="vnd.ms-excel", filename="budget.xls")
+    mail.add_attachment(b"Synthetic pdf", maintype="application", subtype="pdf", filename="policy.pdf")
+    mail.add_attachment(PNG, maintype="image", subtype="png", filename="image001.png", disposition="inline", cid="sig")
+    mail.add_attachment(PNG, maintype="image", subtype="png", cid="aub-logo", disposition="inline")
+    mail.add_attachment(b"GIF89a", maintype="application", subtype="octet-stream", filename="banner.GIF")
+    mail.add_attachment(b"Synthetic photo", maintype="image", subtype="jpeg", filename="IMG_1.jpg")
+    mail.add_attachment(b"sig", maintype="application", subtype="pkcs7-signature", filename="smime.p7s")
+    library = DocumentLibrary(tmp_path, "synthetic-club")
+    library.attachments(mail.as_bytes(), "synthetic-signature", NOW)
+    assert {r["name"] for r in library.records()} == {"budget.xls", "policy.pdf"}
+
+
+def test_fetch_removes_pictures_an_older_version_kept_but_not_uploads_or_logo(tmp_path: Path) -> None:
+    library = DocumentLibrary(tmp_path, "running-club")
+    old = library.save("inline-3.png", PNG, NOW, "Email attachment", origin="email", source_key="m/3")
+    logo = library.save("old-logo.png", PNG, NOW, "Email attachment", origin="email", source_key="m/4")
+    library.set_logo(logo)
+    upload = library.save("team-photo.png", PNG, NOW, "Synthetic Officer")
+    pdf = library.save("policy.pdf", b"Synthetic", NOW, "Email attachment", origin="email", source_key="m/5")
+    assert library.drop_email_pictures() == 1
+    ids = {r["id"] for r in library.records()}
+    assert old not in ids and {logo, upload, pdf} <= ids
+
+
+def test_a_document_opens_in_the_tab_only_when_the_browser_can_show_it_safely(
+    app_client: tuple[TestClient, Provider], tmp_path: Path
+) -> None:
+    client, _ = app_client
+    library = DocumentLibrary(tmp_path, "running-club")
+    for name, data, shown in (
+        ("budget.xlsx", b"Synthetic sheet", "attachment"),
+        ("notes.txt", b"Synthetic notes", "inline"),
+        ("archive.zip", b"Synthetic zip", "attachment"),
+    ):
+        doc_id = library.save(name, data, NOW, "Email attachment", origin="email", source_key=f"m/{name}")
+        response = client.get(f"/api/documents/{doc_id}/download")
+        assert response.headers["content-disposition"].startswith(f"{shown};"), name

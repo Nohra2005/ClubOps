@@ -13,6 +13,7 @@ import re
 import sqlite3
 import threading
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from email.errors import MessageError
@@ -304,12 +305,16 @@ class GmailService:
                 )
             try:
                 token = self._access_token()
+                cabinet = cabinet_senders(self.data_dir, s.extra_senders)
+                for club_id in cabinet:  # pictures an older version kept from e-mail; free, never uploads or logos
+                    with suppress(sqlite3.Error):  # a clean-up that cannot run must never block fetching
+                        DocumentLibrary(self.data_dir, club_id).drop_email_pictures()
                 counts = intake(
                     GmailGateway(token, transport=self.transport),
                     PendingInbox(self.data_dir / "inbox.db"),
                     notes=InboxNotes(self.data_dir / "inbox-notes.db"),
                     ledger=InboxLedger(self.data_dir / "inbox-ledger.db"),
-                    cabinet=cabinet_senders(self.data_dir, s.extra_senders),
+                    cabinet=cabinet,
                     osa_senders=s.osa_senders,
                     received_at=now,
                     retain_attachments=retain_originals,

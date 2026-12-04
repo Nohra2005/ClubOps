@@ -209,8 +209,9 @@ remote image URLs are excluded. Oversized email attachments have an unavailable 
 and an explanation, without file bytes.
 
 Text-bearing PDF, TXT, MD, CSV, EML and XLSX use the existing reader. Image-only PDFs and other unsupported
-formats remain downloadable but cannot be read for facts; OCR is not implemented. Named attachments and
-embedded MIME images are kept; an officer selects the logo explicitly. Preview supports PNG/JPEG/WebP.
+formats remain downloadable but cannot be read for facts; OCR is not implemented. Named e-mail attachments are kept only if they
+are documents: pictures (including signature logos and photos) and signature files are never kept from e-mail, and
+each Fetch removes pictures an older version kept. A club logo is chosen from an upload. Opening a document shows PDF, text, CSV and PNG/JPEG/WebP in the tab; other types (Excel, Word, zip) download. Preview supports PNG/JPEG/WebP.
 Saving a file does not approve its extracted facts. A retry can incur model cost; completed batches are
 checkpointed, and an interrupted lease can be reclaimed after 15 minutes.
 
