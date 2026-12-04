@@ -47,11 +47,8 @@ def build_questions(gaps: Sequence[Gap], own: Collection[str]) -> list[dict[str,
 def view(club_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
     """The wire shape the web page's interview view model reads (web/src/handover/interview.ts)."""
     done = row["status"] == "done"
-    open_questions = [
-        {"id": q["id"], "text": q["text"], "officer": row["outgoing_name"]}
-        for q in row["questions"]
-        if done and not row["answers"].get(q["id"])
-    ]
+    left = [q for q in row["questions"] if not row["answers"].get(q["id"])]
+    open_questions = [{"id": q["id"], "text": q["text"], "officer": row["outgoing_name"]} for q in left if done]
     return {
         "id": row["interview_id"],
         "club_id": club_id,
@@ -62,13 +59,15 @@ def view(club_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
         "revision": row["revision"],
         "status": row["status"],
         "preparation": "full",  # the fixed list is the whole interview; "fallback" tells the officer it failed
-        "questions": [] if done else [{**q, "sources": []} for q in row["questions"]],
+        # Skipped questions stay answerable after a send: only the unanswered ones are listed.
+        "questions": [{**q, "sources": []} for q in left],
         "open_questions": open_questions,
         "sent_answers": [
             {"question": q["text"], "answer": row["answers"][q["id"]]}
             for q in row["questions"]
             if done and row["answers"].get(q["id"])
         ],
+        "successor": row.get("successor"),
         "answered_count": sum(bool(v) for v in row["answers"].values()),
         "skipped_count": row["skipped"],
         "last_sent_count": row["last_sent"],
@@ -98,5 +97,5 @@ def calendar_note(club_id: str, row: Mapping[str, Any], due: date) -> CalendarIt
         date=due,
         owner_role=Role(row["role"]),
         reminders=[Reminder(on_day_at=time(9))],
-        link=f"/handover/interview/{row['role']}",
+        link=f"/handover/interview/{row['role']}?member={row['outgoing_id']}",
     )

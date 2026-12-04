@@ -92,6 +92,29 @@ def test_only_the_assigned_officer_answers_and_facts_wait_in_review_once(
     assert len(provider.prompts) == 1 and len(c.get("/api/review").json()) == 1
 
 
+def test_skipped_questions_stay_open_and_can_be_answered_after_the_first_send(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    """Bug: after Send answers the blank questions vanished and could never be answered (F-575)."""
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    total = len(interview["questions"])  # type: ignore[arg-type]
+    provider.answers.append({"facts": [LESSON]})
+    sign_in(c, "te02@mail.aub.edu")
+    url = "/api/handover-interviews/events/answers"
+    done = c.post(url, json=submission(interview, "sub-1", BLK), headers=HEADERS).json()
+    assert done["status"] == "done" and len(done["questions"]) == total - 1  # type: ignore[arg-type]
+    assert len(done["open_questions"]) == total - 1
+    again = c.get("/api/handover-interviews/events").json()  # reopened later: the skipped ones are still there
+    assert [q["id"] for q in again["questions"]] == [q["id"] for q in done["questions"]]
+    provider.answers.append({"facts": []})
+    second = c.post(url, json=submission(again, "sub-2", BLK), headers=HEADERS).json()
+    assert second["answered_count"] == 2 and len(second["questions"]) == total - 2  # type: ignore[arg-type]
+    assert [s["answer"] for s in second["sent_answers"]] == [BLK, BLK]  # the first answer is kept
+    last = submission(again, "sub-3", BLK)
+    assert c.post(url, json=last, headers=HEADERS).status_code == 409  # a send built from the old page is refused
+
+
 def test_a_stale_revision_is_refused_and_blank_answers_cost_nothing(
     app_client: tuple[TestClient, Provider, str],
 ) -> None:
@@ -247,7 +270,7 @@ def test_a_finished_interview_shows_what_was_sent_to_the_officer_and_president(
     assert c.get("/api/handover-interviews/events").json()["sent_answers"] == shown
 
 
-def test_the_president_can_cancel_an_unanswered_handover_but_not_an_answered_one(
+def test_the_president_can_start_a_handover_over_until_the_role_is_handed_over(
     app_client: tuple[TestClient, Provider, str],
 ) -> None:
     """F-387: a handover opened by mistake had no way out."""
@@ -266,4 +289,65 @@ def test_the_president_can_cancel_an_unanswered_handover_but_not_an_answered_one
     sign_in(c, "te02@mail.aub.edu")
     c.post("/api/handover-interviews/events/answers", json=submission(fresh, "s1", BLK), headers=HEADERS)
     sign_in(c, "tp01@mail.aub.edu")
-    assert c.post(url, json={"interview_id": fresh["id"]}, headers=HEADERS).status_code == 409
+    assert c.post(url, json={"interview_id": fresh["id"]}, headers=HEADERS).status_code == 204  # start over
+    assert c.get("/api/handover-interviews/events").json() is None
+    again = start(c, officer)
+    hand = {"interview_id": again["id"], "name": "New Events", "email": "ne09@mail.aub.edu"}
+    assert c.post("/api/handover-interviews/events/hand-over", json=hand, headers=HEADERS).status_code == 200
+    assert c.post(url, json={"interview_id": again["id"]}, headers=HEADERS).status_code == 409  # handed over
+
+
+def test_audit_handover_note_is_available_without_google(app_client: tuple[TestClient, Provider, str]) -> None:
+    c, _, officer = app_client
+    interview = start(c, officer)
+    month = (NOW.date() + timedelta(days=7)).strftime("%Y-%m")
+    notes = c.get(f"/api/calendar?month={month}").json()["items"]
+    note = next(i for i in notes if i.get("link", "").startswith("/handover/interview/"))
+    assert note["status"] == "open"
+    assert (
+        c.post(
+            "/api/handover-interviews/events/cancel", json={"interview_id": interview["id"]}, headers=HEADERS
+        ).status_code
+        == 204
+    )
+    notes = c.get(f"/api/calendar?month={month}").json()["items"]
+    assert next(i for i in notes if i["item_id"] == note["item_id"])["status"] == "cancelled"
+
+
+def test_audit_answering_handover_completes_its_calendar_note(app_client: tuple[TestClient, Provider, str]) -> None:
+    c, _, officer = app_client
+    interview = start(c, officer)
+    sign_in(c, "te02@mail.aub.edu")
+    response = c.post(
+        "/api/handover-interviews/events/answers", json=submission(interview, "audit-send", ""), headers=HEADERS
+    )
+    assert response.status_code == 200, response.text
+    month = (NOW.date() + timedelta(days=7)).strftime("%Y-%m")
+    notes = c.get(f"/api/calendar?month={month}").json()["items"]
+    assert next(i for i in notes if i.get("link", "").startswith("/handover/interview/"))["status"] == "done"
+
+
+def test_hand_over_now_swaps_only_that_role_keeps_answers_and_ends_the_old_session(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    """Hand over now (D-385): the outgoing officer names a successor; only that role changes, at once."""
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    provider.answers.append({"facts": [LESSON]})
+    sign_in(c, "te02@mail.aub.edu")
+    url = "/api/handover-interviews/events/answers"
+    assert c.post(url, json=submission(interview, "sub-1", BLK), headers=HEADERS).status_code == 200  # save for later
+    hand = "/api/handover-interviews/events/hand-over"
+    body = {"interview_id": interview["id"], "name": "New Events", "email": "ne09@mail.aub.edu"}
+    bad = c.post(hand, json={**body, "email": "tp01@mail.aub.edu"}, headers=HEADERS)
+    assert bad.status_code == 422  # already on the cabinet list
+    done = c.post(hand, json=body, headers=HEADERS)
+    assert done.status_code == 200 and done.json() == {"handed_over": True, "session_ended": True}
+    assert c.get("/api/me").status_code == 401  # the old officer is out at once
+    sign_in(c, "ne09@mail.aub.edu")
+    me = c.get("/api/me").json()
+    assert me["role"] == "events" and me["user"]["name"] == "New Events"
+    sign_in(c, "tp01@mail.aub.edu")  # the president stays; the sent answers and the successor are on the record
+    record = c.get("/api/handover-interviews/events", params={"member_id": officer}).json()
+    assert record["successor"]["name"] == "New Events" and record["answered_count"] == 1
+    assert c.post(hand, json={**body, "email": "other@mail.aub.edu"}, headers=HEADERS).status_code == 409

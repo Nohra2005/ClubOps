@@ -26,6 +26,14 @@ def _terms(text: str) -> list[str]:
     return [w.lower() for w in _WORD.findall(text)]
 
 
+def _stem(word: str) -> str:
+    """The in-memory search's stand-in for the SQLite index's porter stemmer: plural and "-ion" endings (F-687)."""
+    for end in ("ions", "ion", "s"):
+        if word.endswith(end) and len(word) - len(end) >= 4:
+            return word[: -len(end)]
+    return word
+
+
 def _searchable(item: KnowHowItem) -> str:
     contact = item.details.contact() if isinstance(item.details, RelationshipDetails) else ""
     return " ".join([item.title, item.statement, contact, *item.tags])
@@ -91,10 +99,10 @@ class MemoryBackend:
         self._rejected.discard(proposal_id)
 
     def search(self, text: str, limit: int) -> list[tuple[ItemId, float]]:
-        wanted = set(_terms(text))
+        wanted = {_stem(t) for t in _terms(text)}
         scored = []
         for item in self.latest_all():
-            words = _terms(_searchable(item))
+            words = [_stem(w) for w in _terms(_searchable(item))]
             score = float(sum(words.count(t) for t in wanted))
             if score:
                 scored.append((item.item_id, score))
@@ -127,7 +135,7 @@ CREATE TABLE IF NOT EXISTS pending (
 CREATE TABLE IF NOT EXISTS rejected (
     proposal_id TEXT PRIMARY KEY
 );
-CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(item_id UNINDEXED, content, tokenize = 'unicode61');
+CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(item_id UNINDEXED, content, tokenize = 'porter unicode61');
 """
 
 
@@ -139,6 +147,21 @@ class SqliteBackend:
         self._db.execute("PRAGMA foreign_keys = ON")
         self._db.executescript(_SCHEMA)
         self._depth = 0
+        self._reindex_if_unstemmed()
+
+    def _reindex_if_unstemmed(self) -> None:
+        """A search index made before stemming matched only exact words, so "communication" missed "communications"
+        (F-687). Rebuild it once from the stored facts."""
+        row = self._db.execute("SELECT sql FROM sqlite_master WHERE name = 'items_fts'").fetchone()
+        if row is None or "porter" in row[0]:
+            return
+        self._db.execute("DROP TABLE items_fts")
+        self._db.execute(
+            "CREATE VIRTUAL TABLE items_fts USING fts5(item_id UNINDEXED, content, tokenize = 'porter unicode61')"
+        )
+        with self.transaction():
+            for item in self.latest_all():
+                self._index(item)
 
     def close(self) -> None:
         self._db.close()

@@ -340,6 +340,12 @@ def test_a_task_can_be_marked_done(client: TestClient, scripts: Scripts) -> None
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     task_id = f"{event_id}/osa-proposal"
+    assert (
+        client.post(
+            f"/api/events/{event_id}/approve-plan", json={"revision": revision(client, event_id)}, headers=HEADERS
+        ).status_code
+        == 200
+    )
     r = client.patch(f"/api/tasks/{task_id.replace('/', '%2F')}", json={"state": "done"}, headers=HEADERS)
     assert r.status_code == 200 and r.json()["state"] == "done"
     assert client.get("/api/events").json()[0]["tasks_done"] == 1
@@ -450,8 +456,45 @@ def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, dat
     sponsor = contacts["kh-water-sponsor-contact"]["contact"]
     assert sponsor["name"] == "Rami Synthetic" and sponsor["role"] == "events" and sponsor["phone"]
     assert [k["item_id"] for k in client.get("/api/knowledge?tab=sponsors").json()] == list(contacts)
-    assert "kh-juice-lesson" not in {k["item_id"] for k in client.get("/api/knowledge?tab=tips").json()}
+    # F-686: found under Contacts, and still a club tip: no approved fact is in "all results" yet under no tab
+    assert "kh-juice-lesson" in {k["item_id"] for k in client.get("/api/knowledge?tab=tips").json()}
+    assert "kh-osa-desk" not in {k["item_id"] for k in client.get("/api/knowledge?tab=tips").json()}
+    everything = client.get("/api/knowledge?q=desk").json() + client.get("/api/knowledge?q=thank").json()
+    for row in everything:
+        assert client.get(f"/api/knowledge?tab={row['tab']}").json() and row["tab"] in row["tabs"]
     assert client.get("/api/knowledge?tab=contacts&q=water").json()[0]["section"] == "sponsors"
+
+
+def test_search_finds_a_word_in_another_form_and_an_old_index_is_rebuilt(client: TestClient, data_dir: Path) -> None:
+    """F-687: "communication" found nothing among rules that say "communications"; the index matched exact words."""
+    from clubops.knowhow.backends import open_club_store_backend
+
+    sign_in(client)
+    from tests.factories import rule
+
+    base = rule("kh-osa-comms")
+    comms = base.model_copy(
+        update={
+            "title": "Reach the OSA communications officers",
+            "statement": "Email them.",
+            "details": base.details.model_copy(update={"applies_to": "event"}),
+        }
+    )
+    _approve(client, data_dir, comms)
+    for word in ("communication", "communications", "officer"):
+        found = client.get(f"/api/knowledge?tab=rules&q={word}").json()
+        assert "kh-osa-comms" in {r["item_id"] for r in found}, word
+    # An index built before stemming is rebuilt on open, from the stored facts.
+    store = open_club_store_backend(data_dir, "running-club")
+    for part in (store.general, store.club):
+        part._db.execute("DROP TABLE items_fts")
+        part._db.execute(
+            "CREATE VIRTUAL TABLE items_fts USING fts5(item_id UNINDEXED, content, tokenize = 'unicode61')"
+        )
+        part._db.execute("INSERT INTO items_fts (item_id, content) SELECT item_id, 'x' FROM item_versions")
+    store.close()
+    found = client.get("/api/knowledge?tab=rules&q=communication").json()
+    assert "kh-osa-comms" in {r["item_id"] for r in found}
 
 
 def test_uploaded_documents_are_listed_with_what_they_taught(client: TestClient, data_dir: Path) -> None:
@@ -1437,3 +1480,71 @@ def test_a_run_left_running_by_a_restart_reads_as_failed_and_a_new_plan_works(da
         assert fresh.get(f"/api/runs/{run_id}").json()["status"] == "failed"
         again = plan(fresh, scripts)
         assert fresh.get(f"/api/runs/{again}").json()["status"] == "done"
+
+
+def test_audit_task_completion_updates_calendar_and_impact_alias(
+    client: TestClient, scripts: Scripts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clubops.calendar.service import CalendarService
+    from clubops.contracts.calendar import CalendarItem
+
+    queued: list[CalendarItem] = []
+
+    def capture(_service: CalendarService, items: list[CalendarItem]) -> int:
+        queued.extend(items)
+        return 0
+
+    monkeypatch.setattr(CalendarService, "enqueue_approved", capture)
+    sign_in(client)
+    event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
+    detail = client.get(f"/api/events/{event_id}").json()
+    task = detail["tasks"][0]
+    assert client.patch(f"/api/tasks/{task['task_id']}", json={"state": "done"}, headers=HEADERS).status_code == 409
+    assert (
+        client.post(
+            f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
+        ).status_code
+        == 200
+    )
+    for task_id, calendar_id in [
+        (task["task_id"], task["task_id"]),
+        (f"{event_id}/impact-form", f"{event_id}/impact-form"),
+    ]:
+        response = client.patch(f"/api/tasks/{task_id}", json={"state": "done"}, headers=HEADERS)
+        assert response.status_code == 200, response.text
+        assert any(i.item_id == calendar_id and i.status.value == "done" for i in queued)
+        items = client.get("/api/calendar?month=2026-11").json()["items"]
+        assert next(i for i in items if i["item_id"] == calendar_id)["status"] == "done"
+        # Re-approval must not bring back reminders for completed tasks.
+        assert (
+            client.post(
+                f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
+            ).status_code
+            == 200
+        )
+        items = client.get("/api/calendar?month=2026-11").json()["items"]
+        assert next(i for i in items if i["item_id"] == calendar_id)["status"] == "done"
+        assert client.patch(f"/api/tasks/{task_id}", json={"state": "todo"}, headers=HEADERS).status_code == 200
+        items = client.get("/api/calendar?month=2026-11").json()["items"]
+        assert next(i for i in items if i["item_id"] == calendar_id)["status"] == "open"
+    sign_in(client, "op04@mail.aub.edu")
+    assert (
+        client.patch(f"/api/tasks/{event_id}/impact-form", json={"state": "done"}, headers=HEADERS).status_code == 404
+    )
+
+
+def test_audit_after_event_accepts_json_and_keeps_lessons_in_review(data_dir: Path, scripts: Scripts) -> None:
+    from tests.test_learning import BLK, LESSON, Provider
+
+    provider = Provider({"facts": [LESSON]})
+    with make_client(data_dir, scripts, model_client=lambda: provider.client(data_dir)) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        path = f"/api/events/{event_id}/after-event"
+        assert c.post(path, json={"answers": {}}, headers=HEADERS).status_code == 422
+        response = c.post(path, json={"answers": {"What did you learn?": BLK}}, headers=HEADERS)
+        assert response.status_code == 200, response.text
+        assert response.json()["review_count"] == 1
+        assert c.get(f"/api/events/{event_id}").json()["status"] == "closed"
+        assert c.get(f"/api/events/{event_id}").json()["drafts"]["impact_report"]["text"]
+        assert any(item["status"] == "pending" for item in c.get("/api/review").json())

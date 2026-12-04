@@ -8,6 +8,30 @@ import { useResource } from '../hooks';
 import { formatDate, formatTime } from '../lib';
 import TermArrival from '../turnover/TermArrival';
 
+function HandoverNotice() {
+  const { api, me } = useApp();
+  const interview = useResource(
+    () => api.handoverInterview(me.role, me.club.id, me.user.member_id),
+    [api, me.role, me.club.id, me.user.member_id],
+  );
+  if (interview.value?.status !== 'questions') return null;
+  return (
+    <section className="panel" aria-label="Your handover is waiting">
+      <h2>Your handover is waiting</h2>
+      <p>
+        The president has prepared questions for you. Send your answers before the next cabinet is
+        activated.
+      </p>
+      <Link
+        className="button primary"
+        to={`/handover/interview/${me.role}?member=${encodeURIComponent(me.user.member_id)}`}
+      >
+        Answer your handover
+      </Link>
+    </section>
+  );
+}
+
 function EventCard({ event }: { event: EventSummary }) {
   // An event saved before the cabinet gave its day has no start (F-626).
   const day = event.start ? new Date(event.start).getDate() : '?';
@@ -111,7 +135,12 @@ export default function Events() {
     {
       value: 'past',
       label: 'Past',
-      events: list.filter((e) => ['closed', 'cancelled'].includes(e.status)),
+      events: list.filter((e) => e.status === 'closed'),
+    },
+    {
+      value: 'cancelled',
+      label: 'Cancelled',
+      events: list.filter((e) => e.status === 'cancelled'),
     },
   ];
   return (
@@ -126,6 +155,7 @@ export default function Events() {
           )
         }
       />
+      {me.role !== 'adviser' && <HandoverNotice />}
       <TermArrival events={events} />
       <div className="events-overview">
         <div>

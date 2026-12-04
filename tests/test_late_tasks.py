@@ -56,7 +56,7 @@ def planned(c: TestClient, scripts: Scripts, *, approve: bool) -> str:
 
 
 def note_puts(google: FakeGoogle) -> list[dict[str, object]]:
-    return [b for b in google.bodies if re.search(r"\]: (Late|Too late:) ", str(b.get("summary", "")))]
+    return [b for b in google.bodies if re.search(r": (Late|Too late:) ", str(b.get("summary", "")))]
 
 
 def test_a_late_task_gets_one_note_for_owner_and_president_and_shows_on_home(
@@ -112,7 +112,7 @@ def test_late_notes_go_to_owner_and_president_once_per_due_date() -> None:
     rows = late_rows([row], [{"event_id": "ev-run-1", "title": "Campus fun run"}], date(2026, 11, 4))
     notes = late_notes("running-club", rows, {"ev-run-1"}, set(), date(2026, 11, 4))
     assert [n.owner_role for n in notes] == ["secretary", "president"]
-    assert notes[0].title == "Campus fun run [run-1]: Late 2 days: Book the room"
+    assert notes[0].title == "Campus fun run: Late 2 days: Book the room"
     assert late_notes("running-club", rows, {"ev-run-1"}, {n.item_id for n in notes}, date(2026, 11, 5)) == []
     moved = late_rows([{**row, "due": "2026-11-03"}], [], date(2026, 11, 4))
     assert late_notes("running-club", moved, {"ev-run-1"}, {n.item_id for n in notes}, date(2026, 11, 4))
@@ -133,7 +133,7 @@ def test_a_late_approval_task_says_too_late_and_ask_osa() -> None:
     rows = late_rows([row], [{"event_id": "ev-run-1", "title": "Campus fun run"}], date(2026, 11, 4))
     assert rows[0]["too_late"] is True
     notes = late_notes("running-club", rows, {"ev-run-1"}, set(), date(2026, 11, 4))
-    assert notes[0].title == "Campus fun run [run-1]: Too late: OSA event proposal. Ask OSA for an exception."
+    assert notes[0].title == "Campus fun run: Too late: OSA event proposal. Ask OSA for an exception."
 
 
 def test_a_too_late_task_due_today_counts_and_notes_from_its_missed_deadline() -> None:

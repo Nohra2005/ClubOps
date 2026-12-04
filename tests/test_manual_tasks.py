@@ -118,7 +118,7 @@ def test_nothing_reaches_the_calendar_until_the_plan_is_approved(
     assert items(data_dir) == {} and google.writes == []
     approve(client, event_id)
     item = items(data_dir)[task["task_id"]]
-    assert item.title == f"Campus fun run [{event_id[-6:]}]: Collect the banner"
+    assert item.title == "Campus fun run: Collect the banner"
     assert item.owner_role == Role.SECRETARY and str(item.status) == "open"
     assert any(b.get("summary") == item.title for b in google.bodies)
 
@@ -136,7 +136,7 @@ def test_a_task_added_after_approval_is_synced_alone(
     after = items(data_dir)
     assert set(after) - set(before) == {task["task_id"]}
     assert {k: after[k] for k in before} == before
-    title = f"Campus fun run [{event_id[-6:]}]: Collect the banner"
+    title = "Campus fun run: Collect the banner"
     assert after[task["task_id"]].title == title
     assert any(b.get("summary") == title for b in google.bodies)
     assert all("Collect the banner" in str(b.get("summary")) for b in google.bodies)
@@ -149,6 +149,7 @@ def test_manual_tasks_survive_a_rebuild_and_wait_for_the_new_approval(
     """F-425: the planner replaces its own plan; a member's task keeps its state and owner."""
     event_id = new_event(client, scripts)
     kept = add(client, event_id, body(client, event_id)).json()
+    approve(client, event_id)
     client.patch(f"/api/tasks/{kept['task_id']}", json={"state": "done"}, headers=HEADERS)
     client.patch(f"/api/tasks/{kept['task_id']}", json={"owner_role": "treasurer"}, headers=HEADERS)
     approve(client, event_id)
@@ -166,7 +167,8 @@ def test_manual_tasks_survive_a_rebuild_and_wait_for_the_new_approval(
     assert items(data_dir) == before  # no calendar write for an unapproved plan
     approve(client, event_id)
     after = items(data_dir)
-    assert str(after[kept["task_id"]].status) == str(after[late["task_id"]].status) == "open"
+    assert str(after[kept["task_id"]].status) == "done"
+    assert str(after[late["task_id"]].status) == "open"
     assert len(manual(client, event_id)) == 2  # approving did not copy them into the plan
 
 
@@ -217,7 +219,7 @@ def test_a_dismissed_task_comes_back_with_its_state_and_owner(
     assert str(items(data_dir)[task["task_id"]].status) == "cancelled"
     back = client.patch(url, json={"needed": True}, headers=HEADERS).json()
     assert "not_needed" not in back and (back["state"], back["owner_role"]) == ("done", "treasurer")
-    assert str(items(data_dir)[task["task_id"]].status) == "open"
+    assert str(items(data_dir)[task["task_id"]].status) == "done"
 
 
 def test_retrying_the_add_of_a_dismissed_task_does_not_bring_it_back(

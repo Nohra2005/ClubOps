@@ -55,3 +55,11 @@ No entries yet — `intake`, `apply-rules` and `draft-proposal`'s contracts exis
 **State:** Open and not fixed: rule questions for a place that is already known (Hostler, WebReserve, SAU asked for a club room, a lounge, a cafe: seen on 4 of 9 events). Web items passed to Christophe and Joey via the coordinator (questions shown twice, "took too long" while the server finishes, grey Approve without a clear next step, no Restore, event title on calendar items).
 
 **Next:** Deploy, then re-run only the events that failed (W01, L08, O05, C05).
+
+## 2026-12-03 - C-63 cross-owner UX audit fixes
+
+**Did:** user authorized Christophe's thread to fix audit items across ownership. Module-level after-event body model accepts JSON. Task edits persist and queue calendar state, including impact-form alias; regenerated items preserve completion. Completing tasks before approval is refused. Handover notes persist without Google and complete when answers arrive; their links select the assigned officer.
+
+**State:** isolated `fix/c63-ux-audit`; local checks in progress, synthetic only, no deployment or live provider writes.
+
+**Next:** review PR and green CI. Existing calendar sync tests cover done-state reminder removal. Web audit disposition is in `docs/handoff/web.md`; D/F allocation pending #298/#321.

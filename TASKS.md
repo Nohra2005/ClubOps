@@ -921,6 +921,22 @@ Reference documents:
 - What: Render HTTP(S) addresses in chat replies as clickable short labels with the full destination preserved.
 - Done when: known/unknown/learned replies link safely, long query strings do not fill the message, and regressions plus release checks pass.
 
+### C-63 Address the 3 December day-to-day UX audit
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
+- Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
+
+### C-65 Stable chat viewport and scrolling
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Stop chat auto-scroll from moving the whole document and keep the composer inside the available viewport.
+- Done when: waiting/reply transitions do not move the outer page; messages scroll internally; short desktop and phone layouts keep the composer accessible.
+
 ### C-64 Clearer handover interview page
 
 - Owner: christophe

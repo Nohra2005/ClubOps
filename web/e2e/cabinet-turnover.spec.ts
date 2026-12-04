@@ -6,13 +6,11 @@ import { localDate } from '../src/turnover/model';
 async function prepare(
   page: Page,
   label = 'Example next term',
-  start = localDate(),
+  _start = localDate(),
   includeTreasurer = false,
 ) {
   await page.goto('/settings/turnover');
   await page.getByLabel('Term name', { exact: true }).fill(label);
-  await page.getByLabel('Starts', { exact: true }).fill(start);
-  await page.getByLabel('Ends', { exact: true }).fill(`${Number(start.slice(0, 4)) + 1}-12-31`);
   const first = page.getByRole('group', { name: 'Officer 1', exact: true });
   await first.getByLabel('Name', { exact: true }).fill('Jordan Example');
   await first.getByLabel('Google email', { exact: true }).fill('jordan-next@example.com');
@@ -46,8 +44,9 @@ async function ready(page: Page) {
   await expect(page.getByText('Ready to activate', { exact: true })).toBeVisible();
 }
 async function confirm(page: Page, label = 'Example next term') {
-  await page.getByRole('button', { name: 'Activate demo term', exact: true }).click();
+  await page.getByRole('button', { name: 'Hand over now', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Activate this cabinet?' });
+  await expect(dialog).toContainText('Officers who leave lose access immediately');
   await dialog.getByLabel('Type the term name to confirm').fill(label);
   await dialog.getByRole('button', { name: 'Confirm activation', exact: true }).click();
 }
@@ -76,8 +75,9 @@ test('turnover replaces the cabinet once, preserves history and introduces each 
   });
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(axe.violations).toEqual([]);
-  await page.getByRole('button', { name: 'Activate demo term' }).click();
+  await page.getByRole('button', { name: 'Hand over now' }).click();
   const dialog = page.getByRole('dialog', { name: 'Activate this cabinet?' });
+  await expect(dialog).toContainText('Officers who leave lose access immediately');
   await expect(dialog.getByRole('button', { name: 'Confirm activation' })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Keep working' }).click();
   await expect(page.getByRole('heading', { name: /^Active term:/ })).toHaveCount(0);
@@ -85,7 +85,7 @@ test('turnover replaces the cabinet once, preserves history and introduces each 
   await expect(
     page.getByRole('heading', { name: 'Active term: Example next term', exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Activate demo term' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hand over now' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save and review' })).toHaveCount(0);
   await page.getByText('Previous cabinet', { exact: true }).click();
   await expect(page.locator('.turnover-roster')).toHaveCount(2);
@@ -97,7 +97,7 @@ test('turnover replaces the cabinet once, preserves history and introduces each 
   await expect(
     arrival
       .getByRole('region', { name: 'Inherited work' })
-      .getByRole('link', { name: 'Sunset campus run', exact: true }),
+      .getByRole('link', { name: /^Sunset campus run .+\d/ }),
   ).toBeVisible();
   await expect(
     arrival
@@ -144,17 +144,15 @@ test('turnover replaces the cabinet once, preserves history and introduces each 
   );
 });
 
-test('future dates do not activate and editing a reviewed draft requires a fresh review', async ({
-  page,
-}) => {
+test('editing a reviewed draft requires a fresh review', async ({ page }) => {
   await prepare(page, 'Future example', `${new Date().getFullYear() + 1}-01-01`);
   await ready(page);
-  await expect(page.getByRole('button', { name: 'Activate demo term' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Hand over now' })).toBeEnabled();
   await page.getByRole('button', { name: 'Edit draft' }).click();
   await page.getByLabel('Term name', { exact: true }).fill('Revised future example');
   await page.getByRole('button', { name: 'Save and review' }).click();
   await expect(page.getByRole('button', { name: 'Mark ready' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Activate demo term' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hand over now' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Cancel turnover' }).click();
   const dialog = page.getByRole('dialog', { name: 'Cancel this turnover?' });
   await dialog.getByRole('button', { name: 'Confirm cancellation' }).click();

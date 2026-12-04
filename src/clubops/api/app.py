@@ -74,7 +74,7 @@ from clubops.api.series import MAX_REPEATS, repeat_id, week_later
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
-from clubops.api.turnover import AccessChange, TurnoverStore, turnover_router
+from clubops.api.turnover import AccessChange, TurnoverError, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError, explain
@@ -192,6 +192,10 @@ def model_planner(store: KnowHowStore, directory: Directory, on_step: Callable[[
 # ------------------------------------------------------------------- inputs
 
 
+class AfterEventBody(BaseModel):
+    answers: dict[str, str]
+
+
 class RestoreBody(BaseModel):
     valid_to: date | None = None
 
@@ -226,6 +230,12 @@ class StartInterviewBody(BaseModel):
     member_id: str = Field(min_length=1, max_length=100)
     retry: bool = False
     due: date | None = None  # the day the officer should have answered; the calendar note lands on it
+
+
+class HandOverBody(BaseModel):
+    interview_id: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=3, max_length=254)
 
 
 class CancelInterviewBody(BaseModel):
@@ -992,6 +1002,23 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         send_to_calendar(items, api, background)
 
     def send_to_calendar(items: list[CalendarItem], api: ApiStore, background: BackgroundTasks) -> None:
+        changes = api.task_changes()
+        updated = []
+        for item in items:
+            task_id = (
+                item.item_id.removesuffix("impact-form") + "impact-report"
+                if item.item_id.endswith("/impact-form")
+                else item.item_id
+            )
+            state, owner = changes.get(task_id, (None, None))
+            fields: dict[str, Any] = {}
+            if item.status is not CalendarStatus.CANCELLED:
+                if state is not None:
+                    fields["status"] = CalendarStatus.DONE if state == "done" else CalendarStatus.OPEN
+                if owner is not None and item.owner_role != "all_cabinet":
+                    fields["owner_role"] = Role(owner)
+            updated.append(item.model_copy(update=fields))
+        items = updated
         api.put_calendar(items)
         if calendar_service.enqueue_approved(items):
             background.add_task(calendar_service.drain)  # after the reply; a failure leaves the items queued
@@ -1146,6 +1173,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         background: BackgroundTasks,
         member: Member = Depends(tasks_feature),  # noqa: B008
     ) -> dict[str, Any]:
+        if task_id.endswith("/impact-form"):
+            task_id = task_id.removesuffix("impact-form") + "impact-report"
         event_id = task_id.split("/", 1)[0]
         detail = event_detail(member.club_id, event_id, member.member_id)
         task = next((t for t in detail["tasks"] + detail["dismissed_tasks"] if t["task_id"] == task_id), None)
@@ -1154,6 +1183,16 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         if body.owner_role is not None:
             check_task_role(member.club_id, body.owner_role)
         with club(member.club_id) as (_, directory, _, api):
+            record, event = directory.event(event_id), api.event(event_id)
+            completion_allowed = (
+                record is not None
+                and record.status in (EventStatus.APPROVED, EventStatus.DONE, EventStatus.CLOSED)
+                and event is not None
+                and not event.plan_outdated
+                and event.approved_revision == event.spec.revision
+            )
+            if body.state is not None and not completion_allowed:
+                raise HTTPException(409, "Approve the current plan before completing tasks.")
             if body.needed is not None:  # any task can be marked not needed, and restored (D-304, F-652)
                 event = api.event(event_id)
                 assert event is not None  # noqa: S101 (the task was found on it)
@@ -1167,6 +1206,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                         put_on_calendar(member.club_id, event, api, background)
             if body.state is not None or body.owner_role is not None:
                 api.change_task(task_id, body.state, body.owner_role.value if body.owner_role else None)
+                calendar_id = (
+                    task_id.removesuffix("impact-report") + "impact-form"
+                    if task_id.endswith("/impact-report")
+                    else task_id
+                )
+                changed = [
+                    item
+                    for item in api.calendar()
+                    if item.item_id == calendar_id and item.status is not CalendarStatus.CANCELLED
+                ]
+                if completion_allowed:
+                    send_to_calendar(changed, api, background)
         after = event_detail(member.club_id, event_id, member.member_id)
         return next(t for t in after["tasks"] + after["dismissed_tasks"] if t["task_id"] == task_id)
 
@@ -1309,7 +1360,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 else visible(store, member.club_id)
             )
             rows = [views.knowledge(i, store.history(i.item_id), today()) for i in items]
-        return [r for r in rows if not tab or r["tab"] == tab]
+        return [r for r in rows if not tab or tab in r["tabs"]]
 
     @app.post("/api/knowledge/{item_id}/restore")
     def restore_fact(item_id: str, body: RestoreBody, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
@@ -1669,10 +1720,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             }
             api.save_interview(row)
             note = interviews.calendar_note(member.club_id, row, body.due or today() + timedelta(days=7))
-            if calendar_service.has_calendar(member.club_id):
-                api.put_calendar([note])
-                if calendar_service.enqueue_approved([note]):
-                    background.add_task(calendar_service.drain, member.club_id)
+            send_to_calendar([note], api, background)
             return interviews.view(member.club_id, row)
 
     @app.post("/api/handover-interviews/{role}/cancel", status_code=204)
@@ -1682,13 +1730,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         background: BackgroundTasks,
         member: Member = Depends(president),  # noqa: B008
     ) -> None:
-        """Take back a handover that has not been answered, with its calendar note. An answered one stays as history."""
+        """Take a handover back (Start over), answered or not, with its calendar note, until the role is handed over."""
         with club(member.club_id) as (_, _, _, api):
             row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
             if row is None or row["role"] != role.value:
                 raise HTTPException(404, "This handover has not started.")
-            if row["status"] != "questions":
-                raise HTTPException(409, "This handover was already answered, so it can't be cancelled.")
+            if row.get("successor"):
+                raise HTTPException(409, "This role was already handed over, so it can't be cancelled.")
             api.delete_interview(row["interview_id"])
             note = interviews.calendar_note(member.club_id, row, today())
             sent = [i for i in api.calendar() if i.item_id == note.item_id]
@@ -1703,7 +1751,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     reading_lock = threading.Lock()
 
     @app.post("/api/handover-interviews/{role}/answers")
-    def send_interview(role: Role, body: InterviewSubmission, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
+    def send_interview(
+        role: Role,
+        body: InterviewSubmission,
+        background: BackgroundTasks,
+        member: Member = Depends(chat),  # noqa: B008
+    ) -> dict[str, Any]:
         """The assigned officer sends optional answers once; facts wait in Review. A repeated id changes nothing,
         and a second send while the first is still being read is refused before it can pay for the same answers."""
         key = (member.club_id, body.interview_id)
@@ -1712,12 +1765,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 raise HTTPException(409, "Your answers are still being read. Check the saved status in a moment.")
             reading.add(key)
         try:
-            return receive_answers(role, body, member)
+            return receive_answers(role, body, member, background)
         finally:
             with reading_lock:
                 reading.discard(key)
 
-    def receive_answers(role: Role, body: InterviewSubmission, member: Member) -> dict[str, Any]:
+    def receive_answers(
+        role: Role, body: InterviewSubmission, member: Member, background: BackgroundTasks
+    ) -> dict[str, Any]:
         with club(member.club_id) as (_, _, _, api):
             found = (r for r in api.interviews() if r["interview_id"] == body.interview_id and r["role"] == role.value)
             row = next(found, None)
@@ -1727,9 +1782,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(403, "Only the officer this handover is for can send answers.")
         if body.id in row["submissions"]:
             return interviews.view(member.club_id, row)
-        if row["status"] != "questions" or body.revision != row["revision"]:
+        if body.revision != row["revision"]:
             raise HTTPException(409, "The saved handover changed. Reload it before sending again.")
-        asked = {q["id"] for q in row["questions"]}
+        # Questions skipped in an earlier send stay open: the officer can answer them later.
+        asked = {q["id"] for q in row["questions"] if not row["answers"].get(q["id"])}
+        if not asked:
+            raise HTTPException(409, "Every question of this handover is already answered.")
         given = {a.question_id: a.text.strip() for a in body.answers if a.text.strip()}
         if not asked.issuperset(a.question_id for a in body.answers):
             raise HTTPException(422, "An answer does not match a question of this handover.")
@@ -1745,18 +1803,55 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             )
         updated = {
             **row,
-            "answers": given,
+            "answers": {**row["answers"], **given},
             "skipped": len(asked) - len(given),
             "last_sent": len(given),
             "submissions": [*row["submissions"], body.id],
-            "review_ids": review_ids,
+            "review_ids": [*row["review_ids"], *review_ids],
             "revision": row["revision"] + 1,
             "status": "done",
         }
         with club(member.club_id) as (_, _, _, api):
             if not api.save_interview(updated, expected_revision=row["revision"]):
                 raise HTTPException(409, "The saved handover changed. Reload it before sending again.")
+            note = interviews.calendar_note(member.club_id, row, today())
+            notes = [
+                item.model_copy(update={"status": CalendarStatus.DONE})
+                for item in api.calendar()
+                if item.item_id == note.item_id
+            ]
+            send_to_calendar(notes, api, background)
         return interviews.view(member.club_id, updated)
+
+    @app.post("/api/handover-interviews/{role}/hand-over")
+    def hand_over_interview(
+        role: Role,
+        body: HandOverBody,
+        background: BackgroundTasks,
+        member: Member = Depends(chat),  # noqa: B008
+    ) -> dict[str, Any]:
+        """The outgoing officer (or the president) names the successor; the role changes hands at once. Answers
+        already sent stay. The old session ends."""
+        with club(member.club_id) as (_, _, _, api):
+            row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
+        if row is None or row["role"] != role.value:
+            raise HTTPException(404, "This handover has not started.")
+        if row.get("successor"):
+            raise HTTPException(409, "This role was already handed over.")
+        try:
+            change = turnover.hand_over(member, row["outgoing_id"], body.name, body.email, clock())
+        except TurnoverError as err:
+            raise HTTPException(err.status, err.message) from None
+        updated = {
+            **row,
+            "successor": {"name": body.name.strip(), "email": body.email.strip().lower()},
+            "revision": row["revision"] + 1,
+        }
+        with club(member.club_id) as (_, _, _, api):
+            api.save_interview(updated, expected_revision=row["revision"])
+        if change.grant or change.revoke:
+            turnover_access(member.club_id, change, background)
+        return {"handed_over": True, "session_ended": member.member_id == row["outgoing_id"]}
 
     # --------------------------------------------------------------- usage
 
@@ -1817,9 +1912,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         more = f" (+{len(ids) - 1} more)" if len(ids) > 1 else ""
         return {"kind": "learned", "text": f"New fact sent for review: {first}{more}", "review_id": ids[0]}
 
-    class AfterEventBody(BaseModel):
-        answers: dict[str, str]
-
     @app.post("/api/events/{event_id}/after-event")
     def after_event(event_id: str, body: AfterEventBody, member: Member = Depends(upload_feature)) -> dict[str, Any]:  # noqa: B008
         with club(member.club_id) as (_, directory, _, api):
@@ -1830,9 +1922,6 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if not answers:
                 raise HTTPException(422, "Answer at least one question.")
             text = "\n".join(f"{q}: {a}" for q, a in answers.items())
-            record = directory.event(event_id)
-            if record is not None:
-                directory.put_event(record.model_copy(update={"status": EventStatus.CLOSED, "outcome": text[:1000]}))
         ids = learn(member, [untrusted(text, SourceKind.RETROSPECTIVE, f"after-event/{event_id}")], event_id)
         draft = Draft(
             event_id=event_id,
@@ -1840,8 +1929,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             template_version="plain-v1",
             body=f"Impact report: {event.spec.title or event_id}\n\n{text}"[:5000],
         )
-        with club(member.club_id) as (_, _, _, api):
+        with club(member.club_id) as (_, directory, _, api):
             api.put_draft(draft)  # kept, so the event's Drafts tab still shows it after a reload
+            record = directory.event(event_id)
+            if record is not None:
+                directory.put_event(record.model_copy(update={"status": EventStatus.CLOSED, "outcome": text[:1000]}))
         return {"draft": views.draft(draft), "review_count": len(ids)}
 
     # ------------------------------------------------------------- drafts (J-07, D-279)

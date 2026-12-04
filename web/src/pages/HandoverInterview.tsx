@@ -281,6 +281,91 @@ function RoundForm({
   );
 }
 
+/** Hand over now: name the successor; the role changes hands at once (live app only). */
+function HandOverNow({ record }: { record: HandoverInterview }) {
+  const { api, me, refresh } = useApp();
+  const action = useAction();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [sure, setSure] = useState(false);
+  if (api.mode !== 'http') return null;
+  const allowed = me.role === 'president' || record.outgoing.member_id === me.user.member_id;
+  if (record.successor)
+    return (
+      <section className="panel interview-done">
+        <h2>Handed over</h2>
+        <p>
+          {record.successor.name} ({record.successor.email}) now holds this role. The answers sent
+          stay in Review and the role reference.
+        </p>
+      </section>
+    );
+  if (!allowed) return null;
+  const own = record.outgoing.member_id === me.user.member_id;
+  return (
+    <section className="panel" aria-label="Hand over now">
+      <h2>Hand over now</h2>
+      <p>
+        Name who takes over {roleLabels[record.role]}. The role changes hands immediately
+        {own ? ' and you lose access to the club.' : ' and the outgoing officer loses access.'}{' '}
+        Answers you already sent are kept; unanswered questions stay open for the next officer.
+      </p>
+      <div className="turnover-dates">
+        <label className="field">
+          <span>Successor name</span>
+          <input maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Successor Google email</span>
+          <input
+            type="email"
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+      </div>
+      <ErrorNotice message={action.error} />
+      <div className="form-actions">
+        {!sure ? (
+          <button
+            type="button"
+            className="button primary"
+            disabled={!name.trim() || !email.trim()}
+            onClick={() => setSure(true)}
+          >
+            Hand over now
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="button primary"
+              disabled={action.pending}
+              onClick={async () => {
+                const result = await action.run(() =>
+                  api.handOverNow(record.role, record.id, name.trim(), email.trim()),
+                );
+                if (!result.ok) return;
+                if (result.value.sessionEnded) window.location.assign('/login');
+                else {
+                  refresh();
+                  window.location.reload();
+                }
+              }}
+            >
+              {action.pending ? 'Handing over…' : `Confirm: hand over to ${name.trim()}`}
+            </button>
+            <button type="button" className="text-button" onClick={() => setSure(false)}>
+              Not yet
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function InterviewFlow({ initial }: { initial: HandoverInterview }) {
   const { me } = useApp();
   const [record, setRecord] = useState(initial);
@@ -333,40 +418,48 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
         </div>
       )}
       {record.status === 'done' ? (
-        <section className="interview-done">
-          <h2>All done</h2>
-          <p>
-            {record.answered_count
-              ? `${record.answered_count} ${record.answered_count === 1 ? 'answer' : 'answers'} sent for review. They become club knowledge only after approval.`
-              : 'No answers were sent. You can leave these questions for the next officer.'}
-          </p>
-          {record.sent_answers && record.sent_answers.length > 0 && (
-            <ol className="interview-questions" aria-label="Sent answers">
-              {record.sent_answers.map((a, i) => (
-                <li className="interview-question panel is-locked" key={a.question}>
-                  <div className="interview-question-heading">
-                    <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                    <h3>{a.question}</h3>
-                  </div>
-                  <p className="interview-answer">{a.answer}</p>
-                </li>
-              ))}
-            </ol>
-          )}
-          {record.open_questions.length > 0 && (
-            <p>{record.open_questions.length} skipped questions remain open.</p>
-          )}
-          <div className="form-actions">
-            <Link className="button primary" to={`/handover?role=${record.role}`}>
-              Read the role reference
-            </Link>
-            {me.role === 'president' && (
-              <Link className="button" to="/review">
-                Review the answers
-              </Link>
+        <>
+          <section className="interview-done">
+            <h2>All done</h2>
+            <p>
+              {record.answered_count
+                ? `${record.answered_count} ${record.answered_count === 1 ? 'answer' : 'answers'} sent for review. They become club knowledge only after approval.`
+                : 'No answers were sent. You can leave these questions for the next officer.'}
+            </p>
+            {record.sent_answers && record.sent_answers.length > 0 && (
+              <ol className="interview-questions" aria-label="Sent answers">
+                {record.sent_answers.map((a, i) => (
+                  <li className="interview-question panel is-locked" key={a.question}>
+                    <div className="interview-question-heading">
+                      <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                      <h3>{a.question}</h3>
+                    </div>
+                    <p className="interview-answer">{a.answer}</p>
+                  </li>
+                ))}
+              </ol>
             )}
-          </div>
-        </section>
+            {record.open_questions.length > 0 && (
+              <p>
+                {record.open_questions.length} skipped{' '}
+                {record.open_questions.length === 1 ? 'question remains' : 'questions remain'} open.
+                {record.outgoing.member_id === me.user.member_id && ' You can answer them below.'}
+              </p>
+            )}
+            <div className="form-actions">
+              <Link className="button primary" to={`/handover?role=${record.role}`}>
+                Read the role reference
+              </Link>
+            </div>
+          </section>
+          {record.outgoing.member_id === me.user.member_id && record.questions.length > 0 && (
+            <RoundForm
+              key={`${record.id}:${record.round}:${record.revision}`}
+              record={record}
+              onChange={setRecord}
+            />
+          )}
+        </>
       ) : (
         <>
           {record.round > 1 && (
@@ -382,6 +475,7 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
           />
         </>
       )}
+      <HandOverNow record={record} />
     </div>
   );
 }

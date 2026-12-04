@@ -113,6 +113,15 @@ claimed fixed until it is merged and deployed.
     model judges; a model can also keep a club-habit step that does not fit an event another organization runs. The
     cabinet marks such a task not needed (F-652). The external-organization row can appear for a business that
     sponsors an event.
+20. **Club-habit steps for a run still reach events that are not runs, and some rules stay open** (F-659, live
+    re-test 3 Dec). C05 (a breakfast at a cafe after a run) was run three times on the new build: the first had no
+    habit tasks, the second 15 run-habit steps, the third 6 (poll, parking, "sidewalk for waiting") and an expense
+    form task although the club spends nothing. W01 (a race another organization runs) fell from 10 to 4 steps, all
+    about telling members. The planner prompt asks the model to keep only fitting steps; its choice varies from run
+    to run and code does not check it (no word lists). The cabinet marks such tasks not needed (F-652). After the
+    cabinet said the club spends nothing, the rules "conference, gala or over $1,000", "WebReserve room" and "SAU
+    approval" can still be asked or stay "not confirmed", and a step can fail on a malformed habit step id before it
+    recovers. A run can show "This took too long" while the server finishes; Check plan status shows the result.
 
 15. **The handover overview is a snapshot, not a transfer.** `GET /api/handover-overview` lists each cabinet role's open
     tasks, pending approvals, events and thin or soon-expiring knowledge. It does not move any task to a new owner
@@ -120,7 +129,7 @@ claimed fixed until it is merged and deployed.
     3 role-specific approved facts, or one expiring within 30 days), not by judging how good the facts are. Demo mode
     has no overview panel; it shows in the live app only.
 
-16. **The handover interview is one round, with fixed questions.** The questions are three standard ones plus the
+16. **The handover interview has fixed questions; skipped ones can be answered later.** The questions are three standard ones plus the
     role's deterministic gaps (no model writes them), so there are no model-written follow-ups. The president
     starts each interview by hand from Cabinet turnover and picks a due date; the officer gets one calendar note on that
     day (only if the club's calendar is connected; no email is sent), so tell them if it is not. Answers become Review cards only after one paid read; if that call fails nothing is saved and the
@@ -129,7 +138,7 @@ claimed fixed until it is merged and deployed.
     Each answer is at most 1500 characters. A repeat send is held back only within one server process. The sent
     answers show read-only on the finished handover page. The live browser test uses a scripted
     model; no officer or real model has tried the flow.
-    Term preparation and activation are still not built.
+    Term preparation and activation are built separately (see "Cabinet turnover (C-39, J-35)" below).
 
 - Which drafts show is decided only from recorded facts (sponsors, funding, audience, organizer). A fact nobody recorded hides nothing, and a draft the cabinet needs that a fact hides (a poster for an outside race) is one click away under "Show" (F-390).
 - The expense sheet download fills only the club, event and date. Items, quantities, prices, retailers and sponsor names are not recorded anywhere, so the cabinet types them into the sheet (F-391).
@@ -206,6 +215,10 @@ Nested attached-message MIME containers are not retained as separate downloadabl
 
 A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 pixels per side and 8 megapixels). ClubOps places the logo in the workspace and printable role references. Poster drafts currently provide words only, and existing uploaded documents are not altered. The preview workspace does not save a shared logo; shared storage is available when signed in to a deployed club.
 
+### 3 December day-to-day UX audit (C-63)
+
+Weekly repeats remain independent events: edit/cancel each occurrence separately. Handover and welcome lists now include dates. Historical approvals whose member was deleted have no recoverable name in the event record; the web UI says the name is unavailable rather than displaying the internal ID. Plan notes direct the cabinet to Edit details or Request changes and a fresh plan; they have no inline yes/no mutation. Showing a hidden draft is a local display preference per browser, mode, club, member and event. Activation warns about unanswered handovers and immediate access loss, but a president may intentionally proceed. Google delivery still requires a configured connection; local handover discovery and notes do not.
+
 ## Members' own tasks and calendar entries (J-32)
 
 - A task a member added cannot be edited or deleted: mark it not needed and add a new one.
@@ -226,7 +239,7 @@ A club president can upload a static PNG, JPEG or WebP under 2 MiB (up to 4096 p
 ## Cabinet turnover (C-39, J-35)
 
 - No invitation is sent and nobody accepts before activation. Incoming officers sign in with Google after the president activates the term; until then they have no account. Their acknowledgment of the introduction is not proof of training.
-- A term is activated only by the president, only within its dates, and only when it starts after the active term ends. Nothing is scheduled, and terms cannot overlap.
+- A term is activated only by the president, with the "Hand over now" button, on any day (there is no date system: a term starts the day it is made and the stored end date is only a year later). Nothing is scheduled.
 - The president who activates and then leaves or changes role is signed out at once; the new president must sign in to continue.
 - Choosing which advisers stay is in the API (`keep_advisers`) but not on the screen: the screen keeps every current adviser.
 - Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).

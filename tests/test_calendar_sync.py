@@ -253,9 +253,9 @@ def test_a_task_whose_date_passed_goes_to_the_calendar_today() -> None:
     proposal, announce, reminder = event_items(spec, plan, approved=True, today=date(2026, 10, 30))[1:]
     assert (proposal.date, proposal.title) == (
         date(2026, 10, 30),
-        "Training [soon]: Too late: OSA event proposal (was due 2026-10-20). Ask OSA for an exception.",
+        "Training: Too late: OSA event proposal (was due 2026-10-20). Ask OSA for an exception.",
     )
-    assert (announce.date, announce.title) == (date(2026, 10, 30), "Training [soon]: Post the event announcement")
+    assert (announce.date, announce.title) == (date(2026, 10, 30), "Training: Post the event announcement")
     assert reminder.date == date(2026, 11, 2)
 
 
@@ -404,12 +404,8 @@ def test_calendar_titles_tell_simultaneous_events_apart() -> None:
         assert event.title == "Study night"  # the event's own entry keeps its name
         report = impact_form_item("math-club", event_id, spec.end, event_title=spec.title)
         titles += [item.title, report.title]
-    assert titles == [
-        "Study night [111111]: Book the room",
-        "Study night [111111]: Fill the OSA impact report",
-        "Study night [222222]: Book the room",
-        "Study night [222222]: Fill the OSA impact report",
-    ]
+    assert titles == ["Study night: Book the room", "Study night: Fill the OSA impact report"] * 2
+    assert not any("[" in t for t in titles)  # F-700: no event code in any title
     long = event_task_title("ev-aaaaaa111111", "x" * 200, "y" * 100)
-    assert len(long) == 200 and long.startswith("y" * 45 + " [111111]: ")
-    assert event_task_title("ev-run-1", "Book") == "[run-1]: Book"
+    assert len(long) == 200 and long.startswith("y" * 45 + ": ")
+    assert event_task_title("ev-run-1", "Book") == "Book"
