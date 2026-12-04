@@ -187,15 +187,18 @@ test('denied browser persistence leaves the sample turnover usable in this tab',
       throw new DOMException('Synthetic storage denied');
     };
   });
-  await prepare(page);
+  // Observe the temporary notice while the flow runs, before its normal dismissal.
+  await Promise.all([
+    prepare(page),
+    expect(page.locator('.toast[role="status"]')).toContainText('Changes stay in this tab only', {
+      timeout: 15_000,
+    }),
+  ]);
   await ready(page);
   await confirm(page);
   await expect(
     page.getByRole('heading', { name: 'Active term: Example next term', exact: true }),
   ).toBeVisible();
-  await expect(page.locator('.toast[role="status"]')).toContainText(
-    'Changes stay in this tab only',
-  );
 });
 
 test('F-509: failed handover reads cannot claim empty work or acknowledge the incoming officer', async ({
