@@ -612,3 +612,13 @@ Other audit polish: unavailable historical approver names have an honest fallbac
 | Escape immediately reopens the island while the pointer is still on its upper half | Require leaving the activation region before rearming | `web/src/components/dockIntent.test.ts` upper island Escape case; `web/e2e/dock.spec.ts` hover, dismissal and reentry | covered |
 | A desktop-only hover redesign breaks touch, keyboard focus, reduced motion or underlying page clicks | Keep touch's stationary tap target, immediate keyboard reveal, explicit motion overrides and pointer-transparent collapsed shell | `web/e2e/dock.spec.ts` keyboard, touch, reduced-motion and invisible-overlay cases | covered |
 | Automatic chat/list scrolling is mistaken for a user wheel gesture and dismisses navigation deliberately opened by hover | Ignore internal list scroll while separately handling actual wheel/keyboard/page activity; retain pending and open hover intent during automatic chat updates | `web/src/components/dockIntent.test.ts` programmatic scroll case; `web/e2e/dock.spec.ts` automatic content scrolling | covered |
+
+
+### C-72 Operational dashboard inventory (number pending #298/#321)
+
+| Failure | Response | Regression evidence | Status |
+|---|---|---|---|
+| Missing/corrupt club stores, schema drift or excessive input produces reassuring partial/zero counts | Read-only bounded metadata queries; suppress all inventory except read-health on any failure | `tests/test_live_inventory.py` unavailable cases, missing registry, bounded query and symlink tests | covered |
+| Private identifiers or event content become monitoring labels, or duplicate members inflate club counts | Distinct registered club roster; export only numeric aggregates and EventStatus labels | `tests/test_live_inventory.py` privacy/read-only counts; `tests/test_api.py::test_monitoring_inventory_matches_real_event_store` | covered |
+| Lifecycle completion is presented as real-world event success, or recovered planning failures counted as failed events | Separate lifecycle, planning transitions and latest recorded states; explicitly state limits in panel descriptions | `tests/test_live_inventory.py::test_dashboard_groups_queries_and_layout` plus reporting regressions | covered |
+| More dashboard widgets cause repeated full reporting scans | Cache aggregates for 30 seconds while preserving five-second log ingestion and cached metrics responses | `tests/test_live_monitoring.py::test_aggregate_cache_does_not_delay_log_ingestion` | covered |

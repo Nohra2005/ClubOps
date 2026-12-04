@@ -1679,3 +1679,12 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **C-71 final head:** frontend check passes (271 units, 43 tools, lint/format/types/build), including 16 timing tests. Dock browser suite passes 19 cases with nine device-specific skips, including automatic-scroll preservation versus wheel dismissal. No product change beyond navigation behavior; final CI remains the release gate.
 
 **C-71 nested-scroll refinement:** the browser regression also reproduced cancellation during the initial hover dwell. Internal list scroll events now leave that fixed target alone; document/page scrolling, actual wheel input, keyboard-scroll keys, pointer-down and typing are handled separately. Both pending and open hover states are covered. The 68-case Windows Chrome HTTP contracts pass is additional final-source coverage; no live API data used.
+
+
+## 2026-12-04 - Christophe (C-72 comprehensive Grafana)
+
+**Did:** expanded the checked-in overview to 52 widgets across clubs/events, planning, cost/efficiency, model usage, HTTP traffic and monitoring health. Added a reporting-owned query-only SQLite inventory adapter: registered clubs/members, lifecycle counts, upcoming events and current event-linked planner outcomes, without backend imports or identity labels. Approved dates in the past count as debrief due. Real-world success is not inferred. Reporting/inventory scans are cached for 30 seconds; log ingestion remains five seconds.
+
+**State:** focused monitoring/inventory and real HTTP-flow integration checks pass (34 selected tests), including missing/corrupt/unsafe/bounded sources, privacy, current-run selection, read-only behavior, cache cadence and dashboard layout. Lint, formatting, strict types, schemas, task validation and Bandit pass; complete coverage suite running. D/F rows follow the existing pending allocation in #298/#321. PR/CI/live deployment remain pending.
+
+**Next:** finish full checks, open the C-72 PR, pass CI and deploy the exact green main image plus monitoring configuration; verify inventory, dashboard queries and loading. A Grafana login probe timed out at 25 seconds while app login took 0.4 seconds; SSH is unavailable from this workstation, and a sanitized diagnostic was submitted through the existing VM extension. No production data mutations, paid calls or secrets in committed files.

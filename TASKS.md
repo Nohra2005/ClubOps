@@ -993,6 +993,14 @@ Reference documents:
 - What: Replace the desktop menu tab with a retracting navigation island that opens on deliberate hover, ignores fly-bys and other activity, and keeps keyboard and touch navigation usable.
 - Done when: pointer intent, retreat, Escape, focus, touch, reduced motion and short-screen checks pass; green CI is merged and deployed with host verification.
 
+### C-72 Comprehensive production monitoring
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Expand Grafana into grouped club/event inventory, planning outcomes, model activity and cost, traffic and monitoring health. Investigate slow login. Use private read-only aggregates with fixed labels and explicit missing-data states.
+- Done when: synthetic privacy/failure regressions and project checks pass, PR CI is green, and the dashboard and exporter are deployed and verified without production mutations or paid calls.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

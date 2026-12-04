@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from clubops.reports.live_http import HttpMetrics, LogTail
+from clubops.reports.live_inventory import inventory_metrics
 from clubops.reports.live_usage import usage_metrics
 
 
@@ -20,16 +21,26 @@ class Observer:
         self.http = HttpMetrics()
         self.payload = b"clubops_observer_ready 0\n"
         self.lock = threading.Lock()
+        self.aggregate_payload = ""
+        self.aggregate_refresh = float("-inf")
 
     def refresh(self) -> None:
         log_ok = self.tail.poll(self.http)
         now = datetime.now(UTC)
-        try:
-            usage = usage_metrics(self.data_dir, now)
-        except (OSError, ValueError):
-            usage = "clubops_reports_read_ok 0\nclubops_detailed_model_metrics_available 0\n"
+        tick = time.monotonic()
+        if tick - self.aggregate_refresh >= 30:
+            try:
+                usage = usage_metrics(self.data_dir, now)
+            except (OSError, ValueError):
+                usage = "clubops_reports_read_ok 0\nclubops_detailed_model_metrics_available 0\n"
+            self.aggregate_payload = (
+                usage
+                + inventory_metrics(self.data_dir, now)
+                + f"clubops_aggregates_last_refresh_seconds {now.timestamp():.3f}\n"
+            )
+            self.aggregate_refresh = tick
         payload = (
-            self.http.render() + usage + f"clubops_access_log_read_ok {int(log_ok)}\n"
+            self.http.render() + self.aggregate_payload + f"clubops_access_log_read_ok {int(log_ok)}\n"
             f"clubops_observer_last_refresh_seconds {now.timestamp():.3f}\nclubops_observer_ready 1\n"
         ).encode("ascii")
         with self.lock:
