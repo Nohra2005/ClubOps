@@ -101,6 +101,11 @@ describe('published 0.2.0 contract responses', () => {
     expect(readAnswer(chat)).toMatchObject({ kind: 'chat', text: 'Hi Sam!', thread_id: 't-1' });
     expect(() => readAnswer({ ...chat, known: true })).toThrow('incompatible data');
     expect(() => readAnswer({ ...chat, thread_id: 7 })).toThrow('incompatible data');
+    const about = { ...chat, suggested_event: { event_id: 'evt-1', title: 'Spring Run' } };
+    expect(readAnswer(about).suggested_event).toEqual({ event_id: 'evt-1', title: 'Spring Run' });
+    expect(() => readAnswer({ ...chat, suggested_event: { event_id: '', title: 'x' } })).toThrow(
+      'incompatible data',
+    );
     const row = {
       id: 't-1',
       title: 'hi',

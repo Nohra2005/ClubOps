@@ -15,7 +15,9 @@ claimed fixed until it is merged and deployed.
 2. **The Google app stays in Testing mode** (D-122, office hours Q8). Only people the operator adds as test
    users (up to 100) can sign in; anyone else is refused by Google. Google cancels the Gmail inbox key and
    any connected calendar key every 7 days. Renewing the inbox is one press: an operator opens Inbox and
-   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. No
+   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. Since
+   D-215 the same connection also asks to send e-mail: `gmail.send` must be listed on the Google consent
+   screen, and an inbox connected before D-215 keeps reading but cannot send until it is reconnected. No
    `.env` edit or redeploy is needed. A club reconnects its calendar when asked (F-207, F-324, F-630). Publishing the app would need
    Google's review and a paid yearly security check for Gmail read access. Dr. Mohanna accepted Testing
    mode on condition that this limit is stated.
@@ -155,6 +157,14 @@ claimed fixed until it is merged and deployed.
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
 
+- **Injection evaluation (J-13) is small and shows no effect of the defences.** 10 single-sentence attacks, one
+  model, one run: 0 succeeded with the defences off or on. The planner cases were rerun with 60 steps: one attack run
+  (A01, defences on) still stopped itself before finishing, and the $0.15 spend cap cut off B02 with the defences on,
+  so the benign planner case has no full comparison. The chat cases (A07, A08, B04) were measured on the old chat; the
+  conversational chat (C-67) that replaced it is not measured. None of the 28 outcomes is reviewed by a person yet.
+  A failed model reply is not recorded, so a replay cannot repeat four cases of the first run or any case of the rerun
+  ([results/security-evaluation.md](../results/security-evaluation.md)).
+
 ## Operations
 
 12. **Deploys are manual.** No CI job deploys. The operator runs `scripts/deploy_vm.sh` (D-275) on the Azure VM
@@ -171,7 +181,7 @@ claimed fixed until it is merged and deployed.
 
 ## Hidden navigation
 
-The bottom navigation is hidden until asked for (C-60). Its overdue and Review counts are therefore not
+The bottom navigation is hidden until asked for (C-60/C-71). On a fine-pointer desktop it expands from a visible hover island; settled-pointer heuristics reduce accidental opening but do not infer intent perfectly. Click and keyboard fallbacks remain available. Its overdue and Review counts are therefore not
 visible until it opens (Events shows its own counts), and the small Menu button can sit over the middle of
 the bottom edge while a long page is scrolled. The timings are tested in an automated Chrome only: they
 have not been tried with a physical trackpad, a real touch device, Safari, Firefox or a screen reader.
@@ -223,7 +233,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 
 - A task a member added cannot be edited or deleted: mark it not needed and add a new one.
 - A task holds a task label, not a role: two roles with the same label are one choice.
-- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394).
+- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394; old ones are removed by the clean-up, D-397).
 - A task added after the event was closed with the after-event form stays in ClubOps only.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
 - Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
@@ -237,6 +247,10 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 - If the server stops or crashes in the middle of a run (for example a restart during a deploy), the saved run stays "working" and the page keeps saying "Working on your plan…" (found in J-34, not changed by it).
 
 ## Cabinet turnover (C-39, J-35)
+
+- Handover invitations are e-mailed from the ClubOps Gmail account (J-39). When that account cannot send, nothing is sent and the person who pressed Hand over is shown the link and the reason to pass on. An invitation link works for 7 days and any one invitation can be replaced by a newer one.
+- While the Google app is in Testing mode only listed test users can sign in. `CLUBOPS_BETA_TEST_USERS` mirrors that list by hand (the app cannot read Google's list), so an address missing from it is refused early and one missing from Google's own list still cannot sign in. Leave it empty in the final app.
+- The invited person is not on the cabinet list until the outgoing officer presses Leave, so they cannot sign in before then. If the outgoing officer never presses Leave, nothing changes.
 
 - No invitation is sent and nobody accepts before activation. Incoming officers sign in with Google after the president activates the term; until then they have no account. Their acknowledgment of the introduction is not proof of training.
 - A term is activated only by the president, with the "Hand over now" button, on any day (there is no date system: a term starts the day it is made and the stored end date is only a year later). Nothing is scheduled.
@@ -263,3 +277,10 @@ These tasks were closed without being done. They needed real people or dates we 
 - Nothing rotates or deletes `traces.jsonl`. The monitoring exporter refuses a report file over 16 MiB (roughly 40,000 calls for one club) and then shows no monthly figures for any club. One damaged line has the same effect there, and hides that club's model metrics in Settings until the line is removed by hand.
 - Cost per successful plan counts planning runs only (planner and rule judge), not drafts, chat or learning. A "successful plan" is a run that reached `done`: a rebuild counts again, a run saved without a day (F-626) counts, and approval is not required. It is not the evaluation's "successful packet".
 - A planner answer cut off at the length limit is counted in the trace line's cost but not in the run's cost or the plan's money limit (an older gap in `Budget`, seen during J-37, not changed), so cost per successful plan can be slightly low.
+
+
+## C-72 Operations overview
+
+The expanded dashboard reports stored lifecycle states, not real-world event success/failure. Current clubs are clubs with a registered cabinet member; counts do not represent simultaneous users. Inventory depends on the existing SQLite schema and complete readable stores for at most 100 registered clubs; a query instruction budget or a missing/corrupt store suppresses inventory, not a measured zero. The adapter is read-only and imports no backend stores. Aggregates refresh every 30 seconds; HTTP ingestion every five seconds. Latest recorded planner states may outlive a worker. Monthly charts are cumulative gauges that reset at Beirut month boundaries. The time picker does not redefine their accounting month. Grafana login timed out after 25 seconds from this workstation on 4 December while app login responded in 0.4 seconds; cause and live acceptance remain pending.
+
+- The calendar clean-up (D-397) treats a tagged entry as stale when its item is not open in ClubOps's own record. If the record was reset, still-wanted entries are removed and come back when their plans are approved again.

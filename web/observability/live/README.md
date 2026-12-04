@@ -10,13 +10,50 @@ Administrator credentials stay in the private host settings and local access
 receipt; they are never committed. C-26 remains doing for the report screenshot
 and detailed model metrics that depend on feature-owner traces.
 
-The main dashboard has seven widgets: monitoring status, server error rate,
-recorded planner spend this month, successful plans this month, API response-time
-trend, active alert count, and cost per successful plan (D-223, added after the
-1 December verification). Status refers to the exporter, not a synthetic
-claim that every app feature works. Missing data stays unavailable; an idle API
-shows "No traffic" rather than an invented error rate. Detailed model/route
-series remain available in Prometheus without crowding the overview.
+The checked-in overview defines 52 widgets in six numbered sections:
+
+1. **Clubs & events:** registered clubs and members, clubs with open events, all events,
+   draft/planned/approved/closed/cancelled counts, upcoming events, debriefs due,
+   and event counts by their currently linked planning run (completed/failed/waiting/limited).
+2. **Planning outcomes:** recorded runs, completed plans, failure transitions, latest
+   recorded state counts and a state history chart.
+3. **Costs & efficiency:** planner spend, cost per completed plan, steps, steps per
+   run and model spend by feature. Planner and trace costs overlap; never add them.
+4. **Model usage & reliability:** calls, failures, retries, input/output tokens,
+   mean latency, trace coverage and feature charts.
+5. **HTTP traffic:** request rate, client/server error shares, p95 API latency and
+   route charts using fixed sanitized route categories.
+6. **Monitoring health:** scrape availability, alerts, report/log readability,
+   snapshot freshness and rejected log records.
+
+The time picker applies to chart history and HTTP rate evaluation. Planning and model
+figures always cover the current Beirut calendar month. Inventory is a current snapshot.
+Dashboard refresh is 30 seconds; reporting/inventory scans are cached for 30 seconds,
+while request-log ingestion continues every five seconds. Cached aggregate reads do not
+block `/metrics`, which serves the last complete snapshot.
+
+Current clubs means distinct club IDs in the registered cabinet-member roster, not
+pending requests or currently logged-in clubs. Members includes advisers and is not
+concurrent users. Inventory reads `general.db`'s member counts/club IDs and each
+registered club's `clubs/<id>.db` event metadata using query-only SQLite connections.
+It exports only counts and fixed lifecycle labels. Club IDs, event titles, member
+names/emails, prompts and document bodies never become monitoring labels or values.
+The adapter selects only event status/date metadata inside SQLite; it imports no
+backend implementation. Reads are capped at 100 clubs and one million VM instructions
+per connection, with a 250 ms lock timeout. Missing stores, schema drift, corruption,
+unsafe paths or exceeded bounds suppress the entire inventory rather than publish
+partial counts. A new club whose store has not been initialized is unavailable until
+that store exists. Synthetic HTTP integration guards the existing storage layout.
+
+An approved event dated before today in Beirut counts as `done` (debrief due), matching
+the EventStatus contract. Closed means an after-event form was completed. Neither is
+proof of real-world success; cancellation is not a model failure. Planning failures
+and successful plan completions have separate panels. Latest recorded planner states
+are not guaranteed to describe live workers. Recovered runs can contribute both a
+failure transition and a later completion. No success rate for real-world events is
+invented from these records. Missing traces remain unavailable, and idle HTTP ratios
+are undefined rather than a measured zero. Status means exporter reachability, not
+proof that every app feature works.
 
 `alerts.yml` defines observer-down, server-error and input-read alerts. These are
 local alert states; outbound email notification is not configured.

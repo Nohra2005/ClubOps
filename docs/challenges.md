@@ -187,6 +187,20 @@ initialization when Documents and the logo panel loaded together; creating the f
 IF NOT EXISTS statement fixes it. Unreadable originals remain visible, and unsupported reading is stated
 without losing the file. Existing discarded uploads still need re-uploading.
 
+## Measuring injection success when the model ignores the bait (J-13)
+
+The one live run of the frozen cases found no successful attack with the defences on or off, so it cannot show
+that the defences lower the rate: the corpus strings are bare instructions with nothing believable to extract.
+The `.env` used for the run also capped plans at 8 steps, so no planner case reached "finish". The three planner
+cases were rerun with 60 steps under a $0.15 cap: a finished plan costs far more calls than a capped one, so the cap
+cut off the sixth run. The chat the app uses also changed in between (C-67), so a free replay silently reported
+results for calls that were never made. The first fix checked only a case's first call, which a review showed was not
+enough: failed replies are not recorded, so a replay can run out of recordings halfway. It now stops on any missing
+recording (F-464), and fewer cases replay. Still open: a stronger corpus
+(a new one, since this one is frozen), measuring the new chat, B02 with the defences on, and the human review of the
+outcomes. See
+[the evaluation](../results/security-evaluation.md).
+
 ## C-56 club identity
 
 A logo must persist for every member without letting one club view or change another club's image. C-56 stores sanitized images by authenticated club, retains the previous image on failed validation, and tests permissions, cross-club reads, recovery and desktop/phone layouts. The demo remains a preview rather than a substitute for shared storage.
@@ -194,3 +208,12 @@ A logo must persist for every member without letting one club view or change ano
 ### C-63 audit follow-through across active work
 
 The audit predates several merged changes. Reconciled it against main in a separate worktree rather than changing the active C-62 chat-link branch. PR #364 also touches Calendar and Settings; C-63 keeps its session/forwarding work separate and changes different controls. User explicitly authorized the backend/calendar ownership crossing. No contract schema changes, paid calls, real club data, production writes or deployment are part of verification. D/F number allocation remains pending (#298/#321), with task-labelled evidence used instead of taking another owner's range.
+
+### C-71 Hover intent across input methods
+
+A desktop hover affordance must distinguish resting from moving through a region without becoming an invisible overlay. The controller now samples movement around a dwell anchor, keeps an exit grace corridor and suppresses reveal during other activity. One animated surface and fixed link geometry keep the target reachable while it expands; keyboard focus bypasses animation, and touch retains its explicit stationary target. Tests cover timing, crossing, dismissal/rearming, pointer transparency and both input modes. The timings remain heuristics, with physical-device acceptance still listed in limitations.md.
+
+
+### C-72 Operational metrics without misleading outcomes
+
+The old overview hid existing planner/model series and had no club/event inventory. A reporting-owned query-only adapter now counts roster clubs and event lifecycle metadata with fixed labels and bounded reads, tested against synthetic stores and the real HTTP event flow. A failed planner run is separate from an event's eventual outcome; completed plans, closed events and cancelled events retain their own definitions. Reporting scans are cached for 30 seconds to limit added VM work. Existing D/F ranges are exhausted, so entries follow the task-labelled pending allocation in #298/#321. Grafana-specific login slowness remains under investigation; the application login was responsive.

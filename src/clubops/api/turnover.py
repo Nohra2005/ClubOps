@@ -530,6 +530,25 @@ class TurnoverStore:
             reads = found is not None and CALENDAR_ACCESS in found[2]
             return AccessChange((email,) if reads else (), (old.email,) if reads else ())
 
+    def set_president(self, club_id: str, name: str, email: str) -> dict[str, Any]:
+        """Operator recovery: the club's president row now names this person (a mistaken handover), and the
+        replaced person's session ends. Same role, same member id, so history stays attached."""
+        name = _text(name, "the president's name", 120)
+        email = email.strip().lower()
+        if not EMAIL_PATTERN.match(email):
+            raise TurnoverError(422, "Enter a valid e-mail for the president.")
+        with self._writing() as db:
+            rows = [m for m in self._club_members(db, club_id) if m.role_key == PRESIDENT_KEY]
+            if len(rows) != 1:
+                raise TurnoverError(404, "This club has no single president row to replace.")
+            row = rows[0]
+            if row.email != email and db.execute("SELECT 1 FROM members WHERE email = ?", (email,)).fetchone():
+                raise TurnoverError(422, "That e-mail is already on a cabinet list.")
+            db.execute("UPDATE members SET name = ?, email = ? WHERE member_id = ?", (name, email, row.member_id))
+            db.execute("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (row.member_id, int(time.time() * 1000)))
+            self._bump(db, club_id)
+            return {"member_id": row.member_id, "name": name, "email": email, "replaced_email": row.email}
+
     # -------------------------------------------------------- activation
 
     def activate(

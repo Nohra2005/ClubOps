@@ -1650,3 +1650,52 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Verification:** measured 1280/1440/1920 windows before (library 898-901px) and after (1176/1326/1806px); new desktop regression in `web/e2e/chat.spec.ts`; web check and chat browser specs on desktop and phone.
 
+## 2026-12-04 - C-69 chat recognises events asked about in General
+
+**Owner:** Christophe (backend chat changes authorized by the user, as for C-67). **Status:** done in the PR. A General question about an event is answered from that event and offers "Move it to this event" or "Keep in General"; moving opens the conversation under the event (`?event=…&thread=…`). New route `PATCH /api/chat/threads/{id}` with `{event_id}`; replies may carry `suggested_event: {event_id, title}`. The "Who might know" caption is muted 13px again (a later `.reply-content p` rule had overridden it). F-557.
+
+**Verification:** backend ruff, mypy and chat/API/roles/learning tests; web lint, types, units (mock move and validator), chat and event-chat browser specs on desktop and phone. Synthetic data only, no paid calls.
+
+## 2026-12-04 - C-70 readable chat replies and real move buttons
+
+**Owner:** Christophe. **Status:** done in the PR. Replies render paragraphs, "- " bullet lists, "1. " numbered lists and **bold** (`ChatText`); the prompt (`converse-v3`) asks for one item per line when listing three or more things. "Move it to this event" / "Keep in General" are real buttons on their own row. The demo answers "which events do we have?" with a bullet list. F-558.
+
+**Verification:** ChatText unit tests, converse prompt test, chat and event-chat browser specs on desktop and phone, web check, backend lint/types/tests. Synthetic data only.
+
+
+
+## 2026-12-04 - Christophe (C-71 hover navigation island)
+
+**Did:** researched Apple's hidden Dock and pointer guidance, then replaced the desktop tab/rail presentation with one expanding navigation island. A settled 250 ms hover over the visible target opens it; 8 px jitter is allowed, motion restarts dwell, exit grace is 450 ms, and scroll/drag/typing/dialog/Escape suppress incidental reveals. The screen-edge shortcut is now island-width. Explicit clicks toggle, keyboard links reveal immediately and touch retains the stationary 44 px tap target. Reduced motion and transparency are supported. No backend or API changes.
+
+**State:** first local frontend check passes (270 units, 43 tooling tests); 43 desktop/phone browser checks passed with nine input-specific skips. Fifteen timing tests pass. Final dock checks include active reduced-motion state and will be recorded in the PR. Collapsed/expanded desktop screenshots inspected. Synthetic data; no paid calls or production writes.
+
+**Next:** complete final checks, green PR CI, merge and deploy the tested current-main tree; verify health, backups, preserved settings/mounts and public assets. Physical trackpad/touch, Safari/Firefox and screen-reader acceptance remain unclaimed. Task-labelled decision/failure entries follow the existing pending allocation in #298/#321.
+
+**C-71 final local verification:** final frontend check passes (270 unit tests, 43 tooling tests, lint/format/types/build). Final dock suite: 18 passed, eight device-specific skips; pointer-transparency check: one passed, one phone skip; accessibility/theme suite: eight passed. Earlier broad chat/shell/motion/dock pass: 43 passed, nine device-specific skips. The active reduced-motion override is asserted after opening too. Explicitly clicking an already-hovered island retracts it and requires exit before rearming. No live data or model requests used.
+
+**C-71 pre-release follow-up:** separated automatic scroll events from user wheel gestures. Automatic chat/list scrolling keeps an already opened hover island available; wheel gestures can dismiss it. Added a failing-then-fixed controller regression and a desktop browser case. Pending reveals remain suppressed during either kind of scroll. Final counts and fresh-head CI are recorded on the PR.
+
+**C-71 final head:** frontend check passes (271 units, 43 tools, lint/format/types/build), including 16 timing tests. Dock browser suite passes 19 cases with nine device-specific skips, including automatic-scroll preservation versus wheel dismissal. No product change beyond navigation behavior; final CI remains the release gate.
+
+**C-71 nested-scroll refinement:** the browser regression also reproduced cancellation during the initial hover dwell. Internal list scroll events now leave that fixed target alone; document/page scrolling, actual wheel input, keyboard-scroll keys, pointer-down and typing are handled separately. Both pending and open hover states are covered. The 68-case Windows Chrome HTTP contracts pass is additional final-source coverage; no live API data used.
+
+
+## 2026-12-04 - Christophe (C-72 comprehensive Grafana)
+
+**Did:** expanded the checked-in overview to 52 widgets across clubs/events, planning, cost/efficiency, model usage, HTTP traffic and monitoring health. Added a reporting-owned query-only SQLite inventory adapter: registered clubs/members, lifecycle counts, upcoming events and current event-linked planner outcomes, without backend imports or identity labels. Approved dates in the past count as debrief due. Real-world success is not inferred. Reporting/inventory scans are cached for 30 seconds; log ingestion remains five seconds.
+
+**State:** focused monitoring/inventory and real HTTP-flow integration checks pass (34 selected tests), including missing/corrupt/unsafe/bounded sources, privacy, current-run selection, read-only behavior, cache cadence and dashboard layout. Lint, formatting, strict types, schemas, task validation and Bandit pass; complete coverage suite running. D/F rows follow the existing pending allocation in #298/#321. PR/CI/live deployment remain pending.
+
+**Next:** finish full checks, open the C-72 PR, pass CI and deploy the exact green main image plus monitoring configuration; verify inventory, dashboard queries and loading. A Grafana login probe timed out at 25 seconds while app login took 0.4 seconds; SSH is unavailable from this workstation, and a sanitized diagnostic was submitted through the existing VM extension. No production data mutations, paid calls or secrets in committed files.
+
+
+**C-72 validation and PR:** implementation is pushed in #396 (https://github.com/Nohra2005/ClubOps/pull/396). Full local Python run collected 1,632 tests and reached 94.56% coverage: 1,624 passed, seven Linux `/usr/bin/env` deployment tests fail on Windows, and the evaluation CLI rejected our in-repository `--basetemp`; the latter passed when rerun with the normal external temporary directory. All 34 focused checks passed again on final source. Web lint/format/types/build, 274 units and 43 tooling tests passed; the first CI found JSON formatting only, now corrected with project Prettier. The VM diagnostic timed out without a receipt. No live installation or slowness fix is claimed. Fresh CI, merge and deployment remain pending. PR linking/watching tools are unavailable in this runtime; connector PR creation returned 403, so the existing authenticated CLI created the PR.
+
+## 2026-12-04 C-73 approval notification and draft cards
+
+**Done:** the approved bar is gone; "Plan approved" is a notification that fades or closes (all app notifications now fade); "Approved by … on …" sits with the event facts. The WhatsApp switch is inside its card and the draft cards share one height.
+
+**State:** web check, demo browser suite and HTTP browser suite pass locally; layout looked at on a local demo at 1600, 900 and 375 px. Not checked signed in on the live site.
+
+**Next:** green PR CI, merge, deploy and verify.

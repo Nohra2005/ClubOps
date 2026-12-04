@@ -1,8 +1,10 @@
 import { Linkified } from '../components/Linkified';
-import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
+import { ChatText } from '../components/ChatText';
+import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   ArrowUp,
+  CalendarDays,
   CheckCheck,
   ClipboardPaste,
   FileText,
@@ -13,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { ChatLibrary } from '../chat/ChatLibrary';
-import { type ChatMessage, type ChatReply } from '../api/types';
+import { type ChatMessage, type ChatReply, type SuggestedEvent } from '../api/types';
 import { Feedback } from '../components/Feedback';
 import { AiActivity } from '../components/AiActivity';
 import { ErrorNotice, FallbackNotice, Modal, SourceChip } from '../components/ui';
@@ -28,18 +30,65 @@ function whoMightKnow(reply: Extract<ChatReply, { kind: 'unknown' }>) {
   return parts.join(' · ');
 }
 
-function Reply({ reply, id }: { reply: ChatReply; id: string }) {
+/** Which suggested events the member chose to keep a conversation in General for (per device, best effort). */
+function keptKey(threadId: string) {
+  return `clubops.chat.kept-general.${threadId}`;
+}
+function readKept(threadId?: string): string[] {
+  if (!threadId) return [];
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(keptKey(threadId)) ?? '[]');
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Under a General reply about one event: file the conversation under that event, or keep it here (C-69). */
+function MoveSuggestion({
+  event,
+  disabled,
+  onMove,
+  onKeep,
+}: {
+  event: SuggestedEvent;
+  disabled: boolean;
+  onMove: () => void;
+  onKeep: () => void;
+}) {
+  return (
+    <div className="chat-move" role="group" aria-label="Where this conversation belongs">
+      <span className="chat-move-note">
+        This conversation is about <strong>{event.title}</strong>.
+      </span>
+      <div className="chat-move-actions">
+        <button type="button" className="button small primary" disabled={disabled} onClick={onMove}>
+          <CalendarDays size={14} /> Move it to this event
+        </button>
+        <button type="button" className="button small" disabled={disabled} onClick={onKeep}>
+          Keep in General
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Reply({
+  reply,
+  id,
+  suggestion,
+}: {
+  reply: ChatReply;
+  id: string;
+  suggestion?: ReactNode;
+}) {
   return (
     <div className="reply-content">
       {reply.kind === 'chat' ? (
-        <p>
-          <Linkified text={reply.text} compact />
-        </p>
+        <ChatText text={reply.text} />
       ) : reply.kind === 'unknown' ? (
         <>
-          <p>
-            <Linkified text={reply.text} compact />
-          </p>
+          <ChatText text={reply.text} />
           {whoMightKnow(reply) && <p className="reply-caption">{whoMightKnow(reply)}</p>}
         </>
       ) : reply.kind === 'learned' ? (
@@ -59,9 +108,7 @@ function Reply({ reply, id }: { reply: ChatReply; id: string }) {
         </div>
       ) : (
         <>
-          <p>
-            <Linkified text={reply.text} compact />
-          </p>
+          <ChatText text={reply.text} />
           {reply.basis === 'disputed' && (
             <div className="notice warning">
               <span>
@@ -95,6 +142,7 @@ function Reply({ reply, id }: { reply: ChatReply; id: string }) {
         </>
       )}
       {'fallback' in reply && reply.fallback && <FallbackNotice />}
+      {suggestion}
       <Feedback id={id} />
     </div>
   );
@@ -114,6 +162,8 @@ export interface ChatPanelProps {
   onActivity?: (pending: boolean) => void;
   eventTitle?: string;
   suggestions?: string[];
+  /** General only: file this conversation under the event a reply was about (C-69). */
+  onMoveToEvent?: (threadId: string, event: SuggestedEvent) => Promise<boolean>;
 }
 
 /** The + beside the message box: add a document file or paste text. Closes on Escape or a click outside. */
@@ -200,6 +250,7 @@ function ChatPanel({
   onThread,
   onActivity,
   eventTitle,
+  onMoveToEvent,
   suggestions = [
     'What do I need for an event with outside guests?',
     'Who do we contact about the venue?',
@@ -215,6 +266,36 @@ function ChatPanel({
   const [search] = useSearchParams();
   const [messages, setMessages] = useState(initialMessages);
   const [threadId, setThreadId] = useState(initialThreadId);
+  const [kept, setKept] = useState(() => readKept(initialThreadId));
+  const [moving, setMoving] = useState(false);
+  const lastReplyId = [...messages].reverse().find((m) => m.role === 'assistant')?.id;
+  function keepInGeneral(eventId: string) {
+    if (!threadId) return;
+    const next = [...kept, eventId];
+    setKept(next);
+    try {
+      window.localStorage.setItem(keptKey(threadId), JSON.stringify(next));
+    } catch {
+      // Storage may be unavailable (private window); the choice then lasts until the page is left.
+    }
+  }
+  function suggestionFor(message: ChatMessage) {
+    const event = message.reply?.suggested_event;
+    if (!event || !onMoveToEvent || !threadId || !canEdit) return undefined;
+    if (message.id !== lastReplyId || kept.includes(event.event_id)) return undefined;
+    return (
+      <MoveSuggestion
+        event={event}
+        disabled={moving || action.pending}
+        onMove={async () => {
+          setMoving(true);
+          const moved = await onMoveToEvent(threadId, event);
+          if (!moved) setMoving(false);
+        }}
+        onKeep={() => keepInGeneral(event.event_id)}
+      />
+    );
+  }
   const [text, setText] = useState(
     search.get('prepare') === '1'
       ? 'For the next cabinet: what happened, what worked, and what still needs checking: '
@@ -489,7 +570,11 @@ function ChatPanel({
                       {message.role === 'assistant' ? 'ClubOps' : me.user.name}
                     </div>
                     {message.reply ? (
-                      <Reply reply={message.reply} id={message.id} />
+                      <Reply
+                        reply={message.reply}
+                        id={message.id}
+                        suggestion={suggestionFor(message)}
+                      />
                     ) : message.attachment && message.role === 'user' ? (
                       <div className="attachment-card">
                         <FileText size={18} />

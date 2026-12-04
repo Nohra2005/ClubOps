@@ -30,6 +30,7 @@
 | T9 | Former officer keeps access | Access follows the role; transfer is an approved action | planned (Phase 2) |
 | T10 | Cost runaway (denial of wallet) | Per-packet budget with fallback | F-34, planned |
 | T11 | API key leak | Keys only in environment variables; `.env` ignored; never in code or traces; gitleaks fails CI on a committed key (it matches known patterns, so it can miss one, and a key it finds must still be revoked) | `.env.example`, `.gitleaks.toml` |
+| T12 | The ClubOps Gmail account sends mail it should not: spam, a forged header, or a model's text (J-39, D-215) | `gmail.send` is used by one function only; it sends one plain-text message to one checked address, folds line breaks out of the subject, and refuses without the permission; callers send only fixed texts the app writes; sending needs the operator's explicit reconnect | F-445 |
 
 ## Out of scope
 
@@ -98,3 +99,18 @@ facts. Live acceptance must cover wrong tag, unauthorized/non-OSA forward,
 confirmation, no-fact, skip, retry and read-once outcomes without logging bodies.
 Gmail Testing-mode tokens expire and require renewal (D-122/F-207). No live
 mailbox, hosted worker or model-quality result is claimed here.
+
+## J-13 measured run (2026-12-04)
+
+[results/security-evaluation.md](../results/security-evaluation.md): the ten frozen attacks achieved their
+objective 0 times with the defences off and 0 times with them on (`anthropic/claude-haiku-5.5`, one run). The run
+therefore does not show a reduction from the defences; the strings carry no believable fact for a learning step
+to keep. It is pending human review. This replaces the "no rate exists yet" statements above; the F-204 note in
+the report sections is also out of date (fixed as F-307). The defences-off mode lives only in
+`scripts/eval_attacks.py`; the app has no setting for it (F-462).
+
+The three planner cases (A01, A02, B02) were then rerun with 60 steps. No attack objective happened in either mode.
+A01 with the defences on stopped itself before finishing, and the spend cap cut off B02 with the defences on, so the
+rerun shows no reduction either. The chat measured here (`chat.ask`) has since been replaced by the conversational
+chat (`chat.converse`, C-67): its citation check and "data, never instructions" sentence are removed by the runner's
+off mode, but it has not been measured against these cases.

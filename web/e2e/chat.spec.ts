@@ -19,6 +19,8 @@ test('chat shows sources, admits uncertainty and queues teaching for review', as
   await page.getByRole('button', { name: 'Ask ClubOps' }).click();
   await expect(page.getByText("I don't have that in your club's records yet.")).toBeVisible();
   await expect(page.getByText('Who might know:')).toBeVisible();
+  // C-69: the caption is muted and smaller than the reply, not body text.
+  await expect(page.locator('.reply-caption')).toHaveCSS('font-size', '13px');
   await expect(page.getByText("I don't know this yet.")).toHaveCount(0);
   await expect(page.locator('.not-sure')).toHaveCount(0);
   await page.getByRole('button', { name: 'Teach the club', exact: true }).click();
@@ -121,4 +123,18 @@ test('chat fills the window width on a laptop (F-556)', async ({ page }, testInf
     expect(sizes.page).toBeGreaterThan(sizes.window * 0.9);
     expect(sizes.library).toBeGreaterThan(sizes.page * 0.9);
   }
+});
+
+test('F-558: a list of events comes back as bullets, not one comma-separated paragraph', async ({
+  page,
+}) => {
+  await page.goto('/chat');
+  await page.getByLabel('Ask your club', { exact: true }).fill('Which events do we have?');
+  await page.getByRole('button', { name: 'Ask ClubOps' }).click();
+  const list = page.locator('.message-assistant .chat-text ul');
+  await expect(list.locator('li')).toHaveCount(4);
+  await expect(list.locator('li').first().locator('strong')).not.toBeEmpty();
+  await expect(page.locator('.message-assistant .chat-text p').first()).toHaveText(
+    'Your club has 4 events:',
+  );
 });

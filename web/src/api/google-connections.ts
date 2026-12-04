@@ -5,6 +5,8 @@ export interface GoogleConnection {
   source: 'app' | 'host' | null;
   can_connect: boolean;
   can_manage?: boolean;
+  /** Gmail only (D-215): the connected key may also send ClubOps's own e-mails. */
+  can_send?: boolean;
   access_changes_waiting?: number;
   renew_by?: string;
 }
@@ -29,7 +31,10 @@ export function readGoogleConnection(value: unknown, service: GoogleService): Go
     source: row.source as GoogleConnection['source'],
     can_connect: row.can_connect,
     ...(service === 'gmail'
-      ? { can_manage: row.can_manage as boolean }
+      ? {
+          can_manage: row.can_manage as boolean,
+          ...(typeof row.can_send === 'boolean' ? { can_send: row.can_send } : {}),
+        }
       : { access_changes_waiting: row.access_changes_waiting as number }),
     ...(typeof row.renew_by === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.renew_by)
       ? { renew_by: row.renew_by }

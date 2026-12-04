@@ -27,6 +27,7 @@ from clubops.contracts.event import Admission, AttendanceRange, Audience, EventT
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
+from clubops.reports.live_inventory import inventory_metrics
 from tests.factories import contact_fact, item, proposal, quoted, source
 
 NOW = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
@@ -1631,6 +1632,42 @@ def test_threads_are_listed_per_event_and_an_unknown_event_is_404(data_dir: Path
         )
 
 
+def test_a_general_question_about_an_event_offers_to_move_the_chat(data_dir: Path, scripts: Scripts) -> None:
+    """C-69 (F-557): General chats see the club's events; the reply names the one asked about, and the
+    conversation can be filed under it (or back under General) by its owner only."""
+    from clubops.chat.converse import ConverseReply
+    from tests.test_chat_converse import FakeConverseModel
+
+    model = FakeConverseModel()
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        model.reply = ConverseReply(kind="chat", text="If you mean that run: it starts at 7.", about_event=event_id)
+        reply = c.post("/api/chat/ask", json={"text": "when does the run start?"}, headers=HEADERS).json()
+        sent = json.loads(model.user)
+        assert [e["id"] for e in sent["events"]] == [event_id] and sent["event"] is None
+        assert reply["suggested_event"]["event_id"] == event_id and reply["suggested_event"]["title"]
+        thread_id = reply["thread_id"]
+
+        in_event = c.post(
+            "/api/chat/ask", json={"text": "and the venue?", "event_id": event_id}, headers=HEADERS
+        ).json()
+        assert "suggested_event" not in in_event and json.loads(model.user)["events"] == []
+
+        model.reply = ConverseReply(kind="chat", text="Which event?", about_event="made-up-event")
+        assert "suggested_event" not in c.post("/api/chat/ask", json={"text": "when is it?"}, headers=HEADERS).json()
+
+        assert c.patch(f"/api/chat/threads/{thread_id}", json={"event_id": event_id}).status_code == 403  # no CSRF
+        assert c.patch(f"/api/chat/threads/{thread_id}", json={"event_id": "nope"}, headers=HEADERS).status_code == 404
+        moved = c.patch(f"/api/chat/threads/{thread_id}", json={"event_id": event_id}, headers=HEADERS)
+        assert moved.status_code == 200 and moved.json()["event_id"] == event_id
+        assert thread_id in [t["id"] for t in c.get(f"/api/chat/threads?event_id={event_id}").json()]
+        assert thread_id not in [t["id"] for t in c.get("/api/chat/threads").json()]
+
+        sign_in(c, "op04@mail.aub.edu")  # another club's member can neither move nor see it
+        assert c.patch(f"/api/chat/threads/{thread_id}", json={"event_id": None}, headers=HEADERS).status_code == 404
+
+
 def test_deleting_a_thread_removes_it(data_dir: Path, scripts: Scripts) -> None:
     c, _ = _talker(data_dir, scripts)
     with c:
@@ -1696,3 +1733,19 @@ def test_teaching_first_in_an_event_space_files_the_conversation_under_that_even
         assert [t["id"] for t in c.get(f"/api/chat/threads?event_id={event_id}").json()] == [taught["thread_id"]]
         assert c.get("/api/chat/threads").json() == []
         assert c.post("/api/chat/teach", json={"text": "x", "event_id": "nope"}, headers=HEADERS).status_code == 404
+
+
+def test_monitoring_inventory_matches_real_event_store(client: TestClient, data_dir: Path, scripts: Scripts) -> None:
+    # Exercise the existing public HTTP contract; the reporting adapter imports no backend stores.
+    sign_in(client)
+    event_id = plan(client, scripts)
+    sign_in(client, "op04@mail.aub.edu")
+    assert client.get("/api/events").status_code == 200
+    payload = inventory_metrics(data_dir, NOW)
+    assert "clubops_inventory_read_ok 1" in payload
+    assert "clubops_registered_clubs 2" in payload
+    assert "clubops_registered_members 4" in payload
+    assert "clubops_events_total 1" in payload
+    assert 'clubops_events{status="planned"} 1' in payload
+    assert 'clubops_event_planning{outcome="done"} 1' in payload
+    assert event_id not in payload and "running-club" not in payload

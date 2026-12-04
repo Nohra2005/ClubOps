@@ -92,6 +92,21 @@ describe('synthetic API safety boundaries', () => {
     expect(await api.chatThreads(null)).toEqual([]);
     await expect(api.chatThread(hello.thread_id!)).rejects.toMatchObject({ status: 404 });
   });
+  it('F-557: answers a General question about one event from it and moves the chat there', async () => {
+    const api = client();
+    const reply = await api.ask('When is the sunset run?');
+    expect(reply).toMatchObject({ kind: 'chat', suggested_event: { title: 'Sunset campus run' } });
+    expect(reply.text).toMatch(/^If you mean Sunset campus run: /);
+    const eventId = reply.suggested_event!.event_id;
+    expect((await api.ask('When is the run?')).suggested_event).toBeUndefined(); // two runs: ambiguous
+    const moved = await api.moveChatThread(reply.thread_id!, eventId);
+    expect(moved.event_id).toBe(eventId);
+    expect((await api.chatThreads(eventId)).map((t) => t.id)).toContain(reply.thread_id);
+    expect((await api.chatThreads(null)).map((t) => t.id)).not.toContain(reply.thread_id);
+    await expect(api.moveChatThread(reply.thread_id!, 'no-such-event')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
   it('does not borrow another club’s chat answers or generated event tips', async () => {
     const asme = client('asme');
     expect((await asme.ask('What did we learn from the last run?')).kind).toBe('unknown');

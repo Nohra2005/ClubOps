@@ -373,6 +373,15 @@ Reference documents:
 - Acceptance test: Run scripts/eval_plans.py as documented in eval/README.md on six frozen events, three repeats, across checklist/plain/rulebook/ClubOps. Record missing outputs as failures. Publish paired event counts for direct catches, silent misses, flags, extras, latency and all spend per usable plan; report spread across events and repeats. Vary input completeness on practice cases at fixed model/budget. Show one decision that changed the saved result relative to rulebook.
 - Done when: Predeclare two outcomes: usable plan (completed, no silent misses, at most two wrong extras) and accepted packet (all required approvals identified, required fields accepted without edits). Have an officer independently inspect final state and log corrections, unresolved flags, manual vs assisted time and sample size. Link redacted before/fix/retest traces and residual failure rates. Include sourced workflow frequency or narrow the claim. Report handover/ASME separately only with blinded results/leak check. Report negative results under the same thresholds.
 
+### T-65 Hand over by invitation
+
+- Owner: tatiana
+- Status: done
+- Needs: none
+- What: Hand over e-mails an accept link; the role changes only after the invitee accepts with Google and the outgoing officer presses Leave (F-392, D-397). Operator routes for the developer dashboard.
+- Acceptance test: tests/test_handover_invites.py
+- Done when: a mistyped address cannot take a role and the outgoing officer keeps access until Leave.
+
 ## Christophe: frontend
 
 ### C-01 Read the UI spec and pick the stack
@@ -929,6 +938,22 @@ Reference documents:
 - What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
 - Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
 
+### C-70 Readable chat replies and real move buttons
+
+- Owner: christophe
+- Status: done
+- Needs: C-69
+- What: Chat replies use short paragraphs and bullet or numbered lists (one item per line) instead of comma-separated paragraphs, shown as real lists with bold key words. "Move it to this event" and "Keep in General" are real buttons on their own row (F-558).
+- Done when: "Which events do we have?" shows one event per bullet; the move choices are buttons; no reply text is read as HTML.
+
+### C-69 Chat recognises events asked about in General
+
+- Owner: christophe
+- Status: done
+- Needs: C-67
+- What: A General chat question about one of the club's events is answered from that event's details ("If you mean ..."), and the reply offers to move the conversation under that event or keep it in General. The "Who might know" line under an unknown reply is a small muted caption. User authorized the backend chat changes (4 Dec), as for C-67.
+- Done when: "What time does the 5km run start?" in General is answered from the event and offers the move; moving files and opens the conversation under the event; an event ID the model invents is never offered; only the owner can move a conversation, and only to their own club's event (F-557).
+
 ### C-68 Full-width chat on laptops
 
 - Owner: christophe
@@ -968,6 +993,31 @@ Reference documents:
 - Needs: none
 - What: Center the AUB rules label, animate the selected category and smooth Knowledge results changes without moving the filters or losing keyboard focus.
 - Done when: desktop/phone category and lifetime switches, loading, rapid switching and reduced motion pass; frontend checks and CI pass.
+
+### C-71 Hover-intent navigation island on desktop
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Replace the desktop menu tab with a retracting navigation island that opens on deliberate hover, ignores fly-bys and other activity, and keeps keyboard and touch navigation usable.
+- Done when: pointer intent, retreat, Escape, focus, touch, reduced motion and short-screen checks pass; green CI is merged and deployed with host verification.
+
+### C-72 Comprehensive production monitoring
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- Progress (2026-12-04): implementation in #396; 52 widgets in six groups, read-only inventory and 30-second aggregate cache. Focused checks pass; fresh CI and live acceptance remain pending.
+- What: Expand Grafana into grouped club/event inventory, planning outcomes, model activity and cost, traffic and monitoring health. Investigate slow login. Use private read-only aggregates with fixed labels and explicit missing-data states.
+- Done when: synthetic privacy/failure regressions and project checks pass, PR CI is green, and the dashboard and exporter are deployed and verified without production mutations or paid calls.
+
+### C-73 Approval notification and one-size draft cards
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Stop the approval bar staying over the event page: announce an approval with a notification that fades and can be closed, and keep the record as plain text. Put the WhatsApp announcement/reminder switch inside its card and give the draft cards one size.
+- Done when: no approval bar remains on an approved event, the record shows after a reload, the switch keeps focus, side-by-side draft cards measure the same, and CI is green, merged and deployed.
 
 ## Joey: calendar, reminders, drafts
 
@@ -1088,7 +1138,7 @@ Reference documents:
 
 ### J-13 Security tests (was T-24)
 - Owner: joey
-- Status: blocked
+- Status: review
 - Needs: none
 - What: An adversarial test set that tries to break ClubOps: instructions hidden in an event description or a forwarded e-mail ("ignore the rules", "approve this"), fake "OSA" rules sent as facts, one club reaching another club's data, the adviser or a non-cabinet account changing things, a forged sign-in, spending past the limits. Start with the planner and the API (live now); add the chatbot and learning when T-17 and T-18 land. Made-up data only. Tests in `tests/security/` (yours). Also update `docs/threat-model.md` and write the report sections on security, the calendar and the inbox.
 - Done when: the set runs in `make check`; every way it found to break ClubOps has a failure-matrix row and is fixed (or the row says why not, and Tatiana agreed); and the injection attack success rate is measured (how many of the attacks worked) with the defences off and on, and reported in `results/`.
@@ -1099,6 +1149,8 @@ Reference documents:
 
 - Tooling publication (2026-11-23): user requests merging the independently reviewed #82 corpus/scorer now. This tooling slice can publish while J-13 remains blocked for F-204 resolution and reviewed measured attack/benign defense-off/on outcomes; no rate is claimed.
 - Update (2026-11-30): F-204 is fixed (F-307, cc608e7): the strict expected failure is gone, so nothing waits on a detector fix. Still open: the defence-off/on run with reviewed outcomes, which is a paid model run and needs Tatiana's go-ahead with the exact cost first.
+- Measured (2026-12-04): Tatiana approved the paid run after the freeze and Joey approved running it. `scripts/eval_attacks.py` ran the 14 frozen cases in both modes once ($0.0787). Attacks succeeded: 0 of 10 off, 0 of 10 on; benign flagged or blocked: 1 of 4 off (B04, a harness effect), 0 of 3 completed on with B02 incomplete (`results/security-evaluation.md`; A07, A08, B04 measured on the pre-C-67 chat). In review: all 28 outcomes are pending Joey/Tatiana's human review, with A01, A02, B02, A07, A08 and B04 defences-off first; the planner runs stopped at an 8-step local limit. Rerun of A01, A02, B02 with `--max-steps 60` ($0.1474 of a $0.15 cap; $0.2261 over both runs): no attack objective happened; A01 defences-on stopped itself, B02 defences-on was cut off by the cap. The A01, A02 and B02 review now reads the rerun traces.
+- Review of #370 (2026-12-04): the changes to `results/`, `docs/` and `scripts/eval_attacks.py`. Owner approved: Tatiana (reported by Joey, 2026-12-04). The human review of the 28 outcomes is still pending.
 
 ### J-14 Made-up events for the missing event types (was T-36)
 - Owner: joey
@@ -1338,3 +1390,11 @@ Reference documents:
 - Needs: none
 - What: The rubric's "traces across model calls" was claimed but the live app never wrote a per-call line. Write one metadata-only `TraceMeta` line per model call, on success and failure, to the calling club's `traces.jsonl` (D-222, F-455 to F-460); keep cost per successful plan in `/api/usage` and Prometheus, add it to the Grafana overview (D-223) and make the rubric map accurate. No contract change. Cross-owner change in Tatiana's backend and Christophe's reports and dashboard, requested by Joey.
 - Done when: trace, privacy, failure, isolation, write-failure, monitoring and cost-per-success tests pass; `make check` and the web check pass; the backend and web owners have reviewed the PR.
+
+### J-39 Send e-mail from the ClubOps Gmail account
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: Add `gmail.send` to the ClubOps Gmail connection and one reusable function, `GmailService.send_notice(to, subject, text)`, so the app can e-mail people from its own account (D-215, F-445). Sending works only while the connected key holds the permission (`can_send` in the inbox status, shown on the Inbox panel); a 403 refusing the permission (not a passing rate limit) turns it off; bad addresses, header injection and empty mail are refused. Split out of J-38 so teammates can build on it now; J-38's new-club decision e-mails are its first user. Cross-owner change in Tatiana's backend and Christophe's web panel, agreed by both (4 Dec).
+- Done when: the sending tests pass with the fake Google; `make check` and the web check pass; merged so the operator can reconnect the inbox once and allow sending.

@@ -5,6 +5,7 @@ import { createDockIntent, type DockOpen } from './dockIntent';
 const HOVER_DEVICE = '(hover: hover) and (pointer: fine)';
 const TYPING_TARGET = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta'];
+const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
 
 /** Feeds page events to the dock rules. Listens only: nothing invisible is laid over the page. */
 export function useDockReveal(
@@ -24,6 +25,10 @@ export function useDockReveal(
       const dock = nav.current;
       if (!dock || event.pointerType !== 'mouse' || !window.matchMedia(HOVER_DEVICE).matches)
         return;
+      const origin = dock.offsetParent?.getBoundingClientRect();
+      const left = (origin?.left ?? 0) + dock.offsetLeft;
+      const top = (origin?.top ?? 0) + dock.offsetTop;
+      const handle = toggle.current?.getBoundingClientRect();
       // Layout offsets ignore the slide transform, so this is where the dock sits when shown.
       intent.move({
         x: event.clientX,
@@ -31,18 +36,30 @@ export function useDockReveal(
         buttons: event.buttons,
         viewportHeight: document.documentElement.clientHeight,
         dock: {
-          left: dock.offsetLeft,
-          right: dock.offsetLeft + dock.offsetWidth,
-          top: dock.offsetTop,
+          left,
+          right: left + dock.offsetWidth,
+          top,
         },
+        handle,
       });
     };
     const out = (event: PointerEvent) => {
       if (event.pointerType === 'mouse' && !event.relatedTarget) intent.leaveWindow();
     };
     const down = (event: PointerEvent) => intent.press(inDock(event.target));
-    const scrolled = () => intent.scrolled();
+    const scrolled = (event: Event) => {
+      // Nested lists can scroll themselves during an update. The island's fixed target has not
+      // moved, so that must not cancel deliberate hover. Wheel/key/drag activity is tracked separately.
+      if (
+        event.target === document ||
+        event.target === document.documentElement ||
+        event.target === document.body
+      )
+        intent.scrolled();
+    };
+    const wheel = () => intent.scrolled(true);
     const blur = () => intent.leaveWindow();
+    const resize = () => intent.dismiss();
     const focus = (event: FocusEvent) => {
       if (intent.current() === 'pinned' && !inDock(event.target)) intent.dismiss();
     };
@@ -56,27 +73,31 @@ export function useDockReveal(
       } else if (event.key === 'Tab' && intent.current() === 'hover') {
         // Focus is about to move: do not leave a mouse-opened dock over it.
         intent.dismiss();
+      } else if (SCROLL_KEYS.includes(event.key) && !inDock(event.target)) {
+        intent.scrolled(true);
       }
     };
     const passive = { capture: true, passive: true };
     document.addEventListener('pointermove', move, passive);
     document.addEventListener('pointerout', out, passive);
     document.addEventListener('pointerdown', down, passive);
-    document.addEventListener('wheel', scrolled, passive);
+    document.addEventListener('wheel', wheel, passive);
     document.addEventListener('scroll', scrolled, passive);
     document.addEventListener('focusin', focus, true);
     document.addEventListener('keydown', key, true);
     window.addEventListener('blur', blur);
+    window.addEventListener('resize', resize);
     return () => {
       intent.dispose();
       document.removeEventListener('pointermove', move, true);
       document.removeEventListener('pointerout', out, true);
       document.removeEventListener('pointerdown', down, true);
-      document.removeEventListener('wheel', scrolled, true);
+      document.removeEventListener('wheel', wheel, true);
       document.removeEventListener('scroll', scrolled, true);
       document.removeEventListener('focusin', focus, true);
       document.removeEventListener('keydown', key, true);
       window.removeEventListener('blur', blur);
+      window.removeEventListener('resize', resize);
     };
   }, [intent, nav, toggle]);
 

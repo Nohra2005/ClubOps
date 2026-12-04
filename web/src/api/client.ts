@@ -1,3 +1,9 @@
+import {
+  readInvites,
+  readPreview,
+  type HandoverInvite,
+  type InvitePreview,
+} from '../handover/invites';
 import { readRoles, type RoleInput } from '../roles/model';
 import type { TurnoverAction, TurnoverState } from '../turnover/model';
 import { readMeTerm, readTurnover, turnoverRequest } from '../turnover/http';
@@ -356,6 +362,14 @@ export class ApiClient {
     const value = await this.request<unknown>(`/chat/threads/${encodeURIComponent(id)}`);
     return this.mode === 'http' ? readChatThread(value) : (value as ChatThread);
   }
+  /** File a conversation under one of the club's events, or back under General with `null` (C-69). */
+  async moveChatThread(id: string, eventId: string | null): Promise<ChatThreadSummary> {
+    const value = await this.request<unknown>(`/chat/threads/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: { event_id: eventId },
+    });
+    return this.mode === 'http' ? readChatThreads([value])[0] : (value as ChatThreadSummary);
+  }
   async deleteChatThread(id: string) {
     await this.request<unknown>(`/chat/threads/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
@@ -419,20 +433,46 @@ export class ApiClient {
       throw new ApiError('Cancelling is only available in the live app.', 501);
     await this.post<unknown>(`/handover-interviews/${role}/cancel`, { interview_id: interviewId });
   }
-  /** Hand over now: the successor takes the role at once and the outgoing officer's session ends. */
-  async handOverNow(role: Role, interviewId: string, name: string, email: string) {
+  /** Hand over: invites the successor by e-mail. The role changes hands only after they accept and you leave. */
+  async inviteSuccessor(role: Role, interviewId: string, name: string, email: string) {
     if (this.mode !== 'http')
-      throw new ApiError('Hand over now is only available in the live app.', 501);
-    const value = await this.post<{ handed_over?: boolean; session_ended?: boolean }>(
-      `/handover-interviews/${role}/hand-over`,
-      { interview_id: interviewId, name, email },
-    );
-    if (!value || value.handed_over !== true)
+      throw new ApiError('Handing over is only available in the live app.', 501);
+    const value = await this.post<{
+      invited?: boolean;
+      email_sent?: boolean;
+      link?: string | null;
+    }>(`/handover-interviews/${role}/hand-over`, { interview_id: interviewId, name, email });
+    if (!value || value.invited !== true)
       throw new ApiError(
-        'The handover was not confirmed. Check the cabinet before trying again.',
+        'The invitation was not confirmed. Check the cabinet before trying again.',
         502,
       );
+    return { emailSent: value.email_sent === true, link: value.link ?? null };
+  }
+  /** Invitations for the president (all) or the officer being replaced (theirs). HTTP only. */
+  async handoverInvites(): Promise<HandoverInvite[]> {
+    if (this.mode !== 'http') return [];
+    return readInvites(await this.request<unknown>('/handover-invites'));
+  }
+  async cancelInvite(inviteId: string) {
+    await this.post<unknown>(`/handover-invites/${encodeURIComponent(inviteId)}/cancel`);
+  }
+  /** After the successor accepted: the role changes hands and the outgoing officer's session ends. */
+  async leaveInvite(inviteId: string) {
+    const value = await this.post<{ left?: boolean; session_ended?: boolean }>(
+      `/handover-invites/${encodeURIComponent(inviteId)}/leave`,
+    );
+    if (!value || value.left !== true)
+      throw new ApiError('Leaving was not confirmed. Check the cabinet before trying again.', 502);
     return { sessionEnded: value.session_ended === true };
+  }
+  async invitePreview(token: string): Promise<InvitePreview> {
+    return readPreview(
+      await this.request<unknown>(`/handover-invites/preview?token=${encodeURIComponent(token)}`),
+    );
+  }
+  async acceptInvite(token: string, credential: string): Promise<InvitePreview> {
+    return readPreview(await this.post<unknown>('/handover-invites/accept', { token, credential }));
   }
   async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
     const value =

@@ -1,18 +1,22 @@
 """Connecting the ClubOps Gmail inbox from inside the app, and fetching it (T-47, D-156).
 
 Same idea as the Calendar connect (D-155): the person who owns the inbox account presses Connect, Google asks for
-``gmail.readonly`` only, and the refresh key is kept encrypted on the host. The inbox belongs to the whole host, not
+``gmail.readonly`` and, since J-39 (D-215), ``gmail.send`` so ClubOps can send short e-mails from its own account
+(``GmailService.send_notice``). The refresh key is kept encrypted on the host. The inbox belongs to the whole host, not
 to one club, so only an operator (``CLUBOPS_OPERATOR_EMAILS``) may connect or disconnect it. Fetching is free (no
 model call): it only lists mail and applies the free checks of ``inbox_intake``. Reading a mail costs one model call: a
 person's click, or the daily read (D-272)."""
 
 from __future__ import annotations
 
+import re
 import sqlite3
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from email.errors import MessageError
+from email.message import EmailMessage
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -30,9 +34,17 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - a public endpo
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 PROFILE_URL = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
 SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"  # J-39 (D-215): ClubOps sends from its own account
 KEY = "gmail"  # the one inbox of this host, stored under this name in the vault
+SEND_KEY = "gmail-send"  # present in the vault only while the connected key also allows sending
 RECONNECT_HINT = "Gmail access ended. An operator needs to open Inbox and choose Reconnect Gmail inbox."
 CONNECT_HINT = "The Gmail inbox is not connected. An operator needs to open Inbox and choose Connect Gmail inbox."
+NO_SEND_HINT = "Sending is not allowed yet. An operator needs to reconnect the Gmail inbox and allow sending."
+SEND_FAILED = "Gmail could not send the e-mail. Try again in a minute."
+# One plain address: no display name, list, quotes or angle brackets, so a caller can't add a second recipient.
+_ONE_ADDRESS = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+# Google's reasons for a 403 that mean the key itself may not send. Others (quota, rate limit) pass (F-445).
+_NO_PERMISSION = frozenset({"insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT", "PERMISSION_DENIED"})
 RENEW_AFTER = timedelta(days=6)  # Testing mode: Google ends a key 7 days after it was given; renew a day early
 WRONG_ACCOUNT = "That is not the ClubOps inbox account. Sign in with the account that receives the forwarded mail."
 BEIRUT = ZoneInfo("Asia/Beirut")
@@ -41,6 +53,18 @@ FETCH_EVERY = timedelta(seconds=20)  # a click cannot hammer Gmail
 
 class GmailConnectError(RuntimeError):
     """Connecting or fetching failed; the message is safe to show a person."""
+
+
+def _refused_permission(response: httpx.Response) -> bool:
+    """True when Google's 403 says the key lacks the send permission, not a passing quota or rate limit."""
+    try:
+        error = response.json().get("error", {})
+        reasons = {str(e.get("reason", "")) for e in error.get("errors", []) if isinstance(e, dict)}
+        reasons.add(str(error.get("status", "")))
+        reasons |= {str(d.get("reason", "")) for d in error.get("details", []) if isinstance(d, dict)}
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return bool(reasons & _NO_PERMISSION)
 
 
 @dataclass(frozen=True)
@@ -131,20 +155,31 @@ class GmailService:
         ``renew_by`` (Beirut date) is the last day to press Reconnect before Google ends an in-app key."""
         if self.vault.has(KEY):
             if self.vault.needs_reconnect(KEY):
-                return {"state": "reconnect", "source": "app", "can_connect": self.settings.can_connect}
+                return {
+                    "state": "reconnect",
+                    "source": "app",
+                    "can_connect": self.settings.can_connect,
+                    "can_send": False,
+                }
             out: dict[str, object] = {"state": "connected", "source": "app", "can_connect": self.settings.can_connect}
             since = self.vault.connected_at(KEY)
             if since is not None:
                 out["renew_by"] = (since + RENEW_AFTER).astimezone(BEIRUT).date().isoformat()
+            out["can_send"] = self.can_send()
             return out
         if self.settings.has_key:
             state = "reconnect" if self._host_key_ended else "connected"
-            return {"state": state, "source": "host", "can_connect": self.settings.can_connect}
+            return {"state": state, "source": "host", "can_connect": self.settings.can_connect, "can_send": False}
         return {
             "state": "not_connected" if self.settings.can_connect else "not_set_up",
             "source": None,
             "can_connect": self.settings.can_connect,
+            "can_send": False,
         }
+
+    def can_send(self) -> bool:
+        """True only while the in-app key is connected and Google granted ``gmail.send`` with it (D-215)."""
+        return self.vault.has(KEY) and not self.vault.needs_reconnect(KEY) and self.vault.has(SEND_KEY)
 
     # ----------------------------------------------------------- connecting
 
@@ -153,7 +188,9 @@ class GmailService:
         if not s.can_connect:
             raise GmailConnectError("The Gmail inbox is not set up on the host yet.")
         assert s.client_id and s.redirect_uri  # noqa: S101 (can_connect checked above)
-        return authorization_url(s.client_id, s.redirect_uri, self.vault.begin(KEY, member_id, now), (SCOPE,))
+        return authorization_url(
+            s.client_id, s.redirect_uri, self.vault.begin(KEY, member_id, now), (SCOPE, SEND_SCOPE)
+        )
 
     def finish_connect(self, member_id: str, state: str, code: str, now: datetime) -> None:
         """Check the proof, swap the code for a key, check the permission and the account, then keep it encrypted."""
@@ -178,7 +215,8 @@ class GmailService:
                 refresh, access = body.get("refresh_token"), body.get("access_token")
                 if not (isinstance(refresh, str) and refresh and isinstance(access, str) and access):
                     raise GmailConnectError("Google did not give access. Press Connect again and allow it.")
-                if SCOPE not in str(body.get("scope", "")).split():
+                granted = str(body.get("scope", "")).split()
+                if SCOPE not in granted:
                     raise GmailConnectError("Reading the inbox must be allowed. Press Connect again and allow it.")
                 profile = client.get(PROFILE_URL, headers={"Authorization": f"Bearer {access}"})
         except (OSError, httpx.HTTPError, ValueError):
@@ -186,17 +224,58 @@ class GmailService:
         address = str(profile.json().get("emailAddress", "")).casefold() if profile.status_code == 200 else ""
         if not address or (s.address and address != s.address):
             raise GmailConnectError(WRONG_ACCOUNT)
+        if SEND_SCOPE not in granted:  # forget sending before the new read-only key is in place
+            self.vault.delete(SEND_KEY)
         self.vault.save(KEY, refresh, member_id, now)
+        if SEND_SCOPE in granted:  # sending is optional: reading works without it, send_notice does not
+            self.vault.save(SEND_KEY, SEND_SCOPE, member_id, now)
 
     def disconnect(self) -> None:
         saved = self.vault.load(KEY)
         self.vault.delete(KEY)
+        self.vault.delete(SEND_KEY)
         if saved:
             try:
                 with httpx.Client(transport=self.transport, timeout=15) as client:
                     client.post(REVOKE_URL, data={"token": saved})
             except (OSError, httpx.HTTPError):
                 pass
+
+    # ----------------------------------------------------------------- send
+
+    def send_notice(self, to: str, subject: str, text: str) -> None:
+        """Send one short plain-text e-mail from the ClubOps inbox account (J-39, D-215). Raises ``GmailConnectError``
+        with a text safe to show a person (F-445); nothing is retried here, so a caller decides whether to offer a
+        resend. Only for fixed texts the app writes: never forward a model's or a club's text without a person's
+        approval."""
+        bad = GmailConnectError("This e-mail has no valid address, subject or text, so it was not sent.")
+        to, subject = to.strip(), " ".join(subject.split())
+        control = any(ord(ch) < 32 or ord(ch) == 127 for ch in subject)  # NUL and friends: never a header
+        if not _ONE_ADDRESS.match(to) or not subject or control or not text.strip():
+            raise bad
+        if not self.can_send():
+            raise GmailConnectError(NO_SEND_HINT)
+        try:
+            message = EmailMessage()
+            message["To"] = to
+            message["Subject"] = subject[:200]
+            if self.settings.address:
+                message["From"] = self.settings.address
+            message.set_content(text)
+            raw = message.as_bytes()
+        except (ValueError, MessageError):
+            raise bad from None
+        try:
+            GmailGateway(self._access_token(), transport=self.transport).send(raw)
+        except GmailKeyError as exc:
+            raise GmailConnectError(str(exc)) from None
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 403 and _refused_permission(exc.response):
+                self.vault.delete(SEND_KEY)  # the key itself may not send any more (F-445)
+                raise GmailConnectError(NO_SEND_HINT) from None
+            raise GmailConnectError(SEND_FAILED) from None
+        except (OSError, httpx.HTTPError, ValueError):
+            raise GmailConnectError(SEND_FAILED) from None
 
     # ---------------------------------------------------------------- fetch
 

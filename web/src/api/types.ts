@@ -93,6 +93,8 @@ export interface Me {
   club: Club;
   counts: { overdue_events: number; review: number; reminders: number };
   demo?: boolean;
+  /** HTTP: successors who accepted and wait for the outgoing officer to press Leave (only this viewer's). */
+  handover_accepted?: import('../handover/invites').HandoverInvite[];
   demo_term?: {
     id: string;
     label: string;
@@ -304,7 +306,12 @@ export interface AgentRun {
   fallback?: boolean;
   infeasible?: { name: string; lead_time_days: number; earliest_date: string };
 }
-export type ChatReply = ChatReplyBody & { thread_id?: string };
+/** A General question that was about one of the club's events: the chat offers to file it there (C-69). */
+export interface SuggestedEvent {
+  event_id: string;
+  title: string;
+}
+export type ChatReply = ChatReplyBody & { thread_id?: string; suggested_event?: SuggestedEvent };
 export interface ChatThreadSummary {
   id: string;
   title: string;
