@@ -10,6 +10,7 @@ each part (one to two minutes). You can skip a video if the screen already makes
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | The app                      | https://clubops-aub-chris.swedencentral.cloudapp.azure.com                                                                               |
 | Your sign-in                 | **Continue with Google**, using the Gmail address you gave us. You are already on the cabinet list as **president of the Running Club**. |
+| Your OpenRouter key          | **Settings → AI provider key** (first panel). Paste it once, before Part 2. See "Step 0" below.                                          |
 | Help if something blocks you | CONTACT_NAME, CONTACT_PHONE (WhatsApp), CONTACT_EMAIL. We answer within minutes during REVIEW_WINDOW.                                    |
 | Report, results and code     | [Grading guide and evidence index](GRADING_GUIDE.md), the [repository](../README.md) and the [final report](REPORT_LINK)                 |
 
@@ -26,6 +27,27 @@ each part (one to two minutes). You can skip a video if the screen already makes
 3. **People stay in charge, and it gets better with use.** The AI proposes. A cabinet member
    approves every plan and every new fact. Nothing is learned or sent silently. Every approved fact
    makes the next plan and the next answer better for the next cabinet.
+
+## Step 0 (2 minutes): put in your OpenRouter key
+
+The OpenRouter key we used during the semester stops on 5 December at 12:00, so ClubOps needs your
+key to plan, chat and learn. Do this once, right after you sign in:
+
+1. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys) (a few dollars of credit is
+   plenty: one event plan costs at most $0.05, a chat answer about a tenth of a cent).
+2. In ClubOps, open the menu at the bottom of the screen and choose **Settings**. The first panel is
+   **AI provider key**.
+3. Paste the key into **OpenRouter key** and press **Save and check key**. ClubOps checks it with
+   OpenRouter before saving, then shows **Now using: your key ending in ...** and the credit
+   OpenRouter reports.
+
+The key is stored encrypted on our server and never shown again, not even to us in the app (only its
+last four characters). Every AI step in ClubOps then uses it. When you finish, press **Stop using
+this key** in the same panel, or delete the key on openrouter.ai.
+
+If OpenRouter refuses it, the panel says so and nothing is saved: copy the key again and retry.
+
+![The AI provider key panel in Settings](walkthrough/ai-key.png)
 
 ## Before you start: what is safe to do
 
@@ -44,8 +66,8 @@ Three things only:
   tasks to the club calendar. That is fine with us: at the end, **Cancel event** removes them
   again (Part 9). If you would rather not, skip **Approve** and look at the screenshots in Part 3.
 
-Each planning run costs at most $0.05 of AI use, paid by us. If a run reaches that limit it stops
-and asks you before continuing.
+Each planning run costs at most $0.05 of AI use, on the key you put in at Step 0. If a run reaches
+that limit it stops and asks you before continuing.
 
 **Finding your way:** the menu is hidden at the bottom of the screen. Move the mouse to the bottom
 edge, or click **Menu**, to open it.
@@ -54,7 +76,7 @@ edge, or click **Menu**, to open it.
 
 | Time      | Part                      | What you do                                             | Video       |
 | --------- | ------------------------- | ------------------------------------------------------- | ----------- |
-| 0:00-0:08 | 1. Welcome                | The problem, what to look for, sign in                  | V0, 2 min   |
+| 0:00-0:08 | 1. Welcome                | The problem, sign in, paste your OpenRouter key         | V0, 2 min   |
 | 0:08-0:18 | 2. The Running Club today | Open a finished event and the club's knowledge          | V1, 1.5 min |
 | 0:18-0:26 | 3a. Ask the club          | Ask Chat a few questions; keep one it cannot answer     | V2, 1 min   |
 | 0:26-0:50 | 3b. Plan your own event   | Describe an event, answer the agent, review and approve | V3, 2 min   |

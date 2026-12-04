@@ -13,18 +13,18 @@ AgentOps, a protected action and a measured limit (slide 8), usefulness, depth a
 
 ## 1. What we decided
 
-| Question        | Decision                                                                                                                                                                                 |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workspace       | The real **Running Club** on the production app. No isolated or synthetic workspace.                                                                                                     |
-| Role            | **President** (has every feature). His Gmail is added to the cabinet list beforehand. No other roles.                                                                                    |
-| What he may see | Everything. Nothing is private or hidden.                                                                                                                                                |
-| What he may do  | Anything, except: submit the real OSA form, press "Hand over now", send real messages.                                                                                                   |
-| Google Calendar | He may approve (entries go to the club calendar, never his own) and cancel at the end; screenshots for the "rather not" path.                                                            |
-| Main event      | Look at a finished past event first, then plan a suggested new run event (Corniche sunrise run, outside guests, sponsor, café) that he may change freely.                                |
-| Order           | A chain where each step uses the one before: see a finished event → ask Chat (keep an unanswered question) → plan → paperwork → teach the missing answer → handover → trust → free time. |
-| Free time       | 18 minutes, plus freedom to change content at every step.                                                                                                                                |
-| Trivial screens | Settings details, logo, roles editing, late-task list: not in the route.                                                                                                                 |
-| Videos          | One welcome (V0) and eight checkpoint videos (V1-V8), 1-2 minutes each, about 15 minutes in total.                                                                                       |
+| Question          | Decision                                                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace         | The real **Running Club** on the production app. No isolated or synthetic workspace.                                                                                                     |
+| Role              | **President** (has every feature). His Gmail is added to the cabinet list beforehand. No other roles.                                                                                    |
+| What they may see | Everything. Nothing is private or hidden.                                                                                                                                                |
+| What they may do  | Anything, except: submit the real OSA form, press "Hand over now", send real messages.                                                                                                   |
+| Google Calendar   | They may approve (entries go to the club calendar, never their own) and cancel at the end; screenshots for the "rather not" path.                                                        |
+| Main event        | Look at a finished past event first, then plan a suggested new run event (Corniche sunrise run, outside guests, sponsor, café) that they may change freely.                              |
+| Order             | A chain where each step uses the one before: see a finished event → ask Chat (keep an unanswered question) → plan → paperwork → teach the missing answer → handover → trust → free time. |
+| Free time         | 18 minutes, plus freedom to change content at every step.                                                                                                                                |
+| Trivial screens   | Settings details, logo, roles editing, late-task list: not in the route.                                                                                                                 |
+| Videos            | One welcome (V0) and eight checkpoint videos (V1-V8), 1-2 minutes each, about 15 minutes in total.                                                                                       |
 
 **Defaults chosen by the assistant (Christophe: change any of these):**
 
@@ -32,10 +32,10 @@ AgentOps, a protected action and a measured limit (slide 8), usefulness, depth a
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Speakers and language     | English, all three of us. Screen recording with our faces in a small corner for V0 and V8; screen only for V1-V7. Speakers by ownership (section 4).                                                        |
 | Format and hosting        | This Markdown guide on GitHub as the one entry point, linked from the README and the report. Videos as **unlisted YouTube** links (or Google Drive "anyone with the link").                                 |
-| Review conditions         | He reviews alone, any time. Live model on production; our usual $0.05 per run cap. One of us reachable on WhatsApp during his review window.                                                                |
+| Review conditions         | The professor reviews alone, any time. Live model on production; our usual $0.05 per run cap. One of us reachable on WhatsApp during their review window.                                                   |
 | Learning, in one sentence | Every approved fact (taught in Chat, uploaded, from OSA emails, handover interviews or after-event forms) is used by the next plan and answer. No model training; it is a reviewed, sourced knowledge base. |
-| Learning demo             | Chat cannot answer a club habit → he teaches it → approves it in Review → Chat answers with his fact as source.                                                                                             |
-| Failure to showcase       | Lost approval response (C-54: 0/24 → 24/24) in V7 with links, plus the hostile-text test he runs himself.                                                                                                   |
+| Learning demo             | Chat cannot answer a club habit → they teach it → approves it in Review → Chat answers with their fact as source.                                                                                           |
+| Failure to showcase       | Lost approval response (C-54: 0/24 → 24/24) in V7 with links, plus the hostile-text test they run themselves.                                                                                               |
 | Future (V8)               | One cabinet year: from setup interview, through a semester of events and after-event lessons, to the handover interviews and turnover in May. Stated as our expectation, not a measurement.                 |
 
 ## 2. Placeholders to fill in PROFESSOR_WALKTHROUGH.md
@@ -56,13 +56,14 @@ AgentOps, a protected action and a measured limit (slide 8), usefulness, depth a
 ### Christophe (guide, app, access, recording)
 
 - [ ] Add the professor's Gmail to the Running Club cabinet as **president** and to Google's test users (and `CLUBOPS_BETA_TEST_USERS` if set). Sign in with it in a private window, or ask him to confirm it works.
-- [ ] Create a Grafana **viewer** account for him; send the login privately (never in the repo).
+- [ ] Deploy C-75 (PR #406) before 12:00 on 5 December and check Settings → AI provider key with a test key, then press **Stop using this key** so the course key keeps working until it ends. After 12:00 every AI step fails until a key is pasted: say so in V0.
+- [ ] Create a Grafana **viewer** account for the professor; send the login privately (never in the repo).
 - [ ] Decide on C-74 (form filler): deploy by Saturday afternoon or mark it as video-only.
 - [ ] Check every step in the guide on production once, in order, with a timer (section 5). In particular check that a president can start a handover interview **assigned to themselves** and answer it; if not, change Part 6 step 2 to "watch V6".
 - [ ] Take the two screenshots; fill the placeholders; test every link from a logged-out browser.
 - [ ] Record V1, V4 (second half), V6, V7 (recovery part); edit V0/V8 with the team.
 - [ ] Put the guide link at the top of the README and send it to Tatiana for the report.
-- [ ] Freeze: no deploys between the final check and the end of his review, unless something is broken.
+- [ ] Freeze: no deploys between the final check and the end of the review, unless something is broken.
 
 ### Tatiana (planner, learning, evaluation, report)
 
@@ -80,8 +81,8 @@ AgentOps, a protected action and a measured limit (slide 8), usefulness, depth a
 
 ### After the review (anyone)
 
-- [ ] Cancel and delete his test events; reject or retire facts he taught that are not true for the club; cancel any handover interview he started.
-- [ ] Take him off the cabinet list only when the grading is final.
+- [ ] Cancel and delete the test events; reject or retire facts the professor taught that are not true for the club; cancel any handover interview they started.
+- [ ] Take the professor off the cabinet list only when the grading is final.
 
 ## 4. Videos
 
@@ -114,7 +115,8 @@ prepare each event."
 real Running Club, with its real events and knowledge. Each part starts with a short video like
 this one, then you try it yourself. You will look at a finished event, ask the club questions, plan
 your own event, see its OSA answers and messages, and then teach ClubOps something it did not know.
-Change anything you like along the way."
+Change anything you like along the way. First, put your own OpenRouter key in Settings, as Step 0
+of the guide shows; it takes two minutes."
 
 **Joey (1:10-1:40), Review and the safety notes in the guide:**
 "The AI proposes and people decide. Every plan and every new fact waits for a person's approval, and
