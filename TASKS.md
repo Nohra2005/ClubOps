@@ -953,6 +953,14 @@ Reference documents:
 - What: Replace the long handover interview introduction with one sentence, grey out the questions for anyone but the outgoing officer, and show sent answers as greyed read-only cards that keep their line breaks.
 - Done when: owner, other-member and sent-answer views pass on desktop and phone with `npm run check`, and the PR has green CI.
 
+### C-66 Center Knowledge tabs and smooth category changes
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Center the AUB rules label, animate the selected category and smooth Knowledge results changes without moving the filters or losing keyboard focus.
+- Done when: desktop/phone category and lifetime switches, loading, rapid switching and reduced motion pass; frontend checks and CI pass.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

@@ -1,0 +1,82 @@
+.filter-tabs.knowledge-tabs {
+  position: relative;
+  isolation: isolate;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  border: 1px solid var(--glass-edge);
+}
+.filter-tabs.knowledge-tabs button,
+.filter-tabs.knowledge-tabs button:first-child {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 9px 16px;
+  margin: 0;
+  line-height: 1.5;
+  border: 1px solid transparent;
+  text-align: center;
+  font-weight: 650;
+  transition: color 180ms ease;
+}
+.filter-tabs.knowledge-tabs button.selected {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 650;
+}
+.knowledge-tab-pill {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 0;
+  width: var(--pill-width, 0px);
+  height: var(--pill-height, 0px);
+  transform: translate(var(--pill-x, 4px), var(--pill-y, 4px));
+  border: 1px solid var(--glass-edge);
+  border-radius: 19px;
+  background: var(--control);
+  box-shadow:
+    0 2px 7px #1637540a,
+    inset 0 1px 0 var(--glass-shine);
+  pointer-events: none;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.knowledge-results[aria-busy='true'] {
+  min-height: var(--knowledge-height, 260px);
+}
+.knowledge-content {
+  animation: knowledge-arrive 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes knowledge-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 650px) {
+  .filter-tabs.knowledge-tabs button,
+  .filter-tabs.knowledge-tabs button:first-child {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knowledge-tab-pill,
+  .filter-tabs.knowledge-tabs button {
+    transition: none;
+  }
+  .knowledge-content {
+    animation: none;
+  }
+}
