@@ -252,9 +252,54 @@ def test_the_invitation_is_e_mailed_from_the_clubops_account_when_it_can_send(
         assert failed["email_sent"] is False and failed["email_problem"] == "not connected" and failed["link"]
 
 
-def test_inviting_an_e_mail_already_on_the_cabinet_is_refused_with_a_plain_sentence(app_client: Client) -> None:  # noqa: F811
+def test_inviting_the_president_into_another_seat_or_the_leaving_officer_is_refused(app_client: Client) -> None:  # noqa: F811
     c, _, officer = app_client
     interview = start(c, officer)
-    body = {"interview_id": interview["id"], "name": "Test President", "email": "tp01@mail.aub.edu"}
-    refused = c.post("/api/handover-interviews/events/hand-over", json=body, headers=HEADERS)
-    assert refused.status_code == 422 and "already on a cabinet list" in refused.json()["detail"]
+    url = "/api/handover-interviews/events/hand-over"
+    for email, why in (("tp01@mail.aub.edu", "president"), ("te02@mail.aub.edu", "leaving")):
+        body = {"interview_id": interview["id"], "name": "X", "email": email}
+        refused = c.post(url, json=body, headers=HEADERS)
+        assert refused.status_code == 422 and why in refused.json()["detail"]
+
+
+def test_a_cabinet_member_can_be_upgraded_into_the_presidency_without_a_second_row(tmp_path: Path) -> None:
+    """Existing officers are invitable: their own row takes the seat on Leave, the old seat is vacated."""
+    with make_app(tmp_path) as c:
+        sign_in(c, "tp01@mail.aub.edu")
+        cabinet = c.get("/api/cabinet").json()
+        president = next(m for m in cabinet if m["email"] == "tp01@mail.aub.edu")
+        events = next(m for m in cabinet if m["email"] == "te02@mail.aub.edu")
+        interview = c.post(
+            "/api/handover-interviews/start",
+            json={"role": "president", "member_id": president["member_id"]},
+            headers=HEADERS,
+        ).json()
+        url = "/api/handover-interviews/president/hand-over"
+        body = {"interview_id": interview["id"], "name": "Test Events", "email": "te02@mail.aub.edu"}
+        sent = c.post(url, json=body, headers=HEADERS)
+        assert sent.status_code == 200, sent.text
+        token = sent.json()["link"].split("token=")[1]
+        assert accept(c, token, "te02@mail.aub.edu").status_code == 200
+        left = c.post(f"/api/handover-invites/{sent.json()['invite']['invite_id']}/leave", headers=HEADERS)
+        assert left.json() == {"left": True, "session_ended": True}
+        sign_in(c, "te02@mail.aub.edu")
+        me = c.get("/api/me").json()
+        assert me["role"] == "president" and me["user"]["member_id"] == events["member_id"]  # same row, new seat
+        rows = c.get("/api/cabinet").json()
+        assert [m["email"] for m in rows].count("te02@mail.aub.edu") == 1
+        assert "tp01@mail.aub.edu" not in [m["email"] for m in rows]
+        assert c.post("/api/auth/dev", json={"email": "tp01@mail.aub.edu"}, headers=HEADERS).status_code == 403
+
+
+def test_inviting_an_e_mail_from_another_club_is_refused(tmp_path: Path) -> None:
+    from clubops.api.security import MemberStore
+    from clubops.contracts.common import Role
+
+    people = MemberStore(tmp_path)
+    people.add("other-club", "Other President", "op09@mail.aub.edu", Role.PRESIDENT)
+    people.close()
+    with make_app(tmp_path) as c:
+        interview = start_events(c)
+        body = {"interview_id": interview["id"], "name": "O", "email": "op09@mail.aub.edu"}
+        refused = c.post("/api/handover-interviews/events/hand-over", json=body, headers=HEADERS)
+        assert refused.status_code == 422 and "another club" in refused.json()["detail"]
