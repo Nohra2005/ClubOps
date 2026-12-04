@@ -188,3 +188,10 @@ section.draft-card {
 .draft-grid:has(> .draft-card) {
   align-items: start;
 }
+
+/* The WhatsApp card: a toggle above it switches between the announcement and the reminder. */
+.draft-whatsapp {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}

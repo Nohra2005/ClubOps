@@ -6,6 +6,7 @@ Status: **decided** · **proposed** (awaiting the owner's confirmation) · **sup
 
 | # | Date | Decision | Alternatives considered | Why | Status |
 |---|---|---|---|---|---|
+| D-391 | 2026-12-04 | The reminder draft returns as a toggle on the WhatsApp card (Announcement / Reminder), not as a fifth card. | A separate Reminder card | Both are WhatsApp messages for the same event; one card keeps the tab short. The existing tab control is reused. | decided | Tatiana (4 Dec) |
 | D-01 | 2026-10-12 | One OpenAI-compatible model client over `httpx`, provider set by configuration | A provider SDK; a framework (LangChain etc.) | Minimal dependencies; switch provider without code changes | decided |
 | D-02 | 2026-10-12 | Model calls run in `replay` mode by default; `record` and `live` on request | Always live | Free, reproducible results without API keys (brief: reproducibility) | decided |
 | D-03 | 2026-10-12 | Free model tier for synthetic data; a cheap paid provider that does not train on inputs for real club data | One provider for everything | Cost limit set by the owner; real chats must not be used for training | decided |
