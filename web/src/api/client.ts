@@ -588,7 +588,7 @@ export class ApiClient {
   async cancelInvite(inviteId: string) {
     await this.postPlain<unknown>(`/handover-invites/${encodeURIComponent(inviteId)}/cancel`);
   }
-  /** An invitation accepted before D-405: the role changes hands and the outgoing officer's session ends. */
+  /** An invitation accepted before D-227: the role changes hands and the outgoing officer's session ends. */
   async leaveInvite(inviteId: string) {
     const value = await this.postPlain<{ left?: boolean; session_ended?: boolean }>(
       `/handover-invites/${encodeURIComponent(inviteId)}/leave`,

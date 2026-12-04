@@ -63,7 +63,7 @@ test('a president starts a handover and hands one role over at once, on the serv
   const token = new URL(link, 'http://localhost').searchParams.get('token');
 
   // The invitee accepts in their own browser (the dev sign-in stands in for Google): the role changes hands at
-  // once and they are signed in (D-405). The outgoing officer is not asked again.
+  // once and they are signed in (D-227). The outgoing officer is not asked again.
   const fallback = await arriving.request.post('/api/clubs/requests/mine', requestData);
   expect(fallback.status()).toBe(404);
   const invitePage = await arriving.newPage();

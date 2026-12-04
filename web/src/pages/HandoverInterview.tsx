@@ -282,8 +282,8 @@ function RoundForm({
   );
 }
 
-/** Hand over: invite the successor; the role changes hands when they sign in with that account (D-405). Live
- *  app only. An invitation accepted before D-405 still shows Leave. */
+/** Hand over: invite the successor; the role changes hands when they sign in with that account (D-227). Live
+ *  app only. An invitation accepted before D-227 still shows Leave. */
 function HandOver({ record }: { record: HandoverInterview }) {
   const { api, me } = useApp();
   const action = useAction();

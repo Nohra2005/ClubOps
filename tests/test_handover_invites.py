@@ -1,5 +1,5 @@
 """Handover by invitation (F-392): a mistyped e-mail once took the president role at once. Now the role changes hands
-only when the invited Google account signs in, and then at once, with no second confirmation (F-722, D-405)."""
+only when the invited Google account signs in, and then at once, with no second confirmation (F-466, D-227)."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def test_accepting_the_link_hands_the_role_over_at_once_and_signs_the_successor_
 
 
 def test_signing_in_with_the_invited_account_completes_the_handover(app_client: Client) -> None:  # noqa: F811
-    """F-722: the successor used the ordinary sign-in page, not the link, and was refused."""
+    """F-466: the successor used the ordinary sign-in page, not the link, and was refused."""
     c, _, officer = app_client
     invite, _ = invited(c, officer)
     c.cookies.clear()
@@ -361,7 +361,7 @@ def assert_events_officer_is_president(c: TestClient, events_id: str, president_
 
 
 def test_a_cabinet_member_accepting_the_link_becomes_president_at_once(tmp_path: Path) -> None:
-    """Existing officers are invitable: their own row takes the seat, the old seat is vacated (D-398, D-405)."""
+    """Existing officers are invitable: their own row takes the seat, the old seat is vacated (D-398, D-227)."""
     with make_app(tmp_path) as c:
         token, president_session, events_id = president_invites_events_officer(c)
         c.cookies.clear()
@@ -371,7 +371,7 @@ def test_a_cabinet_member_accepting_the_link_becomes_president_at_once(tmp_path:
 
 
 def test_a_cabinet_member_signing_in_as_usual_becomes_president_at_once(tmp_path: Path) -> None:
-    """F-722 as seen on 4 Dec: the social media officer accepted, signed in, and was still social media."""
+    """F-466 as seen on 4 Dec: the social media officer accepted, signed in, and was still social media."""
     with make_app(tmp_path) as c:
         _, president_session, events_id = president_invites_events_officer(c)
         c.cookies.clear()

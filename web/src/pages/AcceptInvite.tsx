@@ -8,7 +8,7 @@ import { ErrorNotice } from '../components/ui';
 import type { InvitePreview } from '../handover/invites';
 
 /** Public route, opened from the invitation e-mail. Only the invited Google account can accept; accepting hands the
- *  role over at once and signs the successor in (D-405), so the page then opens the app. */
+ *  role over at once and signs the successor in (D-227), so the page then opens the app. */
 export default function AcceptInvite() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';

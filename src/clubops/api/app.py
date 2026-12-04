@@ -748,7 +748,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     def set_session(response: Response, member_id: str, club_id: str) -> None:
         # Issued after any session floor of this person, even one set in this same millisecond by a handover that
-        # this sign-in completed (D-405): ``signed_in`` refuses sessions issued at or before the floor.
+        # this sign-in completed (D-227): ``signed_in`` refuses sessions issued at or before the floor.
         floor = members.session_floor(member_id) if club_id else 0
         response.set_cookie(
             SESSION_COOKIE,
@@ -802,7 +802,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     ) -> dict[str, Any] | None:
         """Someone signs in with an address a handover invitation was sent to, a new person or an officer being
         upgraded: the handover completes now, the outgoing officer is signed out, and they are signed in to the new
-        role (D-405). None when no invitation is open. An officer whose invitation can no longer complete still
+        role (D-227). None when no invitation is open. An officer whose invitation can no longer complete still
         signs in to their current seat."""
         found = invites.open_for(email, clock())
         if found is None:
@@ -2064,7 +2064,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         member: Member = Depends(chat),  # noqa: B008
     ) -> dict[str, Any]:
         """The outgoing officer (or the president) invites the successor. Nothing changes hands yet: the role changes
-        hands when the successor signs in with the invited Google account (D-405, see ``invites.py``)."""
+        hands when the successor signs in with the invited Google account (D-227, see ``invites.py``)."""
         with club(member.club_id) as (_, _, _, api):
             row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
         if row is None or row["role"] != role.value:
@@ -2163,7 +2163,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             turnover_access(found["club_id"], change, background)
 
     def complete_invite(found: dict[str, Any], response: Response, background: BackgroundTasks) -> dict[str, Any]:
-        """The invited person proved the invited address (D-405): the role changes hands now, with no second
+        """The invited person proved the invited address (D-227): the role changes hands now, with no second
         confirmation, the outgoing officer's session ends, and the successor is signed in."""
         if found["status"] != "done":
             outgoing = members.get(found["outgoing_id"])
@@ -2183,7 +2183,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         background: BackgroundTasks,
         member: Member = Depends(chat),  # noqa: B008
     ) -> dict[str, Any]:
-        """An invitation accepted before D-405 (still waiting for Leave): the role changes hands now and the
+        """An invitation accepted before D-227 (still waiting for Leave): the role changes hands now and the
         outgoing officer's session ends. Newer invitations complete when the successor signs in."""
         found = invite_for(member, invite_id)
         if found["status"] != "accepted":
@@ -2208,7 +2208,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     @app.post("/api/handover-invites/accept")
     def invite_accept(body: AcceptInviteBody, response: Response, background: BackgroundTasks) -> dict[str, Any]:
         """Public: the invitee proves the invited address with Google. Only that account can accept, and accepting
-        hands the role over at once and signs them in (D-405)."""
+        hands the role over at once and signs them in (D-227)."""
         try:
             dev = (
                 body.credential.removeprefix("dev:")

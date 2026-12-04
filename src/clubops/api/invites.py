@@ -4,10 +4,10 @@
 invitee signs in with Google, on the link's page or on the ordinary sign-in page; only the Google account whose
 verified e-mail equals the invited address completes it, so a mistyped address never gets the role. That sign-in runs
 ``TurnoverStore.hand_over`` at once: the successor takes the seat, the outgoing officer's session ends, and no second
-confirmation is needed (F-722, D-405). Until then the outgoing officer keeps full access.
+confirmation is needed (F-466, D-227). Until then the outgoing officer keeps full access.
 
 States: ``pending`` -> ``done`` (handed over); ``pending``/``accepted`` -> ``cancelled``; a ``pending`` one older than
-``INVITE_DAYS`` reads as ``expired``. ``accepted`` is only left by invitations made before D-405 (accepted, waiting
+``INVITE_DAYS`` reads as ``expired``. ``accepted`` is only left by invitations made before D-227 (accepted, waiting
 for Leave); the invitee signing in, or Leave, completes them. Only a SHA-256 of the link's token is stored. The same
 store backs the operator routes (list every club's invites, cancel one, put a named president back), so a developer
 dashboard manages them without touching the database by hand.
@@ -169,7 +169,7 @@ class InviteStore:
 
     def open_for(self, email: str, now: datetime) -> dict[str, Any] | None:
         """The newest invitation to this address that signing in completes (pending and unexpired, or accepted
-        before D-405), or None."""
+        before D-227), or None."""
         with self._lock:
             rows = self._db.execute(
                 "SELECT invite_id, club_id, interview_id, role, role_name, outgoing_id, invited_by, name, "
