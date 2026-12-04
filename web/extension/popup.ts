@@ -1,7 +1,6 @@
 import { CLUBOPS_ORIGIN, isOsaForm, type FillResult, type OsaEventList } from '../src/osa/protocol';
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const workspace = element<HTMLSelectElement>('workspace');
 const events = element<HTMLSelectElement>('event');
 const fill = element<HTMLButtonElement>('fill');
 const refresh = element<HTMLButtonElement>('refresh');
@@ -10,6 +9,8 @@ const context = element<HTMLParagraphElement>('context');
 const result = element<HTMLElement>('result');
 element<HTMLAnchorElement>('open-clubops').href = `${__OSA_ORIGINS__[0] || CLUBOPS_ORIGIN}/events`;
 let listing: OsaEventList | undefined;
+// The ClubOps tab to read from: the one that opened this form, otherwise the first open one.
+let appTabId: number | undefined;
 let formTabId: number | undefined;
 let busy = false;
 
@@ -21,7 +22,6 @@ function busyState(value: boolean) {
   busy = value;
   fill.disabled = value || !listing || !events.value || formTabId === undefined;
   refresh.disabled = value;
-  workspace.disabled = value || !workspace.options.length;
   events.disabled = value || !listing?.events.length;
   fill.textContent = value
     ? 'Working…'
@@ -31,12 +31,11 @@ function busyState(value: boolean) {
 }
 
 async function appRequest(request: unknown): Promise<unknown> {
-  const tabId = Number(workspace.value);
-  if (!Number.isSafeInteger(tabId) || !workspace.value)
-    throw new Error('Open a signed-in ClubOps tab.');
+  const tabId = appTabId;
+  if (tabId === undefined) throw new Error('Open a signed-in ClubOps tab.');
   const tab = await chrome.tabs.get(tabId);
   if (!tab.url || !__OSA_ORIGINS__.includes(new URL(tab.url).origin))
-    throw new Error('This ClubOps tab moved. Refresh the workspace list.');
+    throw new Error('This ClubOps tab moved. Choose Refresh events.');
   const reply = await chrome.tabs.sendMessage(tabId, request);
   if (!reply?.ok) throw new Error(reply?.error || 'Sign in to ClubOps and refresh its tab.');
   return reply.value;
@@ -97,15 +96,11 @@ async function initialize() {
       ? { tabId: stored.tabId, eventId: stored.eventId }
       : undefined;
   const tabs = await chrome.tabs.query({ url: __OSA_ORIGINS__.map((origin) => `${origin}/*`) });
-  workspace.replaceChildren();
-  for (const tab of tabs) {
-    if (tab.id === undefined || !tab.url || !__OSA_ORIGINS__.includes(new URL(tab.url).origin))
-      continue;
-    workspace.add(new Option(tab.title || 'ClubOps workspace', String(tab.id)));
-  }
-  if (pending && [...workspace.options].some((option) => option.value === String(pending.tabId)))
-    workspace.value = String(pending.tabId);
-  if (workspace.options.length) {
+  const ids = tabs
+    .filter((tab) => tab.url && __OSA_ORIGINS__.includes(new URL(tab.url).origin))
+    .flatMap((tab) => (tab.id === undefined ? [] : [tab.id]));
+  appTabId = pending && ids.includes(pending.tabId) ? pending.tabId : ids[0];
+  if (appTabId !== undefined) {
     await loadEvents(pending?.eventId);
     if (formTabId === undefined)
       showError('Open the OSA proposal form and click this extension there.');
@@ -117,7 +112,6 @@ async function initialize() {
   }
 }
 
-workspace.addEventListener('change', () => void loadEvents());
 events.addEventListener('change', () => {
   result.hidden = true;
   busyState(false);
@@ -178,7 +172,7 @@ fill.addEventListener('click', () => {
     .sendMessage({
       type: 'FILL_FORM',
       formTabId,
-      appTabId: Number(workspace.value),
+      appTabId,
       eventId: events.value,
       scope: listing.scope,
       overwrite: element<HTMLInputElement>('overwrite').checked,

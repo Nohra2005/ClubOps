@@ -24,7 +24,7 @@ chrome.runtime.onMessage.addListener((request: unknown, sender, respond) => {
     typeof data.overwrite !== 'boolean' ||
     typeof data.includeGuesses !== 'boolean'
   ) {
-    respond({ ok: false, error: 'Choose a workspace and event first.' });
+    respond({ ok: false, error: 'Choose an event first.' });
     return;
   }
   const formTabId = data.formTabId as number;
@@ -56,7 +56,7 @@ chrome.runtime.onMessage.addListener((request: unknown, sender, respond) => {
         snapshot.scope.clubId !== scope.clubId ||
         snapshot.scope.memberId !== scope.memberId
       )
-        throw new Error('Your workspace changed. Choose the event again.');
+        throw new Error('Your ClubOps club or account changed. Choose the event again.');
       const target = await chrome.tabs.get(formTabId);
       if (!isOsaForm(target.url || ''))
         throw new Error('The form tab moved. Open the OSA form and retry.');

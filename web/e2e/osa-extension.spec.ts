@@ -220,7 +220,7 @@ test.describe('actual Chrome extension', () => {
       });
       await reopened.getByLabel('Replace answers').check();
       await reopened.locator('#fill').click();
-      await expect(reopened.locator('#error')).toContainText('workspace changed');
+      await expect(reopened.locator('#error')).toContainText('club or account changed');
       expect(await form.evaluate(() => (window as unknown as { submits: number }).submits)).toBe(0);
     } finally {
       await context.close();
