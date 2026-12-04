@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
   Bell,
+  Check,
   ChevronDown,
   CalendarDays,
   Clock3,
@@ -730,6 +731,24 @@ export default function EventDetail() {
                 <MapPin size={14} />
                 {data.venue}
               </span>
+              {data.status === 'approved' && data.approved_at && (
+                <span>
+                  <Check size={14} />
+                  <span>
+                    {data.approved_by && (
+                      <span>
+                        Approved by{' '}
+                        {members.value?.find(
+                          (member) =>
+                            member.member_id === data.approved_by ||
+                            (api.mode === 'demo' && member.name === data.approved_by),
+                        )?.name ?? 'a cabinet approver (name unavailable)'}
+                      </span>
+                    )}{' '}
+                    {data.approved_by ? 'on' : 'Approved on'} {formatDate(data.approved_at, true)}
+                  </span>
+                </span>
+              )}
               <span className="event-facts-right">
                 {data.tasks_done} of {data.task_count} tasks done
               </span>
@@ -1204,7 +1223,7 @@ export default function EventDetail() {
                               <span className="draft-label">AUB's own sheet · not sent</span>
                             </div>
                           </div>
-                          <p className="inline-note">
+                          <p className="draft-placeholder">
                             The club, event and date are filled in. Add the items, prices and
                             retailers, then submit it as usual.
                           </p>
@@ -1221,42 +1240,42 @@ export default function EventDetail() {
                           )}
                         </section>
                       ) : (
-                        <div className="draft-whatsapp" key={type}>
-                          {type === 'announcement' && (
-                            <FilterTabs
-                              label="WhatsApp message type"
-                              value={whatsappKind}
-                              options={[
-                                { value: 'announcement', label: 'Announcement' },
-                                { value: 'reminder', label: 'Reminder' },
-                              ]}
-                              onChange={setWhatsappKind}
-                            />
-                          )}
-                          <DraftCard
-                            key={type === 'announcement' ? whatsappKind : type}
-                            type={type === 'announcement' ? whatsappKind : type}
-                            draft={data.drafts[type === 'announcement' ? whatsappKind : type]}
-                            canEdit={hasFeature('drafts')}
-                            onGenerate={async (instruction, tone) => {
-                              await api.draft(
-                                id,
-                                type === 'announcement' ? whatsappKind : type,
-                                instruction,
-                                tone,
-                              );
-                              event.reload();
-                            }}
-                            onSave={async (text) => {
-                              await api.saveDraft(
-                                id,
-                                type === 'announcement' ? whatsappKind : type,
-                                text,
-                              );
-                              event.reload();
-                            }}
-                          />
-                        </div>
+                        <DraftCard
+                          key={type}
+                          type={type === 'announcement' ? whatsappKind : type}
+                          switcher={
+                            type === 'announcement' && (
+                              <FilterTabs
+                                label="WhatsApp message type"
+                                value={whatsappKind}
+                                options={[
+                                  { value: 'announcement', label: 'Announcement' },
+                                  { value: 'reminder', label: 'Reminder' },
+                                ]}
+                                onChange={setWhatsappKind}
+                              />
+                            )
+                          }
+                          draft={data.drafts[type === 'announcement' ? whatsappKind : type]}
+                          canEdit={hasFeature('drafts')}
+                          onGenerate={async (instruction, tone) => {
+                            await api.draft(
+                              id,
+                              type === 'announcement' ? whatsappKind : type,
+                              instruction,
+                              tone,
+                            );
+                            event.reload();
+                          }}
+                          onSave={async (text) => {
+                            await api.saveDraft(
+                              id,
+                              type === 'announcement' ? whatsappKind : type,
+                              text,
+                            );
+                            event.reload();
+                          }}
+                        />
                       ),
                     )}
                 </div>
@@ -1341,20 +1360,6 @@ export default function EventDetail() {
                     reloaded();
                   }
                 }}
-              />
-            )}
-            {data.approved_at && data.status === 'approved' && (
-              <ApproveBar
-                title=""
-                description={`${formatDate(data.approved_at, true)} · this revision is approved.`}
-                approvedBy={
-                  members.value?.find(
-                    (member) =>
-                      member.member_id === data.approved_by ||
-                      (api.mode === 'demo' && member.name === data.approved_by),
-                  )?.name ??
-                  (data.approved_by ? 'a cabinet approver (name unavailable)' : undefined)
-                }
               />
             )}
             {editing && (

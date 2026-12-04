@@ -1679,3 +1679,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **C-71 final head:** frontend check passes (271 units, 43 tools, lint/format/types/build), including 16 timing tests. Dock browser suite passes 19 cases with nine device-specific skips, including automatic-scroll preservation versus wheel dismissal. No product change beyond navigation behavior; final CI remains the release gate.
 
 **C-71 nested-scroll refinement:** the browser regression also reproduced cancellation during the initial hover dwell. Internal list scroll events now leave that fixed target alone; document/page scrolling, actual wheel input, keyboard-scroll keys, pointer-down and typing are handled separately. Both pending and open hover states are covered. The 68-case Windows Chrome HTTP contracts pass is additional final-source coverage; no live API data used.
+
+## 2026-12-04 C-73 approval notification and draft cards
+
+**Done:** the approved bar is gone; "Plan approved" is a notification that fades or closes (all app notifications now fade); "Approved by … on …" sits with the event facts. The WhatsApp switch is inside its card and the draft cards share one height.
+
+**State:** web check, demo browser suite and HTTP browser suite pass locally; layout looked at on a local demo at 1600, 900 and 375 px. Not checked signed in on the live site.
+
+**Next:** green PR CI, merge, deploy and verify.

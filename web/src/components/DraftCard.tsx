@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Copy, Mail, PenLine, RefreshCw } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { draftLabels, toneLabels, type Draft, type DraftTone, type DraftType } from '../api/types';
@@ -9,19 +9,35 @@ import { AiActivity } from './AiActivity';
 import { LimitedTextarea } from './LimitedTextarea';
 import './draft-card.css';
 
-export function DraftCard({
-  type,
-  draft,
-  canEdit,
-  onGenerate,
-  onSave,
-}: {
+type BodyProps = {
   type: DraftType;
   draft?: Draft;
   canEdit: boolean;
   onGenerate: (instruction: string | undefined, tone: DraftTone) => Promise<unknown>;
   onSave: (text: string) => Promise<unknown>;
-}) {
+};
+
+/* The card and its heading stay mounted when a switcher changes the type, so the switch keeps
+   keyboard focus; the body is keyed by type, so one draft's edits never move to another. */
+export function DraftCard({ switcher, ...body }: BodyProps & { switcher?: ReactNode }) {
+  return (
+    <section className="draft-card">
+      <div className="draft-heading">
+        <span className="draft-type-icon">
+          <PenLine size={17} />
+        </span>
+        <div className="draft-title">
+          <h3>{draftLabels[body.type]}</h3>
+          <span className="draft-label">{body.draft ? 'Draft · not sent' : 'Not written yet'}</span>
+        </div>
+        {switcher}
+      </div>
+      <DraftBody key={body.type} {...body} />
+    </section>
+  );
+}
+
+function DraftBody({ type, draft, canEdit, onGenerate, onSave }: BodyProps) {
   const { notify } = useApp();
   const action = useAction();
   const [text, setText] = useState(draft?.text ?? '');
@@ -68,16 +84,7 @@ export function DraftCard({
     }
   };
   return (
-    <section className="draft-card">
-      <div className="draft-heading">
-        <span className="draft-type-icon">
-          <PenLine size={17} />
-        </span>
-        <div className="draft-title">
-          <h3>{draftLabels[type]}</h3>
-          <span className="draft-label">{draft ? 'Draft · not sent' : 'Not written yet'}</span>
-        </div>
-      </div>
+    <>
       {draft ? (
         <>
           <textarea
@@ -143,7 +150,9 @@ export function DraftCard({
               <AiActivity label="Writing your draft…" />
             </div>
           ) : (
-            !canEdit && <p className="draft-hint">No draft yet.</p>
+            <p className="draft-placeholder">
+              {canEdit ? 'The draft will appear here.' : 'No draft yet.'}
+            </p>
           )}
           {canEdit && (
             <div className="draft-controls">
@@ -201,6 +210,6 @@ export function DraftCard({
           {writing && <AiActivity label="Rewriting your draft…" />}
         </form>
       </Modal>
-    </section>
+    </>
   );
 }

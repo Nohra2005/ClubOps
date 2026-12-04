@@ -993,6 +993,14 @@ Reference documents:
 - What: Replace the desktop menu tab with a retracting navigation island that opens on deliberate hover, ignores fly-bys and other activity, and keeps keyboard and touch navigation usable.
 - Done when: pointer intent, retreat, Escape, focus, touch, reduced motion and short-screen checks pass; green CI is merged and deployed with host verification.
 
+### C-73 Approval notification and one-size draft cards
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Stop the approval bar staying over the event page: announce an approval with a notification that fades and can be closed, and keep the record as plain text. Put the WhatsApp announcement/reminder switch inside its card and give the draft cards one size.
+- Done when: no approval bar remains on an approved event, the record shows after a reload, the switch keeps focus, side-by-side draft cards measure the same, and CI is green, merged and deployed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

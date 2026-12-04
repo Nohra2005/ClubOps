@@ -616,3 +616,10 @@ Other audit polish: unavailable historical approver names have an honest fallbac
 | Escape immediately reopens the island while the pointer is still on its upper half | Require leaving the activation region before rearming | `web/src/components/dockIntent.test.ts` upper island Escape case; `web/e2e/dock.spec.ts` hover, dismissal and reentry | covered |
 | A desktop-only hover redesign breaks touch, keyboard focus, reduced motion or underlying page clicks | Keep touch's stationary tap target, immediate keyboard reveal, explicit motion overrides and pointer-transparent collapsed shell | `web/e2e/dock.spec.ts` keyboard, touch, reduced-motion and invisible-overlay cases | covered |
 | Automatic chat/list scrolling is mistaken for a user wheel gesture and dismisses navigation deliberately opened by hover | Ignore internal list scroll while separately handling actual wheel/keyboard/page activity; retain pending and open hover intent during automatic chat updates | `web/src/components/dockIntent.test.ts` programmatic scroll case; `web/e2e/dock.spec.ts` automatic content scrolling | covered |
+
+### C-73 Approval bar and draft cards (number pending #298/#321)
+
+| Failure | Handling | Evidence | Status |
+|---|---|---|---|
+| The approved bar stays stuck over the event page with no way to close it, hiding proposal rows and drafts | Announce with a notification that fades and closes; keep the record as plain text in the event facts | `web/e2e/planning.spec.ts` approval and reload | covered |
+| The announcement/reminder switch floats above its card and the cards beside it have different sizes | Put the switch inside the card, keep it mounted so focus stays, give side-by-side cards one height | `web/e2e/contracts.spec.ts` WhatsApp card toggle (F-711) | covered |

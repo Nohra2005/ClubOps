@@ -32,8 +32,14 @@ test('requires human detail confirmation and pauses for an agent question', asyn
   await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible({
     timeout: 15_000,
   });
+  // C-73: the announcement fades away or closes; only a plain line in the event facts stays.
+  await expect(page.locator('.approve-bar')).toHaveCount(0);
+  await expect(page.locator('.toast')).toHaveCSS('animation-name', /toast-life|none/);
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(page.locator('.toast')).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible();
+  await expect(page.locator('.event-facts')).toContainText('Approved by Alex Morgan');
+  await expect(page.locator('.approve-bar')).toHaveCount(0);
 });
 
 test('a plan with no title says so and keeps Approve off (F-633)', async ({ page }) => {
