@@ -465,6 +465,38 @@ def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, dat
     assert client.get("/api/knowledge?tab=contacts&q=water").json()[0]["section"] == "sponsors"
 
 
+def test_search_finds_a_word_in_another_form_and_an_old_index_is_rebuilt(client: TestClient, data_dir: Path) -> None:
+    """F-687: "communication" found nothing among rules that say "communications"; the index matched exact words."""
+    from clubops.knowhow.backends import open_club_store_backend
+
+    sign_in(client)
+    from tests.factories import rule
+
+    base = rule("kh-osa-comms")
+    comms = base.model_copy(
+        update={
+            "title": "Reach the OSA communications officers",
+            "statement": "Email them.",
+            "details": base.details.model_copy(update={"applies_to": "event"}),
+        }
+    )
+    _approve(client, data_dir, comms)
+    for word in ("communication", "communications", "officer"):
+        found = client.get(f"/api/knowledge?tab=rules&q={word}").json()
+        assert "kh-osa-comms" in {r["item_id"] for r in found}, word
+    # An index built before stemming is rebuilt on open, from the stored facts.
+    store = open_club_store_backend(data_dir, "running-club")
+    for part in (store.general, store.club):
+        part._db.execute("DROP TABLE items_fts")
+        part._db.execute(
+            "CREATE VIRTUAL TABLE items_fts USING fts5(item_id UNINDEXED, content, tokenize = 'unicode61')"
+        )
+        part._db.execute("INSERT INTO items_fts (item_id, content) SELECT item_id, 'x' FROM item_versions")
+    store.close()
+    found = client.get("/api/knowledge?tab=rules&q=communication").json()
+    assert "kh-osa-comms" in {r["item_id"] for r in found}
+
+
 def test_uploaded_documents_are_listed_with_what_they_taught(client: TestClient, data_dir: Path) -> None:
     """F-606: an upload lists its facts using the original file version as the source."""
     sign_in(client)
