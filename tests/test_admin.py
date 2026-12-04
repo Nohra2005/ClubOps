@@ -75,14 +75,31 @@ def test_the_admin_gets_an_admin_session_and_no_club_route(client: TestClient) -
     assert client.get("/api/admin/overview").status_code == 200
 
 
-def test_an_admin_address_that_is_also_a_member_gets_the_admin_session(
+def test_an_address_that_is_admin_and_cabinet_is_asked_which_side_to_test(
     data_dir: Path, scripts: Scripts, google: FakeGoogle, clock: Clock
 ) -> None:
+    """F-718 (J-40): no pick means no cookie and a question; the pick opens only that side; the sides stay apart;
+    switching is signing out and in again; a pick cannot give admin to anyone off the list."""
     both = type(SETTINGS)(**{**SETTINGS.__dict__, "operators": frozenset({PRESIDENT})})
     with make(data_dir, scripts, google, clock, both) as c:
-        sign_in(c, PRESIDENT)
-        assert c.get("/api/me").json()["kind"] == "admin"
+        asked = c.post("/api/auth/dev", json={"email": PRESIDENT}, headers=HEADERS)
+        assert asked.json() == {"kind": "choose", "choices": ["president", "admin"]}
+        assert c.get("/api/me").status_code == 401  # nothing was signed in
+        r = c.post("/api/auth/dev", json={"email": PRESIDENT, "as": "president"}, headers=HEADERS)
+        assert r.json()["kind"] == "member"
+        assert c.get("/api/events").status_code == 200
+        assert c.get("/api/admin/overview").status_code == 403
+        c.post("/api/auth/logout", headers=HEADERS)
+        r = c.post("/api/auth/dev", json={"email": PRESIDENT, "as": "admin"}, headers=HEADERS)
+        assert r.json()["kind"] == "admin"
         assert c.get("/api/events").status_code == 403
+        assert c.get("/api/admin/overview").status_code == 200
+        c.post("/api/auth/logout", headers=HEADERS)
+        # a person who is only on a cabinet list cannot pick admin
+        r = c.post("/api/auth/dev", json={"email": EVENTS, "as": "admin"}, headers=HEADERS)
+        assert r.json()["kind"] == "member"
+        assert c.get("/api/admin/overview").status_code == 403
+        assert c.post("/api/auth/dev", json={"email": PRESIDENT, "as": "root"}, headers=HEADERS).status_code == 422
 
 
 def test_an_address_taken_off_the_admin_list_loses_the_session(

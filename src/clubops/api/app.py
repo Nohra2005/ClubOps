@@ -407,10 +407,12 @@ class RemoveBody(BaseModel):
 
 class GoogleBody(BaseModel):
     credential: str = Field(min_length=10, max_length=5000)
+    as_: Literal["president", "admin"] | None = Field(default=None, alias="as")  # J-40: the pick, when both apply
 
 
 class DevBody(BaseModel):
     email: str
+    as_: Literal["president", "admin"] | None = Field(default=None, alias="as")
 
 
 _HTTP = {
@@ -739,6 +741,19 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         set_session(response, found.member_id, "")
         return {"kind": "admin", "user": {"email": found.email}}
 
+    def pick_role(email: str, wanted: str | None) -> Callable[[Response], dict[str, Any]] | None:
+        """J-40 (D-226): an address on the admin list that is also on a cabinet list is asked which side to test. With
+        no pick it gets ``{kind: "choose"}`` and no cookie; the pick is sent with the same Google proof, so nothing
+        is stored between the two calls. Anyone else keeps the old rule: admin list means admin, else the cabinet."""
+        if not gmail_service.is_operator(email):
+            return None
+        member = members.by_email(email)
+        if member is None or wanted == "admin":
+            return lambda response: start_admin(response, email)
+        if wanted == "president":
+            return lambda response: start_session(response, member)
+        return lambda response: {"kind": "choose", "choices": ["president", "admin"]}
+
     def verified_email(credential: str) -> str | None:
         """The e-mail Google vouches for in this ID token, or None (D-56)."""
         if not config.google_client_id:
@@ -748,8 +763,10 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     @app.post("/api/auth/google")
     def google_sign_in(body: GoogleBody, response: Response) -> dict[str, Any]:
         email = verified_email(body.credential)
-        if email and gmail_service.is_operator(email):
-            return start_admin(response, email)
+        if email:
+            picked = pick_role(email, body.as_)
+            if picked is not None:
+                return picked(response)
         member = members.by_email(email) if email else None
         if member is None:
             raise HTTPException(403, "This account is not on a club's cabinet list. Ask your president to add you.")
@@ -759,8 +776,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def dev_sign_in(body: DevBody, response: Response) -> dict[str, Any]:
         if not config.dev_login:
             raise HTTPException(404, "Not found.")
-        if gmail_service.is_operator(body.email):
-            return start_admin(response, body.email)
+        picked = pick_role(body.email, body.as_)
+        if picked is not None:
+            return picked(response)
         member = members.by_email(body.email)
         if member is None:
             raise HTTPException(403, "No member with this e-mail.")
