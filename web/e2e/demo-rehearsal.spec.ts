@@ -62,7 +62,7 @@ test('rehearses the five-minute demo with explicit fixture provenance', async ({
     async () => {
       fixture.scene.beginOnboarding();
       await go('/setup');
-      await expect(page.getByText('No chat history is required.', { exact: false })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Club setup', exact: true })).toBeVisible();
       expect(fixture.scene.setupCounts).toEqual({ resumes: 0, answers: 0, rejections: 0 });
       await page.getByRole('button', { name: 'Start or resume club setup' }).click();
       await expect(

@@ -39,6 +39,9 @@
     min-width: 140px;
     max-width: 300px;
     margin-left: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--control);
   }
 }
 
@@ -159,6 +162,7 @@
   .app-shell.app-shell--dock .top-search:not(.expanded) {
     flex: 0 0 44px;
     width: 44px;
+    max-width: 44px;
   }
 
   .app-shell.app-shell--dock .top-search:not(.expanded) .top-search-trigger {
