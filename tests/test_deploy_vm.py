@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -40,7 +41,7 @@ def run(tmp_path: Path, image: str = "clubops:2da7823", sha: str = SHA, **env: s
     (fake / "bin").mkdir(parents=True)
     for name, body in {"docker": FAKE_DOCKER, "curl": FAKE_CURL, "tar": "#!/bin/sh\ncat > /dev/null\n"}.items():
         p = fake / "bin" / name
-        p.write_text(body)
+        p.write_text(body, newline="\n")
         p.chmod(0o755)
     (fake / "running").write_text(image + "\n")
     (fake / "log").write_text("")
@@ -55,8 +56,26 @@ def run(tmp_path: Path, image: str = "clubops:2da7823", sha: str = SHA, **env: s
         "CLUBOPS_DEPLOY_WAIT": "0",
         **env,
     }
+    command = ["/usr/bin/env", "bash", str(SCRIPT), sha]
+    if os.name == "nt":
+        git = shutil.which("git")
+        bash = Path(git).parent.parent / "bin" / "bash.exe" if git else None
+        if bash is None or not bash.is_file():
+            pytest.skip("deployment shell tests require Git Bash on Windows")
+        script = tmp_path / SCRIPT.name
+        script.write_text(SCRIPT.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        full_env["PATH"] = os.environ["PATH"]
+        command = [
+            str(bash),
+            "-c",
+            'export PATH="$(cygpath -u "$1"):$PATH"; exec bash "$2" "$3"',
+            "deploy-test",
+            str(fake / "bin"),
+            script.as_posix(),
+            sha,
+        ]
     out = subprocess.run(  # noqa: S603 (fixed repo script, fake tools, synthetic paths)
-        ["/usr/bin/env", "bash", str(SCRIPT), sha],
+        command,
         env=full_env,
         capture_output=True,
         text=True,
