@@ -216,10 +216,6 @@ function HttpInbox() {
   return (
     <>
       <GoogleConnectionPanel service="gmail" />
-      <p className="notice">
-        Checking for new email is free and happens by itself every 30 seconds while this page is
-        open. An AI read starts only after a separate confirmation and may cost money.
-      </p>
       {notice && (
         <p className="notice" role="status">
           {notice} <Link to="/review">Check Review →</Link>{' '}
@@ -241,8 +237,8 @@ function HttpInbox() {
         <div className="panel-header">
           <div>
             <h2>Email</h2>
+            <p>Checks run every 30 seconds while Inbox is open. Paid reads require confirmation.</p>
             <p className="inline-note">
-              Newest first.{' '}
               {checkedAt
                 ? `Last checked ${checkedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
                 : 'Not checked since you opened this page.'}
@@ -297,11 +293,8 @@ function HttpInbox() {
           </div>
         </Resource>
         <div className="mail-links">
-          <Link className="text-button" to="/settings#forwarding">
-            Check forwarding setup →
-          </Link>
-          <Link className="text-button" to="/review">
-            Check Review →
+          <Link className="button" to="/review">
+            Open Review
           </Link>
         </div>
       </section>
@@ -351,25 +344,24 @@ function DemoInbox() {
   return (
     <>
       <PreviewNotice />
-      <section className="panel" aria-label="Waiting email">
+      <section className="panel inbox-waiting" aria-label="Waiting email">
         <div className="panel-header">
           <div>
             <h2>Waiting email</h2>
             <p>Fetching and sender checks are free. AI reads only after you confirm.</p>
           </div>
         </div>
+        <div className="mail-links">
+          <Link className="button" to="/settings#forwarding">
+            Check forwarding and connections
+          </Link>
+        </div>
         <p>
-          Connection: <strong>{state.connection}</strong>.{' '}
-          <Link to="/settings#forwarding">Check forwarding and connections →</Link>
-        </p>
-        <p className="inline-note">
-          The two waiting samples represent messages that already passed server sender checks. They
-          are independent of the verification practice in Settings. No private sender allowlist is
-          displayed.
+          Connection: <strong>{state.connection}</strong>
         </p>
         {canEdit && (
           <details className="preview-scenarios">
-            <summary>Demo read outcomes</summary>
+            <summary className="button">Demo read outcomes</summary>
             <label className="field">
               <span>Next simulated read result</span>
               <select
@@ -437,8 +429,8 @@ function DemoInbox() {
           approved.
         </p>
         <ErrorNotice message={state.error} />
-        <Link className="text-button" to="/review">
-          Review knowledge separately →
+        <Link className="button" to="/review">
+          Open Review
         </Link>
       </section>
       <Modal

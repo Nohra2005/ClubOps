@@ -29,10 +29,6 @@
 .mail-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 28px;
-  margin-top: 8px;
-}
-.mail-links a.text-button {
-  min-height: 44px;
-  font-size: 13px;
+  gap: 8px;
+  margin-block: 12px;
 }

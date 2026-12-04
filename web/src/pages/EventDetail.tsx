@@ -329,12 +329,20 @@ function RunPlanner({ event, onSaved }: { event: EventData; onSaved: () => void 
   return (
     <section className="panel run-planner">
       <div className="panel-header">
-        <div>
-          <h3>The run planner</h3>
-          <p>Route, pace groups, and who is leading the way.</p>
-        </div>
+        <h3>Route and pace groups</h3>
         {canEdit && (
-          <button className="text-button" onClick={() => setEditing(!editing)}>
+          <button
+            className="button"
+            disabled={action.pending}
+            onClick={() => {
+              if (editing) {
+                setLeaders(event.leaders);
+                setRoute(event.route);
+                action.clearError();
+              }
+              setEditing(!editing);
+            }}
+          >
             {editing ? 'Cancel' : 'Edit groups'}
           </button>
         )}
@@ -708,7 +716,6 @@ export default function EventDetail() {
           <>
             <PageHeading
               title={data.title}
-              description={`${formatDate(data.start, true)} · ${formatTime(data.start)}–${formatTime(data.end)} · ${data.venue}`}
               action={
                 <div className="event-heading-actions">
                   <StatusBadge status={data.status} />
@@ -731,15 +738,18 @@ export default function EventDetail() {
             <div className="event-facts">
               <span>
                 <CalendarDays size={14} />
-                {data.start ? formatDate(data.start) : 'Day not set'}
+                {data.start ? formatDate(data.start, true) : 'Day not set'}
               </span>
-              <span>
-                <Clock3 size={14} />
-                {formatTime(data.start)}
-              </span>
+              {data.start && (
+                <span>
+                  <Clock3 size={14} />
+                  {formatTime(data.start)}
+                  {data.end && ` – ${formatTime(data.end)}`}
+                </span>
+              )}
               <span>
                 <MapPin size={14} />
-                {data.venue}
+                {data.venue || 'Venue not set'}
               </span>
               {data.status === 'approved' && data.approved_at && (
                 <span>
@@ -1120,7 +1130,8 @@ export default function EventDetail() {
                   )}
                   {(data.not_needed ?? []).some((r) => !r.lifted) && (
                     <details className="not-needed">
-                      <summary>
+                      <summary className="button">
+                        <ChevronDown size={16} aria-hidden="true" />
                         Not needed for this event (
                         {(data.not_needed ?? []).filter((r) => !r.lifted).length})
                       </summary>
@@ -1191,20 +1202,25 @@ export default function EventDetail() {
                 </p>
                 {hiddenDrafts.length > 0 && (
                   <details className="not-needed">
-                    <summary>Not needed for this event ({hiddenDrafts.length})</summary>
+                    <summary className="button">
+                      <ChevronDown size={16} aria-hidden="true" />
+                      Not needed for this event ({hiddenDrafts.length})
+                    </summary>
                     {hiddenDrafts.map((h) => (
-                      <p key={h.type}>
-                        <strong>{draftLabels[h.type]}</strong>: not needed because{' '}
-                        {h.why.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase())}.{' '}
+                      <div className="hidden-draft-row" key={h.type}>
+                        <p>
+                          <strong>{draftLabels[h.type]}</strong>: not needed because{' '}
+                          {h.why.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase())}.
+                        </p>
                         <button
                           type="button"
-                          className="link-button"
+                          className="button small"
                           aria-label={`Show the ${draftLabels[h.type].toLowerCase()} anyway`}
                           onClick={() => showDraft(h.type)}
                         >
                           Show anyway
                         </button>
-                      </p>
+                      </div>
                     ))}
                   </details>
                 )}

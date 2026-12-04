@@ -183,9 +183,11 @@ function AddMenu({
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const menuId = useId();
   useEffect(() => {
     if (!open) return;
+    menu.current?.querySelector<HTMLButtonElement>('button')?.focus();
     const close = (event: Event) => {
       if (event instanceof KeyboardEvent) {
         if (event.key !== 'Escape') return;
@@ -201,6 +203,7 @@ function AddMenu({
     };
   }, [open]);
   function choose(action: () => void) {
+    trigger.current?.focus();
     setOpen(false);
     action();
   }
@@ -220,9 +223,32 @@ function AddMenu({
         <Plus size={19} />
       </button>
       {open && (
-        <div className="composer-menu" role="menu" id={menuId}>
+        <div
+          className="composer-menu"
+          role="menu"
+          id={menuId}
+          ref={menu}
+          onKeyDown={(event) => {
+            if (event.key === 'Tab') {
+              trigger.current?.focus();
+              setOpen(false);
+              return;
+            }
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const items = [...event.currentTarget.querySelectorAll('button')];
+            const current = items.indexOf(event.target as HTMLButtonElement);
+            const next =
+              event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? items.length - 1
+                  : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+            items[next]?.focus();
+          }}
+        >
           {canUpload && (
-            <button type="button" role="menuitem" onClick={() => choose(onUpload)}>
+            <button type="button" role="menuitem" tabIndex={-1} onClick={() => choose(onUpload)}>
               <Paperclip size={16} />
               <span>
                 Upload a document
@@ -230,7 +256,7 @@ function AddMenu({
               </span>
             </button>
           )}
-          <button type="button" role="menuitem" onClick={() => choose(onPaste)}>
+          <button type="button" role="menuitem" tabIndex={-1} onClick={() => choose(onPaste)}>
             <ClipboardPaste size={16} />
             <span>
               Paste text
@@ -493,11 +519,9 @@ function ChatPanel({
           }}
         />
       )}
-      <p className="compose-note">
-        {mode === 'teach'
-          ? 'Nothing is learned until a cabinet member approves it.'
-          : 'ClubOps answers from your club’s approved knowledge. Check the sources it shows.'}
-      </p>
+      {mode === 'teach' && (
+        <p className="compose-note">A cabinet member must approve what you teach.</p>
+      )}
       <ErrorNotice
         message={action.error}
         retry={
