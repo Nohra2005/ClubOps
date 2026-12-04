@@ -1037,6 +1037,14 @@ Reference documents:
 - What: Follow up on #416. Let a corrected rule be reviewed and approved when the same wording already exists as a tip, explain the scope choices, and verify the resulting event warning.
 - Done when: synthetic Teach, Review, and planning regressions pass and the review path explains how to correct an existing tip.
 
+### C-78 ClubOps interface polish
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Audit the web app and improve section navigation, action affordances, spacing and interface copy.
+- Done when: Related section controls share equal widths and animate smoothly, Calendar controls have room below the connection card, and representative desktop and phone flows pass checks.
+
 ## Joey: calendar, reminders, drafts
 
 
