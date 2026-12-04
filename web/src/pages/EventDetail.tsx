@@ -658,6 +658,14 @@ export default function EventDetail() {
   // One list: each approval is its task (D-304). An old ?tab=approvals link opens the tasks.
   const asked = search.get('tab');
   const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
+  // Back goes to where the person was: from a section, the event itself (its tasks, and the
+  // task that opened the draft); only from the tasks does it leave for all events.
+  const fromTask = search.get('from');
+  const backTo =
+    tab === 'tasks'
+      ? '/events'
+      : `/events/${encodeURIComponent(id)}${fromTask ? `?task=${encodeURIComponent(fromTask)}` : ''}`;
+  const focusTask = tab === 'tasks' ? search.get('task') : null;
   const [editing, setEditing] = useState<false | 'edit' | 'approve'>(false);
   const [rebuild, setRebuild] = useState(false);
   const [askedDetails, setAskedDetails] = useState(false);
@@ -700,14 +708,20 @@ export default function EventDetail() {
   // One WhatsApp card: the announcement before the event, the reminder close to it (toggle).
   const [whatsappKind, setWhatsappKind] = useState<'announcement' | 'reminder'>('announcement');
   const hiddenDrafts = (data?.hidden_drafts ?? []).filter((h) => !shownDrafts.includes(h.type));
+  const tasksShown = !!data && tab === 'tasks';
+  useEffect(() => {
+    // Back from a draft lands on the task that opened it, not the top of the page.
+    if (tasksShown && focusTask)
+      document.getElementById(`task-${focusTask}`)?.scrollIntoView?.({ block: 'center' });
+  }, [tasksShown, focusTask]);
   const reloaded = () => {
     event.reload();
     refresh();
   };
   return (
     <>
-      <Link to="/events" className="back-link">
-        <ArrowLeft size={14} /> All events
+      <Link to={backTo} className="back-link">
+        <ArrowLeft size={14} /> {tab === 'tasks' ? 'All events' : 'Back to event'}
       </Link>
       <Resource
         loading={!data && event.loading}
@@ -919,6 +933,7 @@ export default function EventDetail() {
                       .sort((a, b) => a.due.localeCompare(b.due))
                       .map((task) => (
                         <div
+                          id={`task-${task.task_id}`}
                           className={`task-row${task.state === 'done' ? ' task-done' : ''}`}
                           key={task.task_id}
                         >
@@ -978,6 +993,7 @@ export default function EventDetail() {
                                 onClick={() =>
                                   setSearch({
                                     tab: task.draft_type === 'impact_report' ? 'after' : 'drafts',
+                                    from: task.task_id,
                                   })
                                 }
                               >
