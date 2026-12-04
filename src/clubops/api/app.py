@@ -467,7 +467,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             threading.Thread(
                 target=late.loop, args=(send_late_notes, clock, stop), name="late-tasks", daemon=True
             ).start()
-        if calendar_transport is None:  # the real host, not a test: clear old ClubOps reminder entries once (D-397)
+        if calendar_transport is None:  # the real host, not a test: clear old ClubOps reminder entries once (D-400)
             threading.Thread(target=clean_calendars, name="calendar-clean", daemon=True).start()
         yield
         stop.set()
@@ -1285,7 +1285,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     @app.post("/api/calendar/clean-up")
     def calendar_clean_up(member: Member = Depends(president)) -> dict[str, int]:  # noqa: B008
         """Own club, president only: remove the "Reminder: ..." entries and orphaned entries ClubOps made on the
-        Google calendar. Never touches an entry a person made (D-397)."""
+        Google calendar. Never touches an entry a person made (D-400)."""
         try:
             return calendar_service.remove_stale_entries(member.club_id)
         except CalendarKeyError as exc:
