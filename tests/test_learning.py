@@ -682,7 +682,7 @@ NO_DEC_5_RULE = {
 
 
 def test_a_taught_limit_on_events_is_told_to_be_a_rule_and_arrives_as_one(store: KnowHowStore, tmp_path: Path) -> None:
-    """Christophe's "no events on 5 Dec" was kept as a plain fact, which the rule check never reads (F-467): the
+    """Christophe's "no events on 5 Dec" was kept as a plain fact, which the rule check never reads (F-723): the
     extractor is told a limit on events is a rule, and one that comes back as a rule is a rule card for every club."""
     assert "is a rule, never a decision or a lesson" in TEACH_SYSTEM and TEACH_EXTRACT_VERSION == "learn-teach-v4"
     [p] = capture(store, tmp_path, Provider({"facts": [NO_DEC_5_RULE]}), NO_DEC_5).proposals
