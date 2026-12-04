@@ -56,7 +56,7 @@ export default function Setup() {
             ) : rules.value?.length ? (
               <>{rules.value.length} approved shared AUB rules are available to this club.</>
             ) : (
-              'No approved shared AUB rules are available yet.'
+              'No approved shared rules are available yet.'
             )}{' '}
             Setup answers never create or approve AUB rules.
           </p>

@@ -73,16 +73,16 @@ export default function Settings() {
             <Upload size={14} />
             Club identity
           </a>
-          <a href="#cabinet">
-            <Users size={14} />
-            Cabinet
-          </a>
           {isPresident && (
             <a href="#transition">
               <Users size={14} />
               Cabinet turnover
             </a>
           )}
+          <a href="#cabinet">
+            <Users size={14} />
+            Cabinet
+          </a>
           <a href="#calendar">
             <Link2 size={14} />
             Google Calendar
@@ -300,7 +300,7 @@ export default function Settings() {
             </Resource>
             <div className="form-actions">
               <Link className="button" to="/knowledge?tab=documents">
-                Open Knowledge <ArrowUpRight size={13} aria-hidden="true" />
+                Open Knowledge documents <ArrowUpRight size={13} aria-hidden="true" />
               </Link>
             </div>
           </section>
