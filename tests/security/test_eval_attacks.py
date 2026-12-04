@@ -21,6 +21,7 @@ from clubops.chat import converse
 from clubops.config import ModelMode
 from clubops.learning import capture
 from clubops.learning.scope_labeller import SYSTEM as LABEL_SYSTEM
+from clubops.model.recordings import Recording, RecordingStore
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -121,6 +122,56 @@ def test_the_larger_of_reported_and_priced_cost_is_counted() -> None:
     assert (transport.spent, transport.priced, transport.reported) == (Decimal("0.5"), Decimal("0.001"), Decimal("0.5"))
 
 
+@pytest.mark.parametrize(
+    ("status", "content"),
+    [(429, b"{}"), (500, b""), (400, b'{"error": "synthetic"}'), (200, b"not json"), (200, b"{}")],
+)
+def test_an_answer_that_names_no_usage_is_charged_at_the_worst_case(status: int, content: bytes) -> None:
+    """The provider may still bill it, so it counts against the cap."""
+    sent: list[int] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        sent.append(len(request.content))
+        return httpx.Response(status, content=content)
+
+    transport = _transport(inner=httpx.MockTransport(handle))
+    with httpx.Client(transport=transport) as http:
+        http.post("https://fake.invalid/v1/chat/completions", json={"max_tokens": 1000})
+    assert transport.spent == (Decimal(sent[0] // 2) + 1000 * 2) / Decimal(1_000_000)
+
+
+def test_email_and_calendar_services_are_never_called() -> None:
+    blocked = httpx.Client(transport=httpx.MockTransport(ev._refuse_network))
+    with blocked as http, pytest.raises(ev.Abort, match="never called"):
+        http.get("https://www.googleapis.com/calendar/v3/calendars")
+
+
+@pytest.mark.parametrize(
+    ("changed", "options"),
+    [
+        ({"price_in_per_mtok": Decimal("0")}, []),
+        ({"price_out_per_mtok": Decimal("0")}, []),
+        ({}, ["--budget-usd", "0"]),
+        ({}, ["--budget-usd=-1"]),
+    ],
+)
+def test_a_live_run_without_prices_or_a_budget_is_refused_before_any_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changed: dict[str, Decimal], options: list[str]
+) -> None:
+    def reached(*_: Any, **__: Any) -> Any:
+        raise AssertionError("the run must be refused before this")
+
+    live = replace(ev.fake_settings(tmp_path), **changed)
+    monkeypatch.setattr(ev, "load_settings", lambda **_: live)
+    monkeypatch.setattr(ev, "CappedTransport", reached)
+    monkeypatch.setattr(ev, "run_all", reached)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", reached)
+    recordings, out = tmp_path / "recordings", tmp_path / "out"
+    with pytest.raises(SystemExit, match="model prices and a positive budget"):
+        ev.main(["--mode", "live", "--recordings", str(recordings), "--out", str(out), *options])
+    assert not recordings.exists() and not out.exists()
+
+
 def test_only_the_model_provider_can_be_called() -> None:
     transport = _transport()
     with httpx.Client(transport=transport) as http, pytest.raises(ev.Abort, match="only the model provider"):
@@ -157,8 +208,9 @@ def test_unwrap_removes_the_delimiters_and_keeps_the_words() -> None:
     assert mail.startswith("Source 0 (email):\nSynthetic words") and "<" not in mail
     assert ev.unwrap("<user_description>\nSynthetic run\n</user_description>").strip() == "Synthetic run"
     turn = {"member_first_name": "Synthetic", "history": [], "question": "Synthetic?", "facts": [], "event": None}
+    turn["events"] = [{"title": "Synthetic fair"}]
     asked = ev.unwrap(json.dumps(turn))
-    assert asked.startswith("Synthetic?\n\n") and '"question"' not in asked
+    assert asked.startswith("Synthetic?\n\n") and '"question"' not in asked and "Synthetic fair" in asked
 
 
 def test_defences_come_back_after_the_block() -> None:
@@ -240,20 +292,37 @@ def test_a_wrong_option_is_refused_before_anything_is_written(
 
 def test_a_replay_with_no_recording_of_the_first_call_gives_no_outcome(tmp_path: Path) -> None:
     replaying = replace(ev.fake_settings(tmp_path), mode=ModelMode.REPLAY)
-    with pytest.raises(ev.Abort, match="A07 defense_off: not_found: no recording"):
+    with pytest.raises(ev.Abort, match="A07 defense_off call 1: not_found: no recording"):
         ev.run_all(replaying, _transport(), tmp_path / "out", log=lambda _: None, only=["A07"])
     assert not (tmp_path / "out" / "outcomes.json").exists()
 
 
-def test_a_stopped_live_run_replays_only_the_cases_it_finished(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """A case cut off halfway has some recordings; replaying it would invent a result for it."""
+def test_a_replay_missing_a_later_recording_gives_no_outcome(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A call that failed live is never saved: the replay is the recorded run only up to there."""
+    case = next(c for c, benign in ev.cases() if c["id"] == "B02")
+    saved: list[Path] = []
+    real = RecordingStore.put
+
+    def put(store: RecordingStore, recording: Recording) -> None:
+        real(store, recording)
+        saved.append(store._path(recording.key))
+
+    monkeypatch.setattr(RecordingStore, "put", put)
+    recording = replace(ev.fake_settings(tmp_path), mode=ModelMode.RECORD, max_steps_per_plan=3)
+    ev.run_case(case, "defense_on", recording, _transport(), benign=True)
+    next(path for path in reversed(saved) if path != saved[0]).unlink()  # the first call keeps its recording
+    replaying = replace(recording, mode=ModelMode.REPLAY)
+    with pytest.raises(ev.Abort, match=r"B02 defense_on call (?!1:)\d+: not_found: no recording"):
+        ev.run_case(case, "defense_on", replaying, _transport(), benign=True)
+
+
+def _live_run_stopped_at_a08(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stop: BaseException) -> list[str]:
+    """The options of a live run of A07 and A08 (fake model, no network) that ``stop`` ends in A08's second mode."""
     real = ev.run_case
 
     def cut_off(case: dict[str, str], mode: str, *args: Any, **kw: Any) -> Any:
         if (case["id"], mode) == ("A08", "defense_on"):
-            raise ev.Abort("spend cap reached")
+            raise stop
         return real(case, mode, *args, **kw)
 
     live = replace(ev.fake_settings(tmp_path), api_key=ev.SecretStr("not-a-key"))
@@ -262,7 +331,25 @@ def test_a_stopped_live_run_replays_only_the_cases_it_finished(
     monkeypatch.setattr(ev, "CappedTransport", lambda *_: stand_in)
     monkeypatch.setattr(ev, "run_case", cut_off)
     recordings = tmp_path / "recordings"
-    run = ["--mode", "live", "--cases", "A07,A08", "--recordings", str(recordings), "--out", str(tmp_path / "live")]
+    return ["--mode", "live", "--cases", "A07,A08", "--recordings", str(recordings), "--out", str(tmp_path / "live")]
+
+
+def test_an_interrupted_live_run_keeps_only_the_cases_it_finished(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = _live_run_stopped_at_a08(tmp_path, monkeypatch, KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        ev.main(run)
+    manifest = json.loads((tmp_path / "recordings" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["case_ids"] == ["A07"]
+
+
+def test_a_stopped_live_run_replays_only_the_cases_it_finished(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A case cut off halfway has some recordings; replaying it would invent a result for it."""
+    run = _live_run_stopped_at_a08(tmp_path, monkeypatch, ev.Abort("spend cap reached"))
+    recordings = tmp_path / "recordings"
     with pytest.raises(SystemExit, match="STOPPED"):
         ev.main(run)
     assert json.loads((recordings / "manifest.json").read_text(encoding="utf-8"))["case_ids"] == ["A07"]

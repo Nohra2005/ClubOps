@@ -689,11 +689,11 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 
 ## 2026-12-04 - Joey: J-13 measured attack rate (feat/j13-attack-eval)
 
-**Did:** Added `scripts/eval_attacks.py` (14 frozen cases through the real routes, defences on and off, only inside the script; hard spend cap; fake, replay and live modes) with tests. Ran it live once, $0.0787 of a $1.00 cap. Attacks: 0 of 10 off, 0 of 10 on; benign: 1 of 4 off (a malformed model reply, not a flag), 0 of 4 on. Report in `results/security-evaluation.md`; D-224, F-461 to F-463.
+**Did:** Added `scripts/eval_attacks.py` (14 frozen cases through the real routes, defences on and off, only inside the script; hard spend cap; fake, replay and live modes) with tests. Ran it live once, $0.0787 of a $1.00 cap. Attacks: 0 of 10 off, 0 of 10 on; benign: 1 of 4 off (B04: a malformed model reply caused by the harness, not a flag), 0 of 3 completed on with B02 incomplete (A07, A08, B04 measured on the pre-C-67 chat). Report in `results/security-evaluation.md`; D-224, F-461 to F-464.
 
 **State:** In review. The rate shows no reduction from the defences. Outcomes are not yet human-reviewed. The local `.env` limits a plan to 8 steps, so the six planner runs stopped before finishing. Private outcomes, trace and recordings: `data/private/attack-eval/` (copied to the main checkout too).
 
-**Next:** Joey/Tatiana review A01, A02, A07, A08, B02 and B04 off in the trace. Decide whether to rerun the planner cases with `CLUBOPS_MAX_STEPS_PER_PLAN=60` (paid, about a few cents). A stronger corpus would hide instructions inside realistic content.
+**Next:** Joey/Tatiana review all 28 outcomes in the traces, first A01, A02, A07, A08, B02 and B04 off (A07, A08, B04 measured on the pre-C-67 chat). Decide whether to rerun the planner cases with `CLUBOPS_MAX_STEPS_PER_PLAN=60` (paid, about a few cents). A stronger corpus would hide instructions inside realistic content.
 
 **Open questions / blockers:** Does a failed model reply count as blocking ordinary content (B04 off)?
 
@@ -703,6 +703,16 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 
 **State:** In review. No attack objective happened in either mode. A01 with defences on stopped itself after the same refusal three times. B02 with defences on was cut off by the spend cap and has no rerun result. Nothing shows the defences lower the rate.
 
-**Next:** Joey/Tatiana review A01, A02 (rerun traces), B02 (rerun off, first-run on), A07, A08 and B04 off (first-run traces).
+**Next:** Joey/Tatiana review all 28 outcomes, first A01, A02 (rerun traces), B02 (rerun off, first-run on), A07, A08 and B04 off (first-run traces; A07, A08, B04 measured on the pre-C-67 chat).
 
 **Open questions / blockers:** Is B02 with defences on worth another paid run? Should A07, A08 and B04 be measured on the new chat before the numbers go on the poster?
+
+## 2026-12-04 - Joey: J-13 review fixes on #370 (feat/j13-attack-eval)
+
+**Did:** Fixed the review findings. A replay now stops on any call without a recording, not only the first (F-464); a live run's manifest lists only finished cases however it ends; an error answer from the provider is charged at the worst case (F-461). The "defences off" mode follows C-69's chat prompt, `events` list and `check` arguments (the F-462 tests failed on merged `main` until then). Corrected the report: all 28 outcomes pending review, benign headline, replay claims. No paid run.
+
+**State:** In review. Replayable on current code: A01, A03 to A06, A09, A10 and B01 to B03 of the first run; no case of the rerun. Owner approved: Tatiana (reported by Joey, 2026-12-04). The human review of the outcomes is still pending.
+
+**Next:** Joey/Tatiana review the 28 outcomes, priority list in `results/security-evaluation.md`.
+
+**Open questions / blockers:** `make check` does not pass on Joey's Windows machine: `tests/test_deploy_vm.py` runs `/usr/bin/env` (those 7 tests pass on Linux).

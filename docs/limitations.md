@@ -159,7 +159,8 @@ claimed fixed until it is merged and deployed.
   model, one run: 0 succeeded with the defences off or on. The planner cases were rerun with 60 steps: one attack run
   (A01, defences on) still stopped itself before finishing, and the $0.15 spend cap cut off B02 with the defences on,
   so the benign planner case has no full comparison. The chat cases (A07, A08, B04) were measured on the old chat; the
-  conversational chat (C-67) that replaced it is not measured. Outcomes are not yet reviewed by a person
+  conversational chat (C-67) that replaced it is not measured. None of the 28 outcomes is reviewed by a person yet.
+  A failed model reply is not recorded, so a replay cannot repeat four cases of the first run or any case of the rerun
   ([results/security-evaluation.md](../results/security-evaluation.md)).
 
 ## Operations
