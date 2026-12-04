@@ -151,7 +151,7 @@ claimed fixed until it is merged and deployed.
 
 - Which drafts show is decided only from recorded facts (sponsors, funding, audience, organizer). A fact nobody recorded hides nothing, and a draft the cabinet needs that a fact hides (a poster for an outside race) is one click away under "Show" (F-390).
 - The expense sheet download fills only the club, event and date. Items, quantities, prices, retailers and sponsor names are not recorded anywhere, so the cabinet types them into the sheet (F-391).
-- A limit on events taught in chat ("no events on 5 Dec") is only applied to plans if the model records it as a rule when it reads the teaching (F-723, D-406). If it records a plain fact instead, the Review card says "fact", not "rule", and the president should reject it and teach it again. A club habit such as "remind the cabinet to bring speakers" is a habit the planner model matches to the event by its wording, so an event of another kind (a 5K charity run, not a weekly run) may not get it.
+- A limit on events taught in chat ("no events on 5 Dec") is only applied to plans if the model records it as a rule when it reads the teaching (F-467, D-228). If it records a plain fact instead, the Review card says "fact", not "rule", and the president should reject it and teach it again. A club habit such as "remind the cabinet to bring speakers" is a habit the planner model matches to the event by its wording, so an event of another kind (a 5K charity run, not a weekly run) may not get it.
 
 
 ## Evaluation
