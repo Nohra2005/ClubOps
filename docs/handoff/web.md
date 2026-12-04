@@ -1701,6 +1701,26 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Next:** green PR CI, merge, deploy and verify.
 
 
+## 2026-12-04 - Christophe (C-53 professor walkthrough)
+
+**Did:** read all eleven supplied grading slides and inspected their rendered layout. Added web/PROFESSOR_WALKTHROUGH.md: complete 120-minute review, first-ten-minute result/baseline/recovery, concrete synthetic app inputs/checkpoints, actual local replay commands, fresh-case time, two-minute welcome script, fifteen minutes of planned backup chapters, preparation priorities and separate ten-minute defense. Linked it from the owned grading guide and historical demo script.
+
+**State:** documentation preparation only; release card, videos, final live rehearsal and owner-supplied final evaluation/trace evidence remain pending. No model calls, production changes or invented results. Validation is recorded in the PR. C-53 stays doing because its wider acceptance is unfinished.
+
+**Next:** fill the release card from the exact frozen deployment and record V00-V02 after rehearsing the main event and failure recovery.
+
+**Open questions / blockers:** professor login/access and final owner evidence need observation; the guide explicitly handles missing results, provider delivery, outdated chat scores and absent volunteer/pilot studies. Decision number follows the existing allocation request; no number outside Christophe's block was taken.
+
+**Validation / PR:** #401, initial head 17416dd4. All 11 schedule blocks total 120 minutes; all 35 local links resolve. Prettier, whitespace, root lint/format/types/schema/task/Bandit checks pass. Full Python coverage run: 1,684 passed, one skipped, seven failures in test_deploy_vm.py because /usr/bin/env is absent on Windows; coverage 94.59%. Those seven platform failures are already recorded in earlier handoffs. No source behavior changed. GitHub connector creation returned 403; authenticated CLI created the PR. T3 PR linking is unavailable. PR remains unmerged pending CI.
+
+## 2026-12-04 (evening) - Christophe (C-53 walkthrough, revised)
+
+**Did:** rewrote web/PROFESSOR_WALKTHROUGH.md from Christophe's answers: real Running Club on production, professor signed in as president with his own Gmail, everything allowed except submitting the OSA form, pressing Hand over now or sending real messages. Nine parts in a chain (finished event, Chat, plan a suggested run event, paperwork and form filler, teaching through Review, handover, trust and costs, 18 free minutes, clean-up), each opened by a 1-2 minute video. Moved team material to web/WALKTHROUGH_PREP.md: decisions and assistant defaults, placeholders, owner checklists, video table with speakers, V0/V8 scripts, final timed check and the presentation plan.
+
+**State:** guide text ready; placeholders (video links, contact, example event titles, form filler status, final evaluation line, two screenshots) wait for the team. Not yet checked step by step on production.
+
+**Next:** add the professor's Gmail as president and to Google test users; Grafana viewer login; confirm a president can assign a handover interview to themselves; record V0-V8; timed final check on Saturday before 18:00.
+
 ## 2026-12-04 - Christophe (C-72 live operations acceptance)
 
 **Did:** merged #396 after all nine checks passed, deployed the tested merged monitoring revision, and installed 52 Grafana widgets in six sections. A public authenticated check on 4 December at 16:35 UTC passed every panel query, inventory/report reads and observer availability. ClubOps login and Grafana login are 200; unauthenticated ClubOps API and Grafana dashboard API are 401. Grafana login took 0.73 seconds in this observation. Receipt: `web/observability/live/c72-production-check.json`; no real club identities, paid calls or production data mutations.
