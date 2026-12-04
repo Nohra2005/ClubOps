@@ -741,6 +741,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 "setup_complete": member.club_id in SET_UP_BEFORE_C21 or setup_service.complete(member.club_id),
             },
             "term": turnover.term_of(member),
+            "handover_accepted": [
+                invite_view(i)
+                for i in invites.listing(clock(), member.club_id)
+                if i["status"] == "accepted" and (member.role is Role.PRESIDENT or i["outgoing_id"] == member.member_id)
+            ],
             "counts": {
                 "overdue_events": sum(e["overdue_tasks"] > 0 for e in events),
                 "review": pending,

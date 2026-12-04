@@ -1,19 +1,12 @@
-import { useLocation } from 'react-router';
 import { useApp } from '../AppContext';
-import { useAction, useResource } from '../hooks';
+import { useAction } from '../hooks';
 import { ErrorNotice } from './ui';
 
 /** The notice an outgoing officer (or the president) sees once a successor accepted: "you may leave now". */
 export function HandoverNotice() {
   const { api, me } = useApp();
-  const { pathname } = useLocation();
   const action = useAction();
-  const invites = useResource(
-    () => api.handoverInvites(),
-    [api.mode, me.user.member_id, pathname],
-    true,
-  );
-  const accepted = (invites.value ?? []).filter((i) => i.status === 'accepted');
+  const accepted = me.handover_accepted ?? [];
   if (api.mode !== 'http' || accepted.length === 0) return null;
   return (
     <section className="handover-notice" role="status" aria-label="Handover accepted">

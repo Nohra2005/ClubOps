@@ -74,6 +74,11 @@ def test_accept_then_leave_swaps_the_role_and_signs_the_outgoing_officer_out(app
     assert done.status_code == 200 and done.json()["status"] == "accepted"
     assert accept(c, token, NEW["email"]).status_code == 200  # a second click is harmless
     assert [i["status"] for i in c.get("/api/handover-invites").json()] == ["accepted"]  # the notice for Leave
+    notice = c.get("/api/me").json()["handover_accepted"]  # what the "you may leave now" banner reads
+    assert [n["invite_id"] for n in notice] == [invite["invite_id"]]
+    sign_in(c, "tp01@mail.aub.edu")
+    assert len(c.get("/api/me").json()["handover_accepted"]) == 1  # the president sees it too
+    sign_in(c, "te02@mail.aub.edu")
     left = c.post(f"/api/handover-invites/{invite['invite_id']}/leave", headers=HEADERS)
     assert left.json() == {"left": True, "session_ended": True}
     assert c.get("/api/me").status_code == 401

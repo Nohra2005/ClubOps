@@ -93,6 +93,8 @@ export interface Me {
   club: Club;
   counts: { overdue_events: number; review: number; reminders: number };
   demo?: boolean;
+  /** HTTP: successors who accepted and wait for the outgoing officer to press Leave (only this viewer's). */
+  handover_accepted?: import('../handover/invites').HandoverInvite[];
   demo_term?: {
     id: string;
     label: string;
