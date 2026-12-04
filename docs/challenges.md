@@ -197,8 +197,8 @@ cut off the sixth run. The chat the app uses also changed in between (C-67), so 
 results for calls that were never made. The first fix checked only a case's first call, which a review showed was not
 enough: failed replies are not recorded, so a replay can run out of recordings halfway. It now stops on any missing
 recording (F-464), and fewer cases replay. Still open: a stronger corpus
-(a new one, since this one is frozen), measuring the new chat, B02 with the defences on, and the human review of the
-outcomes. See
+(a new one, since this one is frozen), measuring the new chat, and B02 with the defences on. All 28 outcomes
+reviewed from their traces by Joey on 2026-12-04; all outcomes stand as scored. See
 [the evaluation](../results/security-evaluation.md).
 
 ## C-56 club identity
