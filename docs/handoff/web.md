@@ -1735,3 +1735,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Followed up merged #416. A corrected rule can be approved separately when its wording matches an older tip. Review and Knowledge explain how to re-teach and choose event checking. An existing tip keeps its reviewed history.
 
 **State:** Synthetic Teach, Review and rule-judge regression verifies the matching date warns and the next day does not. Provider classification and deployed behavior require separate live verification.
+
+## 2026-12-05 - Christophe (C-77 past planner starts)
+
+**Did:** The web planner checks clearly proposed starts before starting a plan, sending a date answer, or confirming structured details. It uses Beirut date and time and asks for a replacement in the same form with the original input still editable. The demo uses its fixed fixture date.
+
+**State:** Web checks and desktop and phone coverage exercise past dates, elapsed same-day starts and successful corrections. C-77 is in review.
+
+**Next:** Wait for green CI. Tatiana has the follow-up in #425 to check the planner's resolved start before saving, including free-text dates that the browser cannot interpret and dates that pass while a run waits.

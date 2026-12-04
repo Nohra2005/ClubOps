@@ -9,6 +9,13 @@ test('requires human detail confirmation and pauses for an agent question', asyn
   await expect(page.getByRole('heading', { name: "Let's check the details." })).toBeVisible();
   await page.getByRole('spinbutton', { name: /Budget/ }).fill('0');
   await page.getByRole('checkbox', { name: /I checked the details/ }).check();
+  const date = page.getByLabel(/^Date/);
+  const originalDate = await date.inputValue();
+  await date.fill('2026-10-21');
+  await page.getByRole('button', { name: 'Confirm details', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('21 Oct was yesterday');
+  await expect(page.getByPlaceholder('Your answer')).toHaveCount(0);
+  await date.fill(originalDate);
   await page.getByRole('button', { name: 'Confirm details', exact: true }).click();
   await expect(page.getByPlaceholder('Your answer')).toBeVisible();
   await expect(page.locator('.agent-question')).toContainText('Will there be prizes?');

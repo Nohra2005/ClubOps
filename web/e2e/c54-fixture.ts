@@ -1,7 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test';
 import { clubs, createWorkspace } from '../src/api/fixtures';
 export const description =
-  'Synthetic campus run on November 20 at Green Field, 30 AUB students, free, no expenses.';
+  'Synthetic campus run next Thursday at Green Field, 30 AUB students, free, no expenses.';
 const firstQuestion = 'What time should the synthetic event start?';
 export const nextQuestion = 'Which synthetic venue should we use?';
 

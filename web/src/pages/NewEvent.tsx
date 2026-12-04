@@ -13,6 +13,8 @@ import { PageHeading, ErrorNotice, Modal } from '../components/ui';
 import { AiActivity } from '../components/AiActivity';
 import { useAction } from '../hooks';
 import { LimitedTextarea } from '../components/LimitedTextarea';
+import { DEMO_TODAY } from '../api/fixtures';
+import { pastStartInText, pastStartQuestion } from './plannerDate';
 
 export const activePlanKey = (clubId: string, memberId: string) =>
   `clubops.active-plan.${clubId}.${memberId}`;
@@ -61,6 +63,7 @@ export default function NewEvent() {
   const [following, setFollowing] = useState(false);
   const follow = useRef<Follow | undefined>(undefined);
   const [formError, setFormError] = useState('');
+  const [startDateError, setStartDateError] = useState('');
   const [checked, setChecked] = useState(false);
   const action = useAction();
   useEffect(() => {
@@ -137,9 +140,14 @@ export default function NewEvent() {
     };
   }, [api, runId, pollRevision]);
   if (!canEdit) return <Navigate to="/events" replace />;
+  const plannerNow = () =>
+    api.mode === 'demo' ? new Date(`${DEMO_TODAY}T00:00:00+03:00`) : new Date();
   async function start(confirmedSeparateRun = false) {
     if (startUnconfirmed && !confirmedSeparateRun) return;
     setSeparateRun(false);
+    const pastStart = pastStartInText(description, plannerNow());
+    setStartDateError(pastStart ?? '');
+    if (pastStart) return;
     storage.setItem(startRecoveryKey, 'yes');
     const result = await action.run(async () => {
       try {
@@ -241,6 +249,7 @@ export default function NewEvent() {
                 placeholder="A sunset 5K next Thursday, about 30 people, with coffee afterward…"
                 value={description}
                 onChange={(e) => {
+                  setStartDateError('');
                   setDescription(e.target.value);
                   storage.setItem(descriptionKey, e.target.value);
                 }}
@@ -261,8 +270,8 @@ export default function NewEvent() {
               </button>
             </div>
             <ErrorNotice
-              message={action.error}
-              retry={startUnconfirmed ? undefined : () => start()}
+              message={startDateError || action.error}
+              retry={startDateError || startUnconfirmed ? undefined : () => start()}
             />
             {startUnconfirmed && (
               <div className="notice warning" role="status">
@@ -302,7 +311,9 @@ export default function NewEvent() {
               className="panel"
               onSubmit={(e) => {
                 e.preventDefault();
-                const error = validateEventFields(fields);
+                const error =
+                  pastStartQuestion(fields.date, fields.time, plannerNow()) ??
+                  validateEventFields(fields);
                 setFormError(error ?? '');
                 if (!error) answer(JSON.stringify(fields));
               }}
@@ -313,7 +324,14 @@ export default function NewEvent() {
                   <p>Yellow values were guessed. Check them before confirming.</p>
                 </div>
               </div>
-              <EventFieldsForm fields={fields} origins={run.origins} onChange={setFields} />
+              <EventFieldsForm
+                fields={fields}
+                origins={run.origins}
+                onChange={(next) => {
+                  setFormError('');
+                  setFields(next);
+                }}
+              />
               <label className="check-line">
                 <input
                   type="checkbox"
@@ -345,6 +363,7 @@ export default function NewEvent() {
               }}
               error={action.error}
               onAnswer={answer}
+              validateAnswer={(text, question) => pastStartInText(text, plannerNow(), question)}
               resumeSameRun={api.mode === 'http'}
               onContinue={async () => {
                 if (unconfirmedAction) return;
