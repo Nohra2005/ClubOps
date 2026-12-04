@@ -196,3 +196,21 @@ def test_audience_counts_each_address_once_and_says_unknown_when_it_cannot_tell(
     assert count_audience(["Undisclosed recipients"]) is None  # Bcc: nothing is visible
     assert count_audience([]) is None
     assert count_audience([""]) is None
+
+
+def test_a_forward_with_an_empty_subject_is_still_read(tmp_path: Path) -> None:
+    mail = EmailMessage()
+    mail["From"] = "cabinet@example.test"
+    mail["To"] = "clubops.agent+running-club@gmail.com"
+    mail["Subject"] = "FW:"
+    mail.set_content(
+        "________________________________\n"
+        "From: OSA Office <osa@example.test>\n"
+        "Sent: Friday, December 4, 2026 7:01:00 PM\n"
+        "To: Synthetic Officer <officer@example.test>\n"
+        "Subject:\n\n"
+        "Proposals are due ten days before the event.\n"
+    )
+    ledger = InboxLedger(tmp_path / "private" / "inbox-guards.db")
+    checked = check_forward(mail.as_bytes(), "running-club", {"cabinet@example.test"}, {"osa@example.test"}, ledger)
+    assert checked.reason is None and "ten days" in checked.content

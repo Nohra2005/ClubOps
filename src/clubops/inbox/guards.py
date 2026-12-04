@@ -23,7 +23,7 @@ _TAG = re.compile(r"^clubops\.agent\+([a-z0-9-]+)@gmail\.com$", re.IGNORECASE)
 _FORWARD_MARKER = re.compile(
     r"(?im)^\s*(?:-{2,}\s*(?:forwarded message|original message)\s*-{2,}|begin forwarded message:|_{5,})\s*$"
 )
-_HEADER = re.compile(r"(?im)^(from|subject|date|sent|to|cc|message-id):\s*(.+)$")
+_HEADER = re.compile(r"(?im)^(from|subject|date|sent|to|cc|message-id):[ \t]*(.*)$")
 _QUOTE = re.compile(r"(?m)^(?:>|On .+ wrote:|From: .+)$")
 
 
