@@ -369,7 +369,8 @@ export function KnowledgeFact() {
               {api.mode === 'http' && item.status === 'may_be_outdated' && (
                 <p className="notice warning">
                   This fact's end date has passed; it is not used for current planning.
-                  {item.scope === 'aub' && ' Ask the ClubOps admin about updating this shared fact.'}
+                  {item.scope === 'aub' &&
+                    ' Ask the ClubOps admin about updating this shared fact.'}
                 </p>
               )}
               <RestoreFact

@@ -162,8 +162,8 @@ function DemoForwarding() {
       </div>
       <ol className="forwarding-steps">
         <li>
-          Ask the president or the ClubOps admin for your club’s actual +tag address. The address above is an
-          example only.
+          Ask the president or the ClubOps admin for your club’s actual +tag address. The address
+          above is an example only.
         </li>
         <li>
           In Outlook, open Settings → Mail → Rules and add a rule for the OSA senders your president

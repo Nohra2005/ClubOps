@@ -84,8 +84,13 @@ test('the admin renames, archives and restores a club; a member never reaches ad
   const member = await browser.newContext();
   await signIn(member.request, `${club}@example.com`);
   const memberPage = await member.newPage();
+  const memberErrors: string[] = [];
+  memberPage.on('console', (m) => m.type() === 'error' && memberErrors.push(m.text()));
+  memberPage.on('pageerror', (e) => memberErrors.push(e.message));
   await memberPage.goto('/admin');
   await expect(memberPage).toHaveURL(/\/events$/);
+  await expect(memberPage.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(memberErrors.filter((e) => e.includes('App context'))).toEqual([]);
 
   await signIn(context.request, ADMIN);
   await page.goto('/admin/clubs');

@@ -37,7 +37,10 @@ export default function ClubRequest({
         {sent ? (
           <div role="status">
             <h3>Request received</h3>
-            <p>The ClubOps admin will review your club request and e-mail you the decision. Sign in after approval.</p>
+            <p>
+              The ClubOps admin will review your club request and e-mail you the decision. Sign in
+              after approval.
+            </p>
           </div>
         ) : (
           <>

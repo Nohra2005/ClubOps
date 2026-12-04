@@ -76,7 +76,7 @@ export default function AdminApp() {
     const member =
       me.error === "You don't have permission for this action." || me.error?.includes('admin');
     return member ? (
-      <Navigate to="/events" replace />
+      <LeaveForClub />
     ) : (
       <div className="boot">
         <h1>Let's get you connected.</h1>
@@ -229,4 +229,11 @@ export function Reason({
       <small>{hint}</small>
     </label>
   );
+}
+
+/** A member's workspace runs under the club provider, which is set up on page load; a client-side redirect would
+ * render it without one, so leave /admin with a full load. */
+function LeaveForClub() {
+  useEffect(() => window.location.replace('/events'), []);
+  return null;
 }

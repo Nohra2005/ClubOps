@@ -1394,7 +1394,7 @@ Reference documents:
 ### J-38 Platform admin dashboard
 
 - Owner: joey
-- Status: doing
+- Status: review
 - Needs: none
-- What: One ClubOps admin above every president (D-214): the host's operator list signs in to an admin session with no club and `/admin` screens (Overview, Requests, Clubs, Platform, Activity) in the Frost theme. The admin approves new-club requests (confirming the Google test user) or rejects them with a reason; the requester is e-mailed through the ClubOps Gmail account's new `gmail.send` permission (D-215) and sees the outcome on Login. Clubs get a registry with rename, archive and restore (D-216) and an admin activity log; the admin can remove a cabinet account but never the president. No join-a-club requests. Cross-owner change in Tatiana's backend and Christophe's web app, agreed by both (4 Dec). Follow-up, not built: restoring AUB-wide facts from Platform (no route exists today).
-- Done when: F-438 to F-447 regression tests pass; `make check` and the web check pass; the admin live end-to-end test passes on desktop and phone; backend and web PRs reviewed.
+- What: One ClubOps admin above every president (D-214): the host's operator list signs in to an admin session with no club and `/admin` screens (Overview, Requests, Clubs, Platform, Activity) in the Frost theme. The admin approves new-club requests (confirming the Google test user) or rejects them with a reason; the requester is e-mailed with J-39's `send_notice` (D-215) and sees the outcome on Login. Clubs get a registry with rename, archive and restore (D-216) and an admin activity log; the admin can remove a cabinet account but never the president. No join-a-club requests. Cross-owner change in Tatiana's backend and Christophe's web app, agreed by both (4 Dec). Follow-up, not built: restoring AUB-wide facts from Platform (no route exists today).
+- Done when: the F-438 to F-444, F-446 and F-447 regression tests pass; `make check` and the web check pass; the admin live end-to-end test passes on desktop and phone; the PR is reviewed.
