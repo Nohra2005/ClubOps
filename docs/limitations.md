@@ -299,3 +299,8 @@ admin is a host setting and a restart. Approving a club still needs the admin to
 user by hand first (Testing mode, D-122); the app can only ask for that confirmation. Archiving is the only way to
 retire a club: nothing is deleted from the app. Restoring AUB-wide facts from Platform is not built (no route exists).
 Decision e-mails were tested against a fake Google only; the real account must be reconnected once to allow sending.
+
+An address that is both admin and cabinet (the instructor's test account, J-40) is asked which side to open after
+sign-in; there is no switch inside the app, so changing side means signing out and in again. The chooser appears only
+for such addresses; everyone else signs in as before.
+

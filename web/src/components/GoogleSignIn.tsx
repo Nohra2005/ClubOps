@@ -3,6 +3,7 @@ import { createApi } from '../api';
 import { loadGoogleIdentity } from '../google-identity';
 import { signInAndLand } from '../admin/landing';
 import { ErrorNotice } from './ui';
+import { useRoleChoice } from './RoleChoice';
 
 export function GoogleSignIn({
   clientId,
@@ -15,6 +16,9 @@ export function GoogleSignIn({
   onSuccess?: () => void;
   pendingLabel?: string;
 }) {
+  const role = useRoleChoice();
+  const roleRef = useRef(role.choose);
+  roleRef.current = role.choose;
   const handlers = useRef({ onCredential, onSuccess });
   handlers.current = { onCredential, onSuccess };
   const container = useRef<HTMLDivElement>(null);
@@ -43,7 +47,11 @@ export function GoogleSignIn({
                 await handlers.current.onCredential(credential);
                 if (active) handlers.current.onSuccess?.();
               } else {
-                await signInAndLand(() => createApi().signInGoogle(credential), { credential });
+                await signInAndLand(
+                  (as) => createApi().signInGoogle(credential, as),
+                  { credential },
+                  roleRef.current,
+                );
               }
             } catch (cause) {
               if (active)
@@ -83,6 +91,7 @@ export function GoogleSignIn({
         aria-busy={pending}
         style={{ pointerEvents: pending ? 'none' : undefined }}
       />
+      {role.node}
       {!ready && !error && <p role="status">Loading Google sign-in…</p>}
       {pending && <p role="status">{pendingLabel}</p>}
       <ErrorNotice message={error} />

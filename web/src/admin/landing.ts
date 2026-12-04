@@ -17,13 +17,24 @@ export function requestStatusText(found: {
 
 /** Sign in, then open the admin dashboard for the admin and the club workspace for everyone else. A refused
  * sign-in looks up the person's own club request, so a requester sees Pending or the rejection reason. */
+export type Side = 'president' | 'admin';
+
+export function isChoose(value: unknown): boolean {
+  return (
+    typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'choose'
+  );
+}
+
 export async function signInAndLand(
-  signIn: () => Promise<unknown>,
+  signIn: (as?: Side) => Promise<unknown>,
   proof: { credential: string } | { email: string },
+  choose?: () => Promise<Side>,
 ): Promise<void> {
   let value: unknown;
   try {
     value = await signIn();
+    // J-40: an address that is both admin and cabinet is asked which side to test, then signs in as that side
+    if (isChoose(value) && choose) value = await signIn(await choose());
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 403) {
       const found = await createApi().myClubRequest(proof);

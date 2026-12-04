@@ -266,17 +266,20 @@ export class ApiClient {
       clubId,
     );
   }
-  signInGoogle(credential: string) {
+  signInGoogle(credential: string, as?: 'president' | 'admin') {
     if (this.mode !== 'http')
       return Promise.reject(new ApiError('Use the demo workspace to preview ClubOps.', 501));
     if (!credential.trim())
       return Promise.reject(new ApiError('Please choose a Google account to continue.', 422));
-    return this.post<unknown>('/auth/google', { credential });
+    return this.post<unknown>('/auth/google', as ? { credential, as } : { credential });
   }
-  signInDev(email: string) {
+  signInDev(email: string, as?: 'president' | 'admin') {
     if (this.mode !== 'http' || !email.trim())
       return Promise.reject(new ApiError('Enter a local cabinet test email.', 422));
-    return this.post<unknown>('/auth/dev', { email: email.trim() });
+    return this.post<unknown>(
+      '/auth/dev',
+      as ? { email: email.trim(), as } : { email: email.trim() },
+    );
   }
   logout() {
     if (this.mode !== 'http') return Promise.resolve();

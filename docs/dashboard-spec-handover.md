@@ -35,3 +35,6 @@ the admin activity log (`cancel_invite`, `set_president`).
 7. **Expiry and stuck handovers.** A list of accepted invitations where the outgoing officer has not pressed
    Leave for N days, with a nudge button.
 8. **Backups before changes.** The deploy script already backs up the databases; a restore should do the same.
+
+9. **Test-account view (J-40).** List the addresses that are both on `CLUBOPS_OPERATOR_EMAILS` and a cabinet list, so the
+   host sees who gets the "president or admin" question, and add/remove an address without editing `.env`.
