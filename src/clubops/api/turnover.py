@@ -80,7 +80,7 @@ class DraftBody(BaseModel):
     revision: int = Field(ge=0)
     draft_id: str | None = Field(default=None, max_length=80)
     label: str = Field(max_length=200)
-    start_date: str = Field(default="", max_length=10)  # blank: today (there is no date system, D-381)
+    start_date: str = Field(default="", max_length=10)  # blank: today (there is no date system, D-383)
     end_date: str = Field(default="", max_length=10)  # blank: a year later
     officers: list[OfficerBody] = Field(max_length=50)
     keep_advisers: list[str] | None = Field(default=None, max_length=50)
