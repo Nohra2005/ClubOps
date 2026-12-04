@@ -137,6 +137,8 @@ MUTATING: dict[tuple[str, str], str] = {
     ("DELETE", "/api/cabinet"): "president",
     ("POST", "/api/club/logo"): "president",
     ("DELETE", "/api/club/logo"): "president",
+    ("POST", "/api/model-key"): "president",
+    ("DELETE", "/api/model-key"): "president",
     ("POST", "/api/roles"): "president",
     ("PATCH", "/api/roles/{key}"): "president",
     ("DELETE", "/api/roles/{key}"): "president",

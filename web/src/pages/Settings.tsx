@@ -2,11 +2,13 @@ import RoleSettings from '../roles/RoleSettings';
 import ClubIdentity from '../components/ClubIdentity';
 import DocumentActions from '../components/DocumentActions';
 import GoogleConnectionPanel from '../components/GoogleConnectionPanel';
+import ModelKeyPanel from '../components/ModelKeyPanel';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   ArrowUpRight,
   BarChart3,
+  KeyRound,
   FileText,
   Link2,
   Mail,
@@ -62,6 +64,12 @@ export default function Settings() {
       )}
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
+          {api.mode === 'http' && (
+            <a href="#ai-key">
+              <KeyRound size={14} />
+              AI provider key
+            </a>
+          )}
           <a href="#identity">
             <Upload size={14} />
             Club identity
@@ -88,6 +96,7 @@ export default function Settings() {
           </a>
         </nav>
         <div className="settings-sections">
+          <ModelKeyPanel />
           <ClubIdentity key={me.club.id} />
           {isPresident && (
             <section className="panel" id="transition">
