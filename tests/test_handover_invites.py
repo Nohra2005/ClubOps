@@ -250,3 +250,11 @@ def test_the_invitation_is_e_mailed_from_the_clubops_account_when_it_can_send(
         monkeypatch.setattr(GmailService, "send_notice", refuse)
         failed = c.post(url, json={"interview_id": interview["id"], **NEW}, headers=HEADERS).json()
         assert failed["email_sent"] is False and failed["email_problem"] == "not connected" and failed["link"]
+
+
+def test_inviting_an_e_mail_already_on_the_cabinet_is_refused_with_a_plain_sentence(app_client: Client) -> None:  # noqa: F811
+    c, _, officer = app_client
+    interview = start(c, officer)
+    body = {"interview_id": interview["id"], "name": "Test President", "email": "tp01@mail.aub.edu"}
+    refused = c.post("/api/handover-interviews/events/hand-over", json=body, headers=HEADERS)
+    assert refused.status_code == 422 and "already on a cabinet list" in refused.json()["detail"]
