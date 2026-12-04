@@ -5117,3 +5117,14 @@ h1 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.field-invalid input,
+.field-invalid select,
+.field-invalid textarea {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.field-error {
+  color: var(--red);
+  font-size: 0.85rem;
+}
