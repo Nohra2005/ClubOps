@@ -1712,3 +1712,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Open questions / blockers:** professor login/access and final owner evidence need observation; the guide explicitly handles missing results, provider delivery, outdated chat scores and absent volunteer/pilot studies. Decision number follows the existing allocation request; no number outside Christophe's block was taken.
 
 **Validation / PR:** #401, initial head 17416dd4. All 11 schedule blocks total 120 minutes; all 35 local links resolve. Prettier, whitespace, root lint/format/types/schema/task/Bandit checks pass. Full Python coverage run: 1,684 passed, one skipped, seven failures in test_deploy_vm.py because /usr/bin/env is absent on Windows; coverage 94.59%. Those seven platform failures are already recorded in earlier handoffs. No source behavior changed. GitHub connector creation returned 403; authenticated CLI created the PR. T3 PR linking is unavailable. PR remains unmerged pending CI.
+
+## 2026-12-04 (evening) - Christophe (C-53 walkthrough, revised)
+
+**Did:** rewrote web/PROFESSOR_WALKTHROUGH.md from Christophe's answers: real Running Club on production, professor signed in as president with his own Gmail, everything allowed except submitting the OSA form, pressing Hand over now or sending real messages. Nine parts in a chain (finished event, Chat, plan a suggested run event, paperwork and form filler, teaching through Review, handover, trust and costs, 18 free minutes, clean-up), each opened by a 1-2 minute video. Moved team material to web/WALKTHROUGH_PREP.md: decisions and assistant defaults, placeholders, owner checklists, video table with speakers, V0/V8 scripts, final timed check and the presentation plan.
+
+**State:** guide text ready; placeholders (video links, contact, example event titles, form filler status, final evaluation line, two screenshots) wait for the team. Not yet checked step by step on production.
+
+**Next:** add the professor's Gmail as president and to Google test users; Grafana viewer login; confirm a president can assign a handover interview to themselves; record V0-V8; timed final check on Saturday before 18:00.
