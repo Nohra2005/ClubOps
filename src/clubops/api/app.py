@@ -58,11 +58,8 @@ from clubops.api.handover_overview import overview as handover_overview
 from clubops.api.invites import (
     InviteError,
     InviteStore,
-    MailSettings,
     beta_test_users,
     invite_mail,
-    mail_settings_from_env,
-    send_mail,
 )
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
@@ -150,7 +147,6 @@ class ApiConfig:
     gmail: GmailSettings | None = None  # the host's private Gmail settings and operators (T-47, D-156)
     daily_inbox: bool = False  # fetch and read OSA mail every day without a click (D-272); live/record mode only
     daily_inbox_max_reads: int = MAX_READS
-    mail: MailSettings | None = None  # SMTP for handover invitations; None: the sender gets the link instead
     beta_test_users: frozenset[str] = frozenset()  # beta only: invitees must be Google test users; empty = no check
     public_url: str | None = None  # the site's own address for invitation links (else the sender's browser origin)
     late_notes: bool = False  # a calendar note to owner + president when a task becomes late (D-282); live only
@@ -172,7 +168,6 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
         cookie_secure=values.get("CLUBOPS_COOKIE_SECURE", "1") != "0",
         calendar=settings_from_env(values),
         gmail=gmail_settings_from_env(values),
-        mail=mail_settings_from_env(values),
         beta_test_users=beta_test_users(values),
         public_url=(values.get("CLUBOPS_PUBLIC_URL") or "").rstrip("/") or None,
         # A replay-mode app has no recordings for real mail, so it never schedules paid reads (D-272)
@@ -1928,11 +1923,20 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         except InviteError as err:
             raise invite_failed(err) from None
         link = f"{config.public_url or request.headers.get('origin', '')}/accept-invite?token={token}"
-        sent = False
-        if config.mail:
-            subject, text = invite_mail(role_name, club_title(member.club_id), outgoing.name, link)
-            sent = send_mail(config.mail, email, subject, text)
-        return {"invited": True, "email_sent": sent, "link": None if sent else link, "invite": invite_view(invite)}
+        sent, problem = False, ""
+        subject, text = invite_mail(role_name, club_title(member.club_id), outgoing.name, link)
+        try:
+            gmail_service.send_notice(email, subject, text)
+            sent = True
+        except GmailConnectError as err:
+            problem = str(err)  # the sender is shown the link and this reason instead
+        return {
+            "invited": True,
+            "email_sent": sent,
+            "email_problem": problem,
+            "link": None if sent else link,
+            "invite": invite_view(invite),
+        }
 
     @app.get("/api/handover-invites")
     def invite_list(member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008

@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from clubops.api.app import ApiConfig, create_app
-from clubops.api.invites import InviteStore, beta_test_users, mail_settings_from_env
+from clubops.api.invites import InviteStore, beta_test_users
 from tests.test_handover_interview import (  # noqa: F401 (app_client is a fixture)
     BLK,
     GOOGLE,
@@ -116,7 +116,6 @@ def test_a_new_invitation_replaces_the_old_one(app_client: Client) -> None:  # n
 def test_the_beta_test_user_check_is_a_setting_and_off_when_empty(tmp_path: Path) -> None:
     assert beta_test_users({}) == frozenset()
     assert beta_test_users({"CLUBOPS_BETA_TEST_USERS": " A@x.com, b@x.com ,"}) == {"a@x.com", "b@x.com"}
-    assert mail_settings_from_env({}) is None
 
 
 def make_app(tmp_path: Path, **config: object) -> TestClient:
@@ -219,3 +218,26 @@ def test_an_ordinary_president_cannot_use_the_operator_routes(app_client: Client
     assert c.get("/api/operator/handover-invites").status_code == 403
     body = {"name": "Real President", "email": "rp03@mail.aub.edu"}
     assert c.post("/api/operator/clubs/running-club/president", json=body, headers=HEADERS).status_code == 403
+
+
+def test_the_invitation_is_e_mailed_from_the_clubops_account_when_it_can_send(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clubops.gmail_connect import GmailConnectError, GmailService
+
+    sent: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(GmailService, "send_notice", lambda self, to, subject, text: sent.append((to, subject, text)))
+    with make_app(tmp_path) as c:
+        interview = start_events(c)
+        url = "/api/handover-interviews/events/hand-over"
+        done = c.post(url, json={"interview_id": interview["id"], **NEW}, headers=HEADERS).json()
+        assert done["email_sent"] is True and done["link"] is None  # the link is only shown when mail failed
+        to, subject, text = sent[0]
+        assert to == NEW["email"] and subject.startswith("You're invited to become ") and "accept-invite?token=" in text
+
+        def refuse(self: object, to: str, subject: str, text: str) -> None:
+            raise GmailConnectError("not connected")
+
+        monkeypatch.setattr(GmailService, "send_notice", refuse)
+        failed = c.post(url, json={"interview_id": interview["id"], **NEW}, headers=HEADERS).json()
+        assert failed["email_sent"] is False and failed["email_problem"] == "not connected" and failed["link"]

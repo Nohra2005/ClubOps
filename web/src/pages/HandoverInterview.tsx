@@ -344,7 +344,7 @@ function HandOver({ record }: { record: HandoverInterview }) {
         </p>
         {sentLink && (
           <p className="inline-note" role="status">
-            E-mail is not set up on this server, so nothing was sent. Send {open.name} this link:{' '}
+            The e-mail could not be sent, so send it yourself. Send {open.name} this link:{' '}
             <code>{sentLink}</code>
           </p>
         )}

@@ -64,7 +64,7 @@ See `docs/handoff/TEMPLATE.md` for the entry format. Append new entries at the b
 
 **Did:** handover is now an invitation (D-397, F-392): invite e-mail, accept page, outgoing officer notice and Leave, beta test-user list, operator routes, `docs/dashboard-spec-handover.md`. Backend in `src/clubops/api/invites.py`; web changes are small additions to the handover page, the shell notice and a public `/accept-invite` page (Christophe to review the web part).
 
-**State:** full Python checks and web checks run locally; `web/e2e/turnover-live.spec.ts` was updated but not run here. Not deployed. E-mail needs `CLUBOPS_SMTP_*` on the VM, the beta check needs `CLUBOPS_BETA_TEST_USERS`.
+**State:** full Python checks and web checks run locally; `web/e2e/turnover-live.spec.ts` was updated but not run here. Not deployed. Invitations are e-mailed through J-39 (`GmailService.send_notice`); the beta check needs `CLUBOPS_BETA_TEST_USERS`.
 
 **Next:** deploy, then try one invite end to end with a second Google test user.
 

@@ -23,7 +23,7 @@ nobody edits `general.db` by hand.
    president restored): who, when, from what e-mail to what e-mail. Today only the status is kept.
 4. **Resend and copy link.** A resend route that issues a fresh link (the old token is stored only as a
    hash, so it cannot be shown again) and a "copy link" for the case where mail is not set up.
-5. **Settings view and edit** for `CLUBOPS_BETA_TEST_USERS`, SMTP status (set / not set, last send result)
+5. **Settings view and edit** for `CLUBOPS_BETA_TEST_USERS`, Gmail send status (`can_send`, last send result)
    and the public URL, so turning the beta check off is a switch, not a deploy edit.
 6. **Confirm before restore.** Show the current president, the new one and the sessions that will end, then
    ask for one confirmation. Restoring does not touch calendar reader access; the dashboard should offer

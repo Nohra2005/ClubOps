@@ -14,21 +14,18 @@ manages them without touching the database by hand.
 Beta only: ``CLUBOPS_BETA_TEST_USERS`` (comma list) limits invitees to Google's Testing-mode test users, which are
 the only accounts Google lets sign in. Leave it empty in the final app and the check is off.
 
-Mail: ``CLUBOPS_SMTP_HOST``/``_PORT``/``_USER``/``_PASSWORD``/``_FROM`` send the invitation. Without them nothing is
-sent and the person who pressed Hand over gets the link to pass on.
+Mail: the invitation goes out through ``GmailService.send_notice`` (J-39, the ClubOps inbox account). When that
+account cannot send, nothing is sent and the person who pressed Hand over gets the link to pass on.
 """
 
 from __future__ import annotations
 
 import hashlib
 import secrets
-import smtplib
 import sqlite3
 import threading
 from collections.abc import Mapping
-from dataclasses import dataclass
 from datetime import datetime, timedelta
-from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
@@ -44,45 +41,8 @@ class InviteError(Exception):
         self.message = message
 
 
-@dataclass(frozen=True)
-class MailSettings:
-    host: str
-    port: int
-    user: str
-    password: str
-    sender: str
-
-
-def mail_settings_from_env(values: Mapping[str, str]) -> MailSettings | None:
-    host, user, password = (
-        values.get("CLUBOPS_SMTP_HOST", ""),
-        values.get("CLUBOPS_SMTP_USER", ""),
-        values.get("CLUBOPS_SMTP_PASSWORD", ""),
-    )
-    if not (host and user and password):
-        return None
-    return MailSettings(
-        host, int(values.get("CLUBOPS_SMTP_PORT") or 587), user, password, values.get("CLUBOPS_SMTP_FROM") or user
-    )
-
-
 def beta_test_users(values: Mapping[str, str]) -> frozenset[str]:
     return frozenset(a.strip().lower() for a in values.get("CLUBOPS_BETA_TEST_USERS", "").split(",") if a.strip())
-
-
-def send_mail(settings: MailSettings, to: str, subject: str, body: str) -> bool:
-    """True when the mail was handed to the server. Never raises: the link is shown to the sender either way."""
-    message = EmailMessage()
-    message["From"], message["To"], message["Subject"] = settings.sender, to, subject
-    message.set_content(body)
-    try:
-        with smtplib.SMTP(settings.host, settings.port, timeout=15) as server:
-            server.starttls()
-            server.login(settings.user, settings.password)
-            server.send_message(message)
-    except (OSError, smtplib.SMTPException):
-        return False
-    return True
 
 
 def _hash(token: str) -> str:
