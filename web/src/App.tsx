@@ -25,6 +25,7 @@ import { AppProvider, useApp } from './AppContext';
 import { BottomDock } from './components/BottomDock';
 import { ClubMark } from './components/ClubMark';
 import { HandoverNotice } from './components/HandoverNotice';
+import { MenuPopover } from './components/MenuPopover';
 import { clubs } from './api/fixtures';
 import { roleLabels, roles } from './api/types';
 import Events from './pages/Events';
@@ -194,22 +195,26 @@ function Shell() {
           </form>
           <div className="topbar-actions">
             <span className="topbar-divider" />
-            <details className="popover user-menu">
-              <summary>
-                <span className="sr-only">Your account: </span>
-                <span className="avatar" aria-hidden="true">
-                  {me.user.name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .slice(0, 2)
-                    .join('')}
-                </span>
-                <span className="user-name">
-                  {me.user.name}
-                  <small>{me.role_name ?? roleLabels[me.role]}</small>
-                </span>
-                <ChevronDown size={14} />
-              </summary>
+            <MenuPopover
+              className="user-menu"
+              summary={
+                <>
+                  <span className="sr-only">Your account: </span>
+                  <span className="avatar" aria-hidden="true">
+                    {me.user.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .slice(0, 2)
+                      .join('')}
+                  </span>
+                  <span className="user-name">
+                    {me.user.name}
+                    <small>{me.role_name ?? roleLabels[me.role]}</small>
+                  </span>
+                  <ChevronDown size={14} />
+                </>
+              }
+            >
               <div className="popover-panel">
                 <strong>{me.user.name}</strong>
                 <p>
@@ -246,7 +251,7 @@ function Shell() {
                   <LogOut size={15} /> {signingOut ? 'Signing out…' : 'Sign out'}
                 </button>
               </div>
-            </details>
+            </MenuPopover>
           </div>
         </header>
         {offline && (

@@ -4,6 +4,7 @@ import { Activity, Building2, Inbox, LayoutDashboard, LogOut, ShieldCheck } from
 import { createApi } from '../api';
 import { ApiError, type ApiClient } from '../api/client';
 import { BottomDock } from '../components/BottomDock';
+import { MenuPopover } from '../components/MenuPopover';
 import { useResource } from '../hooks';
 import type { AdminMe } from './model';
 import AdminOverview from './Overview';
@@ -171,17 +172,21 @@ function AdminShell() {
           </div>
           <div className="topbar-actions">
             <span className="topbar-divider" />
-            <details className="popover user-menu">
-              <summary>
-                <span className="sr-only">Your account: </span>
-                <span className="avatar" aria-hidden="true">
-                  {me.user.email.slice(0, 2).toUpperCase()}
-                </span>
-                <span className="user-name">
-                  {me.user.email}
-                  <small>Admin</small>
-                </span>
-              </summary>
+            <MenuPopover
+              className="user-menu"
+              summary={
+                <>
+                  <span className="sr-only">Your account: </span>
+                  <span className="avatar" aria-hidden="true">
+                    {me.user.email.slice(0, 2).toUpperCase()}
+                  </span>
+                  <span className="user-name">
+                    {me.user.email}
+                    <small>Admin</small>
+                  </span>
+                </>
+              }
+            >
               <div className="popover-panel">
                 <strong>{me.user.email}</strong>
                 <p>ClubOps admin · manages every club</p>
@@ -189,7 +194,7 @@ function AdminShell() {
                   <LogOut size={15} /> {signingOut ? 'Signing out…' : 'Sign out'}
                 </button>
               </div>
-            </details>
+            </MenuPopover>
           </div>
         </header>
         <main id="main" className="page">

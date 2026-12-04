@@ -36,6 +36,43 @@ test('switching clubs clears the visible workspace identity', async ({ page }) =
   await expect(page.locator('.user-menu .popover-panel')).toContainText('ASME');
 });
 
+test('F-730: the account menu closes on mouse leave, outside click, Escape and navigation', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/events');
+  const menu = page.locator('.user-menu');
+  const summary = menu.locator('> summary');
+  const panel = menu.locator('.popover-panel');
+
+  if (testInfo.project.name === 'desktop') {
+    // Moving from the trigger into the panel keeps it open; leaving it closes it.
+    await summary.click();
+    await expect(panel).toBeVisible();
+    const box = (await panel.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+    await page.waitForTimeout(450);
+    await expect(menu).toHaveAttribute('open', '');
+    await page.mouse.move(box.x - 200, box.y + box.height + 200, { steps: 4 });
+    await expect(menu).not.toHaveAttribute('open');
+  }
+
+  await summary.click();
+  await expect(menu).toHaveAttribute('open', '');
+  await page.locator('main h1').click();
+  await expect(menu).not.toHaveAttribute('open');
+
+  await summary.click();
+  await expect(menu).toHaveAttribute('open', '');
+  await page.keyboard.press('Escape');
+  await expect(menu).not.toHaveAttribute('open');
+  await expect(summary).toBeFocused();
+
+  await summary.click();
+  await panel.getByRole('link', { name: /settings/i }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(menu).not.toHaveAttribute('open');
+});
+
 test('F-514: the bottom dock follows navigation and leaves the composer reachable', async ({
   page,
 }, testInfo) => {

@@ -1045,6 +1045,14 @@ Reference documents:
 - What: Audit the web app and improve section navigation, action affordances, spacing and interface copy.
 - Done when: Related section controls share equal widths and animate smoothly, Calendar controls have room below the connection card, and representative desktop and phone flows pass checks.
 
+### C-80 Menus close when you leave them
+
+- Owner: christophe
+- Status: review
+- Needs: C-78
+- What: Floating menus (account menu, admin account menu, chat + menu) close on mouse leave, outside click, Escape and navigation, with a short open/close slide.
+- Done when: Leaving or clicking outside an open menu closes it on desktop and phone, and the F-730 check passes.
+
 ## Joey: calendar, reminders, drafts
 
 
