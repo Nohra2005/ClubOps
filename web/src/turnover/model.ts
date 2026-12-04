@@ -104,7 +104,7 @@ export function applyTurnover(
   members: Member[],
   actor: Member,
   action: TurnoverAction,
-  today = localDate(),
+  _today = localDate(),
   context = '',
 ) {
   const state = structuredClone(original);
@@ -126,8 +126,6 @@ export function applyTurnover(
     throw new ApiError('Turnover changed. Refresh before trying again.', 409);
   if (action.kind === 'save') {
     const input = validateTurnover(action.input);
-    if (state.active && input.start_date <= state.active.end_date)
-      throw new ApiError('The next term must start after the active term ends.', 422);
     state.draft = { ...input, id: state.draft?.id ?? crypto.randomUUID(), phase: 'draft' };
   } else {
     if (!state.draft || state.draft.id !== action.id)
@@ -141,11 +139,6 @@ export function applyTurnover(
         throw new ApiError('Review this draft before activating.', 409);
       if (state.draft.reviewed_context !== context)
         throw new ApiError('Work or cabinet changed. Edit and review the draft again.', 409);
-      if (today < state.draft.start_date || today > state.draft.end_date)
-        throw new ApiError(
-          'Activate during the next term’s dates. Nothing changes automatically.',
-          422,
-        );
       const draft = state.draft;
       const incoming = draft.officers.map((officer) => ({
         ...officer,
