@@ -260,9 +260,15 @@ class MemberStore:
             self._db.executemany("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", [(i, now) for i in ids])
         return len(ids)
 
-    def remove(self, club_id: str, member_id: str) -> bool:
+    def remove(self, club_id: str, member_id: str, *, keep_president: bool = False) -> bool:
+        """``keep_president`` refuses the club's president in the same statement, so a handover can't slip in
+        between a check and the removal (J-38, F-446)."""
+        sql = "DELETE FROM members WHERE member_id = ? AND club_id = ?"
+        args: tuple[str, ...] = (member_id, club_id)
+        if keep_president:
+            sql, args = f"{sql} AND role != ?", (*args, Role.PRESIDENT.value)
         with self._lock, self._db:
-            cur = self._db.execute("DELETE FROM members WHERE member_id = ? AND club_id = ?", (member_id, club_id))
+            cur = self._db.execute(sql, args)
             if cur.rowcount != 1:
                 return False
             self._db.execute(

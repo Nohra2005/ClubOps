@@ -27,7 +27,6 @@ SKIP_TEXT = {
     "original_sender_not_osa": "ClubOps only reads e-mails forwarded from OSA staff",
     "empty_forward": "the forwarded e-mail has no text",
     "already_read": "already read for another club",
-    "club_archived": "the club is archived, so its mail is not read",
 }
 
 
@@ -205,7 +204,7 @@ def _backfill_originals(
         notes.originals_retained(message_id)
 
 
-def intake(  # noqa: PLR0915 (one pass over the inbox; J-38 added the archived-club skip)
+def intake(
     gateway: MailGateway,
     queue: PendingInbox,
     *,
@@ -265,8 +264,7 @@ def intake(  # noqa: PLR0915 (one pass over the inbox; J-38 added the archived-c
             counts["not_for_a_club"] += 1
             continue
         if request.club_id in archived:
-            subject = next((x[9:] for x in request.sources[0].content.splitlines() if x.startswith("Subject: ")), "")
-            notes.skip(message_id, request.club_id, "club_archived", subject[:200])
+            # J-38 (F-447): not written down as seen, so the next fetch after a restore reads it like new mail
             counts["skipped"] += 1
             continue
         checked = check_forward(raw, request.club_id, senders[request.club_id], osa_senders, ledger)

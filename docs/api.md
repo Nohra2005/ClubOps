@@ -126,14 +126,14 @@ The admin is an address on the host's `CLUBOPS_OPERATOR_EMAILS`. Google or dev s
 | `GET /api/admin/requests?status=pending\|decided` | request rows `{id, email, name, club_name, club_id, created_at, status, decided_at, decided_by, reason, email_status}`; decided newest first |
 | `POST /api/admin/requests/{id}/approve {test_user_confirmed: true}` | creates the club (registry row, base roles, requester as president), then e-mails the requester; returns the row plus `email_problem` (null or a sentence) and `president`; 422 without the confirmation, 409 already decided |
 | `POST /api/admin/requests/{id}/reject {reason}` | reason 3 to 500 characters (422 otherwise); then e-mails the reason; same answer shape |
-| `POST /api/admin/requests/{id}/resend` | tries the decision e-mail again; 409 while pending |
+| `POST /api/admin/requests/{id}/resend` | tries the decision e-mail again; 409 while pending or once the e-mail was sent |
 | `GET /api/admin/clubs?status=active\|archived` | `[{id, name, status, created_at, archived_at, archive_reason, president, cabinet_size, logo: bool}]` |
 | `GET /api/admin/clubs/{id}` | the same plus `cabinet: [member + role_name]` and `roles: [role view]`; 404 unknown |
 | `GET /api/admin/clubs/{id}/logo` | the club's PNG logo, or 404 |
 | `PATCH /api/admin/clubs/{id} {name}` | renames (2 to 80 characters); the slug never changes |
 | `POST /api/admin/clubs/{id}/archive {reason}` | reason required; ends the club's sessions; 409 if already archived |
 | `POST /api/admin/clubs/{id}/restore` | 409 if already active |
-| `DELETE /api/admin/clubs/{id}/members/{member_id} {reason}` | 204; 409 for the president (F-446); 422 without a reason |
+| `DELETE /api/admin/clubs/{id}/members/{member_id} {reason}` | 204; 409 for the president (F-446); 422 without a reason; queues taking back the account's calendar reader access |
 | `GET /api/admin/activity` | newest first, up to 200: `{id, at, admin, action, target, reason}`; actions `approve_club`, `reject_club`, `email_sent`, `email_failed`, `rename_club`, `archive_club`, `restore_club`, `remove_member`, `gmail_connect_started`, `gmail_connected`, `gmail_disconnected` |
 | `GET /api/admin/gmail` | the inbox state as `GET /api/inbox/gmail`, with `can_manage: true` and `can_send` |
 

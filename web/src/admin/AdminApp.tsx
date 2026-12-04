@@ -27,6 +27,8 @@ export const useAdmin = () => {
   return found;
 };
 
+const MEMBER = 'member' as const;
+
 const navigation = [
   { to: '/admin/overview', label: 'Overview', icon: LayoutDashboard },
   { to: '/admin/requests', label: 'Requests', icon: ShieldCheck },
@@ -39,7 +41,15 @@ const navigation = [
  * no club: it never calls `/api/me` for club data, and a member who opens it is sent back to their club. */
 export default function AdminApp() {
   const api = useMemo(() => createApi(), []);
-  const me = useResource(() => api.adminMe(), [api]);
+  // A signed-in club member is refused here (403): their home is their club's workspace.
+  const me = useResource(
+    () =>
+      api.adminMe().catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 403) return MEMBER;
+        throw error;
+      }),
+    [api],
+  );
   const [toast, setToast] = useState('');
   useEffect(() => {
     if (!toast) return;
@@ -71,13 +81,9 @@ export default function AdminApp() {
         <div className="skeleton" />
       </div>
     );
+  if (me.value === MEMBER) return <LeaveForClub />;
   if (!me.value) {
-    // A signed-in club member is refused here (403): their home is their club's workspace.
-    const member =
-      me.error === "You don't have permission for this action." || me.error?.includes('admin');
-    return member ? (
-      <LeaveForClub />
-    ) : (
+    return (
       <div className="boot">
         <h1>Let's get you connected.</h1>
         <p role="alert">{me.error}</p>

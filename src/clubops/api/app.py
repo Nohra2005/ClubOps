@@ -491,6 +491,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     )
     gmail_service.archived = registry.archived  # J-38: an archived club's forwarded mail is skipped
     calendar_service.paused = lambda club_id: not registry.is_active(club_id)
+    app.state.calendar_service = calendar_service  # tests check the archive pause is wired (F-447)
     starting: dict[str, str] = {}  # run_id -> club, between "plan" and the agent's first saved step
     working: set[str] = set()  # runs this process is stepping now; a saved "running" run outside it was cut off (F-697)
     crashed: dict[str, str] = {}  # run_id -> club, for a run that failed before saving any step (F-697)
@@ -572,12 +573,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     # ----------------------------------------------------------- who is it
 
-    admin = admin_dependency(config.session_secret, gmail_service.is_operator)
+    is_admin = gmail_service.is_operator
+    admin = admin_dependency(config.session_secret, is_admin)
 
     def signed_in(request: Request) -> Member:
         found = read_session_issued(config.session_secret, request.cookies.get(SESSION_COOKIE))
-        if found is not None and admin_of(config.session_secret, request.cookies.get(SESSION_COOKIE), lambda _: True):
-            # J-38 (F-439): the admin session has no club, so no club route serves it
+        if found is not None and admin_of(config.session_secret, request.cookies.get(SESSION_COOKIE), is_admin):
+            # J-38 (F-439): the admin session has no club, so no club route serves it. An address that left the
+            # admin list falls through to 401 below (no member has an admin id), so the person signs in again (F-448).
             raise HTTPException(403, "Admin accounts use the admin dashboard, not club pages.")
         member = members.get(found[0]) if found else None
         if member is None or member.club_id != found[1]:  # type: ignore[index]
@@ -635,10 +638,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 gmail=gmail_service,
                 clock=clock,
                 public_url=config.public_url,
+                revoke_reader=lambda leaving, background: take_back_reader(leaving.club_id, leaving, background),
             ),
             admin,
         )
     )
+
+    def take_back_reader(club_id: str, leaving: Member, background: BackgroundTasks) -> None:
+        """Queue taking back only the calendar reader access ClubOps gave ``leaving`` (J-21; the admin's removal too,
+        J-38). An archived club's queue waits until it is restored."""
+        if perms.CALENDAR_ACCESS in roles.features_for(leaving):
+            calendar_service.share_with(club_id, leaving.email, grant=False)
+            background.add_task(calendar_service.drain, club_id)
 
     def turnover_access(club_id: str, change: AccessChange, background: BackgroundTasks) -> None:
         """Calendar reader access follows the new cabinet, through the queue /api/cabinet uses (J-21)."""
@@ -1616,7 +1627,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         reader = leaving is not None and perms.CALENDAR_ACCESS in roles.features_for(leaving)
         if not members.remove(member.club_id, body.member_id):
             raise HTTPException(404, "No such member in your club.")
-        if leaving is not None and reader:  # take back only the reader access ClubOps gave
+        if leaving is not None and reader:  # features read before the removal
             calendar_service.share_with(member.club_id, leaving.email, grant=False)
             background.add_task(calendar_service.drain, member.club_id)
 

@@ -95,8 +95,10 @@ def test_an_address_taken_off_the_admin_list_loses_the_session(
     with make(data_dir, scripts, google, clock, nobody) as c:
         c.cookies.clear()
         c.cookies.set("clubops_session", str(cookie))
-        assert c.get("/api/admin/overview").status_code == 403
-        assert c.get("/api/me").status_code == 403
+        # F-448: signed out (401), so the page sends them to Login instead of a dead end
+        assert c.get("/api/admin/overview").status_code == 401
+        assert c.get("/api/me").status_code == 401
+        assert c.get("/api/events").status_code == 401
 
 
 # ------------------------------------------------------------------ requests
@@ -156,6 +158,8 @@ def test_a_failed_e_mail_keeps_the_decision_and_resend_works(client: TestClient,
     google.send_status = 200
     again = client.post(f"/api/admin/requests/{request_id}/resend", headers=HEADERS).json()
     assert again["email_status"] == "sent" and len(google.sent) == 1
+    twice = client.post(f"/api/admin/requests/{request_id}/resend", headers=HEADERS)  # a second tab
+    assert twice.status_code == 409 and len(google.sent) == 1
     actions = [a["action"] for a in client.get("/api/admin/activity").json()]
     assert actions[:4] == ["email_sent", "email_failed", "gmail_connected", "gmail_connect_started"]
     assert "approve_club" in actions
@@ -233,8 +237,13 @@ def test_archiving_ends_sessions_blocks_sign_in_and_restore_brings_it_back(clien
     assert sign_in(client, EVENTS).get("/api/me").status_code == 200
 
 
-def test_the_admin_removes_a_cabinet_account_but_never_the_president(client: TestClient) -> None:
-    """F-446."""
+def test_the_admin_removes_a_cabinet_account_but_never_the_president(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F-446; the removed account's calendar reader access is taken back like a president's removal does."""
+    shares: list[tuple[str, str, bool]] = []
+    calendar = client.app.state.calendar_service
+    monkeypatch.setattr(calendar, "share_with", lambda club, email, *, grant: shares.append((club, email, grant)))
     sign_in(client, ADMIN)
     cabinet = {m["email"]: m["member_id"] for m in client.get("/api/admin/clubs/running-club").json()["cabinet"]}
     president = f"/api/admin/clubs/running-club/members/{cabinet[PRESIDENT]}"
@@ -247,7 +256,9 @@ def test_the_admin_removes_a_cabinet_account_but_never_the_president(client: Tes
         ).status_code
         == 404
     )
+    assert shares == []
     assert client.request("DELETE", events, json={"reason": "Abuse report."}, headers=HEADERS).status_code == 204
+    assert shares == [("running-club", EVENTS, False)]
     assert client.post("/api/auth/dev", json={"email": EVENTS}, headers=HEADERS).status_code == 403
     sign_in(client, ADMIN)
     (row,) = [a for a in client.get("/api/admin/activity").json() if a["action"] == "remove_member"]
@@ -258,17 +269,21 @@ def test_the_admin_removes_a_cabinet_account_but_never_the_president(client: Tes
 
 
 def test_an_archived_club_gets_no_mail(client: TestClient, google: FakeGoogle, data_dir: Path) -> None:
-    """F-447: forwarded mail for an archived club is skipped with a reason, never queued for a read."""
+    """F-447: forwarded mail for an archived club is never queued for a read, and is not marked as seen either, so
+    it is read like new mail once the club is restored."""
     from tests.test_inbox_routes import _mail
 
     google.mails = {"m1": _mail("running-club", "Sponsor note")}
     connect_with_sending(client)
     client.post("/api/admin/clubs/running-club/archive", json={"reason": "Paused."}, headers=HEADERS)
-    counts = client.app.state.daily_inbox.fetch(base.NOW)  # the daily read's own fetch, no session needed
+    daily = client.app.state.daily_inbox
+    counts = daily.fetch(base.NOW)  # the daily read's own fetch, no session needed
     assert counts["queued"] == 0 and counts["skipped"] == 1
     with closing(sqlite3.connect(data_dir / "inbox-notes.db")) as db:
-        reasons = [r[0] for r in db.execute("SELECT reason FROM skipped")]
-    assert "club_archived" in reasons
+        assert db.execute("SELECT COUNT(*) FROM skipped").fetchone()[0] == 0
+    client.post("/api/admin/clubs/running-club/restore", headers=HEADERS)
+    assert daily.fetch(base.NOW + timedelta(minutes=5))["queued"] == 1
+    assert daily.waiting() == [("running-club", "m1")]
 
 
 def test_the_registry_backfill_is_idempotent(tmp_path: Path) -> None:
@@ -299,6 +314,12 @@ def test_an_archived_club_waits_out_the_daily_read_and_the_calendar(
     assert daily.waiting() == []
     client.post("/api/admin/clubs/running-club/restore", headers=HEADERS)
     assert daily.waiting() == [("running-club", "m1")]
+
+    calendar = client.app.state.calendar_service  # the app wires the pause to the registry
+    client.post("/api/admin/clubs/running-club/archive", json={"reason": "Paused."}, headers=HEADERS)
+    assert calendar.paused("running-club") and not calendar.paused("asme")
+    client.post("/api/admin/clubs/running-club/restore", headers=HEADERS)
+    assert not calendar.paused("running-club")
 
     service = CalendarService(tmp_path / "cal", CalendarSettings({}))
     drained: list[str] = []

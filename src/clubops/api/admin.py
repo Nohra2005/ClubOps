@@ -18,12 +18,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from clubops.api.branding import LogoStore
 from clubops.api.roles import CLUBS_TABLE, ClubRequests, ClubRoles, RoleError
-from clubops.api.security import SESSION_COOKIE, MemberStore, read_session_issued
+from clubops.api.security import SESSION_COOKIE, Member, MemberStore, read_session_issued
 from clubops.contracts.common import Role
 from clubops.gmail_connect import GmailConnectError, GmailService
 
@@ -53,9 +53,11 @@ def admin_of(session_secret: str, cookie: str | None, is_admin: Callable[[str], 
 def admin_dependency(session_secret: str, is_admin: Callable[[str], bool]) -> Callable[[Request], Admin]:
     def admin(request: Request) -> Admin:
         cookie = request.cookies.get(SESSION_COOKIE)
-        if read_session_issued(session_secret, cookie) is None:
-            raise HTTPException(401, "Please sign in to continue.")
+        session = read_session_issued(session_secret, cookie)
         found = admin_of(session_secret, cookie, is_admin)
+        if session is None or (found is None and session[0].startswith(ADMIN_PREFIX)):
+            # no session, or an admin whose address left the host's list: sign in again (F-448)
+            raise HTTPException(401, "Please sign in to continue.")
         if found is None:
             raise HTTPException(403, ADMIN_ONLY)
         return found
@@ -240,7 +242,10 @@ class RenameBody(BaseModel):
 
 
 def decision_mail(status: str, club_name: str, login_url: str, reason: str | None) -> tuple[str, str]:
-    """The only text a requester receives: the outcome, and a link to Login or the reason. No other data."""
+    """The only text a requester receives: the outcome, and a link to Login or the reason. No other data.
+
+    ``club_name`` is the requester's own text going back only to the requester; ``send_notice`` folds it into one
+    header line and refuses control characters, so it can't add a recipient or a header."""
     if status == "approved":
         return (
             f"Your club {club_name} is approved on ClubOps",
@@ -265,6 +270,8 @@ class AdminParts:
     gmail: GmailService
     clock: Callable[[], datetime]
     public_url: str | None
+    # Take back the calendar reader access ClubOps gave a removed member, through the /api/cabinet queue.
+    revoke_reader: Callable[[Member, BackgroundTasks], None]
 
 
 def _error(err: RoleError) -> HTTPException:
@@ -361,6 +368,8 @@ def admin_router(parts: AdminParts, admin: Callable[..., Admin]) -> APIRouter:  
             raise HTTPException(404, "No such club request.")
         if found.status == "pending":
             raise HTTPException(409, "Decide this request first.")
+        if found.email_status == "sent":  # two tabs, one e-mail
+            raise HTTPException(409, "The decision e-mail was already sent.")
         return send_decision(request_id, request, who)
 
     def club_view(record: Any) -> dict[str, Any]:
@@ -431,6 +440,7 @@ def admin_router(parts: AdminParts, admin: Callable[..., Admin]) -> APIRouter:  
         club_id: str,
         member_id: str,
         body: ReasonBody,
+        background: BackgroundTasks,
         who: Admin = Depends(admin),  # noqa: B008
     ) -> None:
         """Remove one cabinet account (for abuse). Never the president: that change stays inside the club (F-446)."""
@@ -443,7 +453,9 @@ def admin_router(parts: AdminParts, admin: Callable[..., Admin]) -> APIRouter:  
         reason = " ".join(body.reason.split())
         if len(reason) < 3:
             raise HTTPException(422, "Write a reason of 3 to 500 characters for removing this account.")
-        p.members.remove(club_id, member_id)
+        if not p.members.remove(club_id, member_id, keep_president=True):  # checked again inside the delete
+            raise HTTPException(409, "The president can't be removed by the admin. The club changes its president.")
+        p.revoke_reader(found, background)
         p.audit.record(who, "remove_member", f"club:{club_id}/{member_id}", p.clock(), reason)
 
     @router.get("/clubs/{club_id}/logo")
