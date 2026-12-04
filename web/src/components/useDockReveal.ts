@@ -5,6 +5,7 @@ import { createDockIntent, type DockOpen } from './dockIntent';
 const HOVER_DEVICE = '(hover: hover) and (pointer: fine)';
 const TYPING_TARGET = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta'];
+const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
 
 /** Feeds page events to the dock rules. Listens only: nothing invisible is laid over the page. */
 export function useDockReveal(
@@ -46,7 +47,16 @@ export function useDockReveal(
       if (event.pointerType === 'mouse' && !event.relatedTarget) intent.leaveWindow();
     };
     const down = (event: PointerEvent) => intent.press(inDock(event.target));
-    const scrolled = () => intent.scrolled();
+    const scrolled = (event: Event) => {
+      // Nested lists can scroll themselves during an update. The island's fixed target has not
+      // moved, so that must not cancel deliberate hover. Wheel/key/drag activity is tracked separately.
+      if (
+        event.target === document ||
+        event.target === document.documentElement ||
+        event.target === document.body
+      )
+        intent.scrolled();
+    };
     const wheel = () => intent.scrolled(true);
     const blur = () => intent.leaveWindow();
     const resize = () => intent.dismiss();
@@ -63,6 +73,8 @@ export function useDockReveal(
       } else if (event.key === 'Tab' && intent.current() === 'hover') {
         // Focus is about to move: do not leave a mouse-opened dock over it.
         intent.dismiss();
+      } else if (SCROLL_KEYS.includes(event.key) && !inDock(event.target)) {
+        intent.scrolled(true);
       }
     };
     const passive = { capture: true, passive: true };

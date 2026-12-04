@@ -90,11 +90,22 @@ test.describe('mouse', () => {
     await ready(page, '/chat');
     await page.mouse.move(200, 200);
     await menuOf(page).hover();
+    // A reply can auto-scroll while the pointer is still settling on the fixed island.
+    for (let i = 0; i < 4; i++) {
+      await page.locator('.chat-messages').dispatchEvent('scroll');
+      await page.waitForTimeout(40);
+    }
     await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
     await page.locator('.chat-messages').dispatchEvent('scroll');
     await page.waitForTimeout(SETTLE);
     await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
     await page.mouse.wheel(0, 100);
+    await expectHidden(page);
+    await page.waitForTimeout(SETTLE);
+    await page.mouse.move(200, 200);
+    await menuOf(page).hover();
+    await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('PageDown');
     await expectHidden(page);
   });
 
