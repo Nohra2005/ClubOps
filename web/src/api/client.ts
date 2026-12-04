@@ -106,6 +106,10 @@ export class ApiClient {
   private post<T>(path: string, body?: unknown) {
     return this.request<T>(path, { method: 'POST', body });
   }
+  /** A POST whose refusals are written for people by the server (422, 409): show its words, not the generic line. */
+  private postPlain<T>(path: string, body?: unknown) {
+    return this.request<T>(path, { method: 'POST', body, publicErrorDetail: 'plain' });
+  }
   private extension<T>(action: string, body?: unknown): Promise<T> {
     if (this.mode !== 'demo')
       return Promise.reject(
@@ -564,7 +568,7 @@ export class ApiClient {
   async inviteSuccessor(role: Role, interviewId: string, name: string, email: string) {
     if (this.mode !== 'http')
       throw new ApiError('Handing over is only available in the live app.', 501);
-    const value = await this.post<{
+    const value = await this.postPlain<{
       invited?: boolean;
       email_sent?: boolean;
       link?: string | null;
@@ -582,11 +586,11 @@ export class ApiClient {
     return readInvites(await this.request<unknown>('/handover-invites'));
   }
   async cancelInvite(inviteId: string) {
-    await this.post<unknown>(`/handover-invites/${encodeURIComponent(inviteId)}/cancel`);
+    await this.postPlain<unknown>(`/handover-invites/${encodeURIComponent(inviteId)}/cancel`);
   }
   /** After the successor accepted: the role changes hands and the outgoing officer's session ends. */
   async leaveInvite(inviteId: string) {
-    const value = await this.post<{ left?: boolean; session_ended?: boolean }>(
+    const value = await this.postPlain<{ left?: boolean; session_ended?: boolean }>(
       `/handover-invites/${encodeURIComponent(inviteId)}/leave`,
     );
     if (!value || value.left !== true)
@@ -599,7 +603,9 @@ export class ApiClient {
     );
   }
   async acceptInvite(token: string, credential: string): Promise<InvitePreview> {
-    return readPreview(await this.post<unknown>('/handover-invites/accept', { token, credential }));
+    return readPreview(
+      await this.postPlain<unknown>('/handover-invites/accept', { token, credential }),
+    );
   }
   async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
     const value =
