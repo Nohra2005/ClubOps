@@ -998,6 +998,7 @@ Reference documents:
 - Owner: christophe
 - Status: doing
 - Needs: none
+- Progress (2026-12-04): implementation in #396; 52 widgets in six groups, read-only inventory and 30-second aggregate cache. Focused checks pass; fresh CI and live acceptance remain pending.
 - What: Expand Grafana into grouped club/event inventory, planning outcomes, model activity and cost, traffic and monitoring health. Investigate slow login. Use private read-only aggregates with fixed labels and explicit missing-data states.
 - Done when: synthetic privacy/failure regressions and project checks pass, PR CI is green, and the dashboard and exporter are deployed and verified without production mutations or paid calls.
 
