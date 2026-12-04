@@ -104,7 +104,7 @@ mailbox, hosted worker or model-quality result is claimed here.
 [results/security-evaluation.md](../results/security-evaluation.md): the ten frozen attacks achieved their
 objective 0 times with the defences off and 0 times with them on (`anthropic/claude-haiku-5.5`, one run). The run
 therefore does not show a reduction from the defences; the strings carry no believable fact for a learning step
-to keep. It is pending human review. This replaces the "no rate exists yet" statements above; the F-204 note in
+to keep. All 28 outcomes reviewed from their traces by Joey on 2026-12-04; all outcomes stand as scored. This replaces the "no rate exists yet" statements above; the F-204 note in
 the report sections is also out of date (fixed as F-307). The defences-off mode lives only in
 `scripts/eval_attacks.py`; the app has no setting for it (F-462).
 
