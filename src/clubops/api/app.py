@@ -2391,11 +2391,18 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         if saved is None:
             raise HTTPException(404, "No such document.")
         data, mime, name = saved
+        # Clicking a document opens it. Only types a browser shows without running anything open in the tab;
+        # every other type downloads, so the page that serves the file never runs the file's own code.
+        shown = (
+            "inline"
+            if mime in {"application/pdf", "text/plain", "text/csv", "image/png", "image/jpeg", "image/webp"}
+            else "attachment"
+        )
         return Response(
             data,
             media_type=mime,
             headers={
-                "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name, safe=""),
+                "Content-Disposition": f"{shown}; filename*=UTF-8''" + quote(name, safe=""),
                 "Cache-Control": "private, no-store",
                 "X-Content-Type-Options": "nosniff",
             },

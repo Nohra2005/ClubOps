@@ -16,6 +16,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
+import { originalUrl } from '../api/client';
 import type { ContactSection, KnowledgeItem, KnowledgeTab, Source } from '../api/types';
 import {
   PageHeading,
@@ -52,6 +53,8 @@ function knowledgeTab(raw: string | null, query: string): KnowledgeTab | '' {
 }
 function KnowledgeRow({ item }: { item: KnowledgeItem }) {
   const { canEdit, api } = useApp();
+  // A saved document opens the file itself in a new tab. Rows with no file keep the details page.
+  const fileUrl = item.tab === 'documents' && item.download_url ? originalUrl(item.item_id) : null;
   return (
     <article className="knowledge-row">
       <span className={`knowledge-icon knowledge-${item.tab}`}>
@@ -64,9 +67,15 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
         )}
       </span>
       <div className="knowledge-main">
-        <Link to={`/knowledge/${encodeURIComponent(item.item_id)}`}>
-          <h3>{item.title}</h3>
-        </Link>
+        {fileUrl ? (
+          <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+            <h3>{item.title}</h3>
+          </a>
+        ) : (
+          <Link to={`/knowledge/${encodeURIComponent(item.item_id)}`}>
+            <h3>{item.title}</h3>
+          </Link>
+        )}
         <p>
           <Linkified text={item.statement} />
         </p>
@@ -103,6 +112,12 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
           <p className="contact-line">
             Uploaded {formatDate(item.uploaded_at)}
             {item.uploaded_by && <> by {item.uploaded_by}</>}
+            {fileUrl && (
+              <>
+                {' · '}
+                <Link to={`/knowledge/${encodeURIComponent(item.item_id)}`}>Details</Link>
+              </>
+            )}
           </p>
         )}
         {item.tab === 'documents' && item.learned && item.learned.length > 0 && (
@@ -145,13 +160,25 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
         <FactValidity validTo={item.valid_to} text={item.statement} showWarning={false} />
         {item.year && <small>{item.year}</small>}
       </div>
-      <Link
-        className="icon-button knowledge-open"
-        aria-label={`Open ${item.title}`}
-        to={`/knowledge/${encodeURIComponent(item.item_id)}`}
-      >
-        <ArrowUpRight size={16} />
-      </Link>
+      {fileUrl ? (
+        <a
+          className="icon-button knowledge-open"
+          aria-label={`Open ${item.title}`}
+          href={fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <ArrowUpRight size={16} />
+        </a>
+      ) : (
+        <Link
+          className="icon-button knowledge-open"
+          aria-label={`Open ${item.title}`}
+          to={`/knowledge/${encodeURIComponent(item.item_id)}`}
+        >
+          <ArrowUpRight size={16} />
+        </Link>
+      )}
     </article>
   );
 }
