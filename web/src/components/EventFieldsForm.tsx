@@ -23,9 +23,19 @@ export const fieldLabels: Record<keyof EventFields, string> = {
   partner_clubs: 'Partner clubs',
   description: 'Description',
 };
-export function validateEventFields(fields: EventFields): string | undefined {
+/** The six details an event cannot be planned without (an event saved without a plan asks for these). */
+export const planningKeys: (keyof EventFields)[] = [
+  'title',
+  'date',
+  'time',
+  'end_time',
+  'venue',
+  'audience',
+];
+export function validateEventFields(fields: EventFields, lenient = false): string | undefined {
   if (new Date(`${fields.date}T${fields.end_time}`) <= new Date(`${fields.date}T${fields.time}`))
     return 'The ending time must be after the starting time.';
+  if (lenient && !fields.expected_attendance.trim() && !fields.budget.trim()) return;
   const range = fields.expected_attendance.match(/^(\d+)(?:[-–](\d+))?$/);
   if (!range || Number(range[1]) < 1 || (range[2] && Number(range[2]) < Number(range[1])))
     return 'Enter a positive head count or an ordered range, such as 30–40.';
@@ -38,6 +48,8 @@ export function EventFieldsForm({
   onChange,
   readOnly = false,
   requireAll = false,
+  requiredKeys,
+  invalid = [],
 }: {
   fields: EventFields;
   origins?: Record<string, Provenance>;
@@ -45,27 +57,33 @@ export function EventFieldsForm({
   readOnly?: boolean;
   /** Every field must be answered, as before Approve (F-645). */
   requireAll?: boolean;
+  /** Only these are required (the others may stay blank); wins over the default list. */
+  requiredKeys?: (keyof EventFields)[];
+  /** Fields a failed Save found empty: marked on the field itself, not only in a message. */
+  invalid?: (keyof EventFields)[];
 }) {
   return (
     <div className="form-grid event-fields">
       {(Object.keys(fieldLabels) as (keyof EventFields)[]).map((key) => {
         const required =
-          requireAll ||
-          [
-            'title',
-            'date',
-            'time',
-            'end_time',
-            'venue',
-            'audience',
-            'expected_attendance',
-            'budget',
-            'description',
-          ].includes(key);
+          requiredKeys?.includes(key) ??
+          (requireAll ||
+            [
+              'title',
+              'date',
+              'time',
+              'end_time',
+              'venue',
+              'audience',
+              'expected_attendance',
+              'budget',
+              'description',
+            ].includes(key));
+        const flagged = invalid.includes(key);
         const options = choices[key] ?? null;
         return (
           <label
-            className={`field${['title', 'description'].includes(key) ? ' wide' : ''}`}
+            className={`field${['title', 'description'].includes(key) ? ' wide' : ''}${flagged ? ' field-invalid' : ''}`}
             key={key}
           >
             <span className="field-title">
@@ -78,6 +96,7 @@ export function EventFieldsForm({
                 onChange={(e) => onChange({ ...fields, [key]: e.target.value })}
                 rows={4}
                 required={required}
+                aria-invalid={flagged || undefined}
                 maxLength={2000}
                 readOnly={readOnly}
               />
@@ -86,6 +105,7 @@ export function EventFieldsForm({
                 value={fields[key]}
                 onChange={(e) => onChange({ ...fields, [key]: e.target.value })}
                 required={required}
+                aria-invalid={flagged || undefined}
                 disabled={readOnly}
               >
                 <option value="">Not confirmed yet</option>
@@ -110,11 +130,13 @@ export function EventFieldsForm({
                 step={key === 'budget' ? '0.01' : undefined}
                 value={fields[key]}
                 required={required}
+                aria-invalid={flagged || undefined}
                 maxLength={500}
                 onChange={(e) => onChange({ ...fields, [key]: e.target.value })}
                 readOnly={readOnly}
               />
             )}
+            {flagged && <span className="field-error">Required: fill this in to save.</span>}
             {origins[key]?.source && <SourceChip source={origins[key].source!} />}
             {key === 'description' && !readOnly && (
               <span className="inline-note">
