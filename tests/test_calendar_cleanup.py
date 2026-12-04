@@ -1,4 +1,4 @@
-"""D-397: old ClubOps reminder entries and orphans leave the club calendar; a person's own entries never do."""
+"""D-400: old ClubOps reminder entries and orphans leave the club calendar; a person's own entries never do."""
 
 from __future__ import annotations
 
