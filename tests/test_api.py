@@ -456,7 +456,12 @@ def test_sponsors_and_contacts_share_one_tab_in_sections(client: TestClient, dat
     sponsor = contacts["kh-water-sponsor-contact"]["contact"]
     assert sponsor["name"] == "Rami Synthetic" and sponsor["role"] == "events" and sponsor["phone"]
     assert [k["item_id"] for k in client.get("/api/knowledge?tab=sponsors").json()] == list(contacts)
-    assert "kh-juice-lesson" not in {k["item_id"] for k in client.get("/api/knowledge?tab=tips").json()}
+    # F-686: found under Contacts, and still a club tip: no approved fact is in "all results" yet under no tab
+    assert "kh-juice-lesson" in {k["item_id"] for k in client.get("/api/knowledge?tab=tips").json()}
+    assert "kh-osa-desk" not in {k["item_id"] for k in client.get("/api/knowledge?tab=tips").json()}
+    everything = client.get("/api/knowledge?q=desk").json() + client.get("/api/knowledge?q=thank").json()
+    for row in everything:
+        assert client.get(f"/api/knowledge?tab={row['tab']}").json() and row["tab"] in row["tabs"]
     assert client.get("/api/knowledge?tab=contacts&q=water").json()[0]["section"] == "sponsors"
 
 

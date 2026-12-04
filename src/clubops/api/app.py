@@ -1354,7 +1354,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 else visible(store, member.club_id)
             )
             rows = [views.knowledge(i, store.history(i.item_id), today()) for i in items]
-        return [r for r in rows if not tab or r["tab"] == tab]
+        return [r for r in rows if not tab or tab in r["tabs"]]
 
     @app.post("/api/knowledge/{item_id}/restore")
     def restore_fact(item_id: str, body: RestoreBody, member: Member = Depends(president)) -> dict[str, Any]:  # noqa: B008
