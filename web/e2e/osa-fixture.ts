@@ -72,7 +72,7 @@ export function syntheticForm({
   clubOptions = ['Synthetic Club'],
 } = {}) {
   const row = (n: number, label: string, control: string) =>
-    `<section data-automation-id="questionItem"><h2 data-automation-id="questionTitle">${n}. ${label}</h2>${control}</section>`;
+    `<section data-automation-id="questionItem"><h2 data-automation-id="questionTitle">${n}.${label}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${control.includes('type="checkbox"') ? 'Multiple choice.' : control.includes('type="radio"') ? 'Single choice.' : control.includes('textarea') ? 'Multi Line Text.' : 'Single line text.'}</span></h2>${control}</section>`;
   const choices = (n: number, values: string[], type = 'radio') =>
     values
       .map(
