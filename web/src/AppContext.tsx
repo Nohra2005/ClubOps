@@ -40,7 +40,13 @@ export const useApp = () => {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(getDemoSession);
   const api = useMemo(() => createApi(session), [session]);
-  const user = useResource(() => api.me(), [api], true);
+  // /admin has its own provider and no club: never ask /api/me from here (it redirects an admin to /admin).
+  const adminPath = window.location.pathname.startsWith('/admin');
+  const user = useResource(
+    () => (adminPath ? new Promise<Me>(() => {}) : api.me()),
+    [api, adminPath],
+    true,
+  );
   const [toast, setToast] = useState('');
   const [offline, setOffline] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
@@ -74,7 +80,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('clubops-storage-unavailable', storage);
     };
   }, []);
-  if (window.location.pathname === '/login') return <>{children}</>;
+  // /login is public; /admin has its own provider (J-38: the admin session has no club).
+  if (window.location.pathname === '/login' || adminPath) return <>{children}</>;
   if (
     user.loading &&
     (!user.value ||

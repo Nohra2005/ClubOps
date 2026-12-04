@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   testIgnore: [
+    'admin-live.spec.ts',
     'club-branding-live.spec.ts',
     'planless-event.spec.ts',
     'reliability-c54-http.spec.ts',
@@ -28,6 +29,7 @@ export default defineConfig({
     'planner-questions.spec.ts',
     'ux-audit-http.spec.ts',
     'knowledge-motion.spec.ts',
+    'osa-filler-http.spec.ts',
   ],
   fullyParallel: true,
   workers: 2,

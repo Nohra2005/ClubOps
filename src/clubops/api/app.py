@@ -50,6 +50,16 @@ from clubops.agent.runs import RunStore
 from clubops.api import handover_interview as interviews
 from clubops.api import roles as perms
 from clubops.api import views
+from clubops.api.admin import (
+    ARCHIVED_TEXT,
+    Admin,
+    AdminAudit,
+    AdminParts,
+    ClubRegistry,
+    admin_dependency,
+    admin_of,
+    admin_router,
+)
 from clubops.api.branding import LogoStore, logo_router
 from clubops.api.expense_sheet import MIME as EXPENSE_MIME
 from clubops.api.expense_sheet import expense_sheet
@@ -82,7 +92,13 @@ from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
 from clubops.api.turnover import AccessChange, TurnoverError, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
-from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
+from clubops.calendar.service import (
+    CalendarKeyError,
+    CalendarService,
+    CalendarSettings,
+    ConnectError,
+    settings_from_env,
+)
 from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.converse import candidates_for, chat_turn, converse, missing_fact
 from clubops.chat.threads import ChatThreads
@@ -148,7 +164,7 @@ class ApiConfig:
     daily_inbox: bool = False  # fetch and read OSA mail every day without a click (D-272); live/record mode only
     daily_inbox_max_reads: int = MAX_READS
     beta_test_users: frozenset[str] = frozenset()  # beta only: invitees must be Google test users; empty = no check
-    public_url: str | None = None  # the site's own address for invitation links (else the sender's browser origin)
+    public_url: str | None = None  # the site's own address for links in invitations and decision e-mails (J-38)
     late_notes: bool = False  # a calendar note to owner + president when a task becomes late (D-282); live only
 
 
@@ -378,6 +394,13 @@ class ClubRequestBody(BaseModel):
     email: str | None = Field(default=None, max_length=200)
 
 
+class MyRequestBody(BaseModel):
+    """Look up one's own club request (J-38): the same Google token, or the e-mail only with dev sign-in."""
+
+    credential: str | None = Field(default=None, min_length=10, max_length=5000)
+    email: str | None = Field(default=None, max_length=200)
+
+
 class RemoveBody(BaseModel):
     member_id: str
 
@@ -461,6 +484,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             threading.Thread(
                 target=late.loop, args=(send_late_notes, clock, stop), name="late-tasks", daemon=True
             ).start()
+        if calendar_transport is None:  # the real host, not a test: clear old ClubOps reminder entries once (D-400)
+            threading.Thread(target=clean_calendars, name="calendar-clean", daemon=True).start()
         yield
         stop.set()
 
@@ -469,6 +494,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     roles = ClubRoles(config.data_dir, members)
     roles.migrate()  # J-25: additive and idempotent; every club with members gets its roles
     club_requests = ClubRequests(config.data_dir, members, roles)
+    registry = ClubRegistry(config.data_dir)  # J-38: every club's stored name and active/archived status
+    registry.backfill(
+        members.club_ids() | roles.club_ids(),
+        {r.club_id: r.club_name for r in club_requests.decided(limit=100_000) if r.status == "approved"},
+    )
+    audit = AdminAudit(config.data_dir)
     turnover = TurnoverStore(config.data_dir, members, roles)
     invites = InviteStore(config.data_dir)
     setup_service = SetupService(config.data_dir)
@@ -485,6 +516,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         transport=calendar_transport,
         session_secret=config.session_secret,
     )
+    gmail_service.archived = registry.archived  # J-38: an archived club's forwarded mail is skipped
+    calendar_service.paused = lambda club_id: not registry.is_active(club_id)
+    app.state.calendar_service = calendar_service  # tests check the archive pause is wired (F-447)
+
+    def clean_calendars() -> None:
+        for club in sorted(calendar_service.settings.calendar_ids):
+            try:
+                calendar_service.remove_stale_entries(club)
+            except (CalendarKeyError, OSError, httpx.HTTPError) as exc:
+                logging.getLogger(__name__).warning("calendar clean-up for %s waits: %s", club, type(exc).__name__)
+
     starting: dict[str, str] = {}  # run_id -> club, between "plan" and the agent's first saved step
     working: set[str] = set()  # runs this process is stepping now; a saved "running" run outside it was cut off (F-697)
     crashed: dict[str, str] = {}  # run_id -> club, for a run that failed before saving any step (F-697)
@@ -566,14 +608,23 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     # ----------------------------------------------------------- who is it
 
+    is_admin = gmail_service.is_operator
+    admin = admin_dependency(config.session_secret, is_admin)
+
     def signed_in(request: Request) -> Member:
         found = read_session_issued(config.session_secret, request.cookies.get(SESSION_COOKIE))
+        if found is not None and admin_of(config.session_secret, request.cookies.get(SESSION_COOKIE), is_admin):
+            # J-38 (F-439): the admin session has no club, so no club route serves it. An address that left the
+            # admin list falls through to 401 below (no member has an admin id), so the person signs in again (F-448).
+            raise HTTPException(403, "Admin accounts use the admin dashboard, not club pages.")
         member = members.get(found[0]) if found else None
         if member is None or member.club_id != found[1]:  # type: ignore[index]
             raise HTTPException(401, "Please sign in to continue.")
         if found[2] <= members.session_floor(member.member_id):  # type: ignore[index]
             # A cabinet turnover changed this person's place after the session began (C-39, D-213).
             raise HTTPException(401, "Your cabinet changed. Please sign in again.")
+        if not registry.is_active(member.club_id):  # J-38 (F-440): archiving ends every session of the club
+            raise HTTPException(403, ARCHIVED_TEXT)
         return member
 
     def cabinet(member: Member = Depends(signed_in)) -> Member:  # noqa: B008
@@ -600,7 +651,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return member
 
     def inbox_reader(member: Member = Depends(signed_in)) -> Member:  # noqa: B008
-        if perms.INBOX not in roles.features_for(member) and not gmail_service.is_operator(member.email):
+        if perms.INBOX not in roles.features_for(member):
             raise HTTPException(403, "Your role can't do this. Ask your president.")
         return member
 
@@ -609,12 +660,31 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(403, "Only the president can change the cabinet list.")
         return member
 
-    def operator(member: Member = Depends(signed_in)) -> Member:  # noqa: B008
-        if not gmail_service.is_operator(member.email):
-            raise HTTPException(403, "Only an operator of this ClubOps host can do this.")
-        return member
-
     app.include_router(logo_router(logos, signed_in, president))
+    app.include_router(
+        admin_router(
+            AdminParts(
+                members=members,
+                roles=roles,
+                requests=club_requests,
+                registry=registry,
+                audit=audit,
+                logos=logos,
+                gmail=gmail_service,
+                clock=clock,
+                public_url=config.public_url,
+                revoke_reader=lambda leaving, background: take_back_reader(leaving.club_id, leaving, background),
+            ),
+            admin,
+        )
+    )
+
+    def take_back_reader(club_id: str, leaving: Member, background: BackgroundTasks) -> None:
+        """Queue taking back only the calendar reader access ClubOps gave ``leaving`` (J-21; the admin's removal too,
+        J-38). An archived club's queue waits until it is restored."""
+        if perms.CALENDAR_ACCESS in roles.features_for(leaving):
+            calendar_service.share_with(club_id, leaving.email, grant=False)
+            background.add_task(calendar_service.drain, club_id)
 
     def turnover_access(club_id: str, change: AccessChange, background: BackgroundTasks) -> None:
         """Calendar reader access follows the new cabinet, through the queue /api/cabinet uses (J-21)."""
@@ -646,16 +716,28 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     knowledge_edit = requires(perms.KNOWLEDGE_EDIT)
     inbox_feature = requires(perms.INBOX)
 
-    def start_session(response: Response, member: Member) -> dict[str, Any]:
+    def set_session(response: Response, member_id: str, club_id: str) -> None:
         response.set_cookie(
             SESSION_COOKIE,
-            sign_session(config.session_secret, member.member_id, member.club_id),
+            sign_session(config.session_secret, member_id, club_id),
             max_age=SESSION_SECONDS,
             httponly=True,
             secure=config.cookie_secure,
             samesite="lax",
         )
-        return me(member)
+
+    def start_session(response: Response, member: Member) -> dict[str, Any]:
+        if not registry.is_active(member.club_id):  # J-38 (F-441)
+            raise HTTPException(403, ARCHIVED_TEXT)
+        set_session(response, member.member_id, member.club_id)
+        return me_of(member)
+
+    def start_admin(response: Response, email: str) -> dict[str, Any]:
+        """J-38 (D-214): an address on the host's admin list always gets the admin session, even if it is also on a
+        club's cabinet list. The session holds no club."""
+        found = Admin(email.strip().lower())
+        set_session(response, found.member_id, "")
+        return {"kind": "admin", "user": {"email": found.email}}
 
     def verified_email(credential: str) -> str | None:
         """The e-mail Google vouches for in this ID token, or None (D-56)."""
@@ -666,6 +748,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     @app.post("/api/auth/google")
     def google_sign_in(body: GoogleBody, response: Response) -> dict[str, Any]:
         email = verified_email(body.credential)
+        if email and gmail_service.is_operator(email):
+            return start_admin(response, email)
         member = members.by_email(email) if email else None
         if member is None:
             raise HTTPException(403, "This account is not on a club's cabinet list. Ask your president to add you.")
@@ -675,6 +759,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def dev_sign_in(body: DevBody, response: Response) -> dict[str, Any]:
         if not config.dev_login:
             raise HTTPException(404, "Not found.")
+        if gmail_service.is_operator(body.email):
+            return start_admin(response, body.email)
         member = members.by_email(body.email)
         if member is None:
             raise HTTPException(403, "No member with this e-mail.")
@@ -715,14 +801,22 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return out, all_tasks
 
     @app.get("/api/me")
-    def me(member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
+    def me(request: Request) -> dict[str, Any]:
+        """The signed-in person. An admin session gets ``{kind: "admin", user: {email}}`` (J-38)."""
+        found = admin_of(config.session_secret, request.cookies.get(SESSION_COOKIE), gmail_service.is_operator)
+        if found is not None:
+            return {"kind": "admin", "user": {"email": found.email}}
+        return me_of(signed_in(request))
+
+    def me_of(member: Member) -> dict[str, Any]:
         events, tasks = event_rows(member.club_id)
         with club(member.club_id) as (store, _, _, _):
             pending = len(store.pending)
         soon = sum(t["state"] in ("due_today", "overdue") for t in tasks)
-        name = member.club_id.replace("-", " ").title()
+        name = registry.name(member.club_id)
         features = roles.features_for(member)
         return {
+            "kind": "member",
             "user": member.view(),
             "role": member.role.value,
             "role_key": member.role_key,
@@ -760,7 +854,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         """Queue one calendar note per newly late task of an approved plan, for its owner and the president.
         Free and idempotent: a note already made (sent, waiting or cancelled) is never made again (F-545)."""
         made = 0
-        for club_id in sorted(members.club_ids()):
+        for club_id in sorted(members.club_ids() - registry.archived()):  # J-38: an archived club gets no notes
             if not calendar_service.has_calendar(club_id):
                 continue  # no calendar, no note; the home-page list still shows the task
             events, tasks = event_rows(club_id)
@@ -1266,6 +1360,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         calendar_service.drain(member.club_id)
         return calendar_service.status(member.club_id)
 
+    @app.post("/api/calendar/clean-up")
+    def calendar_clean_up(member: Member = Depends(president)) -> dict[str, int]:  # noqa: B008
+        """Own club, president only: remove the "Reminder: ..." entries and orphaned entries ClubOps made on the
+        Google calendar. Never touches an entry a person made (D-400)."""
+        try:
+            return calendar_service.remove_stale_entries(member.club_id)
+        except CalendarKeyError as exc:
+            raise HTTPException(409, str(exc)) from None
+        except (OSError, httpx.HTTPError):
+            raise HTTPException(502, "Google could not be reached. Try again in a minute.") from None
+
     @app.get("/api/calendar/connection")
     def calendar_connection(member: Member = Depends(calendar_reader)) -> dict[str, Any]:  # noqa: B008
         """Cabinet only, own club: ``{state, source, can_connect, access_changes_waiting}`` (T-46, D-155)."""
@@ -1573,7 +1678,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         reader = leaving is not None and perms.CALENDAR_ACCESS in roles.features_for(leaving)
         if not members.remove(member.club_id, body.member_id):
             raise HTTPException(404, "No such member in your club.")
-        if leaving is not None and reader:  # take back only the reader access ClubOps gave
+        if leaving is not None and reader:  # features read before the removal
             calendar_service.share_with(member.club_id, leaving.email, grant=False)
             background.add_task(calendar_service.drain, member.club_id)
 
@@ -1630,42 +1735,33 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     # -------------------------------------------------- club sign-up (J-25)
 
+    def requester_email(credential: str | None, typed: str | None) -> str:
+        email: str | None = None
+        if credential:
+            email = verified_email(credential)
+        elif config.dev_login and typed:
+            email = typed.strip().lower()
+        if not email:
+            raise HTTPException(403, "Sign in with Google to ask for a club.")
+        return email
+
     @app.post("/api/clubs/requests", status_code=201)
     def request_club(body: ClubRequestBody) -> dict[str, Any]:
         """Ask for a new club. The e-mail comes from a verified Google token (or the dev sign-in when it is on).
-        No session is started and no club data is shown: an operator must approve first."""
-        email: str | None = None
-        if body.credential:
-            email = verified_email(body.credential)
-        elif config.dev_login and body.email:
-            email = body.email.strip().lower()
-        if not email:
-            raise HTTPException(403, "Sign in with Google to ask for a club.")
+        No session is started and no club data is shown: the ClubOps admin must approve first (J-38)."""
+        email = requester_email(body.credential, body.email)
         try:
             return club_requests.create(email, body.name, body.club_name, clock()).view()
         except RoleError as err:
             raise role_error(err) from None
 
-    @app.get("/api/clubs/requests")
-    def club_request_list(member: Member = Depends(operator)) -> list[dict[str, Any]]:  # noqa: B008
-        """Operator only: requests waiting for a decision, oldest first."""
-        return [r.view() for r in club_requests.pending()]
-
-    @app.post("/api/clubs/requests/{request_id}/approve")
-    def approve_club(request_id: str, member: Member = Depends(operator)) -> dict[str, Any]:  # noqa: B008
-        """Operator only: create the club with its five base roles and the requester as its president."""
-        try:
-            decided, first_president = club_requests.approve(request_id, member, clock())
-        except RoleError as err:
-            raise role_error(err) from None
-        return {**decided.view(), "president": first_president.view()}
-
-    @app.post("/api/clubs/requests/{request_id}/reject")
-    def reject_club(request_id: str, member: Member = Depends(operator)) -> dict[str, Any]:  # noqa: B008
-        try:
-            return club_requests.reject(request_id, member, clock()).view()
-        except RoleError as err:
-            raise role_error(err) from None
+    @app.post("/api/clubs/requests/mine")
+    def my_club_request(body: MyRequestBody) -> dict[str, Any]:
+        """The requester's own latest request: status, club name and the rejection reason (J-38). Nothing else."""
+        found = club_requests.latest_for(requester_email(body.credential, body.email))
+        if found is None:
+            raise HTTPException(404, "No club request for this account.")
+        return {"status": found.status, "club_name": found.club_name, "reason": found.reason}
 
     @app.get("/api/handover/{role}")
     def handover(role: Role, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
@@ -2022,28 +2118,32 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         }
 
     @app.get("/api/operator/handover-invites")
-    def operator_invites(member: Member = Depends(operator)) -> list[dict[str, Any]]:  # noqa: B008
-        """Operator (developer dashboard): every club's invitations, newest first."""
+    def operator_invites(who: Admin = Depends(admin)) -> list[dict[str, Any]]:  # noqa: B008
+        """The ClubOps admin (J-38; was the operator): every club's invitations, newest first."""
         return [invite_view(i) for i in invites.listing(clock())]
 
     @app.post("/api/operator/handover-invites/{invite_id}/cancel", status_code=204)
-    def operator_invite_cancel(invite_id: str, member: Member = Depends(operator)) -> None:  # noqa: B008
+    def operator_invite_cancel(invite_id: str, who: Admin = Depends(admin)) -> None:  # noqa: B008
         try:
             invites.set_status(invite_id, "cancelled", only_from=("pending", "accepted"))
         except InviteError as err:
             raise invite_failed(err) from None
+        audit.record(who, "cancel_invite", f"invite:{invite_id}", clock())
 
     @app.post("/api/operator/clubs/{club_id}/president")
     def operator_set_president(
         club_id: str,
         body: SetPresidentBody,
-        member: Member = Depends(operator),  # noqa: B008
+        who: Admin = Depends(admin),  # noqa: B008
     ) -> dict[str, Any]:
-        """Operator (developer dashboard): put a named person back as the club's president after a mistake."""
+        """The ClubOps admin (J-38; was the operator): put a named person back as the club's president after a
+        mistake."""
         try:
-            return turnover.set_president(club_id, body.name, body.email)
+            found = turnover.set_president(club_id, body.name, body.email)
         except TurnoverError as err:
             raise HTTPException(err.status, err.message) from None
+        audit.record(who, "set_president", f"club:{club_id}", clock())
+        return found
 
     # --------------------------------------------------------------- usage
 
@@ -2223,7 +2323,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             event = api.event(event_id)
         if event is None or event.spec.club_id != member.club_id:
             raise HTTPException(404, "No such event.")
-        data = expense_sheet(event.spec, member.club_id.replace("-", " ").title())
+        data = expense_sheet(event.spec, registry.name(member.club_id))
         return Response(
             data,
             media_type=EXPENSE_MIME,
@@ -2626,40 +2726,45 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.get("/api/inbox/gmail")
     def gmail_state(member: Member = Depends(inbox_reader)) -> dict[str, object]:  # noqa: B008
-        """Cabinet only: ``{state, source, can_connect, can_manage, daily}``; ``can_manage`` is true for an
-        operator; ``daily`` is the last daily read (counts and plain problems, D-272) or ``None``."""
+        """Cabinet only: ``{state, source, can_connect, can_manage, can_send, daily}``. ``can_manage`` is always
+        false here: only the ClubOps admin manages the inbox, from Admin, Platform (J-38). ``daily`` is the last daily
+        read (counts and plain problems, D-272) or ``None``."""
         return {
             **gmail_service.state(),
-            "can_manage": gmail_service.is_operator(member.email),
+            "can_manage": False,
             "daily": daily.last() if config.daily_inbox else None,
         }
 
     @app.post("/api/inbox/gmail/connect")
-    def gmail_connect(member: Member = Depends(operator)) -> dict[str, str]:  # noqa: B008
+    def gmail_connect(who: Admin = Depends(admin)) -> dict[str, str]:  # noqa: B008
         try:
-            return {"url": gmail_service.start_connect(member.member_id, clock())}
+            url = gmail_service.start_connect(who.member_id, clock())
         except GmailConnectError as err:
             raise HTTPException(501, str(err)) from None
+        audit.record(who, "gmail_connect_started", "gmail", clock())
+        return {"url": url}
 
     @app.get("/api/inbox/gmail/callback")
     def gmail_callback(
         state: str = "",
         code: str = "",
         error: str = "",
-        member: Member = Depends(operator),  # noqa: B008
+        who: Admin = Depends(admin),  # noqa: B008
     ) -> RedirectResponse:
-        """Where Google sends the operator back; always ends on the Inbox screen with a short word."""
+        """Where Google sends the admin back; always ends on Admin, Platform with a short word."""
         if error or not code or not state:
-            return RedirectResponse("/inbox?gmail=denied", status_code=303)
+            return RedirectResponse("/admin/platform?gmail=denied", status_code=303)
         try:
-            gmail_service.finish_connect(member.member_id, state, code, clock())
+            gmail_service.finish_connect(who.member_id, state, code, clock())
         except GmailConnectError:
-            return RedirectResponse("/inbox?gmail=failed", status_code=303)
-        return RedirectResponse("/inbox?gmail=connected", status_code=303)
+            return RedirectResponse("/admin/platform?gmail=failed", status_code=303)
+        audit.record(who, "gmail_connected", "gmail", clock())
+        return RedirectResponse("/admin/platform?gmail=connected", status_code=303)
 
     @app.delete("/api/inbox/gmail/connect", status_code=204)
-    def gmail_disconnect(member: Member = Depends(operator)) -> None:  # noqa: B008
+    def gmail_disconnect(who: Admin = Depends(admin)) -> None:  # noqa: B008
         gmail_service.disconnect()
+        audit.record(who, "gmail_disconnected", "gmail", clock())
 
     @app.post("/api/inbox/fetch")
     def inbox_fetch(member: Member = Depends(inbox_feature)) -> dict[str, int]:  # noqa: B008
@@ -2755,7 +2860,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     daily = DailyInbox(
         config.data_dir / "inbox-daily.json",
         fetch=gmail_service.fetch,
-        waiting=inbox.waiting,
+        waiting=lambda: [(c, m) for c, m in inbox.waiting() if registry.is_active(c)],  # J-38: archived wait
         read=daily_read,
         max_reads=config.daily_inbox_max_reads,
     )

@@ -14,18 +14,23 @@ claimed fixed until it is merged and deployed.
    up themselves (D-113), and calendar entries land in Google Calendar, not in Outlook.
 2. **The Google app stays in Testing mode** (D-122, office hours Q8). Only people the operator adds as test
    users (up to 100) can sign in; anyone else is refused by Google. Google cancels the Gmail inbox key and
-   any connected calendar key every 7 days. Renewing the inbox is one press: an operator opens Inbox and
-   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. Since
+   any connected calendar key every 7 days. Renewing the inbox is one press: the ClubOps admin opens Admin, Platform
+   and chooses Reconnect Gmail inbox (J-38); Platform shows the date to renew by, and renewing early is allowed. Since
    D-215 the same connection also asks to send e-mail: `gmail.send` must be listed on the Google consent
    screen, and an inbox connected before D-215 keeps reading but cannot send until it is reconnected. No
    `.env` edit or redeploy is needed. A club reconnects its calendar when asked (F-207, F-324, F-630). Publishing the app would need
    Google's review and a paid yearly security check for Gmail read access. Dr. Mohanna accepted Testing
    mode on condition that this limit is stated.
-3. **ClubOps cannot fill or submit the OSA event proposal.** It is a Microsoft Form behind AUB sign-in, and
-   Microsoft Forms has no way for an app to fill it. ClubOps prepares every answer; the president copies
-   them into the form, attaches the files and presses submit (D-177). The Proposal tab says this at the top,
-   counts what is left to fill, check or attach, and lets the cabinet type any answer except the ID and phone
-   (D-329).
+3. **OSA form filling needs an optional browser extension; submission and files remain manual.**
+   The earlier claim that a Microsoft Form cannot be filled by an app was too broad: the user's
+   bookmarklet tests filled its text, choices and dates behind AUB sign-in. C-74 implements a Chrome
+   extension and ClubOps setup flow using the latest saved proposal. This is not deployed or available
+   in the Chrome Web Store until its release steps are complete. The extension's full signed-in AUB
+   acceptance remains separate from synthetic extension tests. Missing, ambiguous, hidden or changed
+   fields are reported for manual completion; suggested answers require an explicit checkbox. ID,
+   phone and file uploads stay manual, and the user reviews and submits. The public form can change,
+   requiring an extension update. Browser-installed extensions are a desktop Chrome feature; phone
+   users keep per-answer copy and Download text.
 4. **OSA decides approvals and how clubs pay.** ClubOps lists which approvals and bookings apply, with the
    rule it read, but who approves, whether a request is accepted, and how money is paid or reimbursed are
    OSA's decisions. When ClubOps does not know a rule, it says who to ask; it does not invent one.
@@ -161,7 +166,8 @@ claimed fixed until it is merged and deployed.
   model, one run: 0 succeeded with the defences off or on. The planner cases were rerun with 60 steps: one attack run
   (A01, defences on) still stopped itself before finishing, and the $0.15 spend cap cut off B02 with the defences on,
   so the benign planner case has no full comparison. The chat cases (A07, A08, B04) were measured on the old chat; the
-  conversational chat (C-67) that replaced it is not measured. None of the 28 outcomes is reviewed by a person yet.
+  conversational chat (C-67) that replaced it is not measured. All 28 outcomes reviewed from their traces by Joey on
+  2026-12-04; all outcomes stand as scored.
   A failed model reply is not recorded, so a replay cannot repeat four cases of the first run or any case of the rerun
   ([results/security-evaluation.md](../results/security-evaluation.md)).
 
@@ -233,7 +239,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 
 - A task a member added cannot be edited or deleted: mark it not needed and add a new one.
 - A task holds a task label, not a role: two roles with the same label are one choice.
-- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394).
+- Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394; old ones are removed by the clean-up, D-400).
 - A task added after the event was closed with the after-event form stays in ClubOps only.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
 - Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
@@ -281,4 +287,14 @@ These tasks were closed without being done. They needed real people or dates we 
 
 ## C-72 Operations overview
 
-The expanded dashboard reports stored lifecycle states, not real-world event success/failure. Current clubs are clubs with a registered cabinet member; counts do not represent simultaneous users. Inventory depends on the existing SQLite schema and complete readable stores for at most 100 registered clubs; a query instruction budget or a missing/corrupt store suppresses inventory, not a measured zero. The adapter is read-only and imports no backend stores. Aggregates refresh every 30 seconds; HTTP ingestion every five seconds. Latest recorded planner states may outlive a worker. Monthly charts are cumulative gauges that reset at Beirut month boundaries. The time picker does not redefine their accounting month. Before the rollout, Grafana login timed out after 25 seconds while app login responded in 0.4 seconds. The 4 December live acceptance verifies all 52 panel queries and readable inventory/reports; login took 0.73 seconds in that check. The earlier intermittent timeout cause was not isolated, and one timing observation is not a service-level guarantee.
+The expanded dashboard reports stored lifecycle states, not real-world event success/failure. Current clubs are clubs with a registered cabinet member; counts do not represent simultaneous users. Inventory depends on the existing SQLite schema and complete readable stores for at most 100 registered clubs; a query instruction budget or a missing/corrupt store suppresses inventory, not a measured zero. The adapter is read-only and imports no backend stores. Aggregates refresh every 30 seconds; HTTP ingestion every five seconds. Latest recorded planner states may outlive a worker. Monthly charts are cumulative gauges that reset at Beirut month boundaries. The time picker does not redefine their accounting month. Before the rollout, Grafana login timed out after 25 seconds while app login responded in 0.4 seconds. The 4 December live acceptance verifies all 52 panel queries and readable inventory/reports; login took 0.73 seconds in that check. A later recheck the same day (17:00 UTC) took 12.3 seconds with all panel queries still passing, so the intermittent delay remains. The earlier intermittent timeout cause was not isolated, and one timing observation is not a service-level guarantee.
+
+- The calendar clean-up (D-400) treats a tagged entry as stale when its item is not open in ClubOps's own record. If the record was reset, still-wanted entries are removed and come back when their plans are approved again.
+
+## J-38 Platform admin
+
+The admin is whoever is on `CLUBOPS_OPERATOR_EMAILS`; there is no admin-management screen, so adding or removing an
+admin is a host setting and a restart. Approving a club still needs the admin to add the requester as a Google test
+user by hand first (Testing mode, D-122); the app can only ask for that confirmation. Archiving is the only way to
+retire a club: nothing is deleted from the app. Restoring AUB-wide facts from Platform is not built (no route exists).
+Decision e-mails were tested against a fake Google only; the real account must be reconnected once to allow sending.

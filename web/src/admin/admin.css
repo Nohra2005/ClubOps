@@ -1,0 +1,187 @@
+/* J-38: platform admin screens. Only Frost tokens and the shared panel/row/button patterns are used. */
+
+.admin-mark {
+  display: inline-grid;
+  place-items: center;
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-stat {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.admin-stat span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.admin-stat strong {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.admin-stat:hover,
+.admin-stat:focus-visible {
+  background: var(--control-hover);
+}
+
+.admin-activity {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-activity time {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.admin-request > div:first-child,
+.admin-club-row > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-warning {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.admin-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 12px 0;
+}
+
+.admin-check input {
+  margin-top: 3px;
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.admin-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: min(320px, 100%);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--muted);
+}
+
+.admin-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+
+.admin-search:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.admin-club-row {
+  justify-content: flex-start;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.admin-club-row:hover,
+.admin-club-row:focus-visible {
+  background: var(--control-hover);
+}
+
+.admin-back {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.admin-club-heading {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.admin-club-heading > .club-mark {
+  margin-top: 6px;
+}
+
+.admin-club-heading > .page-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-roles li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+
+.admin-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.notice.success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+@media (max-width: 800px) {
+  .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .admin-club-heading {
+    flex-direction: column;
+  }
+
+  .admin-request {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

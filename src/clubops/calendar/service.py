@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -23,7 +23,7 @@ from clubops.calendar.config import calendar_ids_from_json
 from clubops.calendar.connect import REVOKE_URL, ConnectionVault, authorization_url, scopes_ok, token_key
 from clubops.calendar.queue import SyncQueue
 from clubops.calendar.sharing import GoogleCalendarSharing, SharingError
-from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway
+from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway, google_id
 from clubops.contracts.calendar import CalendarItem, DeadlineTask, DeadlineTasksRequest
 from clubops.contracts.common import CABINET_ROLES, Role
 
@@ -146,6 +146,7 @@ class CalendarService:
         self.vault = ConnectionVault(data_dir, token_key(session_secret or "dev-only-secret", settings.token_key))
         self._lock = threading.Lock()  # one drain at a time: there is a single worker (README, J-23)
         self.problems: dict[str, str] = {}  # each club's last drain problem, shown until a drain works
+        self.paused: Callable[[str], bool] = lambda _club: False  # J-38: an archived club's work stays queued
 
     def has_calendar(self, club_id: str) -> bool:
         return club_id in self.settings.calendar_ids
@@ -307,6 +308,8 @@ class CalendarService:
         clubs = [club_id] if club_id else sorted({i.club_id for i in self.queue.pending()} | self._share_clubs())
         first: str | None = None
         for club in clubs:
+            if self.paused(club):
+                continue  # archived (J-38): nothing is sent; restoring the club lets the next drain send it
             with self._lock:
                 problem = self._drain_club(club) or self._share(club)
             if problem:
@@ -347,6 +350,31 @@ class CalendarService:
         except ValueError:
             return "A calendar setting or a cabinet address is missing or invalid. Fix it, then retry."
         return None
+
+    def remove_stale_entries(self, club_id: str) -> dict[str, int]:
+        """Delete what ClubOps itself put on the club calendar and no longer wants: every "Reminder: ..." entry
+        (switched off, D-394, but ones written earlier stay in Google) and any ClubOps entry whose item is not an
+        open item here any more. Only events carrying ClubOps' private tag are listed, so an entry a person made
+        is never read or touched. Safe to repeat. Returns ``{"reminders": n, "orphans": n, "kept": n}``."""
+        if not self.has_calendar(club_id) or not (self.vault.has(club_id) or self.settings.has_key):
+            return {"reminders": 0, "orphans": 0, "kept": 0}
+        token = self._access_token(club_id)
+        calendar_id = self.settings.calendar_ids[club_id]
+        gateway = GoogleCalendarGateway(token, transport=self.transport)
+        wanted = {google_id(club_id, i.item_id) for i in self.queue.items(club_id) if i.status.value == "open"}
+        counts = {"reminders": 0, "orphans": 0, "kept": 0}
+        for event in gateway.clubops_events(calendar_id, club_id):
+            if event["summary"].startswith("Reminder: "):
+                kind = "reminders"
+            elif event["id"] not in wanted:
+                kind = "orphans"
+            else:
+                counts["kept"] += 1
+                continue
+            gateway.delete(calendar_id, event["id"], notify=False)
+            counts[kind] += 1
+        _log.info("calendar clean-up for %s: %s", club_id, counts)
+        return counts
 
     def status(self, club_id: str) -> dict[str, Any]:
         """Own-club status only: is it connected, how many items wait, and the last problem."""

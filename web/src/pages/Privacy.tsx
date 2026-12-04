@@ -11,7 +11,7 @@ export default function Privacy() {
         <Link to="/login">← Back to sign in</Link>
       </p>
       <h1>ClubOps privacy policy</h1>
-      <p>Last updated: 1 December 2026</p>
+      <p>Last updated: 4 December 2026</p>
       <p>
         ClubOps is a university course project (EECE 503N/798S, American University of Beirut). It
         helps student club cabinets plan events, keep track of approvals and tasks, and remember
@@ -48,6 +48,19 @@ export default function Privacy() {
         Only to run ClubOps for your club: checking who may sign in, planning events, creating
         calendar entries, and answering questions from your club's own records. We do not sell your
         data, show advertising, or use it to build profiles.
+      </p>
+
+      <h2>Optional OSA form filler</h2>
+      <p>
+        The Chrome extension reads a selected event’s latest saved proposal through your signed-in
+        ClubOps tab only when you click Fill. It places supported answers in the OSA Microsoft Form
+        for your review. It does not submit the form, upload files, collect your AUB password or
+        copy your ClubOps login credentials. Student ID and phone fields stay manual. Proposal
+        answers are not saved in extension storage or sent to an AI service. A temporary
+        browser-session report keeps the event title, revision and field completion status so you
+        can reopen it; that report is removed when its form tab closes or the browser session ends.
+        Once answers are placed in Microsoft Forms, Microsoft’s and AUB’s handling of form data
+        applies.
       </p>
 
       <h2>AI processing</h2>

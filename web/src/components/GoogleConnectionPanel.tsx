@@ -113,7 +113,7 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
                 Sending e-mail is not allowed yet.{' '}
                 {manage
                   ? 'Reconnect the Gmail inbox and allow "Send email on your behalf".'
-                  : 'An operator needs to reconnect the inbox and allow sending.'}
+                  : 'The ClubOps admin needs to reconnect the inbox in Admin, Platform and allow sending.'}
               </p>
             )}
             {status.state === 'not_set_up' && (
@@ -123,7 +123,7 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
               <p className="inline-note">
                 {service === 'calendar'
                   ? 'A president manages this connection.'
-                  : 'An operator manages this connection.'}
+                  : 'The ClubOps admin manages this connection.'}
               </p>
             )}
             <div className="form-actions">
