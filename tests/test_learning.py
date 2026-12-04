@@ -40,6 +40,8 @@ from clubops.knowhow.backends import open_club_store_backend
 from clubops.knowhow.store import KnowHowStore
 from clubops.learning.capture import (
     EXTRACT_SYSTEM,
+    TEACH_EXTRACT_VERSION,
+    TEACH_SYSTEM,
     Learner,
     injection_flags,
     outdated_note,
@@ -659,6 +661,33 @@ def test_a_question_taught_in_chat_is_still_not_a_fact(store: KnowHowStore, tmp_
 
 def test_the_extractor_is_told_how_to_record_a_teaching() -> None:
     assert 'kind "user_input"' in EXTRACT_SYSTEM and "procedure" in EXTRACT_SYSTEM and "<known_facts>" in EXTRACT_SYSTEM
+
+
+NO_DEC_5 = "OSA asked us not to hold events on December 5"
+NO_DEC_5_RULE = {
+    "kind": "rule",
+    "title": "No events on December 5",
+    "statement": "OSA asked clubs not to hold events on December 5.",
+    "quote": "not to hold events on December 5",
+    "lasting": "one_time",
+    "stated_as": "fact",
+    "source": 0,
+    "about": "aub",
+    "details": {
+        "triggers": ["a date limit"],
+        "applies_when": ["events held on December 5"],
+        "requirements": [{"requirement_id": "no-events-dec-5", "kind": "restriction", "name": "No events on 5 Dec"}],
+    },
+}
+
+
+def test_a_taught_limit_on_events_is_told_to_be_a_rule_and_arrives_as_one(store: KnowHowStore, tmp_path: Path) -> None:
+    """Christophe's "no events on 5 Dec" was kept as a plain fact, which the rule check never reads (F-723): the
+    extractor is told a limit on events is a rule, and one that comes back as a rule is a rule card for every club."""
+    assert "is a rule, never a decision or a lesson" in TEACH_SYSTEM and TEACH_EXTRACT_VERSION == "learn-teach-v4"
+    [p] = capture(store, tmp_path, Provider({"facts": [NO_DEC_5_RULE]}), NO_DEC_5).proposals
+    assert p.candidate.kind is Kind.RULE and p.candidate.scope is Scope.AUB
+    assert p.candidate.details.triggers == ["unsure"] and "December 5" in (p.candidate.details.applies_when or "")
 
 
 ELECTION = "For 2026-2027 election week was in October, merge it with the no event during election week rule"

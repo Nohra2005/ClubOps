@@ -4,8 +4,9 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { unfilledFields } from '../api/types';
 import { useApp } from '../AppContext';
 import type { AgentRun, EventFields } from '../api/types';
+import { serverMayStillBeWorking, stillWaiting, type Follow } from './followRun';
 import { storage } from '../api';
-import { ApiError, isTimeout, isUnconfirmedMutation } from '../api/errors';
+import { ApiError, isUnconfirmedMutation } from '../api/errors';
 import { AgentSteps } from '../components/AgentSteps';
 import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
 import { PageHeading, ErrorNotice, Modal } from '../components/ui';
@@ -58,7 +59,7 @@ export default function NewEvent() {
   // After an answer whose wait ran out, the page keeps following the plan until it moves on (or a few minutes pass)
   // instead of showing an error: the server was most likely still working on it.
   const [following, setFollowing] = useState(false);
-  const follow = useRef<{ from: number; since: number } | undefined>(undefined);
+  const follow = useRef<Follow | undefined>(undefined);
   const [formError, setFormError] = useState('');
   const [checked, setChecked] = useState(false);
   const action = useAction();
@@ -80,15 +81,15 @@ export default function NewEvent() {
         setUnconfirmedAction(undefined);
         setPollError('');
         if (follow.current) {
-          const waiting =
-            next.status === 'waiting_for_user' && next.steps_used <= follow.current.from;
+          const waiting = stillWaiting(next, follow.current);
           if (waiting && Date.now() - follow.current.since < FOLLOW_MS)
             timer = setTimeout(poll, 2000);
           else {
             const gaveUp = waiting;
+            const gaveUpOn = follow.current.action;
             follow.current = undefined;
             setFollowing(false);
-            if (gaveUp) setUnconfirmedAction('answer');
+            if (gaveUp) setUnconfirmedAction(gaveUpOn);
           }
         }
         if (next.question?.kind === 'details' && next.details)
@@ -166,13 +167,19 @@ export default function NewEvent() {
       try {
         return await api.answerRun(runId, text);
       } catch (error) {
-        if (isTimeout(error)) return null;
+        // The server keeps planning after the wait ends (a slow reply, a proxy cut): follow it quietly (F-723).
+        if (serverMayStillBeWorking(error)) return null;
         if (isUnconfirmedMutation(error)) setUnconfirmedAction('answer');
         throw error;
       }
     });
     if (result.ok && result.value === null) {
-      follow.current = { from: run?.steps_used ?? 0, since: Date.now() };
+      follow.current = {
+        from: run?.steps_used ?? 0,
+        since: Date.now(),
+        status: run?.status ?? 'waiting_for_user',
+        action: 'answer',
+      };
       setFollowing(true);
       setPollRevision((n) => n + 1);
     } else if (result.ok && result.value) {
@@ -345,11 +352,21 @@ export default function NewEvent() {
                   try {
                     return await api.continueRun(runId);
                   } catch (error) {
+                    if (serverMayStillBeWorking(error)) return null;
                     if (isUnconfirmedMutation(error)) setUnconfirmedAction('continue');
                     throw error;
                   }
                 });
-                if (result.ok) {
+                if (result.ok && result.value === null) {
+                  follow.current = {
+                    from: run?.steps_used ?? 0,
+                    since: Date.now(),
+                    status: run?.status ?? 'limit_reached',
+                    action: 'continue',
+                  };
+                  setFollowing(true);
+                  setPollRevision((n) => n + 1);
+                } else if (result.ok && result.value) {
                   setRunId(result.value.run_id);
                   setSearch({
                     run: result.value.run_id,
