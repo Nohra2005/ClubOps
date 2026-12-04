@@ -1662,3 +1662,20 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Verification:** ChatText unit tests, converse prompt test, chat and event-chat browser specs on desktop and phone, web check, backend lint/types/tests. Synthetic data only.
 
+
+
+## 2026-12-04 - Christophe (C-71 hover navigation island)
+
+**Did:** researched Apple's hidden Dock and pointer guidance, then replaced the desktop tab/rail presentation with one expanding navigation island. A settled 250 ms hover over the visible target opens it; 8 px jitter is allowed, motion restarts dwell, exit grace is 450 ms, and scroll/drag/typing/dialog/Escape suppress incidental reveals. The screen-edge shortcut is now island-width. Explicit clicks toggle, keyboard links reveal immediately and touch retains the stationary 44 px tap target. Reduced motion and transparency are supported. No backend or API changes.
+
+**State:** first local frontend check passes (270 units, 43 tooling tests); 43 desktop/phone browser checks passed with nine input-specific skips. Fifteen timing tests pass. Final dock checks include active reduced-motion state and will be recorded in the PR. Collapsed/expanded desktop screenshots inspected. Synthetic data; no paid calls or production writes.
+
+**Next:** complete final checks, green PR CI, merge and deploy the tested current-main tree; verify health, backups, preserved settings/mounts and public assets. Physical trackpad/touch, Safari/Firefox and screen-reader acceptance remain unclaimed. Task-labelled decision/failure entries follow the existing pending allocation in #298/#321.
+
+**C-71 final local verification:** final frontend check passes (270 unit tests, 43 tooling tests, lint/format/types/build). Final dock suite: 18 passed, eight device-specific skips; pointer-transparency check: one passed, one phone skip; accessibility/theme suite: eight passed. Earlier broad chat/shell/motion/dock pass: 43 passed, nine device-specific skips. The active reduced-motion override is asserted after opening too. Explicitly clicking an already-hovered island retracts it and requires exit before rearming. No live data or model requests used.
+
+**C-71 pre-release follow-up:** separated automatic scroll events from user wheel gestures. Automatic chat/list scrolling keeps an already opened hover island available; wheel gestures can dismiss it. Added a failing-then-fixed controller regression and a desktop browser case. Pending reveals remain suppressed during either kind of scroll. Final counts and fresh-head CI are recorded on the PR.
+
+**C-71 final head:** frontend check passes (271 units, 43 tools, lint/format/types/build), including 16 timing tests. Dock browser suite passes 19 cases with nine device-specific skips, including automatic-scroll preservation versus wheel dismissal. No product change beyond navigation behavior; final CI remains the release gate.
+
+**C-71 nested-scroll refinement:** the browser regression also reproduced cancellation during the initial hover dwell. Internal list scroll events now leave that fixed target alone; document/page scrolling, actual wheel input, keyboard-scroll keys, pointer-down and typing are handled separately. Both pending and open hover states are covered. The 68-case Windows Chrome HTTP contracts pass is additional final-source coverage; no live API data used.

@@ -6,7 +6,7 @@
 export type DockOpen = 'closed' | 'hover' | 'pinned';
 
 export const DOCK_TIMING = {
-  /** The mouse must rest in the bottom edge this long. */
+  /** The mouse must settle on the island or its screen-edge shortcut this long. */
   dwell: 250,
   /** Grace period after leaving, so crossing a gap or overshooting does not flicker. */
   hide: 450,
@@ -17,6 +17,8 @@ export const DOCK_TIMING = {
 };
 /** Height of the strip at the bottom of the window that counts as "the edge". */
 export const EDGE = 6;
+/** A moving pointer must settle in a small area, not merely spend time crossing the island. */
+export const INTENT_RADIUS = 8;
 /** The mouse must go this far up before a dismissed dock can be opened by the edge again. */
 const REARM = 24;
 /** Extra room around the open dock that still counts as being on it. */
@@ -30,6 +32,8 @@ export type DockPointer = {
   viewportHeight: number;
   /** Where the dock sits when it is shown, in window coordinates. */
   dock: { left: number; right: number; top: number };
+  /** The visible, collapsed island. Touch devices never feed pointer movement here. */
+  handle?: { left: number; right: number; top: number; bottom: number };
 };
 
 export function createDockIntent(
@@ -42,10 +46,12 @@ export function createDockIntent(
   let quietUntil = 0;
   let dwell: ReturnType<typeof setTimeout> | undefined;
   let hide: ReturnType<typeof setTimeout> | undefined;
+  let anchor: { x: number; y: number } | undefined;
 
   const cancelDwell = () => {
     clearTimeout(dwell);
     dwell = undefined;
+    anchor = undefined;
   };
   const cancelHide = () => {
     clearTimeout(hide);
@@ -72,7 +78,7 @@ export function createDockIntent(
   };
 
   return {
-    move({ x, y, buttons, viewportHeight, dock }: DockPointer) {
+    move({ x, y, buttons, viewportHeight, dock, handle }: DockPointer) {
       if (open === 'pinned') return;
       if (open === 'hover') {
         if (y >= dock.top - SLACK && x >= dock.left - SLACK && x <= dock.right + SLACK)
@@ -80,12 +86,27 @@ export function createDockIntent(
         else hideLater();
         return;
       }
-      if (y < viewportHeight - REARM) armed = true;
-      const atEdge = y >= viewportHeight - EDGE && x >= dock.left && x <= dock.right;
-      if (!atEdge || buttons !== 0 || !armed || Date.now() < quietUntil || blocked()) {
+      const onHandle = Boolean(
+        handle && x >= handle.left && x <= handle.right && y >= handle.top && y <= handle.bottom,
+      );
+      if (!onHandle && y < viewportHeight - REARM) armed = true;
+      // On desktop the visible island is the target; retain the screen-edge shortcut below it.
+      const atEdge =
+        y >= viewportHeight - EDGE &&
+        x >= (handle?.left ?? dock.left) &&
+        x <= (handle?.right ?? dock.right);
+      if (
+        (!onHandle && !atEdge) ||
+        buttons !== 0 ||
+        !armed ||
+        Date.now() < quietUntil ||
+        blocked()
+      ) {
         cancelDwell();
         return;
       }
+      if (anchor && Math.hypot(x - anchor.x, y - anchor.y) > INTENT_RADIUS) cancelDwell();
+      anchor ??= { x, y };
       dwell ??= setTimeout(() => {
         dwell = undefined;
         if (!blocked()) set('hover');
@@ -100,16 +121,17 @@ export function createDockIntent(
       cancelDwell();
       if (!insideDock) dismiss();
     },
-    scrolled() {
+    scrolled(userGesture = false) {
+      if (userGesture && open === 'hover') dismiss();
       quiet(DOCK_TIMING.afterScroll);
     },
     typed() {
       quiet(DOCK_TIMING.afterTyping);
       set('closed');
     },
-    /** The Menu button. On a dock the mouse already opened, it keeps it open instead. */
+    /** Explicit keyboard/touch fallback. Clicking an already revealed island retracts it. */
     toggle() {
-      if (open === 'pinned') dismiss();
+      if (open !== 'closed') dismiss();
       else set('pinned');
     },
     /** A dock link was used. A mouse user is still on the dock, so it leaves when they do. */

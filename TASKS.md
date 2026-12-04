@@ -985,6 +985,14 @@ Reference documents:
 - What: Center the AUB rules label, animate the selected category and smooth Knowledge results changes without moving the filters or losing keyboard focus.
 - Done when: desktop/phone category and lifetime switches, loading, rapid switching and reduced motion pass; frontend checks and CI pass.
 
+### C-71 Hover-intent navigation island on desktop
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Replace the desktop menu tab with a retracting navigation island that opens on deliberate hover, ignores fly-bys and other activity, and keeps keyboard and touch navigation usable.
+- Done when: pointer intent, retreat, Escape, focus, touch, reduced motion and short-screen checks pass; green CI is merged and deployed with host verification.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
