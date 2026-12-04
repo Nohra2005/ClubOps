@@ -26,6 +26,7 @@ export default defineConfig({
     'demo-rehearsal.spec.ts',
     'planner-questions.spec.ts',
     'ux-audit-http.spec.ts',
+    'knowledge-motion.spec.ts',
   ],
   fullyParallel: true,
   workers: 2,

@@ -1621,3 +1621,13 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** frontend check passes (262 units, 43 tooling tests); focused demo chat/dock/interview browser checks 47 passed, five mouse-only phone skips. Types, schema/task validation, lint and security checks pass after syncing the locked Python environment. Full Python and HTTP/live checks are recorded in the PR when complete. Desktop/phone sent-answer screenshots inspected.
 
 **Next:** green PR CI, merge, deploy the exact current-main revision and verify host health, preserved configuration, private backups and public asset hashes. J-13/#370 remains a teammate-owned conflicting evaluation PR awaiting the stated owner review; no claimed paid evaluation acceptance.
+
+## 2026-12-04 - Christophe (C-66 Knowledge tabs)
+
+**Did:** centered all Knowledge tab labels, added a sliding pill on category/lifetime filters and a short results entrance. Lifetime filters stay mounted while requests load; results retain their previous height during loading. Narrow screens keep a single row; reduced motion skips local effects. No backend, API or other filter changes.
+
+**State:** implementation and desktop/phone synthetic HTTP checks pass (four cases, axe included). Frontend quality passes (262 units, 43 tooling tests); final expanded verification and CI are the release gates. Task-scoped decision/failure rows use the pending allocation requested in #298/#321.
+
+**Next:** green CI, merge and deploy; verify matching public assets and preserved runtime settings/data. No paid calls or production data mutations used for acceptance.
+
+**C-66 final local checks:** frontend check passes (262 units, 43 tooling tests, lint/format/types/build); Knowledge/role-learning HTTP checks 10/10 and existing navigation/reduced-motion checks 4/4 on desktop/phone. Separate artifact directories avoid the earlier C-64 harness collision. Task/schema checks and diff whitespace validation pass. CI and deployment remain pending.
