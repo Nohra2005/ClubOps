@@ -449,11 +449,6 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
               <Link className="button primary" to={`/handover?role=${record.role}`}>
                 Read the role reference
               </Link>
-              {me.role === 'president' && (
-                <Link className="button" to="/review">
-                  Review the answers
-                </Link>
-              )}
             </div>
           </section>
           {record.outgoing.member_id === me.user.member_id && record.questions.length > 0 && (

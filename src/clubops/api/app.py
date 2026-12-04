@@ -1730,13 +1730,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         background: BackgroundTasks,
         member: Member = Depends(president),  # noqa: B008
     ) -> None:
-        """Take back a handover that has not been answered, with its calendar note. An answered one stays as history."""
+        """Take a handover back (Start over), answered or not, with its calendar note, until the role is handed over."""
         with club(member.club_id) as (_, _, _, api):
             row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
             if row is None or row["role"] != role.value:
                 raise HTTPException(404, "This handover has not started.")
-            if row["status"] != "questions":
-                raise HTTPException(409, "This handover was already answered, so it can't be cancelled.")
+            if row.get("successor"):
+                raise HTTPException(409, "This role was already handed over, so it can't be cancelled.")
             api.delete_interview(row["interview_id"])
             note = interviews.calendar_note(member.club_id, row, today())
             sent = [i for i in api.calendar() if i.item_id == note.item_id]

@@ -379,7 +379,6 @@ function StartInterview({ member }: { member: Member }) {
   const { api, me } = useApp();
   const navigate = useNavigate();
   const action = useAction();
-  const [due, setDue] = useState(() => new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10));
   const found = useResource(
     () => api.handoverInterview(member.role, me.club.id, member.member_id),
     [api, member.role, member.member_id],
@@ -394,7 +393,7 @@ function StartInterview({ member }: { member: Member }) {
           {open.status === 'done' ? 'See answers sent' : 'Open handover'}
           <span className="sr-only"> for {member.name}</span>
         </Link>
-        {open.status === 'questions' && api.mode === 'http' && (
+        {!open.successor && api.mode === 'http' && (
           <button
             className="button"
             disabled={action.pending}
@@ -403,7 +402,8 @@ function StartInterview({ member }: { member: Member }) {
               if (result.ok) found.reload();
             }}
           >
-            Cancel handover<span className="sr-only"> for {member.name}</span>
+            {open.status === 'done' ? 'Start over' : 'Cancel handover'}
+            <span className="sr-only"> for {member.name}</span>
           </button>
         )}
         <ErrorNotice message={action.error} />
@@ -412,21 +412,12 @@ function StartInterview({ member }: { member: Member }) {
   }
   return (
     <>
-      <label>
-        Answer by{' '}
-        <input
-          type="date"
-          value={due}
-          min={new Date().toISOString().slice(0, 10)}
-          onChange={(e) => setDue(e.target.value)}
-        />
-      </label>
       <button
         className="button primary"
-        disabled={action.pending || !due}
+        disabled={action.pending}
         onClick={async () => {
           const result = await action.run(() =>
-            api.startHandover(member.role, member.member_id, me.club.id, false, due),
+            api.startHandover(member.role, member.member_id, me.club.id),
           );
           if (result.ok) navigate(page);
         }}

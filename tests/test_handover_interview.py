@@ -270,7 +270,7 @@ def test_a_finished_interview_shows_what_was_sent_to_the_officer_and_president(
     assert c.get("/api/handover-interviews/events").json()["sent_answers"] == shown
 
 
-def test_the_president_can_cancel_an_unanswered_handover_but_not_an_answered_one(
+def test_the_president_can_start_a_handover_over_until_the_role_is_handed_over(
     app_client: tuple[TestClient, Provider, str],
 ) -> None:
     """F-387: a handover opened by mistake had no way out."""
@@ -289,7 +289,12 @@ def test_the_president_can_cancel_an_unanswered_handover_but_not_an_answered_one
     sign_in(c, "te02@mail.aub.edu")
     c.post("/api/handover-interviews/events/answers", json=submission(fresh, "s1", BLK), headers=HEADERS)
     sign_in(c, "tp01@mail.aub.edu")
-    assert c.post(url, json={"interview_id": fresh["id"]}, headers=HEADERS).status_code == 409
+    assert c.post(url, json={"interview_id": fresh["id"]}, headers=HEADERS).status_code == 204  # start over
+    assert c.get("/api/handover-interviews/events").json() is None
+    again = start(c, officer)
+    hand = {"interview_id": again["id"], "name": "New Events", "email": "ne09@mail.aub.edu"}
+    assert c.post("/api/handover-interviews/events/hand-over", json=hand, headers=HEADERS).status_code == 200
+    assert c.post(url, json={"interview_id": again["id"]}, headers=HEADERS).status_code == 409  # handed over
 
 
 def test_audit_handover_note_is_available_without_google(app_client: tuple[TestClient, Provider, str]) -> None:
