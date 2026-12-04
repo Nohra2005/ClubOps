@@ -1,4 +1,4 @@
-"""Read forwarded mail from Gmail; never reply or trigger AI during polling."""
+"""Read forwarded mail from Gmail and send ClubOps's own short notices; never reply or trigger AI during polling."""
 
 from __future__ import annotations
 
@@ -34,6 +34,20 @@ class GmailGateway:
         if not isinstance(value, dict):
             raise ValueError("unexpected Gmail response")
         return value
+
+    def send(self, raw: bytes) -> str:
+        """Send one RFC 822 message from the inbox account (J-39, D-215: needs ``gmail.send``). Returns its id."""
+        with httpx.Client(transport=self.transport, timeout=15) as client:
+            response = client.post(
+                "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+                headers={"Authorization": f"Bearer {self.access_token}"},
+                json={"raw": base64.urlsafe_b64encode(raw).decode().rstrip("=")},
+            )
+            response.raise_for_status()
+            value = response.json()
+        if not isinstance(value, dict) or not isinstance(value.get("id"), str):
+            raise ValueError("unexpected Gmail send response")
+        return str(value["id"])
 
     def list_ids(self) -> list[str]:
         ids: list[str] = []

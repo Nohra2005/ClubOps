@@ -108,6 +108,14 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
                 so mail keeps arriving.
               </p>
             )}
+            {service === 'gmail' && status.state === 'connected' && status.can_send === false && (
+              <p className="inline-note">
+                Sending e-mail is not allowed yet.{' '}
+                {manage
+                  ? 'Reconnect the Gmail inbox and allow "Send email on your behalf".'
+                  : 'An operator needs to reconnect the inbox and allow sending.'}
+              </p>
+            )}
             {status.state === 'not_set_up' && (
               <p className="inline-note">Ask the host administrator to configure {name}.</p>
             )}

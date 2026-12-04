@@ -69,8 +69,8 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Settings | `POST /api/documents` (multipart `file`) | Original-library v1 below. Retains the original before reading; 10 MB maximum. Returns a document knowledge item; unsupported or unreadable input returns 422 with the saved original available in Documents. |
 | Settings | `GET /api/usage` | live (monthly model cost of every feature, with `by_feature`; optional `run_metrics`, `trace_metrics`, `trace_metrics_available`, `metrics_note` explain C-20 outcomes and recorded coverage) |
 | Setup | `POST /api/setup/next` | 501 until C-21 |
-| Inbox | `GET /api/inbox/gmail` | live, cabinet only: `{state, source, can_connect, can_manage, daily}`. `state` is `not_set_up`, `not_connected`, `connected` or `reconnect`; `can_manage` is true for an operator; `daily` is the last daily read `{day, at, fetched, read, failed, left, problems}` (D-272), or `null` when the daily read is off or has not run. Never returns a key, address or mail. |
-| Inbox | `POST /api/inbox/gmail/connect` | operator only: `{url}`, the Google address to open (501 when not set up). |
+| Inbox | `GET /api/inbox/gmail` | live, cabinet only: `{state, source, can_connect, can_manage, daily}`. `state` is `not_set_up`, `not_connected`, `connected` or `reconnect`; `can_manage` is true for an operator; `can_send` is true while the connected key may also send e-mail (D-215); `daily` is the last daily read `{day, at, fetched, read, failed, left, problems}` (D-272), or `null` when the daily read is off or has not run. Never returns a key, address or mail. |
+| Inbox | `POST /api/inbox/gmail/connect` | operator only: `{url}`, the Google address to open, asking for `gmail.readonly` and `gmail.send` (501 when not set up). |
 | Inbox | `GET /api/inbox/gmail/callback?code=&state=` | operator only, the page Google sends the operator back to; redirects to `/inbox?gmail=connected`, `denied` or `failed`. |
 | Inbox | `DELETE /api/inbox/gmail/connect` | operator only (204): forgets the key and asks Google to cancel it. |
 | Inbox | `POST /api/inbox/fetch` | live, cabinet only, free (no model call): `{queued, skipped, not_for_a_club, refreshed}` counts only; 409 with a plain sentence when the key is missing or ended or the OSA sender list is empty. |
@@ -164,6 +164,10 @@ activity; a real-provider pilot report remains part of C-20 validation.
 - No fact found: `{"proposals": [], "skipped": []}`. The e-mail is still marked read.
 - Content the model could not use: `{"proposals": [], "skipped": ["<plain reason>"]}`.
 - Errors `{"detail": "<plain sentence>"}`: 404 not waiting for your club; 409 not checked yet (fetch again) or already being read; 502 read failed, still waiting, retry.
+### Sending e-mail from the ClubOps account (J-39, D-215)
+
+There is no HTTP route for sending. Backend code calls `GmailService.send_notice(to, subject, text)` (`src/clubops/gmail_connect.py`); in `create_app` the service is `gmail_service`. It sends one plain-text e-mail from the connected ClubOps inbox account and returns nothing, or raises `GmailConnectError` with a sentence safe to show a person: no send permission ("reconnect ... and allow sending"), an ended key, Gmail failing, or a bad address, subject or text (nothing sent). It never retries; offer the person a Resend. Check `gmail_service.can_send()` (or `can_send` in `GET /api/inbox/gmail`) to show whether sending works. Send only texts the app writes; a model's or a club's text needs a person's approval first. Tests use the fake Google in `tests/test_gmail_connect.py` (`FakeGoogle.sent` holds each raw message).
+
 ### Restore: exact responses (answers Chris on #96)
 
 `POST /api/knowledge/{id}/restore` with body `{"valid_to": "2027-06-30"}` (or `{"valid_to": null}` for no end date) returns the **same projection as `GET /api/knowledge/{id}`**, now current:
