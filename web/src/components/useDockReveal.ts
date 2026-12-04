@@ -47,6 +47,7 @@ export function useDockReveal(
     };
     const down = (event: PointerEvent) => intent.press(inDock(event.target));
     const scrolled = () => intent.scrolled();
+    const wheel = () => intent.scrolled(true);
     const blur = () => intent.leaveWindow();
     const resize = () => intent.dismiss();
     const focus = (event: FocusEvent) => {
@@ -68,7 +69,7 @@ export function useDockReveal(
     document.addEventListener('pointermove', move, passive);
     document.addEventListener('pointerout', out, passive);
     document.addEventListener('pointerdown', down, passive);
-    document.addEventListener('wheel', scrolled, passive);
+    document.addEventListener('wheel', wheel, passive);
     document.addEventListener('scroll', scrolled, passive);
     document.addEventListener('focusin', focus, true);
     document.addEventListener('keydown', key, true);
@@ -79,7 +80,7 @@ export function useDockReveal(
       document.removeEventListener('pointermove', move, true);
       document.removeEventListener('pointerout', out, true);
       document.removeEventListener('pointerdown', down, true);
-      document.removeEventListener('wheel', scrolled, true);
+      document.removeEventListener('wheel', wheel, true);
       document.removeEventListener('scroll', scrolled, true);
       document.removeEventListener('focusin', focus, true);
       document.removeEventListener('keydown', key, true);

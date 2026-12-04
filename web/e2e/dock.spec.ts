@@ -84,6 +84,20 @@ test.describe('mouse', () => {
     await expectHidden(page);
   });
 
+  test('automatic content scrolling preserves hover, while a wheel gesture retracts it', async ({
+    page,
+  }) => {
+    await ready(page, '/chat');
+    await page.mouse.move(200, 200);
+    await menuOf(page).hover();
+    await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+    await page.locator('.chat-messages').dispatchEvent('scroll');
+    await page.waitForTimeout(SETTLE);
+    await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+    await page.mouse.wheel(0, 100);
+    await expectHidden(page);
+  });
+
   test('opens on a rest at the bottom edge, holds while used, then leaves', async ({
     page,
   }, testInfo) => {

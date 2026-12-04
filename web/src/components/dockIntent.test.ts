@@ -85,13 +85,21 @@ describe('hidden dock intent (F-580)', () => {
     const { intent, changes } = setup();
     intent.move(island());
     rest();
-    intent.scrolled();
+    intent.scrolled(true);
     intent.move(island());
     rest(5000);
     expect(changes).toEqual(['hover', 'closed']);
     intent.toggle();
-    intent.scrolled();
+    intent.scrolled(true);
     expect(intent.current()).toBe('pinned');
+  });
+
+  it('does not dismiss deliberate hover when content scrolls programmatically', () => {
+    const { intent } = setup();
+    intent.move(island());
+    rest();
+    intent.scrolled();
+    expect(intent.current()).toBe('hover');
   });
 
   it('opens only after the mouse rests on the bottom edge', () => {

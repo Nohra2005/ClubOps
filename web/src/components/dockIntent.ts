@@ -121,8 +121,8 @@ export function createDockIntent(
       cancelDwell();
       if (!insideDock) dismiss();
     },
-    scrolled() {
-      if (open === 'hover') dismiss();
+    scrolled(userGesture = false) {
+      if (userGesture && open === 'hover') dismiss();
       quiet(DOCK_TIMING.afterScroll);
     },
     typed() {
