@@ -738,3 +738,30 @@
     display: none;
   }
 }
+
+/* C-69: the "who might know" line under an unknown reply is a muted caption, not body text (it lost to
+ * `.chat-message .reply-content > p` above). */
+.app-shell .chat-message .reply-content > p.reply-caption {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* C-69: under a General reply about one event, plain text and two text buttons: move the chat or keep it. */
+.app-shell .chat-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 10px 0 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.app-shell .chat-move strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.app-shell .chat-move .text-button {
+  font-size: 13px;
+}

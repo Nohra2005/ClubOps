@@ -221,6 +221,10 @@ class ChatBody(BaseModel):
     event_id: str | None = Field(default=None, max_length=100)
 
 
+class ChatMoveBody(BaseModel):
+    event_id: str | None = Field(default=None, max_length=100)  # None files the conversation back under General
+
+
 class AnswerBody(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     thread_id: str | None = Field(default=None, max_length=64)
@@ -2276,6 +2280,39 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             "open_tasks": tasks,
         }
 
+    def club_events(club_id: str) -> list[dict[str, Any]]:
+        """A short list of the club's events for a General chat: trusted app data, nearest to today first (C-69)."""
+        now = today()
+        with club(club_id) as (_, directory, _, api):
+            changes = api.task_changes()
+            rows: list[dict[str, Any]] = []
+            for event in api.events():
+                record = directory.event(event.spec.event_id)
+                if record is not None and record.status is EventStatus.CANCELLED:
+                    continue
+                spec = event.spec
+                open_tasks = [
+                    t.title
+                    for t in (event.plan.tasks if event.plan else [])
+                    if changes.get(t.task_id, (None, None))[0] not in ("done", "not_needed")
+                ][:5]
+                rows.append(
+                    {
+                        "id": spec.event_id,
+                        "title": spec.title,
+                        "start": spec.start.isoformat() if spec.start else None,
+                        "venue": spec.venue.name if spec.venue else None,
+                        "open_tasks": open_tasks,
+                    }
+                )
+
+        def distance(row: dict[str, Any]) -> int:
+            start = row["start"]
+            return abs((date.fromisoformat(str(start)[:10]) - now).days) if start else 10**6
+
+        rows.sort(key=distance)
+        return rows[:40]
+
     @app.post("/api/chat/ask")
     def ask(body: ChatBody, member: Member = Depends(chat)) -> dict[str, Any]:  # noqa: B008
         """A cabinet click talks to the assistant; club facts come only from the signed-in club's approved knowledge."""
@@ -2289,6 +2326,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             [(m.role, m.text) for m in chat_threads.messages(thread_id, limit=12)] if thread_id is not None else []
         )
         context = event_context(member.club_id, event_id) if event_id else None
+        events = None if event_id else club_events(member.club_id)
         one_call = Budget(max_usd=Decimal("0.05"), max_steps=1)
         with metered(member.club_id, "ask", one_call) as budget, club(member.club_id) as (store, _, _, _):
             found = candidates_for(store, member.club_id, body.text, history, today())
@@ -2300,8 +2338,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 first_name=first_name,
                 model=model_client(),
                 budget=budget,
+                events=events,
             )
         out = turn.reply()
+        named = next((e for e in events or [] if e["id"] == turn.about_event), None)
+        if named is not None:  # a General question about one event: offer to file the chat under it (C-69)
+            out["suggested_event"] = {"event_id": named["id"], "title": named["title"]}
         with club(member.club_id) as (store, _, _, _):
             sources = []
             for item_id in turn.citations:
@@ -2346,6 +2388,31 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             "event_id": thread.event_id,
             "updated_at": thread.updated_at,
             "messages": messages,
+        }
+
+    @app.patch("/api/chat/threads/{thread_id}")
+    def move_chat_thread(
+        thread_id: str,
+        body: ChatMoveBody,
+        member: Member = Depends(chat),  # noqa: B008
+    ) -> dict[str, Any]:
+        """File the member's own conversation under one of the club's events, or back under General."""
+        if chat_threads.get(thread_id, member.club_id, member.member_id) is None:
+            raise HTTPException(404, "No such conversation.")
+        if body.event_id:
+            with club(member.club_id) as (_, _, _, api):
+                event = api.event(body.event_id)
+            if event is None or event.spec.club_id != member.club_id:
+                raise HTTPException(404, "No such event.")
+        chat_threads.move(thread_id, member.club_id, member.member_id, body.event_id or None)
+        thread = chat_threads.get(thread_id, member.club_id, member.member_id)
+        assert thread is not None  # noqa: S101 (just checked above; nothing deletes between)
+        return {
+            "id": thread.id,
+            "title": thread.title,
+            "event_id": thread.event_id,
+            "updated_at": thread.updated_at,
+            "messages": thread.messages,
         }
 
     @app.delete("/api/chat/threads/{thread_id}", status_code=204)

@@ -67,3 +67,51 @@ test('an event opens a fresh conversation and an unknown event has no composer',
   await expect(page.getByText('This event is unavailable.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ask ClubOps' })).toHaveCount(0);
 });
+
+test('F-557: a General question about an event is answered and can be moved under it', async ({
+  page,
+}) => {
+  await page.goto('/chat');
+  const history = page.getByRole('navigation', { name: 'Conversations' });
+  const openHistory = async () => {
+    await page.locator('nav[aria-label="Chat spaces"]').waitFor({ state: 'attached' });
+    const toggle = page.getByRole('button', { name: 'Chat history' });
+    if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false')
+      await toggle.click();
+  };
+  const ask = async (text: string) => {
+    await page.getByLabel('Ask your club', { exact: true }).fill(text);
+    await page.getByRole('button', { name: 'Ask ClubOps' }).click();
+  };
+
+  await ask('When is the sunset run?');
+  await expect(page.getByText(/^If you mean Sunset campus run: .* starts on/)).toBeVisible();
+  const offer = page.getByRole('group', { name: 'Where this conversation belongs' });
+  await expect(offer).toContainText('Sunset campus run');
+
+  // Keeping it in General hides the offer for this event.
+  await offer.getByRole('button', { name: 'Keep in General' }).click();
+  await expect(offer).toHaveCount(0);
+
+  // A second General conversation is moved under the event and opens there.
+  await page.getByRole('button', { name: 'New chat' }).click();
+  await ask('Where is the sunset run?');
+  await offer.getByRole('button', { name: 'Move it to this event' }).click();
+  await expect(page).toHaveURL(/event=.*&thread=/);
+  await expect(page.locator('.chat-scope-heading h2')).toHaveText('Sunset campus run');
+  await expect(page.getByText(/^If you mean Sunset campus run: .* is scheduled at/)).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  await openHistory();
+  await expect(
+    history.getByRole('button', { name: 'Where is the sunset run?', exact: true }),
+  ).toBeVisible();
+
+  await page.goto('/chat');
+  await openHistory();
+  await expect(
+    history.getByRole('button', { name: 'When is the sunset run?', exact: true }),
+  ).toBeVisible();
+  await expect(
+    history.getByRole('button', { name: 'Where is the sunset run?', exact: true }),
+  ).toHaveCount(0);
+});

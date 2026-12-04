@@ -356,6 +356,14 @@ export class ApiClient {
     const value = await this.request<unknown>(`/chat/threads/${encodeURIComponent(id)}`);
     return this.mode === 'http' ? readChatThread(value) : (value as ChatThread);
   }
+  /** File a conversation under one of the club's events, or back under General with `null` (C-69). */
+  async moveChatThread(id: string, eventId: string | null): Promise<ChatThreadSummary> {
+    const value = await this.request<unknown>(`/chat/threads/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: { event_id: eventId },
+    });
+    return this.mode === 'http' ? readChatThreads([value])[0] : (value as ChatThreadSummary);
+  }
   async deleteChatThread(id: string) {
     await this.request<unknown>(`/chat/threads/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
