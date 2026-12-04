@@ -2,9 +2,11 @@
 (() => {
   if (!__OSA_ORIGINS__.includes(location.origin) || window.top !== window) return;
   const channel = 'clubops-osa-v1';
-  const isolated = globalThis as typeof globalThis & { clubopsOsaRelay?: boolean };
-  if (isolated.clubopsOsaRelay) return;
-  isolated.clubopsOsaRelay = true;
+  // Guard per extension instance: after an update or reload, the old relay is dead and a new
+  // one must register even though the page was not reloaded.
+  const isolated = globalThis as typeof globalThis & { clubopsOsaRelay?: unknown };
+  if (isolated.clubopsOsaRelay === chrome.runtime) return;
+  isolated.clubopsOsaRelay = chrome.runtime;
   chrome.runtime.onMessage.addListener((request: unknown, sender, respond) => {
     if (
       sender.id !== chrome.runtime.id ||
