@@ -123,11 +123,9 @@ function TurnoverFlow() {
   }
   return (
     <div className="turnover-flow">
-      <p className="inline-note">
-        {live
-          ? 'Saved on the server. Nothing changes until you activate; no invitations are sent.'
-          : 'Demo: saves in this browser; no invitations are sent.'}
-      </p>
+      {!live && (
+        <p className="inline-note">Demo: saves in this browser; no invitations are sent.</p>
+      )}
       <Resource loading={state.loading} error={state.error} retry={state.reload}>
         {value && (
           <>
@@ -149,128 +147,145 @@ function TurnoverFlow() {
                 </details>
               </section>
             )}
-            {!draft && value.active && !starting ? (
-              <button className="button" onClick={() => setStarting(true)}>
-                Prepare next turnover
-              </button>
-            ) : !draft || editing ? (
-              <Resource
-                loading={clubRoles.loading}
-                error={clubRoles.error}
-                retry={clubRoles.reload}
-              >
-                <PrepareTerm
-                  key={`${draft?.id ?? 'next'}:${value.revision}`}
-                  initial={draft ?? undefined}
-                  pending={action.pending}
-                  roleChoices={roleChoices}
-                  save={(input) =>
-                    void change({ kind: 'save', revision: value.revision, input, id: draft?.id })
-                  }
-                />
-              </Resource>
-            ) : (
+            {!live && (
               <>
-                <section className="panel">
-                  <div className="panel-header">
-                    <h2>{draft.label}</h2>
-                    <span>{draft.phase === 'ready' ? 'Ready to activate' : 'Draft'}</span>
-                  </div>
-                  <h3>Incoming cabinet</h3>
-                  <Roster members={draft.officers} />
-                  <p>
-                    Unassigned roles:{' '}
-                    {(roleChoices
-                      ? roleChoices
-                          .filter(
-                            (role) =>
-                              !draft.officers.some((officer) => officer.role_key === role.key),
-                          )
-                          .map((role) => role.name)
-                      : cabinetRoles
-                          .filter(
-                            (role) => !draft.officers.some((officer) => officer.role === role),
-                          )
-                          .map((role) => roleLabels[role])
-                    ).join(', ') || 'None'}
-                    .
-                  </p>
-                  <p className="inline-note">Current advisers stay on the cabinet.</p>
-                  <div className="form-actions">
-                    <button
-                      className="button"
-                      disabled={action.pending}
-                      onClick={() => {
-                        setEditing(true);
-                        action.clearError();
-                      }}
-                    >
-                      Edit draft
-                    </button>
-                    <button
-                      className="text-button"
-                      disabled={action.pending}
-                      onClick={() => setConfirm('cancel')}
-                    >
-                      Cancel turnover
-                    </button>
-                  </div>
-                </section>
-                <StartHandovers termId={draft.id} />
-                <WorkToCarry events={events} />
-                <section className="panel">
-                  <h2>
-                    {draft.phase === 'ready' ? 'Activate the next cabinet' : 'Review the handover'}
-                  </h2>
-                  {draft.phase === 'draft' ? (
-                    <>
-                      {draft.review_outdated && (
-                        <p role="status">
-                          The cabinet or its roles changed after your review. Review the draft
-                          again.
-                        </p>
-                      )}
-                      <label className="check-line">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(event) => setChecked(event.target.checked)}
-                        />
-                        I reviewed the incoming cabinet, vacancies and outstanding work.
-                      </label>
-                      <button
-                        className="button primary"
-                        disabled={!checked || action.pending || events.loading || !!events.error}
-                        onClick={() =>
-                          void change({ kind: 'review', revision: value.revision, id: draft.id })
-                        }
-                      >
-                        Mark ready
-                      </button>
-                    </>
-                  ) : (
-                    <>
+                {!draft && value.active && !starting ? (
+                  <button className="button" onClick={() => setStarting(true)}>
+                    Prepare next turnover
+                  </button>
+                ) : !draft || editing ? (
+                  <Resource
+                    loading={clubRoles.loading}
+                    error={clubRoles.error}
+                    retry={clubRoles.reload}
+                  >
+                    <PrepareTerm
+                      key={`${draft?.id ?? 'next'}:${value.revision}`}
+                      initial={draft ?? undefined}
+                      pending={action.pending}
+                      roleChoices={roleChoices}
+                      save={(input) =>
+                        void change({
+                          kind: 'save',
+                          revision: value.revision,
+                          input,
+                          id: draft?.id,
+                        })
+                      }
+                    />
+                  </Resource>
+                ) : (
+                  <>
+                    <section className="panel">
+                      <div className="panel-header">
+                        <h2>{draft.label}</h2>
+                        <span>{draft.phase === 'ready' ? 'Ready to activate' : 'Draft'}</span>
+                      </div>
+                      <h3>Incoming cabinet</h3>
+                      <Roster members={draft.officers} />
                       <p>
-                        Activation replaces the current officers and keeps a record of their
-                        cabinet. Work and knowledge carry forward.
+                        Unassigned roles:{' '}
+                        {(roleChoices
+                          ? roleChoices
+                              .filter(
+                                (role) =>
+                                  !draft.officers.some((officer) => officer.role_key === role.key),
+                              )
+                              .map((role) => role.name)
+                          : cabinetRoles
+                              .filter(
+                                (role) => !draft.officers.some((officer) => officer.role === role),
+                              )
+                              .map((role) => roleLabels[role])
+                        ).join(', ') || 'None'}
+                        .
                       </p>
-                      <button
-                        className="button primary"
-                        disabled={action.pending || events.loading || !!events.error}
-                        onClick={() => {
-                          token.current = activationToken();
-                          setConfirmation('');
-                          setConfirm('activate');
-                        }}
-                      >
-                        Hand over now
-                      </button>
-                    </>
-                  )}
-                </section>
+                      <p className="inline-note">Current advisers stay on the cabinet.</p>
+                      <div className="form-actions">
+                        <button
+                          className="button"
+                          disabled={action.pending}
+                          onClick={() => {
+                            setEditing(true);
+                            action.clearError();
+                          }}
+                        >
+                          Edit draft
+                        </button>
+                        <button
+                          className="text-button"
+                          disabled={action.pending}
+                          onClick={() => setConfirm('cancel')}
+                        >
+                          Cancel turnover
+                        </button>
+                      </div>
+                    </section>
+                    <StartHandovers termId={draft.id} />
+                    <WorkToCarry events={events} />
+                    <section className="panel">
+                      <h2>
+                        {draft.phase === 'ready'
+                          ? 'Activate the next cabinet'
+                          : 'Review the handover'}
+                      </h2>
+                      {draft.phase === 'draft' ? (
+                        <>
+                          {draft.review_outdated && (
+                            <p role="status">
+                              The cabinet or its roles changed after your review. Review the draft
+                              again.
+                            </p>
+                          )}
+                          <label className="check-line">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(event) => setChecked(event.target.checked)}
+                            />
+                            I reviewed the incoming cabinet, vacancies and outstanding work.
+                          </label>
+                          <button
+                            className="button primary"
+                            disabled={
+                              !checked || action.pending || events.loading || !!events.error
+                            }
+                            onClick={() =>
+                              void change({
+                                kind: 'review',
+                                revision: value.revision,
+                                id: draft.id,
+                              })
+                            }
+                          >
+                            Mark ready
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p>
+                            Activation replaces the current officers and keeps a record of their
+                            cabinet. Work and knowledge carry forward.
+                          </p>
+                          <button
+                            className="button primary"
+                            disabled={action.pending || events.loading || !!events.error}
+                            onClick={() => {
+                              token.current = activationToken();
+                              setConfirmation('');
+                              setConfirm('activate');
+                            }}
+                          >
+                            Hand over now
+                          </button>
+                        </>
+                      )}
+                    </section>
+                  </>
+                )}
               </>
             )}
-            {live && !draft && <CurrentCabinetHandover />}
+            {live && <CurrentCabinetHandover />}
             {value.history.length > 0 && (
               <section className="panel">
                 <h2>Previous terms</h2>

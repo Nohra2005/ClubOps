@@ -74,7 +74,7 @@ from clubops.api.series import MAX_REPEATS, repeat_id, week_later
 from clubops.api.setup import SetupService
 from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
-from clubops.api.turnover import AccessChange, TurnoverStore, turnover_router
+from clubops.api.turnover import AccessChange, TurnoverError, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError, explain
@@ -230,6 +230,12 @@ class StartInterviewBody(BaseModel):
     member_id: str = Field(min_length=1, max_length=100)
     retry: bool = False
     due: date | None = None  # the day the officer should have answered; the calendar note lands on it
+
+
+class HandOverBody(BaseModel):
+    interview_id: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=3, max_length=254)
 
 
 class CancelInterviewBody(BaseModel):
@@ -1816,6 +1822,36 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             ]
             send_to_calendar(notes, api, background)
         return interviews.view(member.club_id, updated)
+
+    @app.post("/api/handover-interviews/{role}/hand-over")
+    def hand_over_interview(
+        role: Role,
+        body: HandOverBody,
+        background: BackgroundTasks,
+        member: Member = Depends(chat),  # noqa: B008
+    ) -> dict[str, Any]:
+        """The outgoing officer (or the president) names the successor; the role changes hands at once. Answers
+        already sent stay. The old session ends."""
+        with club(member.club_id) as (_, _, _, api):
+            row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
+        if row is None or row["role"] != role.value:
+            raise HTTPException(404, "This handover has not started.")
+        if row.get("successor"):
+            raise HTTPException(409, "This role was already handed over.")
+        try:
+            change = turnover.hand_over(member, row["outgoing_id"], body.name, body.email, clock())
+        except TurnoverError as err:
+            raise HTTPException(err.status, err.message) from None
+        updated = {
+            **row,
+            "successor": {"name": body.name.strip(), "email": body.email.strip().lower()},
+            "revision": row["revision"] + 1,
+        }
+        with club(member.club_id) as (_, _, _, api):
+            api.save_interview(updated, expected_revision=row["revision"])
+        if change.grant or change.revoke:
+            turnover_access(member.club_id, change, background)
+        return {"handed_over": True, "session_ended": member.member_id == row["outgoing_id"]}
 
     # --------------------------------------------------------------- usage
 

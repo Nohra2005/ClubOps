@@ -320,3 +320,29 @@ def test_audit_answering_handover_completes_its_calendar_note(app_client: tuple[
     month = (NOW.date() + timedelta(days=7)).strftime("%Y-%m")
     notes = c.get(f"/api/calendar?month={month}").json()["items"]
     assert next(i for i in notes if i.get("link", "").startswith("/handover/interview/"))["status"] == "done"
+
+
+def test_hand_over_now_swaps_only_that_role_keeps_answers_and_ends_the_old_session(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    """Hand over now (D-385): the outgoing officer names a successor; only that role changes, at once."""
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    provider.answers.append({"facts": [LESSON]})
+    sign_in(c, "te02@mail.aub.edu")
+    url = "/api/handover-interviews/events/answers"
+    assert c.post(url, json=submission(interview, "sub-1", BLK), headers=HEADERS).status_code == 200  # save for later
+    hand = "/api/handover-interviews/events/hand-over"
+    body = {"interview_id": interview["id"], "name": "New Events", "email": "ne09@mail.aub.edu"}
+    bad = c.post(hand, json={**body, "email": "tp01@mail.aub.edu"}, headers=HEADERS)
+    assert bad.status_code == 422  # already on the cabinet list
+    done = c.post(hand, json=body, headers=HEADERS)
+    assert done.status_code == 200 and done.json() == {"handed_over": True, "session_ended": True}
+    assert c.get("/api/me").status_code == 401  # the old officer is out at once
+    sign_in(c, "ne09@mail.aub.edu")
+    me = c.get("/api/me").json()
+    assert me["role"] == "events" and me["user"]["name"] == "New Events"
+    sign_in(c, "tp01@mail.aub.edu")  # the president stays; the sent answers and the successor are on the record
+    record = c.get("/api/handover-interviews/events", params={"member_id": officer}).json()
+    assert record["successor"]["name"] == "New Events" and record["answered_count"] == 1
+    assert c.post(hand, json={**body, "email": "other@mail.aub.edu"}, headers=HEADERS).status_code == 409

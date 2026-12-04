@@ -29,6 +29,8 @@ export interface HandoverInterview {
   open_questions: { id: string; text: string; officer: string }[];
   /** What was sent, shown read-only once the interview is done. */
   sent_answers?: { question: string; answer: string }[];
+  /** Who took the role over through Hand over now (live app); null until then. */
+  successor?: { name: string; email: string } | null;
   answered_count: number;
   skipped_count: number;
   last_sent_count: number;

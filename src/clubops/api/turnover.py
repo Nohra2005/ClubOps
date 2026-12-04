@@ -502,6 +502,34 @@ class TurnoverStore:
         assert found is not None  # noqa: S101 (read just above)
         return found
 
+    # ------------------------------------------- one role changes hands
+
+    def hand_over(self, actor: Member, outgoing_id: str, name: str, email: str, now: datetime) -> AccessChange:
+        """Swap one officer for their successor at once, same role, every other officer untouched (D-385).
+        The president, or the outgoing officer for their own role, may do it. The old session ends."""
+        name = _text(name, "the successor's name", 120)
+        email = email.strip().lower()
+        if not EMAIL_PATTERN.match(email):
+            raise TurnoverError(422, "Enter a valid e-mail for the successor.")
+        with self._writing() as db:
+            club_id = actor.club_id
+            old = next((m for m in self._club_members(db, club_id) if m.member_id == outgoing_id), None)
+            if old is None or old.role is Role.ADVISER:
+                raise TurnoverError(404, "No such officer to hand over from.")
+            if actor.role is not Role.PRESIDENT and actor.member_id != old.member_id:
+                raise TurnoverError(403, "Only the president or the outgoing officer can hand over this role.")
+            if db.execute("SELECT 1 FROM members WHERE email = ?", (email,)).fetchone():
+                raise TurnoverError(422, "That e-mail is already on a cabinet list. Use the successor's own e-mail.")
+            known = self._club_roles(db, club_id)
+            new_id = self._new_id(db, name, set())
+            db.execute("DELETE FROM members WHERE member_id = ? AND club_id = ?", (old.member_id, club_id))
+            db.execute(MemberStore.INSERT, (new_id, club_id, name, email, old.role.value, old.role_key))
+            db.execute("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (old.member_id, int(time.time() * 1000)))
+            self._bump(db, club_id)
+            found = known.get(old.role_key)
+            reads = found is not None and CALENDAR_ACCESS in found[2]
+            return AccessChange((email,) if reads else (), (old.email,) if reads else ())
+
     # -------------------------------------------------------- activation
 
     def activate(
