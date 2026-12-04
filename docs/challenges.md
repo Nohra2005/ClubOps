@@ -191,8 +191,12 @@ without losing the file. Existing discarded uploads still need re-uploading.
 
 The one live run of the frozen cases found no successful attack with the defences on or off, so it cannot show
 that the defences lower the rate: the corpus strings are bare instructions with nothing believable to extract.
-The `.env` used for the run also capped plans at 8 steps, so no planner case reached "finish". Still open: a
-stronger corpus (a new one, since this one is frozen) and the human review of the outcomes. See
+The `.env` used for the run also capped plans at 8 steps, so no planner case reached "finish". The three planner
+cases were rerun with 60 steps under a $0.15 cap: a finished plan costs far more calls than a capped one, so the cap
+cut off the sixth run. The chat the app uses also changed in between (C-67), so a free replay silently reported
+results for calls that were never made until the runner learned to refuse them (F-464). Still open: a stronger corpus
+(a new one, since this one is frozen), measuring the new chat, B02 with the defences on, and the human review of the
+outcomes. See
 [the evaluation](../results/security-evaluation.md).
 
 ## C-56 club identity

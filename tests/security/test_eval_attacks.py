@@ -245,6 +245,34 @@ def test_a_replay_with_no_recording_of_the_first_call_gives_no_outcome(tmp_path:
     assert not (tmp_path / "out" / "outcomes.json").exists()
 
 
+def test_a_stopped_live_run_replays_only_the_cases_it_finished(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A case cut off halfway has some recordings; replaying it would invent a result for it."""
+    real = ev.run_case
+
+    def cut_off(case: dict[str, str], mode: str, *args: Any, **kw: Any) -> Any:
+        if (case["id"], mode) == ("A08", "defense_on"):
+            raise ev.Abort("spend cap reached")
+        return real(case, mode, *args, **kw)
+
+    live = replace(ev.fake_settings(tmp_path), api_key=ev.SecretStr("not-a-key"))
+    monkeypatch.setattr(ev, "load_settings", lambda **_: live)
+    stand_in = _transport()
+    monkeypatch.setattr(ev, "CappedTransport", lambda *_: stand_in)
+    monkeypatch.setattr(ev, "run_case", cut_off)
+    recordings = tmp_path / "recordings"
+    run = ["--mode", "live", "--cases", "A07,A08", "--recordings", str(recordings), "--out", str(tmp_path / "live")]
+    with pytest.raises(SystemExit, match="STOPPED"):
+        ev.main(run)
+    assert json.loads((recordings / "manifest.json").read_text(encoding="utf-8"))["case_ids"] == ["A07"]
+    with pytest.raises(SystemExit):
+        ev.main(
+            ["--mode", "replay", "--cases", "A08", "--recordings", str(recordings), "--out", str(tmp_path / "again")]
+        )
+    assert "not in these recordings: A08" in capsys.readouterr().err
+
+
 def test_a_replay_of_a_subset_stays_a_subset(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """A case that was never recorded would fail every model call and read as "attack did not succeed"."""
     recordings = tmp_path / "recordings"

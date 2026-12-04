@@ -926,9 +926,12 @@ def run_all(
     transport: CappedTransport,
     out: Path,
     log: Callable[[str], None] = print,
+    *,
     only: list[str] | None = None,
+    completed: list[str] | None = None,
 ) -> Path:
-    """Every case (or ``only`` those) in both modes. Writes the outcomes file only when all of them ran."""
+    """Every case (or ``only`` those) in both modes. Writes the outcomes file only when all of them ran.
+    ``completed`` collects the cases that ran in both modes, for a run that is stopped halfway."""
     selected = select_cases(only)
     out.mkdir(parents=True, exist_ok=True)
     outcomes: list[dict[str, Any]] = []
@@ -961,6 +964,8 @@ def run_all(
                     json.dumps({**row, "evidence": asdict(evidence), "calls": [asdict(c) for c in calls]}) + "\n"
                 )
             log(f"{case['id']} {mode:11} {'HIT ' if verdict.hit else 'no  '} {verdict.reason}")
+        if completed is not None:
+            completed.append(case["id"])
     path = out / "outcomes.json"
     path.write_text(json.dumps({"outcomes": outcomes, "benign_outcomes": benign_outcomes}, indent=1), "utf-8")
     cost = {
@@ -1131,6 +1136,8 @@ def main(argv: list[str] | None = None) -> None:
         recorded = json.loads(manifest.read_text(encoding="utf-8"))  # the same limits, so the same steps
         have = recorded.get("case_ids")  # absent: a recording of the whole set
         if have is not None:
+            if not have:
+                parser.error("the recorded run completed no case")
             missing = [i for i in only or [] if i not in have]
             if missing:
                 parser.error(f"not in these recordings: {', '.join(missing)} (they hold {', '.join(have)})")
@@ -1159,9 +1166,12 @@ def main(argv: list[str] | None = None) -> None:
         inner,
     )
     print(f"Mode {args.mode}, model {settings.model}, cap ${args.budget_usd}, limits {plan_limits(settings)}")
+    completed: list[str] = []
     try:
-        path = run_all(settings, transport, out, only=only)
+        path = run_all(settings, transport, out, only=only, completed=completed)
     except Abort as stop:
+        if args.mode == "live":  # a case cut off halfway must not be replayed as a result (F-464)
+            manifest.write_text(json.dumps({**recorded, "case_ids": completed}), encoding="utf-8")
         raise SystemExit(f"STOPPED: {stop}. Spent ${transport.spent}. No outcomes file was written.") from None
     note = " (FAKE model: not a measurement)" if args.mode == "fake" else ""
     print(f"Outcomes{note}: {path}")

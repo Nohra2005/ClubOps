@@ -156,8 +156,10 @@ claimed fixed until it is merged and deployed.
     in the final evaluation (T-26).
 
 - **Injection evaluation (J-13) is small and shows no effect of the defences.** 10 single-sentence attacks, one
-  model, one run: 0 succeeded with the defences off or on. The six planner runs stopped at an 8-step limit set in
-  the local `.env`. Outcomes are not yet reviewed by a person
+  model, one run: 0 succeeded with the defences off or on. The planner cases were rerun with 60 steps: one attack run
+  (A01, defences on) still stopped itself before finishing, and the $0.15 spend cap cut off B02 with the defences on,
+  so the benign planner case has no full comparison. The chat cases (A07, A08, B04) were measured on the old chat; the
+  conversational chat (C-67) that replaced it is not measured. Outcomes are not yet reviewed by a person
   ([results/security-evaluation.md](../results/security-evaluation.md)).
 
 ## Operations
