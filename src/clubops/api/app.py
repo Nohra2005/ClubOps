@@ -71,6 +71,7 @@ from clubops.api.invites import (
     beta_test_users,
     invite_mail,
 )
+from clubops.api.model_key import ModelKeyStore, fernet_key, model_key_router
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
@@ -102,7 +103,7 @@ from clubops.calendar.service import (
 from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.converse import candidates_for, chat_turn, converse, missing_fact
 from clubops.chat.threads import ChatThreads
-from clubops.config import _read_dotenv, load_settings
+from clubops.config import Settings, _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.calendar import ItemStatus as CalendarStatus
@@ -199,8 +200,10 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
 PlannerFactory = Callable[[KnowHowStore, Directory, Callable[[RunState], None]], Planner]
 
 
-def model_planner(store: KnowHowStore, directory: Directory, on_step: Callable[[RunState], None]) -> Planner:
-    settings = load_settings()
+def model_planner(
+    store: KnowHowStore, directory: Directory, on_step: Callable[[RunState], None], settings: Settings | None = None
+) -> Planner:
+    settings = settings or load_settings()
     client = ModelClient(settings)
     return Planner(
         ModelDecider(client),
@@ -469,7 +472,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     planner_factory: PlannerFactory = model_planner,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     google_transport: httpx.BaseTransport | None = None,
-    model_client: Callable[[], ModelClient] = lambda: ModelClient(load_settings()),
+    model_client: Callable[[], ModelClient] | None = None,
     *,
     calendar_transport: httpx.BaseTransport | None = None,
     setup_overrides: Mapping[str, Callable[..., Any]] | None = None,
@@ -506,6 +509,16 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     invites = InviteStore(config.data_dir)
     setup_service = SetupService(config.data_dir)
     logos = LogoStore(config.data_dir)
+    model_keys = ModelKeyStore(config.data_dir, fernet_key(config.session_secret))  # C-75: a key pasted in Settings
+
+    def current_settings() -> Settings:
+        return model_keys.apply(load_settings())
+
+    if planner_factory is model_planner:
+        planner_factory = lambda store, directory, on_step: model_planner(  # noqa: E731
+            store, directory, on_step, current_settings()
+        )
+    new_client: Callable[[], ModelClient] = model_client or (lambda: ModelClient(current_settings()))
     calendar_service = CalendarService(
         config.data_dir,
         config.calendar or CalendarSettings({}),
@@ -663,6 +676,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return member
 
     app.include_router(logo_router(logos, signed_in, president))
+    app.include_router(model_key_router(model_keys, load_settings, signed_in, president, clock=clock))
     app.include_router(
         admin_router(
             AdminParts(
@@ -2192,7 +2206,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         """Proposed facts go to Review; nothing is saved as known until a person approves (D-41)."""
         with metered(member.club_id, "teach") as budget, club(member.club_id) as (store, _, _, _):
             # Every path that learns labels new rules, so a taught rule is not stuck unlabelled in Review (F-600).
-            learner = Learner(model_client(), store, ScopeLabeller(model_client()))
+            learner = Learner(new_client(), store, ScopeLabeller(new_client()))
             result = learner.learn(
                 CaptureRequest(club_id=member.club_id, sources=sources, context_event=event_id),
                 today(),
@@ -2321,7 +2335,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         try:
             # One call, plus one retry of an unusable answer, inside the per-plan cap (D-305).
             with metered(member.club_id, "draft", Budget(max_usd=Decimal("0.05"), max_steps=2)) as budget:
-                draft = writer(request, event_facts=facts, examples=[], model=model_client(), budget=budget)
+                draft = writer(request, event_facts=facts, examples=[], model=new_client(), budget=budget)
         except CapabilityError as err:  # say what went wrong in plain words, never the provider's text (F-608)
             logging.getLogger(__name__).warning("draft %s failed: %s", kind.value, err.code)
             status, message = _DRAFT_ERRORS.get(err.code, _DRAFT_ERRORS[ErrorCode.UPSTREAM_ERROR])
@@ -2647,7 +2661,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 candidates=found,
                 event=context,
                 first_name=first_name,
-                model=model_client(),
+                model=new_client(),
                 budget=budget,
                 events=events,
             )
@@ -2850,7 +2864,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(409, "This e-mail is already being read, or was read for another club.")
         try:
             with metered(club_id, "mail") as budget, club(club_id) as (store, _, _, _):
-                result = Learner(model_client(), store, ScopeLabeller(model_client())).learn(
+                result = Learner(new_client(), store, ScopeLabeller(new_client())).learn(
                     request,
                     today(),
                     budget,
@@ -2900,7 +2914,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def setup_capture(request: CaptureRequest) -> CaptureResult:
         """The public learner's capture: proposals only. Nothing is approved here (D-41)."""
         with metered(request.club_id, "setup") as budget, club(request.club_id) as (store, _, _, _):
-            return Learner(model_client(), store, ScopeLabeller(model_client())).capture(request, today(), budget)
+            return Learner(new_client(), store, ScopeLabeller(new_client())).capture(request, today(), budget)
 
     def setup_submit(proposed: KnowHowProposal, club_id: str) -> None:
         """Queue one proposal for Review, idempotently by id, and never verify it.

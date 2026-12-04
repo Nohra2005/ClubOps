@@ -58,6 +58,9 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Calendar | `DELETE /api/calendar/connect` | president only (204): forgets the key and asks Google to cancel it; queued items stay queued. |
 | Calendar | `POST /api/calendar/share-cabinet` | president only: `{queued}`; gives the current cabinet read-only access. Adding or removing a cabinet member does this by itself. |
 | Calendar | `POST /api/calendar/clean-up` | president only: `{reminders, orphans, kept}`; deletes the "Reminder: ..." and orphaned entries ClubOps made on the club calendar (tagged only, D-400). |
+| AI key | `GET /api/model-key` | live (C-75), signed in: `{source, last4, set_by, set_at}`. `source` is `app` (a key pasted in Settings), `host` (`CLUBOPS_API_KEY`) or `none`. The key itself is never returned. |
+| AI key | `POST /api/model-key {key}` | president only (CSRF): checks the key with the provider (`GET {CLUBOPS_BASE_URL}/key`), then stores it encrypted. Every AI call of this server then uses it instead of the host key. 422 when the provider refuses it or it has spaces; 502 when the provider cannot be reached; 409 when no provider URL is set. Adds `credit: {limit, usage}` as the provider reported it. |
+| AI key | `DELETE /api/model-key` | president only (CSRF): forgets the pasted key; the host key applies again. |
 | Knowledge | `GET /api/knowledge?tab=&q=` | live (tabs rules, tips, contacts, sponsors, documents) |
 | Knowledge | `GET /api/knowledge/{item_id}` | live |
 | Handover interviews | `GET /api/handover-interviews`, `GET /api/handover-interviews/{role}` | live (C-55): the president sees every interview, an officer only theirs; `null` when none started. `?member_id=` on the role route picks one officer when two share a task role (president only; an officer always gets their own) |

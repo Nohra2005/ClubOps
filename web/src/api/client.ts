@@ -63,6 +63,7 @@ import {
   readRequests,
 } from '../admin/model';
 import { readLogoResult } from './branding';
+import { readModelKey } from './model-key';
 import { readSkippedEmail, readWaitingEmail } from '../inbox/http-metadata';
 import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from './action-responses';
 import {
@@ -290,6 +291,15 @@ export class ApiClient {
   }
   lateTasks() {
     return this.request<LateTask[]>('/tasks/late');
+  }
+  async modelKey() {
+    return readModelKey(await this.request<unknown>('/model-key'));
+  }
+  async saveModelKey(key: string) {
+    return readModelKey(await this.post<unknown>('/model-key', { key }));
+  }
+  async removeModelKey() {
+    return readModelKey(await this.request<unknown>('/model-key', { method: 'DELETE' }));
   }
   async googleConnection(service: GoogleService) {
     return readGoogleConnection(

@@ -63,7 +63,9 @@ claimed fixed until it is merged and deployed.
    names and numbers stay in the fact text, which the planner and chatbot still read.
 7. **One model, one provider.** Every model call goes to Claude Haiku 5.5 through OpenRouter (D-90). A passing
     provider error is retried twice (D-97); if OpenRouter or that model is down, planning, learning and chat
-    stop. The client accepts any OpenAI-compatible provider, but there is no automatic switch to another one.
+    stop. The client accepts any OpenAI-compatible provider, but there is no automatic switch to another one. A president can paste their own OpenRouter key in Settings → AI provider key (C-75): it then pays for
+    every AI call on that server, for every club, until it is removed and the host key applies again. It is
+    checked with OpenRouter once, when saved; a key that runs out of credit later fails like the host key would.
 8. **A plan can stop early.** Each plan has a $0.05 cost cap and a 60-step ceiling. A plan that hits the cap
     stops and must be continued by a person; it is not finished silently.
 9. **Approvals without a notice period have an approximate date.** "Receipts within 1 week after the event" is a
