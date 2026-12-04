@@ -1776,9 +1776,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(403, "Only the officer this handover is for can send answers.")
         if body.id in row["submissions"]:
             return interviews.view(member.club_id, row)
-        if row["status"] != "questions" or body.revision != row["revision"]:
+        if body.revision != row["revision"]:
             raise HTTPException(409, "The saved handover changed. Reload it before sending again.")
-        asked = {q["id"] for q in row["questions"]}
+        # Questions skipped in an earlier send stay open: the officer can answer them later.
+        asked = {q["id"] for q in row["questions"] if not row["answers"].get(q["id"])}
+        if not asked:
+            raise HTTPException(409, "Every question of this handover is already answered.")
         given = {a.question_id: a.text.strip() for a in body.answers if a.text.strip()}
         if not asked.issuperset(a.question_id for a in body.answers):
             raise HTTPException(422, "An answer does not match a question of this handover.")
@@ -1794,11 +1797,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             )
         updated = {
             **row,
-            "answers": given,
+            "answers": {**row["answers"], **given},
             "skipped": len(asked) - len(given),
             "last_sent": len(given),
             "submissions": [*row["submissions"], body.id],
-            "review_ids": review_ids,
+            "review_ids": [*row["review_ids"], *review_ids],
             "revision": row["revision"] + 1,
             "status": "done",
         }

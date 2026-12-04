@@ -92,6 +92,29 @@ def test_only_the_assigned_officer_answers_and_facts_wait_in_review_once(
     assert len(provider.prompts) == 1 and len(c.get("/api/review").json()) == 1
 
 
+def test_skipped_questions_stay_open_and_can_be_answered_after_the_first_send(
+    app_client: tuple[TestClient, Provider, str],
+) -> None:
+    """Bug: after Send answers the blank questions vanished and could never be answered (F-575)."""
+    c, provider, officer = app_client
+    interview = start(c, officer)
+    total = len(interview["questions"])  # type: ignore[arg-type]
+    provider.answers.append({"facts": [LESSON]})
+    sign_in(c, "te02@mail.aub.edu")
+    url = "/api/handover-interviews/events/answers"
+    done = c.post(url, json=submission(interview, "sub-1", BLK), headers=HEADERS).json()
+    assert done["status"] == "done" and len(done["questions"]) == total - 1  # type: ignore[arg-type]
+    assert len(done["open_questions"]) == total - 1
+    again = c.get("/api/handover-interviews/events").json()  # reopened later: the skipped ones are still there
+    assert [q["id"] for q in again["questions"]] == [q["id"] for q in done["questions"]]
+    provider.answers.append({"facts": []})
+    second = c.post(url, json=submission(again, "sub-2", BLK), headers=HEADERS).json()
+    assert second["answered_count"] == 2 and len(second["questions"]) == total - 2  # type: ignore[arg-type]
+    assert [s["answer"] for s in second["sent_answers"]] == [BLK, BLK]  # the first answer is kept
+    last = submission(again, "sub-3", BLK)
+    assert c.post(url, json=last, headers=HEADERS).status_code == 409  # a send built from the old page is refused
+
+
 def test_a_stale_revision_is_refused_and_blank_answers_cost_nothing(
     app_client: tuple[TestClient, Provider, str],
 ) -> None:

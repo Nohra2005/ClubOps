@@ -129,7 +129,7 @@ claimed fixed until it is merged and deployed.
     3 role-specific approved facts, or one expiring within 30 days), not by judging how good the facts are. Demo mode
     has no overview panel; it shows in the live app only.
 
-16. **The handover interview is one round, with fixed questions.** The questions are three standard ones plus the
+16. **The handover interview has fixed questions; skipped ones can be answered later.** The questions are three standard ones plus the
     role's deterministic gaps (no model writes them), so there are no model-written follow-ups. The president
     starts each interview by hand from Cabinet turnover and picks a due date; the officer gets one calendar note on that
     day (only if the club's calendar is connected; no email is sent), so tell them if it is not. Answers become Review cards only after one paid read; if that call fails nothing is saved and the
