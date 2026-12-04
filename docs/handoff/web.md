@@ -1743,3 +1743,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** Web checks and desktop and phone coverage exercise past dates, elapsed same-day starts and successful corrections. C-77 is in review.
 
 **Next:** Wait for green CI. Tatiana has the follow-up in #425 to check the planner's resolved start before saving, including free-text dates that the browser cannot interpret and dates that pass while a run waits.
+
+## 2026-12-05 - Christophe (C-78 interface polish)
+
+**Did:** Shared the measured selection pill across seven section bars, with equal columns and reduced-motion support. Added breathing room above the Calendar toolbar. Made setup, Settings, admin and account actions easier to identify and shortened repeated interface copy. Restored Knowledge search on narrow phones, with autofocus, Escape and a submit button.
+
+**State:** Synthetic desktop and phone cases exercise tab sizing, motion, URL history, spacing, search, sign-out and setup. Release requires green checks and the normal Azure VM update and smoke checks.
+
+**Next:** Review the integrated UI changes and verify the merged image in Azure.
