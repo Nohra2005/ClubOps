@@ -5,13 +5,29 @@ import { unfilledFields } from '../api/types';
 import { useApp } from '../AppContext';
 import type { AgentRun, EventFields } from '../api/types';
 import { storage } from '../api';
-import { isTimeout, isUnconfirmedMutation } from '../api/errors';
+import { ApiError, isTimeout, isUnconfirmedMutation } from '../api/errors';
 import { AgentSteps } from '../components/AgentSteps';
 import { EventFieldsForm, validateEventFields } from '../components/EventFieldsForm';
 import { PageHeading, ErrorNotice, Modal } from '../components/ui';
 import { AiActivity } from '../components/AiActivity';
 import { useAction } from '../hooks';
 import { LimitedTextarea } from '../components/LimitedTextarea';
+
+export const activePlanKey = (clubId: string, memberId: string) =>
+  `clubops.active-plan.${clubId}.${memberId}`;
+export function readActivePlan(key: string): { run: string; approve: string } {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(key) || 'null');
+    if (value && typeof value === 'object') {
+      const { run, approve } = value as Record<string, unknown>;
+      if (typeof run === 'string' && run)
+        return { run, approve: typeof approve === 'string' ? approve : '' };
+    }
+  } catch {
+    /* A damaged note is the same as none. */
+  }
+  return { run: '', approve: '' };
+}
 
 const FOLLOW_MS = 180_000; // how long the page follows a plan after its own wait ran out
 
@@ -27,10 +43,14 @@ export default function NewEvent() {
     () => api.mode === 'http' && storage.getItem(startRecoveryKey) === 'yes',
   );
   const [separateRun, setSeparateRun] = useState(false);
-  const [runId, setRunId] = useState(search.get('run') ?? '');
+  // The plan being made is kept per person, so leaving this page (to check Knowledge, say) does not drop it:
+  // the run goes on in the server and the page picks it up again (F-716).
+  const activeKey = activePlanKey(me.club.id, me.user.member_id);
+  const saved = readActivePlan(activeKey);
+  const [runId, setRunId] = useState(search.get('run') ?? saved.run);
+  const approveFor = search.get('approve') ?? (search.get('run') ? '' : saved.approve);
   const [unconfirmedAction, setUnconfirmedAction] = useState<'answer' | 'continue'>();
   // Set by "Save and approve" in the details box: the rebuilt plan is approved once it is ready (F-645).
-  const approveFor = search.get('approve') ?? '';
   const [run, setRun] = useState<AgentRun>();
   const [fields, setFields] = useState<EventFields>();
   const [pollRevision, setPollRevision] = useState(0);
@@ -42,6 +62,11 @@ export default function NewEvent() {
   const [formError, setFormError] = useState('');
   const [checked, setChecked] = useState(false);
   const action = useAction();
+  useEffect(() => {
+    if (runId && !search.get('run'))
+      setSearch({ run: runId, ...(approveFor && { approve: approveFor }) }, { replace: true });
+    if (runId) storage.setItem(activeKey, JSON.stringify({ run: runId, approve: approveFor }));
+  }, [runId, approveFor]);
   useEffect(() => {
     if (!runId) return;
     let active = true;
@@ -88,12 +113,18 @@ export default function NewEvent() {
               }
             } else if (active) notify('Plan rebuilt. Check it, then approve it on the event page.');
           }
+          storage.setItem(activeKey, '');
           if (!active) return;
           refresh();
           navigate(`/events/${encodeURIComponent(next.event_id)}`, { replace: true });
         } else if (next.status === 'working') timer = setTimeout(poll, 2000);
       } catch (error) {
-        if (active)
+        if (active && error instanceof ApiError && error.status === 404) {
+          // A run that is gone (an old one kept here) is dropped, not retried for ever.
+          storage.setItem(activeKey, '');
+          setRunId('');
+          setSearch({}, { replace: true });
+        } else if (active)
           setPollError(error instanceof Error ? error.message : 'The plan could not be loaded.');
       }
     };
@@ -123,6 +154,8 @@ export default function NewEvent() {
     if (result.ok) {
       storage.setItem(startRecoveryKey, '');
       setStartUnconfirmed(false);
+      // Saved before anything else, so a person who left meanwhile still finds the plan again.
+      storage.setItem(activeKey, JSON.stringify({ run: result.value.run_id, approve: '' }));
       setRunId(result.value.run_id);
       setSearch({ run: result.value.run_id });
     }
@@ -327,6 +360,7 @@ export default function NewEvent() {
                 }
               }}
               onStop={async () => {
+                storage.setItem(activeKey, '');
                 if (api.mode === 'http') {
                   navigate(
                     run.event_id ? `/events/${encodeURIComponent(run.event_id)}` : '/events',
