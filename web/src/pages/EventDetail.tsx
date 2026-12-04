@@ -1,4 +1,4 @@
-import { useState, type FormEvent, useRef } from 'react';
+import { useEffect, useState, type FormEvent, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
@@ -34,7 +34,12 @@ import { AddTaskForm } from '../components/AddTaskForm';
 import { AgentSteps } from '../components/AgentSteps';
 import { reminderFingerprint } from './reminderState';
 import { DraftCard } from '../components/DraftCard';
-import { EventFieldsForm, fieldLabels, validateEventFields } from '../components/EventFieldsForm';
+import {
+  EventFieldsForm,
+  fieldLabels,
+  planningKeys,
+  validateEventFields,
+} from '../components/EventFieldsForm';
 import { Feedback } from '../components/Feedback';
 import {
   PageHeading,
@@ -64,10 +69,13 @@ import { LimitedTextarea } from '../components/LimitedTextarea';
 function EditEvent({
   event,
   approve = false,
+  planless = false,
   onClose,
   onSaved,
 }: {
   event: EventData;
+  /** An event saved without a plan: the six planning details are required before it can be rebuilt. */
+  planless?: boolean;
   /** Opened by Approve: every field is required, and saving rebuilds and approves (F-645). */
   approve?: boolean;
   onClose: () => void;
@@ -78,6 +86,8 @@ function EditEvent({
   const action = useAction();
   const [fields, setFields] = useState(event.fields);
   const [error, setError] = useState('');
+  const [invalid, setInvalid] = useState<(keyof typeof fields)[]>([]);
+  const formRef = useRef<HTMLFormElement>(null);
   const rebuildRecoveryKey = `clubops.unconfirmed-rebuild.${me.club.id}.${me.user.member_id}.${event.event_id}`;
   const [unconfirmedRebuild, setUnconfirmedRebuild] = useState(
     () => storage.getItem(rebuildRecoveryKey) === 'yes',
@@ -95,19 +105,36 @@ function EditEvent({
   return (
     <Modal
       open
-      title={approve ? 'Fill in every detail to approve' : 'Edit event details'}
+      title={
+        approve
+          ? 'Fill in every detail to approve'
+          : planless
+            ? 'Fill in the event details'
+            : 'Edit event details'
+      }
       onClose={onClose}
     >
       <form
+        ref={formRef}
+        noValidate
         onSubmit={async (e) => {
           e.preventDefault();
           if (unconfirmedRebuild || unconfirmedSave) return;
-          const open = approve ? unfilledFields(fields) : [];
+          // Checked here, not by the browser: its one-field tooltip was easy to miss (F-715).
+          const open = approve
+            ? unfilledFields(fields)
+            : planless
+              ? planningKeys.filter((key) => !fields[key]?.trim())
+              : [];
           const error = open.length
             ? `Fill in: ${open.map((key) => fieldLabels[key]).join(', ')}.`
-            : validateEventFields(fields);
+            : validateEventFields(fields, planless);
           setError(error ?? '');
-          if (error) return;
+          setInvalid(open);
+          if (error) {
+            formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+            return;
+          }
           const result = await action.run(async () => {
             try {
               await api.editEvent(event.event_id, fields);
@@ -141,15 +168,20 @@ function EditEvent({
         <p>
           {approve
             ? 'The OSA proposal needs every detail. Saving rebuilds the plan with them (one AI run, up to $0.05) and approves it as soon as it is ready.'
-            : 'Changing details creates a new revision. Review a rebuilt plan before approving it again.'}
+            : planless
+              ? 'This event has no plan yet. Fill in the title, date, start and end time, place and audience; then you can rebuild the plan.'
+              : 'Changing details creates a new revision. Review a rebuilt plan before approving it again.'}
         </p>
+        <ErrorNotice message={error} />
         <EventFieldsForm
           fields={fields}
           origins={origins}
           onChange={setFields}
           requireAll={approve}
+          requiredKeys={planless ? planningKeys : undefined}
+          invalid={invalid}
         />
-        <ErrorNotice message={error || action.error} />
+        <ErrorNotice message={action.error} />
         {(unconfirmedSave || unconfirmedRebuild) && (
           <div className="notice warning" role="status">
             <div>
@@ -607,8 +639,19 @@ export default function EventDetail() {
   const tab = !asked || asked === 'approvals' ? 'tasks' : asked;
   const [editing, setEditing] = useState<false | 'edit' | 'approve'>(false);
   const [rebuild, setRebuild] = useState(false);
+  const [askedDetails, setAskedDetails] = useState(false);
   const [calling, setCalling] = useState<'cancel' | 'delete' | null>(null);
   const data = event.value?.event_id === id ? event.value : undefined;
+  // Saved without a plan (the day was never given): no tasks yet, so it is not planned (F-715).
+  const notPlanned = !!data && data.status === 'draft' && data.task_count === 0;
+  const needsDetails = notPlanned && planningKeys.some((key) => !data.fields[key]?.trim());
+  useEffect(() => {
+    // The form opens by itself once, so the first thing seen is what is missing.
+    if (needsDetails && canEdit && !askedDetails) {
+      setAskedDetails(true);
+      setEditing('edit');
+    }
+  }, [needsDetails, canEdit, askedDetails]);
   const draftPreferenceKey = JSON.stringify([
     'clubops-shown-drafts-v1',
     api.mode,
@@ -691,6 +734,33 @@ export default function EventDetail() {
                 {data.tasks_done} of {data.task_count} tasks done
               </span>
             </div>
+            {notPlanned && (
+              <div className="notice warning" role="status">
+                <RefreshCw size={17} />
+                <div>
+                  <strong>Not planned yet.</strong>
+                  <p>
+                    {needsDetails
+                      ? 'This event has no plan because some details are missing. Fill them in, then rebuild the plan.'
+                      : 'This event has no plan yet. Rebuild it to get tasks, drafts and approvals.'}
+                  </p>
+                  {canEdit &&
+                    (needsDetails ? (
+                      <button className="button small" onClick={() => setEditing('edit')}>
+                        Fill in details
+                      </button>
+                    ) : (
+                      <button
+                        className="button small"
+                        onClick={() => setRebuild(true)}
+                        disabled={action.pending}
+                      >
+                        Rebuild plan
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
             {data.plan_outdated && (
               <div className="notice warning">
                 <RefreshCw size={17} />
@@ -1233,7 +1303,7 @@ export default function EventDetail() {
                 }
                 description={
                   !data.fields.title
-                    ? 'The plan has no title yet. Press Request changes, type the title, then rebuild the plan.'
+                    ? 'The plan has no title yet. Press Request changes, fill in the title, then rebuild the plan.'
                     : unfilledFields(data.fields).length
                       ? `${unfilledFields(data.fields).length} event details are still open. Approve asks for them first.`
                       : api.mode === 'demo'
@@ -1291,10 +1361,13 @@ export default function EventDetail() {
               <EditEvent
                 event={data}
                 approve={editing === 'approve'}
+                planless={needsDetails}
                 onClose={() => setEditing(false)}
                 onSaved={() => {
                   setEditing(false);
                   reloaded();
+                  // The details are in: offer the rebuild at once (F-715).
+                  if (needsDetails) setRebuild(true);
                 }}
               />
             )}

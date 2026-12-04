@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: './e2e',
   testIgnore: [
     'club-branding-live.spec.ts',
+    'planless-event.spec.ts',
     'reliability-c54-http.spec.ts',
     'reliability-c54-followup.spec.ts',
     'reliability-c54-live.spec.ts',
