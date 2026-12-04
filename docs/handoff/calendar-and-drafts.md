@@ -736,3 +736,7 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Next:** Verify a repeated move on the deployed app during the next practice session.
 
 **Open questions / blockers:** A date-dependent condition written only in free text may need a cabinet review.
+
+## J-43 Windows VM deployment tests
+
+The Windows test harness uses Git Bash with LF shell scripts and keeps the real VM deploy script unchanged. All seven synthetic deployment cases passed on Windows. Git Bash is required for those cases on Windows.

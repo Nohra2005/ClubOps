@@ -1441,3 +1441,11 @@ Reference documents:
 - Needs: none
 - What: One ClubOps admin above every president (D-214): the host's operator list signs in to an admin session with no club and `/admin` screens (Overview, Requests, Clubs, Platform, Activity) in the Frost theme. The admin approves new-club requests (confirming the Google test user) or rejects them with a reason; the requester is e-mailed with J-39's `send_notice` (D-215) and sees the outcome on Login. Clubs get a registry with rename, archive and restore (D-216) and an admin activity log; the admin can remove a cabinet account but never the president. No join-a-club requests. Cross-owner change in Tatiana's backend and Christophe's web app, agreed by both (4 Dec). Follow-up, not built: restoring AUB-wide facts from Platform (no route exists today).
 - Done when: the F-438 to F-444 and F-446 to F-448 regression tests pass; `make check` and the web check pass; the admin live end-to-end test passes on desktop and phone; the PR is reviewed.
+
+### J-43 Run VM deployment tests from Windows
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: Run the synthetic VM deployment tests through Git Bash on Windows (D-228, F-467).
+- Done when: all seven deployment cases pass from the Windows checkout and in Linux CI.
