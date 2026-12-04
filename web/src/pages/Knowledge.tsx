@@ -137,14 +137,17 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
             {item.offers} · Last event: {item.last_event ?? 'Not recorded'}
           </p>
         )}
-        <div className="source-list">
-          {item.sources.slice(0, 1).map((source) => (
-            <SourceChip key={source.item_id} source={source} />
-          ))}
-          <span className="source-note">
-            {item.sources.length} {item.sources.length === 1 ? 'source' : 'sources'}
-          </span>
-        </div>
+        {item.tab !== 'documents' && (
+          // A document is its own source: its row opens the file, so no source chip (D-409).
+          <div className="source-list">
+            {item.sources.slice(0, 1).map((source) => (
+              <SourceChip key={source.item_id} source={source} />
+            ))}
+            <span className="source-note">
+              {item.sources.length} {item.sources.length === 1 ? 'source' : 'sources'}
+            </span>
+          </div>
+        )}
       </div>
       <div className="knowledge-meta">
         <div className="knowledge-status-line">
