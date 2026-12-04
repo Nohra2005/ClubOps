@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from clubops.contracts.common import Actor, ClubId, Role, SourceKind, SourceRef, Untrusted
-from clubops.contracts.knowhow import CaptureRequest, CaptureResult, ItemStatus, KnowHowProposal, Scope
+from clubops.contracts.knowhow import CaptureRequest, CaptureResult, ItemStatus, Kind, KnowHowProposal, Scope
 
 QUESTIONS = (
     "What is your club or society's official name?",
@@ -35,7 +35,7 @@ QUESTIONS = (
     "What practical lesson should the next cabinet carry forward?",
 )
 Capture = Callable[[CaptureRequest], CaptureResult]
-Submit = Callable[[KnowHowProposal], None]
+Submit = Callable[[KnowHowProposal, ClubId], None]  # the proposal, and the club whose president answered
 
 
 class SetupStep(BaseModel):
@@ -154,7 +154,7 @@ class SetupService:
                     connection.commit()
                     return self._view(int(current[0]), rules_count)
             for proposal in result.proposals:
-                submit(proposal)
+                submit(proposal, actor.club_id)
             connection.execute(
                 "UPDATE progress SET position = ?, digest = NULL, pending = NULL WHERE singleton = 1",
                 (position + 1,),
@@ -176,15 +176,18 @@ class SetupService:
     def _validate(result: CaptureResult, club_id: str) -> None:
         if result.sources_failed:
             raise ValueError("Setup could not read the answer. Retry without advancing the question.")
+        # The model may call a lesson club-wide ("aub"): that is allowed, the card still waits in Review for a
+        # person, as everywhere else (D-41). An AUB rule is not: rules come from OSA documents, never from an
+        # answer. A club card must be this club's, and nothing arrives approved.
         if any(
-            proposal.candidate.scope is not Scope.CLUB
-            or proposal.candidate.club_id != club_id
+            (proposal.candidate.scope is Scope.CLUB and proposal.candidate.club_id != club_id)
+            or proposal.candidate.kind is Kind.RULE
             or proposal.candidate.status is not ItemStatus.PROPOSED
             or proposal.candidate.verified_by is not None
             or proposal.candidate.verified_at is not None
             for proposal in result.proposals
         ):
-            raise ValueError("setup proposals must be unapproved facts for this club")
+            raise ValueError("setup proposals must be unapproved facts, and club facts must be for this club")
 
 
 def router(
