@@ -22,7 +22,7 @@ test('HTTP C-35 only lists documented metadata and keeps unpublished writes unav
           access_changes_waiting: 0,
         },
       });
-    if (path === '/api/inbox' || path === '/api/inbox/skipped') {
+    if (path === '/api/inbox' || path === '/api/inbox/read' || path === '/api/inbox/skipped') {
       expect(route.request().method()).toBe('GET');
       return route.fulfill({ json: [] });
     }
@@ -31,7 +31,7 @@ test('HTTP C-35 only lists documented metadata and keeps unpublished writes unav
     return route.fulfill({ status: 501, json: { detail: 'Unpublished route' } });
   });
   await page.goto('/inbox');
-  await expect(page.getByText('No waiting email.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No email here yet.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Read this|Confirm simulated read/ })).toHaveCount(
     0,
   );
@@ -1098,6 +1098,7 @@ test('HTTP inbox renders metadata and skip reasons without bodies, automatic wri
       return route.fulfill({
         json: { state: 'not_set_up', source: null, can_connect: false, can_manage: false },
       });
+    if (path === '/api/inbox/read') return route.fulfill({ json: [] });
     return route.fulfill({
       json:
         path === '/api/inbox'
@@ -1127,7 +1128,7 @@ test('HTTP inbox renders metadata and skip reasons without bodies, automatic wri
     page.getByText('The original sender isn’t on the OSA staff list.', { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('main')).not.toContainText('not_osa');
-  await expect(page.getByText('Received: Not supplied', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Received: Not supplied/)).toBeVisible();
   await expect(page.getByRole('main')).not.toContainText('PRIVATE_BODY_CANARY');
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(
@@ -1136,7 +1137,12 @@ test('HTTP inbox renders metadata and skip reasons without bodies, automatic wri
   await expect(page.getByRole('button', { name: 'Confirm paid read', exact: true })).toHaveCount(0);
   expect(
     calls.every((call) =>
-      ['GET /api/inbox', 'GET /api/inbox/skipped', 'GET /api/inbox/gmail'].includes(call),
+      [
+        'GET /api/inbox',
+        'GET /api/inbox/read',
+        'GET /api/inbox/skipped',
+        'GET /api/inbox/gmail',
+      ].includes(call),
     ),
   ).toBe(true);
   expect(
@@ -1155,7 +1161,7 @@ test('HTTP inbox renders metadata and skip reasons without bodies, automatic wri
   );
 });
 
-test('HTTP inbox preserves independent results and refreshes a failed list only on a click', async ({
+test('HTTP inbox shows a failed list as an error, never as empty, and reloads only on a click', async ({
   page,
 }) => {
   let waitingCalls = 0;
@@ -1163,12 +1169,14 @@ test('HTTP inbox preserves independent results and refreshes a failed list only 
   const writes: string[] = [];
   await page.route('**/api/inbox**', (route) => {
     if (route.request().method() !== 'GET') writes.push(route.request().method());
-    if (new URL(route.request().url()).pathname === '/api/inbox') {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/inbox') {
       waitingCalls++;
       return unavailable
         ? route.fulfill({ status: 503, json: { detail: 'PRIVATE_ERROR_CANARY' } })
         : route.fulfill({ json: [] });
     }
+    if (path === '/api/inbox/read') return route.fulfill({ json: [] });
     return route.fulfill({
       json: [
         {
@@ -1181,19 +1189,18 @@ test('HTTP inbox preserves independent results and refreshes a failed list only 
     });
   });
   await page.goto('/inbox');
-  const waiting = page.getByRole('region', { name: 'Waiting email', exact: true });
-  await expect(waiting.getByRole('alert')).toBeVisible();
-  await expect(page.getByText('Synthetic skipped', { exact: true })).toBeVisible();
-  await expect(waiting).not.toContainText('No waiting email.');
+  const email = page.getByRole('region', { name: 'Email', exact: true });
+  await expect(email.getByRole('alert')).toBeVisible();
+  await expect(email).not.toContainText('No email here yet.');
   // React development checks can mount twice; every initial request must fail.
   expect(waitingCalls).toBeGreaterThan(0);
-  const beforeRefresh = waitingCalls;
+  const beforeRetry = waitingCalls;
   unavailable = false;
-  await page.getByRole('button', { name: 'Refresh waiting email', exact: true }).click();
-  await expect(waiting).toContainText('No waiting email.');
-  await expect(waiting.getByRole('alert')).toHaveCount(0);
+  await email.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByText('Synthetic skipped', { exact: true })).toBeVisible();
+  await expect(email.getByRole('alert')).toHaveCount(0);
   await expect(page.getByRole('main')).not.toContainText('PRIVATE_ERROR_CANARY');
-  expect(waitingCalls).toBe(beforeRefresh + 1);
+  expect(waitingCalls).toBe(beforeRetry + 1);
   expect(writes).toEqual([]);
 });
 
@@ -1211,10 +1218,9 @@ test('HTTP inbox rejects an ambiguous response and shows server denial without f
       : route.fulfill({ status: 403, json: { detail: 'PRIVATE_ERROR_CANARY' } }),
   );
   await page.goto('/inbox');
-  await expect(page.getByRole('alert')).toHaveCount(3);
+  await expect(page.getByRole('alert')).toHaveCount(2);
   await expect(page.getByRole('main')).not.toContainText('PRIVATE_');
-  await expect(page.getByText('No waiting email.', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('No skipped email.', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('No email here yet.', { exact: true })).toHaveCount(0);
 });
 
 test('HTTP inbox makes unavailable candidate routes visible without demo fallback', async ({
@@ -1224,10 +1230,9 @@ test('HTTP inbox makes unavailable candidate routes visible without demo fallbac
     route.fulfill({ status: 501, json: { detail: 'Not installed' } }),
   );
   await page.goto('/inbox');
-  await expect(page.getByRole('alert')).toHaveCount(3);
+  await expect(page.getByRole('alert')).toHaveCount(2);
   await expect(page.getByRole('alert').first()).toContainText('not connected to the server yet');
-  await expect(page.getByText('No waiting email.', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('No skipped email.', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('No email here yet.', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Demo read outcomes', { exact: true })).toHaveCount(0);
 });
 

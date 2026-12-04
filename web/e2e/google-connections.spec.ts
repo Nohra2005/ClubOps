@@ -103,7 +103,7 @@ test('Calendar exposes all states, validates callback against status and does no
   expect(f.writes).toEqual([]);
 });
 
-test('Gmail fetch displays counts, refreshes lists and exposes the scoped plain 409', async ({
+test('Refresh checks Gmail on a click, reloads the lists and exposes the scoped plain 409', async ({
   page,
 }) => {
   const f = await fixture(page, 'events', false);
@@ -113,13 +113,15 @@ test('Gmail fetch displays counts, refreshes lists and exposes the scoped plain 
   const panel = page.getByRole('region', { name: 'Gmail inbox connection' });
   await expect(panel).toContainText('Google connection cancelled');
   await expect(panel.getByRole('button', { name: /Disconnect|Connect/ })).toHaveCount(0);
-  await panel.getByRole('button', { name: 'Fetch email', exact: true }).click();
-  await expect(panel).toContainText('Fetched: 2 queued, 1 skipped, 3 without a club.');
+  await expect(page.getByRole('button', { name: 'Fetch email' })).toHaveCount(0);
+  const email = page.getByRole('region', { name: 'Email', exact: true });
+  await email.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(email).toContainText('Last checked');
   await expect(page.getByRole('main')).not.toContainText('PRIVATE_MAIL_CANARY');
-  await expect(panel.getByRole('button', { name: 'Fetch email', exact: true })).toBeEnabled();
+  await expect(email.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();
   f.denyFetch();
-  await panel.getByRole('button', { name: 'Fetch email', exact: true }).click();
-  await expect(panel.getByRole('alert')).toContainText('Synthetic key expired. Reconnect Gmail.');
+  await email.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(email.getByRole('alert')).toContainText('Synthetic key expired. Reconnect Gmail.');
   expect(f.writes.map((row) => row.path)).toEqual(['/api/inbox/fetch', '/api/inbox/fetch']);
 });
 

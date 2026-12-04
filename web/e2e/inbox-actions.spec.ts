@@ -45,7 +45,7 @@ test('paid inbox read needs confirmation, Cancel does nothing and rapid clicks p
       return route.fulfill({ json: { proposals: ['p-1', 'p-1', 'p-2'], skipped: [] } });
     }
     // Deliberately stale metadata must not offer another read after acknowledgement.
-    return route.fulfill({ json: path.endsWith('/skipped') ? [] : [message] });
+    return route.fulfill({ json: /\/(skipped|read)$/.test(path) ? [] : [message] });
   });
   await page.goto('/inbox');
   const read = page.getByRole('button', { name: 'Read this · costs money', exact: true });
@@ -94,7 +94,7 @@ for (const [name, skipped] of [
         done = true;
         return route.fulfill({ json: { proposals: [], skipped } });
       }
-      return route.fulfill({ json: path.endsWith('/skipped') || done ? [] : [message] });
+      return route.fulfill({ json: /\/(skipped|read)$/.test(path) || done ? [] : [message] });
     });
     await page.goto('/inbox');
     await page.getByRole('button', { name: 'Read this · costs money', exact: true }).click();
@@ -107,7 +107,7 @@ for (const [name, skipped] of [
         exact: true,
       }),
     ).toBeVisible();
-    await expect(page.getByText('No waiting email.', { exact: true })).toBeVisible();
+    await expect(page.getByText('No email here yet.', { exact: true })).toBeVisible();
     if (skipped.length) {
       await expect(page.getByText(skipped[0], { exact: true })).toBeVisible();
       await expect(page.locator('main b')).toHaveCount(0);
@@ -130,7 +130,7 @@ test('unconfirmed paid result requires a successful fresh list and another expli
       done = true;
       return route.fulfill({ json: { proposals: [], skipped: [] } });
     }
-    if (path.endsWith('/skipped')) return route.fulfill({ json: [] });
+    if (/\/(skipped|read)$/.test(path)) return route.fulfill({ json: [] });
     return failRefresh
       ? route.fulfill({ status: 503, json: { detail: 'Synthetic temporary failure' } })
       : route.fulfill({ json: done ? [] : [message] });
@@ -148,8 +148,8 @@ test('unconfirmed paid result requires a successful fresh list and another expli
     page.getByRole('button', { name: 'Refresh before retrying', exact: true }),
   ).toBeDisabled();
   failRefresh = true;
-  await page.getByRole('button', { name: 'Refresh waiting email', exact: true }).click();
-  const waiting = page.getByRole('region', { name: 'Waiting email', exact: true });
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  const waiting = page.getByRole('region', { name: 'Email', exact: true });
   await expect(waiting.getByRole('alert')).toBeVisible();
   expect(calls).toHaveLength(1);
   failRefresh = false;
@@ -160,7 +160,7 @@ test('unconfirmed paid result requires a successful fresh list and another expli
     .getByRole('dialog')
     .getByRole('button', { name: 'Confirm paid read', exact: true })
     .click();
-  await expect(page.getByText('No waiting email.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No email here yet.', { exact: true })).toBeVisible();
   expect(calls).toEqual(['/api/inbox/msg-synthetic/capture', '/api/inbox/msg-synthetic/capture']);
 });
 
@@ -171,7 +171,7 @@ for (const status of [409, 502]) {
       const path = new URL(route.request().url()).pathname;
       return path.endsWith('/capture')
         ? route.fulfill({ status, json: { detail: 'PRIVATE_DIAGNOSTIC_CANARY' } })
-        : route.fulfill({ json: path.endsWith('/skipped') ? [] : [message] });
+        : route.fulfill({ json: /\/(skipped|read)$/.test(path) ? [] : [message] });
     });
     await page.goto('/inbox');
     await page.getByRole('button', { name: 'Read this · costs money', exact: true }).click();

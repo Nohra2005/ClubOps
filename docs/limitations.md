@@ -213,6 +213,13 @@ The free fetch command uses the same Gmail service as the app. Run it with the s
 
 Verifying each officer's forwarding address exists only in the demo (F-698). On the live app, OSA mail reaches ClubOps through the connected Gmail inbox or a pasted Manual email note; there is no per-officer forwarding check.
 
+### Inbox list (D-410)
+
+- New mail shows up within about 30 seconds only while someone has the Inbox page open (or after the daily 07:00 check). There is no Gmail push.
+- Mail sent to the ClubOps address without a club tag is counted by the fetch but never listed, so it does not appear as "Not club mail".
+- Order is by Gmail id (newest first), not by a stored time, because skipped mail has no stored time. Skipped mail shows no date.
+- The "new email read" notice appears only while the page is open; it is not sent by e-mail or push.
+
 ## Original files and club logos (J-31)
 
 New originals are retained privately in the club's library, up to 10 MB per file. Uploads made before this

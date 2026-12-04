@@ -98,6 +98,16 @@ class PendingInbox:
             ).fetchall()
         return [(message_id, CaptureRequest.model_validate_json(raw)) for message_id, raw in rows]
 
+    def read(self, club_id: str) -> list[tuple[str, CaptureRequest]]:
+        """E-mails already read for this club (the paid read worked), for the Inbox history."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            rows = db.execute(
+                "SELECT message_id, request_json FROM inbox_capture "
+                "WHERE club_id=? AND processed=1 ORDER BY message_id",
+                (club_id,),
+            ).fetchall()
+        return [(message_id, CaptureRequest.model_validate_json(raw)) for message_id, raw in rows]
+
     def waiting(self) -> list[tuple[str, str]]:
         """(club, message id) of every e-mail not yet read, for the daily read (D-272). Ids only, no mail."""
         with closing(sqlite3.connect(self.path)) as db, db:
