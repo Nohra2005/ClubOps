@@ -153,3 +153,25 @@ def test_a_too_late_task_due_today_counts_and_notes_from_its_missed_deadline() -
     sent = {n.item_id for n in late_notes("running-club", rows, {"ev-run-1"}, set(), date(2026, 11, 4))}
     next_day = late_rows([{**row, "due": "2026-11-05"}], [], date(2026, 11, 5))
     assert late_notes("running-club", next_day, {"ev-run-1"}, sent, date(2026, 11, 5)) == []
+
+
+def test_an_archived_club_gets_no_late_notes_until_restored(
+    data_dir: Path, scripts: Scripts, google: FakeGoogle
+) -> None:
+    """J-38 (F-447): archiving pauses the late-task notes; restoring brings them back."""
+    from clubops.api.admin import ClubRegistry
+
+    clock = Clock()
+    with make(data_dir, scripts, google, clock) as c:
+        event_id = planned(c, scripts, approve=True)
+        club_id = str(c.get("/api/me").json()["club"]["id"])
+        first = min(c.get(f"/api/events/{event_id}").json()["tasks"], key=lambda t: t["due"])
+        clock.now = datetime.combine(date.fromisoformat(first["due"]) + timedelta(days=1), NOW.timetz())
+        registry = ClubRegistry(data_dir)  # the admin's archive, written to the same general.db
+        try:
+            registry.archive(club_id, "Synthetic pause.", "admin@example.org", clock.now)
+            assert c.app.state.send_late_notes(clock.now) == 0 and not note_puts(google)
+            registry.restore(club_id)
+        finally:
+            registry.close()
+        assert c.app.state.send_late_notes(clock.now) >= 1 and note_puts(google)

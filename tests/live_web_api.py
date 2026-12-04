@@ -20,12 +20,14 @@ from clubops.capabilities.runner import Usage
 from clubops.config import ModelMode, load_settings
 from clubops.contracts.common import Role
 from clubops.documents import DocumentLibrary
+from clubops.gmail_connect import GmailSettings
 from clubops.learning.capture import ExtractedFact, Extraction, FlatDetails
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
 from tests.test_api import NOW, PLAN, Scripts
 
 HANDOVER_ANSWER = "The synthetic receipts are kept in the blue folder."
+ADMIN_EMAIL = "admin@example.com"
 
 
 class ScriptedHandover(ModelClient):
@@ -91,12 +93,23 @@ def build() -> FastAPI:
         members.add(club, "Synthetic Handover President", f"{club}@example.com", Role.PRESIDENT)
         members.add(club, "Synthetic First Treasurer", f"{club}-first@example.com", Role.TREASURER)
         members.add(club, "Synthetic Second Treasurer", f"{club}-second@example.com", Role.TREASURER)
+        # J-38: one club per browser project for the admin to rename, archive and restore (admin-live.spec.ts)
+        club = f"admin-club-{browser}"
+        members.add(club, "Synthetic Admin Club President", f"{club}@example.com", Role.PRESIDENT)
+        members.add(club, "Synthetic Admin Club Treasurer", f"{club}-treasurer@example.com", Role.TREASURER)
+        _setup_done(data_dir, club)
     members.close()
     handover = ScriptedHandover()
     scripts = Scripts()
     scripts.queue = [PLAN for _ in range(256)]
     return create_app(
-        ApiConfig(data_dir, "synthetic-browser-secret", dev_login=True, cookie_secure=False),
+        ApiConfig(
+            data_dir,
+            "synthetic-browser-secret",
+            dev_login=True,
+            cookie_secure=False,
+            gmail=GmailSettings(operators=frozenset({ADMIN_EMAIL})),  # J-38: the synthetic platform admin
+        ),
         scripts.factory(),
         clock=lambda: NOW,
         model_client=lambda: handover,

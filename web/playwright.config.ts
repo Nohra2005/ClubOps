@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   testIgnore: [
+    'admin-live.spec.ts',
     'club-branding-live.spec.ts',
     'planless-event.spec.ts',
     'reliability-c54-http.spec.ts',

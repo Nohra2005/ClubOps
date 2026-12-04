@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -146,6 +146,7 @@ class CalendarService:
         self.vault = ConnectionVault(data_dir, token_key(session_secret or "dev-only-secret", settings.token_key))
         self._lock = threading.Lock()  # one drain at a time: there is a single worker (README, J-23)
         self.problems: dict[str, str] = {}  # each club's last drain problem, shown until a drain works
+        self.paused: Callable[[str], bool] = lambda _club: False  # J-38: an archived club's work stays queued
 
     def has_calendar(self, club_id: str) -> bool:
         return club_id in self.settings.calendar_ids
@@ -307,6 +308,8 @@ class CalendarService:
         clubs = [club_id] if club_id else sorted({i.club_id for i in self.queue.pending()} | self._share_clubs())
         first: str | None = None
         for club in clubs:
+            if self.paused(club):
+                continue  # archived (J-38): nothing is sent; restoring the club lets the next drain send it
             with self._lock:
                 problem = self._drain_club(club) or self._share(club)
             if problem:
