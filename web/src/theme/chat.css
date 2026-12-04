@@ -4,7 +4,7 @@
  * older chat rules in styles.css, workspaces.css and bottom-dock.css. */
 
 .app-shell {
-  --chat-column: 768px;
+  --chat-column: 860px;
   --chat-top: 125px;
   --chat-bottom: 96px;
 }
@@ -702,6 +702,13 @@
   flex: 1 1 auto;
   height: auto;
   min-height: 0;
+  /* C-68: auto side margins in this column flex layout shrank the chat to its content (~900px) on laptops. */
+  width: 100%;
+  margin-inline: 0;
+}
+/* C-68: the chat uses the whole window width, like other chat apps; other pages keep their 1500px cap. */
+.app-shell.app-shell--chat .page {
+  max-width: none;
 }
 .app-shell.app-shell--chat .route-enter > .page-heading + .chat-workspace {
   height: auto;

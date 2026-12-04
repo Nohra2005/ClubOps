@@ -929,6 +929,14 @@ Reference documents:
 - What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
 - Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
 
+### C-68 Full-width chat on laptops
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: The chat used only ~900px in the middle of a laptop window. It now fills the window width like other chat apps, with a wider message column (F-556).
+- Done when: on 1280, 1440 and 1920 px windows the chat spans the page; the phone layout is unchanged.
+
 ### C-67 Conversational chat with saved conversations
 
 - Owner: christophe

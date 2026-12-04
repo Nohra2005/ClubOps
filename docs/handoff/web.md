@@ -1643,3 +1643,10 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Final review:** real `TestClient` replies (chat, answer with a source, unknown at the length limits, thread list and detail) were fed through `readAnswer`, `readChatThreads` and `readChatThread` and all passed. Two fixes: an answer whose cited facts can no longer be loaded is now returned and saved as `unknown`, since an uncited answer would have made the saved conversation unreadable (F-551); teaching as the first message in an event's space now sends the event, so the thread is listed under that event instead of General (F-552).
 
 **Next:** documents added from the + menu are not saved into the conversation yet (no endpoint); they show until reload.
+
+## 2026-12-04 - C-68 full-width chat on laptops
+
+**Owner:** Christophe. **Status:** done in the PR. Since C-65 the chat page is a column flex layout, and the older `margin-inline: auto` on `.chat-library` shrank the chat to its content (~900px) on any laptop. The chat panel is now full width, the chat page has no 1500px cap, and the message column is 860px (was 768px, rendered ~514px). Other pages and the phone layout are unchanged (F-556).
+
+**Verification:** measured 1280/1440/1920 windows before (library 898-901px) and after (1176/1326/1806px); new desktop regression in `web/e2e/chat.spec.ts`; web check and chat browser specs on desktop and phone.
+
