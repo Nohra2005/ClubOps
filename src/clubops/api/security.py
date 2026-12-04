@@ -252,9 +252,23 @@ class MemberStore:
         assert member is not None  # noqa: S101 (just written)
         return member
 
-    def remove(self, club_id: str, member_id: str) -> bool:
+    def end_sessions(self, club_id: str) -> int:
+        """Every open session of this club's members ends now (J-38: archiving). They may sign in again later."""
+        now = int(time.time() * 1000)
         with self._lock, self._db:
-            cur = self._db.execute("DELETE FROM members WHERE member_id = ? AND club_id = ?", (member_id, club_id))
+            ids = [str(r[0]) for r in self._db.execute("SELECT member_id FROM members WHERE club_id = ?", (club_id,))]
+            self._db.executemany("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", [(i, now) for i in ids])
+        return len(ids)
+
+    def remove(self, club_id: str, member_id: str, *, keep_president: bool = False) -> bool:
+        """``keep_president`` refuses the club's president in the same statement, so a handover can't slip in
+        between a check and the removal (J-38, F-446)."""
+        sql = "DELETE FROM members WHERE member_id = ? AND club_id = ?"
+        args: tuple[str, ...] = (member_id, club_id)
+        if keep_president:
+            sql, args = f"{sql} AND role != ?", (*args, Role.PRESIDENT.value)
+        with self._lock, self._db:
+            cur = self._db.execute(sql, args)
             if cur.rowcount != 1:
                 return False
             self._db.execute(

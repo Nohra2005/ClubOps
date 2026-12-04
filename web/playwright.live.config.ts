@@ -22,6 +22,7 @@ export default defineConfig({
     'handover-interview-live.spec.ts',
     'reliability-c54-live.spec.ts',
     'turnover-live.spec.ts',
+    'admin-live.spec.ts',
   ],
   // One test at a time: both browsers share this temporary, synthetic API store.
   fullyParallel: false,

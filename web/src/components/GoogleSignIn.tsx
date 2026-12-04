@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createApi } from '../api';
 import { loadGoogleIdentity } from '../google-identity';
+import { signInAndLand } from '../admin/landing';
 import { ErrorNotice } from './ui';
 
 export function GoogleSignIn({
@@ -38,11 +39,11 @@ export function GoogleSignIn({
             setPending(true);
             setError('');
             try {
-              if (handlers.current.onCredential) await handlers.current.onCredential(credential);
-              else await createApi().signInGoogle(credential);
-              if (active) {
-                if (handlers.current.onSuccess) handlers.current.onSuccess();
-                else window.location.assign('/events');
+              if (handlers.current.onCredential) {
+                await handlers.current.onCredential(credential);
+                if (active) handlers.current.onSuccess?.();
+              } else {
+                await signInAndLand(() => createApi().signInGoogle(credential), { credential });
               }
             } catch (cause) {
               if (active)

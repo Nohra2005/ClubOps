@@ -45,6 +45,7 @@ import AcceptInvite from './pages/AcceptInvite';
 import { storage } from './api';
 import { PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
+import AdminApp from './admin/AdminApp';
 import './theme/topbar.css';
 
 const navigation = [
@@ -265,6 +266,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/admin/*" element={<AdminApp />} />
           <Route path="/accept-invite" element={<AcceptInvite />} />
           <Route element={<Shell />}>
             <Route index element={<Navigate to="/events" replace />} />

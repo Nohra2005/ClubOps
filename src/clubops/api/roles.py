@@ -390,6 +390,9 @@ class ClubRequest:
     status: str  # pending, approved, rejected
     decided_at: str | None = None
     decided_by: str | None = None
+    reason: str | None = None  # why it was rejected (J-38), shown to the requester
+    email_status: str | None = None  # J-38: "sent" or "failed" once the decision e-mail was tried
+    email_at: str | None = None
 
     def view(self) -> dict[str, Any]:
         return {
@@ -401,13 +404,31 @@ class ClubRequest:
             "created_at": self.created_at,
             "status": self.status,
             "decided_at": self.decided_at,
+            "decided_by": self.decided_by,
+            "reason": self.reason,
+            "email_status": self.email_status,
         }
+
+
+# J-38 (D-214): the club registry. A club used to be only a slug on members and roles; this table gives it a stored
+# name and an active/archived status. It lives in ``general.db`` so approving a request can write it in the same
+# transaction as the president (F-409).
+CLUBS_TABLE = (
+    "CREATE TABLE IF NOT EXISTS clubs (club_id TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL, "
+    "created_at TEXT, created_by TEXT, archived_at TEXT, archived_by TEXT, archive_reason TEXT)"
+)
+CLUB_INSERT = (
+    "INSERT OR IGNORE INTO clubs (club_id, name, status, created_at, created_by) VALUES (?, ?, 'active', ?, ?)"
+)
 
 
 class ClubRequests:
     """Requests to start a club, waiting for an operator. Kept in ``club_requests`` of ``general.db``."""
 
-    _COLUMNS = "request_id, email, name, club_name, club_id, created_at, status, decided_at, decided_by"
+    _COLUMNS = (
+        "request_id, email, name, club_name, club_id, created_at, status, decided_at, decided_by, reason, "
+        "email_status, email_at"
+    )
 
     def __init__(self, data_dir: Path, members: MemberStore, roles: ClubRoles) -> None:
         self.data_dir = data_dir
@@ -421,6 +442,12 @@ class ClubRequests:
                 "name TEXT NOT NULL, club_name TEXT NOT NULL, club_id TEXT NOT NULL, created_at TEXT NOT NULL, "
                 "status TEXT NOT NULL, decided_at TEXT, decided_by TEXT)"
             )
+            # J-38, additive and idempotent: the rejection reason and the decision e-mail's outcome
+            columns = {str(row[1]) for row in self._db.execute("PRAGMA table_info(club_requests)")}
+            for column in ("reason", "email_status", "email_at"):
+                if column not in columns:
+                    self._db.execute(f"ALTER TABLE club_requests ADD COLUMN {column} TEXT")
+            self._db.execute(CLUBS_TABLE)
 
     def close(self) -> None:
         with self._lock:
@@ -440,6 +467,27 @@ class ClubRequests:
 
     def pending(self) -> list[ClubRequest]:
         return self._many("status = 'pending'", ())
+
+    def decided(self, limit: int = 100) -> list[ClubRequest]:
+        """Approved and rejected requests, newest decision first (J-38)."""
+        found = self._many("status != 'pending'", ())
+        return sorted(found, key=lambda r: r.decided_at or "", reverse=True)[:limit]
+
+    def latest_for(self, email: str) -> ClubRequest | None:
+        """The newest request this e-mail sent, so the requester can see its outcome on Login (J-38)."""
+        found = self._many("email = ?", (email.strip().lower(),))
+        return found[-1] if found else None
+
+    def mark_email(self, request_id: str, status: str, now: datetime) -> ClubRequest:
+        """Record whether the decision e-mail went out (J-38). The decision itself never changes here."""
+        with self._lock, self._db:
+            self._db.execute(
+                "UPDATE club_requests SET email_status = ?, email_at = ? WHERE request_id = ?",
+                (status, now.isoformat(), request_id),
+            )
+        found = self.get(request_id)
+        assert found is not None  # noqa: S101 (just written)
+        return found
 
     def _taken(self, but: str = "") -> set[str]:
         """Club slugs in use: club files, members, roles, and other open or approved requests."""
@@ -470,7 +518,7 @@ class ClubRequests:
             if self.members.by_email(email) is not None:
                 raise RoleError(409, "This e-mail is already on a club's cabinet list.")
             if self._many("email = ? AND status = 'pending'", (email,)):
-                raise RoleError(409, "You already asked for a club. An operator will answer it.")
+                raise RoleError(409, "You already asked for a club. The ClubOps admin will answer it.")
             request = ClubRequest(
                 request_id=f"req-{uuid.uuid4().hex[:12]}",
                 email=email,
@@ -482,7 +530,7 @@ class ClubRequests:
             )
             with self._db:
                 self._db.execute(
-                    f"INSERT INTO club_requests ({self._COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",  # noqa: S608 - fixed column list, values are bound  # nosec B608
+                    f"INSERT INTO club_requests ({self._COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",  # noqa: S608 - fixed column list, values are bound  # nosec B608
                     (
                         request.request_id,
                         request.email,
@@ -491,6 +539,9 @@ class ClubRequests:
                         request.club_id,
                         request.created_at,
                         request.status,
+                        None,
+                        None,
+                        None,
                         None,
                         None,
                     ),
@@ -505,14 +556,17 @@ class ClubRequests:
             raise RoleError(409, f"This request was already {found.status}.")
         return found
 
-    def _decide(self, request: ClubRequest, status: str, club_id: str, operator: Member, now: datetime) -> None:
+    def _decide(
+        self, request: ClubRequest, status: str, club_id: str, by: str, now: datetime, *, reason: str | None = None
+    ) -> None:
         """Inside the caller's transaction: never commits on its own."""
         self._db.execute(
-            "UPDATE club_requests SET status = ?, club_id = ?, decided_at = ?, decided_by = ? WHERE request_id = ?",
-            (status, club_id, now.isoformat(), operator.member_id, request.request_id),
+            "UPDATE club_requests SET status = ?, club_id = ?, decided_at = ?, decided_by = ?, reason = ? "
+            "WHERE request_id = ?",
+            (status, club_id, now.isoformat(), by, reason, request.request_id),
         )
 
-    def approve(self, request_id: str, operator: Member, now: datetime) -> tuple[ClubRequest, Member]:
+    def approve(self, request_id: str, by: str, now: datetime) -> tuple[ClubRequest, Member]:
         """Create the club: a free slug, its five base roles, and the requester as president.
 
         All or nothing (F-409): the roles, the president and the decision are written in one transaction on one
@@ -532,17 +586,22 @@ class ClubRequests:
                     "INSERT OR IGNORE INTO club_roles VALUES (?, ?, ?, ?, ?, ?)", self.roles.base_rows(club_id)
                 )
                 self._db.execute(MemberStore.INSERT, row)
-                self._decide(request, "approved", club_id, operator, now)
+                self._db.execute(CLUB_INSERT, (club_id, request.club_name, now.isoformat(), by))
+                self._decide(request, "approved", club_id, by, now)
             president = self.members.get(row[0])
         decided = self.get(request_id)
         assert decided is not None and president is not None  # noqa: S101 (just written)
         return decided, president
 
-    def reject(self, request_id: str, operator: Member, now: datetime) -> ClubRequest:
+    def reject(self, request_id: str, by: str, now: datetime, reason: str) -> ClubRequest:
+        """A rejection always carries the reason the requester will read (J-38, F-442)."""
+        reason = " ".join(reason.split())
+        if not 3 <= len(reason) <= 500:
+            raise RoleError(422, "Write a reason of 3 to 500 characters. The requester will read it.")
         with self._lock:
             request = self._waiting(request_id)
             with self._db:
-                self._decide(request, "rejected", request.club_id, operator, now)
+                self._decide(request, "rejected", request.club_id, by, now, reason=reason)
         decided = self.get(request_id)
         assert decided is not None  # noqa: S101 (just written)
         return decided

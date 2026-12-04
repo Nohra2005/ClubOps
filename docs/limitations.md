@@ -14,8 +14,8 @@ claimed fixed until it is merged and deployed.
    up themselves (D-113), and calendar entries land in Google Calendar, not in Outlook.
 2. **The Google app stays in Testing mode** (D-122, office hours Q8). Only people the operator adds as test
    users (up to 100) can sign in; anyone else is refused by Google. Google cancels the Gmail inbox key and
-   any connected calendar key every 7 days. Renewing the inbox is one press: an operator opens Inbox and
-   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. Since
+   any connected calendar key every 7 days. Renewing the inbox is one press: the ClubOps admin opens Admin, Platform
+   and chooses Reconnect Gmail inbox (J-38); Platform shows the date to renew by, and renewing early is allowed. Since
    D-215 the same connection also asks to send e-mail: `gmail.send` must be listed on the Google consent
    screen, and an inbox connected before D-215 keeps reading but cannot send until it is reconnected. No
    `.env` edit or redeploy is needed. A club reconnects its calendar when asked (F-207, F-324, F-630). Publishing the app would need
@@ -284,3 +284,11 @@ These tasks were closed without being done. They needed real people or dates we 
 The expanded dashboard reports stored lifecycle states, not real-world event success/failure. Current clubs are clubs with a registered cabinet member; counts do not represent simultaneous users. Inventory depends on the existing SQLite schema and complete readable stores for at most 100 registered clubs; a query instruction budget or a missing/corrupt store suppresses inventory, not a measured zero. The adapter is read-only and imports no backend stores. Aggregates refresh every 30 seconds; HTTP ingestion every five seconds. Latest recorded planner states may outlive a worker. Monthly charts are cumulative gauges that reset at Beirut month boundaries. The time picker does not redefine their accounting month. Grafana login timed out after 25 seconds from this workstation on 4 December while app login responded in 0.4 seconds; cause and live acceptance remain pending.
 
 - The calendar clean-up (D-400) treats a tagged entry as stale when its item is not open in ClubOps's own record. If the record was reset, still-wanted entries are removed and come back when their plans are approved again.
+
+## J-38 Platform admin
+
+The admin is whoever is on `CLUBOPS_OPERATOR_EMAILS`; there is no admin-management screen, so adding or removing an
+admin is a host setting and a restart. Approving a club still needs the admin to add the requester as a Google test
+user by hand first (Testing mode, D-122); the app can only ask for that confirmation. Archiving is the only way to
+retire a club: nothing is deleted from the app. Restoring AUB-wide facts from Platform is not built (no route exists).
+Decision e-mails were tested against a fake Google only; the real account must be reconnected once to allow sending.

@@ -1394,7 +1394,16 @@ Reference documents:
 ### J-39 Send e-mail from the ClubOps Gmail account
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-04): merged in #398; the operator reconnects the inbox once to allow sending.
 - Needs: none
 - What: Add `gmail.send` to the ClubOps Gmail connection and one reusable function, `GmailService.send_notice(to, subject, text)`, so the app can e-mail people from its own account (D-215, F-445). Sending works only while the connected key holds the permission (`can_send` in the inbox status, shown on the Inbox panel); a 403 refusing the permission (not a passing rate limit) turns it off; bad addresses, header injection and empty mail are refused. Split out of J-38 so teammates can build on it now; J-38's new-club decision e-mails are its first user. Cross-owner change in Tatiana's backend and Christophe's web panel, agreed by both (4 Dec).
 - Done when: the sending tests pass with the fake Google; `make check` and the web check pass; merged so the operator can reconnect the inbox once and allow sending.
+
+### J-38 Platform admin dashboard
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: One ClubOps admin above every president (D-214): the host's operator list signs in to an admin session with no club and `/admin` screens (Overview, Requests, Clubs, Platform, Activity) in the Frost theme. The admin approves new-club requests (confirming the Google test user) or rejects them with a reason; the requester is e-mailed with J-39's `send_notice` (D-215) and sees the outcome on Login. Clubs get a registry with rename, archive and restore (D-216) and an admin activity log; the admin can remove a cabinet account but never the president. No join-a-club requests. Cross-owner change in Tatiana's backend and Christophe's web app, agreed by both (4 Dec). Follow-up, not built: restoring AUB-wide facts from Platform (no route exists today).
+- Done when: the F-438 to F-444 and F-446 to F-448 regression tests pass; `make check` and the web check pass; the admin live end-to-end test passes on desktop and phone; the PR is reviewed.

@@ -3,7 +3,7 @@
 Same idea as the Calendar connect (D-155): the person who owns the inbox account presses Connect, Google asks for
 ``gmail.readonly`` and, since J-39 (D-215), ``gmail.send`` so ClubOps can send short e-mails from its own account
 (``GmailService.send_notice``). The refresh key is kept encrypted on the host. The inbox belongs to the whole host, not
-to one club, so only an operator (``CLUBOPS_OPERATOR_EMAILS``) may connect or disconnect it. Fetching is free (no
+to one club, so only the ClubOps admin (``CLUBOPS_OPERATOR_EMAILS``) may connect or disconnect it. Fetching is free (no
 model call): it only lists mail and applies the free checks of ``inbox_intake``. Reading a mail costs one model call: a
 person's click, or the daily read (D-272)."""
 
@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from email.errors import MessageError
@@ -37,9 +37,11 @@ SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"  # J-39 (D-215): ClubOps sends from its own account
 KEY = "gmail"  # the one inbox of this host, stored under this name in the vault
 SEND_KEY = "gmail-send"  # present in the vault only while the connected key also allows sending
-RECONNECT_HINT = "Gmail access ended. An operator needs to open Inbox and choose Reconnect Gmail inbox."
-CONNECT_HINT = "The Gmail inbox is not connected. An operator needs to open Inbox and choose Connect Gmail inbox."
-NO_SEND_HINT = "Sending is not allowed yet. An operator needs to reconnect the Gmail inbox and allow sending."
+RECONNECT_HINT = "Gmail access ended. The ClubOps admin needs to open Admin, Platform and choose Reconnect Gmail inbox."
+CONNECT_HINT = (
+    "The Gmail inbox is not connected. The ClubOps admin needs to open Admin, Platform and choose Connect Gmail inbox."
+)
+NO_SEND_HINT = "Sending is not allowed yet. Reconnect the Gmail inbox in Admin, Platform and allow sending."
 SEND_FAILED = "Gmail could not send the e-mail. Try again in a minute."
 # One plain address: no display name, list, quotes or angle brackets, so a caller can't add a second recipient.
 _ONE_ADDRESS = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
@@ -121,6 +123,7 @@ class GmailService:
         self._lock = threading.Lock()
         self._last: tuple[datetime, dict[str, int]] | None = None
         self._host_key_ended = False  # the pasted key was refused: the app offers Reconnect instead of an .env edit
+        self.archived: Callable[[], set[str]] = set  # J-38: clubs whose forwarded mail is skipped (set by the app)
 
     def is_operator(self, email: str) -> bool:
         return email.strip().casefold() in self.settings.operators
@@ -288,7 +291,7 @@ class GmailService:
                 DocumentLibrary(self.data_dir, club_id).attachments(raw, message_id, now)
             except (OSError, sqlite3.Error):
                 raise GmailConnectError(
-                    "Original files could not be saved. Ask the operator to check host storage and permissions, "
+                    "Original files could not be saved. Ask the ClubOps admin to check host storage and permissions, "
                     "then fetch again."
                 ) from None
 
@@ -310,6 +313,7 @@ class GmailService:
                     osa_senders=s.osa_senders,
                     received_at=now,
                     retain_attachments=retain_originals,
+                    archived=frozenset(self.archived()),
                 )
             except GmailKeyError as exc:
                 raise GmailConnectError(str(exc)) from None
