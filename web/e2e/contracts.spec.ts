@@ -742,16 +742,30 @@ test('the WhatsApp card toggles between the announcement and the reminder (F-711
   await expect(
     page.getByRole('heading', { name: 'WhatsApp announcement', exact: true }),
   ).toBeVisible();
-  await page
+  const toggle = page
+    .locator('.draft-card')
     .getByRole('group', { name: 'WhatsApp message type' })
-    .getByRole('button', { name: 'Reminder', exact: true })
-    .click();
+    .getByRole('button', { name: 'Reminder', exact: true });
+  await toggle.click();
+  // C-73: the switch sits inside the card and keeps focus when the card changes under it.
+  await expect(toggle).toBeFocused();
   const card = page
     .locator('.draft-card')
     .filter({ has: page.getByRole('heading', { name: 'Reminder message', exact: true }) });
   await card.getByRole('button', { name: 'Write draft', exact: true }).click();
   await expect(card.getByRole('textbox')).toHaveValue('A synthetic reminder for human review.');
   expect(asked).toEqual(['reminder']);
+  // C-73: every draft card is the same size when they sit side by side.
+  if (page.viewportSize()!.width > 650) {
+    const boxes = await page.locator('.draft-grid > .draft-card').evaluateAll((cards) =>
+      cards.map((item) => {
+        const box = item.getBoundingClientRect();
+        return `${Math.round(box.width)}x${Math.round(box.height)}`;
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(1);
+    expect(new Set(boxes).size).toBe(1);
+  }
 });
 
 test('draft tone is sent, kept for a rewrite, and a tone change alone can rewrite (F-639)', async ({

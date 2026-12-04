@@ -34,6 +34,14 @@ describe('Google connection response boundaries', () => {
     for (const renew_by of ['soon', 20261208, '2026-12-08T00:00'])
       expect(readGoogleConnection({ ...row, renew_by }, 'gmail')).not.toHaveProperty('renew_by');
   });
+  it('keeps whether the Gmail key may send, and drops a non-boolean (D-215)', () => {
+    const row = { state: 'connected', source: 'app', can_connect: true, can_manage: false };
+    expect(readGoogleConnection({ ...row, can_send: false }, 'gmail').can_send).toBe(false);
+    expect(readGoogleConnection({ ...row, can_send: true }, 'gmail').can_send).toBe(true);
+    expect(readGoogleConnection({ ...row, can_send: 'yes' }, 'gmail')).not.toHaveProperty(
+      'can_send',
+    );
+  });
   it('rejects ambiguous role flags, states and counts', () => {
     for (const row of [
       null,

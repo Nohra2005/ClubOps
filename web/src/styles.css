@@ -699,6 +699,30 @@ kbd {
   color: var(--on-accent);
   font-size: 20px;
 }
+/* Same length as TOAST_MS in AppContext: the last part is the fade-out. */
+.toast {
+  animation: toast-life 4.5s ease both;
+}
+@keyframes toast-life {
+  0% {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  6%,
+  86% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
 .boot {
   padding: 25vh 25px 30px;
   text-align: center;

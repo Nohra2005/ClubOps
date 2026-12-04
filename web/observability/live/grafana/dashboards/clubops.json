@@ -1,11 +1,11 @@
 {
   "uid": "clubops-production",
-  "title": "ClubOps - Overview",
+  "title": "ClubOps ? Operations",
   "schemaVersion": 41,
-  "version": 3,
+  "version": 4,
   "editable": false,
   "timezone": "Asia/Beirut",
-  "refresh": "15s",
+  "refresh": "30s",
   "time": {
     "from": "now-1h",
     "to": "now"
@@ -14,11 +14,26 @@
   "panels": [
     {
       "id": 1,
-      "title": "Monitoring status",
-      "type": "stat",
+      "title": "01  Clubs & events",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "description": "Current snapshot across registered clubs. Lifecycle records do not establish whether a real-world event succeeded."
+    },
+    {
+      "id": 2,
+      "title": "Current clubs",
+      "description": "Distinct clubs with at least one registered cabinet member. Excludes pending club requests.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
         "w": 6,
         "h": 4
       },
@@ -29,8 +44,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "up{job=\"clubops\"}",
-          "legendFormat": "",
+          "expr": "clubops_registered_clubs",
+          "legendFormat": "Current clubs",
           "instant": true
         }
       ],
@@ -38,16 +53,515 @@
         "defaults": {
           "unit": "short",
           "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Registered members",
+      "description": "Registered cabinet members, including advisers; not logged-in or concurrent users.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_registered_members",
+          "legendFormat": "Registered members",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Clubs with open events",
+      "description": "Clubs with draft, planned or approved events.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_clubs_with_open_events",
+          "legendFormat": "Clubs with open events",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "title": "All events",
+      "description": "Unique stored event records across current registered clubs; all dates.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_events_total",
+          "legendFormat": "All events",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Draft events",
+      "description": "Details are being filled.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_events{status=\"draft\"}",
+          "legendFormat": "Draft events",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Awaiting plan approval",
+      "description": "Planned; waiting for cabinet approval.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_events{status=\"planned\"}",
+          "legendFormat": "Awaiting plan approval",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Approved events",
+      "description": "Approved events whose date has not passed in Beirut.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_events{status=\"approved\"}",
+          "legendFormat": "Approved events",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 9,
+      "title": "Events in next 7 days",
+      "description": "Draft, planned or approved events dated today through seven days ahead (inclusive).",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_events_next_7_days",
+          "legendFormat": "Events in next 7 days",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 10,
+      "title": "Debriefs due",
+      "description": "Done records plus approved events whose date has passed. Does not prove attendance or successful execution.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_events{status=\"done\"}",
+          "legendFormat": "Debriefs due",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 11,
+      "title": "Closed events",
+      "description": "After-event form completed; does not imply a positive outcome.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_events{status=\"closed\"}",
+          "legendFormat": "Closed events",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 12,
+      "title": "Cancelled events",
+      "description": "Explicitly cancelled events. Planner failures are shown separately.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_events{status=\"cancelled\"}",
+          "legendFormat": "Cancelled events",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 13,
+      "title": "Inventory readable",
+      "description": "1 = all registered-club inventory readable; 0 = unavailable. Never turn an unreadable count into zero.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 9,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_inventory_read_ok",
+          "legendFormat": "Inventory readable",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
           "mappings": [
             {
               "type": "value",
               "options": {
                 "0": {
-                  "text": "Offline",
+                  "text": "Unavailable",
                   "color": "red"
                 },
                 "1": {
-                  "text": "Online",
+                  "text": "Ready",
                   "color": "green"
                 }
               }
@@ -63,149 +577,18 @@
         },
         "colorMode": "value",
         "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "The monitoring exporter is reachable. This is separate from application availability."
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
     },
     {
-      "id": 3,
-      "title": "Server errors",
-      "type": "stat",
-      "gridPos": {
-        "x": 6,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(sum(rate(clubops_http_requests_total{status=~\"5..\"}[5m])) or vector(0)) / sum(rate(clubops_http_requests_total[5m]))",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "noValue": "No traffic"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "Share of API requests returning a server error over the last five minutes."
-    },
-    {
-      "id": 7,
-      "title": "Planner spend this month",
-      "type": "stat",
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "clubops_month_cost_usd",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyUSD",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "Recorded planner metadata only, using the current Beirut calendar month."
-    },
-    {
-      "id": 8,
-      "title": "Successful plans this month",
-      "type": "stat",
-      "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "clubops_month_successful_plans",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "Recorded planner metadata only, using the current Beirut calendar month."
-    },
-    {
-      "id": 16,
-      "title": "Cost per successful plan",
+      "id": 55,
+      "title": "Events with completed plans",
+      "description": "Current snapshot: each event counts once by its currently linked planning run. Older attempts are excluded. This is planning status, not real-world event success. Includes all event lifecycle stages and dates.",
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 13,
         "w": 6,
         "h": 4
       },
@@ -216,95 +599,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "clubops_month_cost_per_successful_plan_usd",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyUSD",
-          "decimals": 4,
-          "noValue": "No completed plan"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "This month's planning cost, failed runs included, divided by completed plans (Beirut month)."
-    },
-    {
-      "id": 5,
-      "title": "API response time",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 18,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(clubops_http_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "95th percentile",
-          "instant": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "description": "API response time measured at the web proxy; this is not model-only latency."
-    },
-    {
-      "id": 14,
-      "title": "Active alerts",
-      "type": "stat",
-      "gridPos": {
-        "x": 18,
-        "y": 4,
-        "w": 6,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "clubops-prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(ALERTS{alertstate=\"firing\"}) or vector(0)",
-          "legendFormat": "",
+          "expr": "clubops_event_planning{outcome=\"done\"}",
+          "legendFormat": "Events with completed plans",
           "instant": true
         }
       ],
@@ -312,18 +608,195 @@
         "defaults": {
           "unit": "short",
           "noValue": "Unavailable",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 56,
+      "title": "Events with failed plans",
+      "description": "Current snapshot: each event counts once by its currently linked planning run. Older attempts are excluded. This is planning status, not real-world event success. Includes all event lifecycle stages and dates.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 13,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_event_planning{outcome=\"failed\"}",
+          "legendFormat": "Events with failed plans",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 57,
+      "title": "Events awaiting planner answers",
+      "description": "Current snapshot: each event counts once by its currently linked planning run. Older attempts are excluded. This is planning status, not real-world event success. Includes all event lifecycle stages and dates.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_event_planning{outcome=\"waiting_for_user\"}",
+          "legendFormat": "Events awaiting planner answers",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 58,
+      "title": "Events with planning at limit",
+      "description": "Current snapshot: each event counts once by its currently linked planning run. Older attempts are excluded. This is planning status, not real-world event success. Includes all event lifecycle stages and dates.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 13,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_event_planning{outcome=\"at_limit\"}",
+          "legendFormat": "Events with planning at limit",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 14,
+      "title": "02  Planning outcomes ? this month",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. A planning run can fail while its event remains draft or planned; retries can recover."
+    },
+    {
+      "id": 15,
+      "title": "Recorded planning runs",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Unique runs with a recorded observation this month.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_recorded_runs",
+          "legendFormat": "Recorded planning runs",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -335,11 +808,1755 @@
         },
         "colorMode": "value",
         "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 16,
+      "title": "Completed plans",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Transitions to done, not successful real-world events.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_successful_plans",
+          "legendFormat": "Completed plans",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 17,
+      "title": "Planning failure transitions",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Transitions to failed; a later retry can recover the same run.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_failed_runs",
+          "legendFormat": "Planning failure transitions",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 18,
+      "title": "Latest recorded completion share",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Latest recorded state is done / all latest states observed this month; not an evaluation score.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_runs{outcome=\"done\"} / sum(clubops_month_runs)",
+          "legendFormat": "Latest recorded completion share",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 19,
+      "title": "Last recorded running",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Last recorded state, not guaranteed to represent a live worker.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_runs{outcome=\"running\"}",
+          "legendFormat": "Last recorded running",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 20,
+      "title": "Waiting for answers",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Latest recorded waiting state.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 22,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_runs{outcome=\"waiting_for_user\"}",
+          "legendFormat": "Waiting for answers",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 21,
+      "title": "At allowance limit",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Latest recorded limit state; continuation needs a user click.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_runs{outcome=\"at_limit\"}",
+          "legendFormat": "At allowance limit",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 22,
+      "title": "Last recorded failed",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Latest recorded failed state, excluding recovered runs.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 22,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_runs{outcome=\"failed\"}",
+          "legendFormat": "Last recorded failed",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 23,
+      "title": "Planning states over time",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_runs",
+          "legendFormat": "{{outcome}}",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
         "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
+    },
+    {
+      "id": 24,
+      "title": "03  Costs & efficiency ? this month",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 1
+      },
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Planner and model-trace spend overlap: never add the two totals."
+    },
+    {
+      "id": 25,
+      "title": "Planner spend",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Recorded planning-run cost increments.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_cost_usd",
+          "legendFormat": "Planner spend",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 26,
+      "title": "Cost per completed plan",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Planner spend including failed runs / completed plans; unavailable before any completion.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 35,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_cost_per_successful_plan_usd",
+          "legendFormat": "Cost per completed plan",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 27,
+      "title": "Planner steps",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Recorded planner-step increments.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_planner_steps",
+          "legendFormat": "Planner steps",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 28,
+      "title": "Steps per recorded run",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Unavailable before any run.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 35,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_planner_steps / clubops_month_recorded_runs",
+          "legendFormat": "Steps per recorded run",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 29,
+      "title": "Model spend by feature",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Trace spend overlaps planner spend.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_model_cost_usd",
+          "legendFormat": "{{feature}}",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "title": "04  Model usage & reliability ? this month",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 24,
+        "h": 1
+      },
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Missing traces mean unavailable, never zero. Features use a fixed allowlist."
+    },
+    {
+      "id": 31,
+      "title": "Model calls",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clubops_month_model_calls)",
+          "legendFormat": "Model calls",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 32,
+      "title": "Failed model calls",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 48,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clubops_month_model_failures)",
+          "legendFormat": "Failed model calls",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 33,
+      "title": "Model retries",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clubops_month_model_retries)",
+          "legendFormat": "Model retries",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 34,
+      "title": "Model failure share",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 48,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clubops_month_model_failures) / sum(clubops_month_model_calls)",
+          "legendFormat": "Model failure share",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 35,
+      "title": "Input tokens",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clubops_month_model_tokens_in)",
+          "legendFormat": "Input tokens",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 36,
+      "title": "Output tokens",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 52,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clubops_month_model_tokens_out)",
+          "legendFormat": "Output tokens",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 37,
+      "title": "Mean model latency",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month. Sum of call latency / calls; not a percentile.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 52,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clubops_month_model_latency_ms) / sum(clubops_month_model_calls)",
+          "legendFormat": "Mean model latency",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 38,
+      "title": "Detailed traces available",
+      "description": "1 = readable reports include at least one traced model call this month; 0 = unavailable.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 52,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_detailed_model_metrics_available",
+          "legendFormat": "Detailed traces available",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unavailable",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Ready",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 39,
+      "title": "Calls by feature",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_model_calls",
+          "legendFormat": "{{feature}}",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 40,
+      "title": "Failures by feature",
+      "description": "This Beirut calendar month, across all clubs. Monthly gauges reset at month boundaries; the time picker does not change the accounting month.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_month_model_failures",
+          "legendFormat": "{{feature}}",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "title": "05  HTTP traffic & response time",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 24,
+        "h": 1
+      },
+      "description": "API requests measured at Caddy. Rates use five-minute windows; histograms restart with the observer. Idle traffic ratios are unavailable."
+    },
+    {
+      "id": 42,
+      "title": "API requests / second",
+      "description": "Five-minute rate across API routes.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(clubops_http_requests_total[5m]))",
+          "legendFormat": "API requests / second",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 43,
+      "title": "Server error share",
+      "description": "5xx share; undefined with no traffic.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 65,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(clubops_http_requests_total{status=~\"5..\"}[5m])) or vector(0)) / sum(rate(clubops_http_requests_total[5m]))",
+          "legendFormat": "Server error share",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 44,
+      "title": "Client error share",
+      "description": "4xx share includes expected authentication denials; not necessarily product defects.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 65,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(clubops_http_requests_total{status=~\"4..\"}[5m])) or vector(0)) / sum(rate(clubops_http_requests_total[5m]))",
+          "legendFormat": "Client error share",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 45,
+      "title": "API latency p95",
+      "description": "Proxy-measured API latency; not model latency.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 65,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(clubops_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "API latency p95",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 46,
+      "title": "Request rate by route",
+      "description": "Sanitized fixed route categories only.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (route) (rate(clubops_http_requests_total[5m]))",
+          "legendFormat": "{{route}}",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 47,
+      "title": "API latency by route ? p95",
+      "description": "Five-minute histogram estimate.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 69,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (route, le) (rate(clubops_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{route}}",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "title": "06  Monitoring health & data quality",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 77,
+        "w": 24,
+        "h": 1
+      },
+      "description": "Observer status is separate from application availability. Alerts are local; outbound notifications are not configured."
+    },
+    {
+      "id": 49,
+      "title": "Observer reachable",
+      "description": "Prometheus scrape succeeded (1) or failed (0).",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"clubops\"}",
+          "legendFormat": "Observer reachable",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unavailable",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Ready",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 50,
+      "title": "Firing alerts",
+      "description": "All local firing alert instances.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 78,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(ALERTS{alertstate=\"firing\"}) or vector(0)",
+          "legendFormat": "Firing alerts",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 51,
+      "title": "Reports readable",
+      "description": "1 = reporting sources readable. Failed reads suppress usage aggregates.",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 78,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_reports_read_ok",
+          "legendFormat": "Reports readable",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unavailable",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Ready",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 52,
+      "title": "Access log readable",
+      "description": "1 = sanitized request log readable.",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 78,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_access_log_read_ok",
+          "legendFormat": "Access log readable",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unavailable",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Ready",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 53,
+      "title": "Snapshot age",
+      "description": "Seconds since the exporter refreshed its cached snapshot; should stay close to the five-second refresh interval.",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 82,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - clubops_observer_last_refresh_seconds",
+          "legendFormat": "Snapshot age",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Unavailable",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 54,
+      "title": "Rejected log records",
+      "description": "Cumulative records rejected by the bounded privacy validator since observer start.",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 82,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "clubops-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clubops_http_rejected_records_total",
+          "legendFormat": "Rejected log records",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unavailable",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      }
     }
-  ]
+  ],
+  "description": "Private operations overview. Current inventory; Beirut-month planning/model aggregates; time-window HTTP rates. No personal data or club identities in labels."
 }

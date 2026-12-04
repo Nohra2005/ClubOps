@@ -1002,6 +1002,23 @@ Reference documents:
 - What: Replace the desktop menu tab with a retracting navigation island that opens on deliberate hover, ignores fly-bys and other activity, and keeps keyboard and touch navigation usable.
 - Done when: pointer intent, retreat, Escape, focus, touch, reduced motion and short-screen checks pass; green CI is merged and deployed with host verification.
 
+### C-72 Comprehensive production monitoring
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- Progress (2026-12-04): implementation in #396; 52 widgets in six groups, read-only inventory and 30-second aggregate cache. Focused checks pass; fresh CI and live acceptance remain pending.
+- What: Expand Grafana into grouped club/event inventory, planning outcomes, model activity and cost, traffic and monitoring health. Investigate slow login. Use private read-only aggregates with fixed labels and explicit missing-data states.
+- Done when: synthetic privacy/failure regressions and project checks pass, PR CI is green, and the dashboard and exporter are deployed and verified without production mutations or paid calls.
+
+### C-73 Approval notification and one-size draft cards
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Stop the approval bar staying over the event page: announce an approval with a notification that fades and can be closed, and keep the record as plain text. Put the WhatsApp announcement/reminder switch inside its card and give the draft cards one size.
+- Done when: no approval bar remains on an approved event, the record shows after a reload, the switch keeps focus, side-by-side draft cards measure the same, and CI is green, merged and deployed.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
@@ -1373,3 +1390,11 @@ Reference documents:
 - Needs: none
 - What: The rubric's "traces across model calls" was claimed but the live app never wrote a per-call line. Write one metadata-only `TraceMeta` line per model call, on success and failure, to the calling club's `traces.jsonl` (D-222, F-455 to F-460); keep cost per successful plan in `/api/usage` and Prometheus, add it to the Grafana overview (D-223) and make the rubric map accurate. No contract change. Cross-owner change in Tatiana's backend and Christophe's reports and dashboard, requested by Joey.
 - Done when: trace, privacy, failure, isolation, write-failure, monitoring and cost-per-success tests pass; `make check` and the web check pass; the backend and web owners have reviewed the PR.
+
+### J-39 Send e-mail from the ClubOps Gmail account
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: Add `gmail.send` to the ClubOps Gmail connection and one reusable function, `GmailService.send_notice(to, subject, text)`, so the app can e-mail people from its own account (D-215, F-445). Sending works only while the connected key holds the permission (`can_send` in the inbox status, shown on the Inbox panel); a 403 refusing the permission (not a passing rate limit) turns it off; bad addresses, header injection and empty mail are refused. Split out of J-38 so teammates can build on it now; J-38's new-club decision e-mails are its first user. Cross-owner change in Tatiana's backend and Christophe's web panel, agreed by both (4 Dec).
+- Done when: the sending tests pass with the fake Google; `make check` and the web check pass; merged so the operator can reconnect the inbox once and allow sending.

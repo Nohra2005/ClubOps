@@ -298,7 +298,6 @@ export function Modal({
 export function ApproveBar({
   title,
   description,
-  approvedBy,
   pending,
   blocked,
   onApprove,
@@ -308,7 +307,6 @@ export function ApproveBar({
 }: {
   title: string;
   description: string;
-  approvedBy?: string;
   pending?: boolean;
   /** Approve stays off while the proposal is incomplete (D-276). */
   blocked?: boolean;
@@ -319,44 +317,42 @@ export function ApproveBar({
   onRepeatWeeks?: (weeks: number) => void;
 }) {
   return (
-    <div className={`approve-bar${approvedBy ? ' is-approved' : ''}`}>
+    <div className="approve-bar">
       <div className="approve-icon">
         <Check size={18} />
       </div>
       <div>
-        <strong>{approvedBy ? `Approved by ${approvedBy}` : title}</strong>
+        <strong>{title}</strong>
         <p>{description}</p>
       </div>
-      {!approvedBy && (
-        <div className="approve-actions">
-          {onRepeatWeeks && (
-            <select
-              aria-label="Repeat weekly"
-              value={repeatWeeks ?? 0}
-              onChange={(e) => onRepeatWeeks(Number(e.target.value))}
-              disabled={pending}
-            >
-              <option value={0}>This event only</option>
-              {[4, 8, 12].map((weeks) => (
-                <option key={weeks} value={weeks}>
-                  Repeat weekly, {weeks} more weeks
-                </option>
-              ))}
-            </select>
-          )}
-          {onChanges && (
-            <button className="button" onClick={onChanges} disabled={pending}>
-              Request changes
-            </button>
-          )}
-          {onApprove && (
-            <button className="button primary" onClick={onApprove} disabled={pending || blocked}>
-              <Check size={15} />
-              {pending ? 'Approving…' : 'Approve plan'}
-            </button>
-          )}
-        </div>
-      )}
+      <div className="approve-actions">
+        {onRepeatWeeks && (
+          <select
+            aria-label="Repeat weekly"
+            value={repeatWeeks ?? 0}
+            onChange={(e) => onRepeatWeeks(Number(e.target.value))}
+            disabled={pending}
+          >
+            <option value={0}>This event only</option>
+            {[4, 8, 12].map((weeks) => (
+              <option key={weeks} value={weeks}>
+                Repeat weekly, {weeks} more weeks
+              </option>
+            ))}
+          </select>
+        )}
+        {onChanges && (
+          <button className="button" onClick={onChanges} disabled={pending}>
+            Request changes
+          </button>
+        )}
+        {onApprove && (
+          <button className="button primary" onClick={onApprove} disabled={pending || blocked}>
+            <Check size={15} />
+            {pending ? 'Approving…' : 'Approve plan'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

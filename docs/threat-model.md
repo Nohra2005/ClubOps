@@ -30,6 +30,7 @@
 | T9 | Former officer keeps access | Access follows the role; transfer is an approved action | planned (Phase 2) |
 | T10 | Cost runaway (denial of wallet) | Per-packet budget with fallback | F-34, planned |
 | T11 | API key leak | Keys only in environment variables; `.env` ignored; never in code or traces; gitleaks fails CI on a committed key (it matches known patterns, so it can miss one, and a key it finds must still be revoked) | `.env.example`, `.gitleaks.toml` |
+| T12 | The ClubOps Gmail account sends mail it should not: spam, a forged header, or a model's text (J-39, D-215) | `gmail.send` is used by one function only; it sends one plain-text message to one checked address, folds line breaks out of the subject, and refuses without the permission; callers send only fixed texts the app writes; sending needs the operator's explicit reconnect | F-445 |
 
 ## Out of scope
 

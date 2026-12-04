@@ -15,7 +15,9 @@ claimed fixed until it is merged and deployed.
 2. **The Google app stays in Testing mode** (D-122, office hours Q8). Only people the operator adds as test
    users (up to 100) can sign in; anyone else is refused by Google. Google cancels the Gmail inbox key and
    any connected calendar key every 7 days. Renewing the inbox is one press: an operator opens Inbox and
-   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. No
+   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. Since
+   D-215 the same connection also asks to send e-mail: `gmail.send` must be listed on the Google consent
+   screen, and an inbox connected before D-215 keeps reading but cannot send until it is reconnected. No
    `.env` edit or redeploy is needed. A club reconnects its calendar when asked (F-207, F-324, F-630). Publishing the app would need
    Google's review and a paid yearly security check for Gmail read access. Dr. Mohanna accepted Testing
    mode on condition that this limit is stated.
@@ -275,3 +277,8 @@ These tasks were closed without being done. They needed real people or dates we 
 - Nothing rotates or deletes `traces.jsonl`. The monitoring exporter refuses a report file over 16 MiB (roughly 40,000 calls for one club) and then shows no monthly figures for any club. One damaged line has the same effect there, and hides that club's model metrics in Settings until the line is removed by hand.
 - Cost per successful plan counts planning runs only (planner and rule judge), not drafts, chat or learning. A "successful plan" is a run that reached `done`: a rebuild counts again, a run saved without a day (F-626) counts, and approval is not required. It is not the evaluation's "successful packet".
 - A planner answer cut off at the length limit is counted in the trace line's cost but not in the run's cost or the plan's money limit (an older gap in `Budget`, seen during J-37, not changed), so cost per successful plan can be slightly low.
+
+
+## C-72 Operations overview
+
+The expanded dashboard reports stored lifecycle states, not real-world event success/failure. Current clubs are clubs with a registered cabinet member; counts do not represent simultaneous users. Inventory depends on the existing SQLite schema and complete readable stores for at most 100 registered clubs; a query instruction budget or a missing/corrupt store suppresses inventory, not a measured zero. The adapter is read-only and imports no backend stores. Aggregates refresh every 30 seconds; HTTP ingestion every five seconds. Latest recorded planner states may outlive a worker. Monthly charts are cumulative gauges that reset at Beirut month boundaries. The time picker does not redefine their accounting month. Grafana login timed out after 25 seconds from this workstation on 4 December while app login responded in 0.4 seconds; cause and live acceptance remain pending.
