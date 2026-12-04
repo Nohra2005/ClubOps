@@ -684,10 +684,74 @@ NO_DEC_5_RULE = {
 def test_a_taught_limit_on_events_is_told_to_be_a_rule_and_arrives_as_one(store: KnowHowStore, tmp_path: Path) -> None:
     """Christophe's "no events on 5 Dec" was kept as a plain fact, which the rule check never reads (F-723): the
     extractor is told a limit on events is a rule, and one that comes back as a rule is a rule card for every club."""
-    assert "is a rule, never a decision or a lesson" in TEACH_SYSTEM and TEACH_EXTRACT_VERSION == "learn-teach-v4"
+    assert "is a rule, never a decision or a lesson" in TEACH_SYSTEM and TEACH_EXTRACT_VERSION == "learn-teach-v5"
     [p] = capture(store, tmp_path, Provider({"facts": [NO_DEC_5_RULE]}), NO_DEC_5).proposals
     assert p.candidate.kind is Kind.RULE and p.candidate.scope is Scope.AUB
     assert p.candidate.details.triggers == ["unsure"] and "December 5" in (p.candidate.details.applies_when or "")
+
+
+def test_reteaching_a_shared_tip_as_a_rule_can_warn_only_on_the_affected_date(
+    app_client: tuple[TestClient, Provider], tmp_path: Path
+) -> None:
+    from clubops.agent.rules_judge import RuleJudge
+    from clubops.api.store import PlannedEvent
+    from clubops.api.views import warnings
+
+    c, provider = app_client
+    old_fact = {
+        **NO_DEC_5_RULE,
+        "kind": "decision",
+        "details": {"decision": NO_DEC_5_RULE["statement"], "rationale": "An OSA notice"},
+    }
+    provider.answers.append({"facts": [old_fact]})
+    old_card = c.post("/api/chat/teach", json={"text": NO_DEC_5}, headers=HEADERS).json()["review_id"]
+    assert c.post(f"/api/review/{old_card}", json={"decision": "approve"}, headers=HEADERS).status_code == 200
+    [tip] = c.get("/api/knowledge?tab=tips").json()
+    assert tip["scope"] == "aub" and "applies_to" not in tip
+
+    # The corrected extraction deliberately keeps both the title and statement byte-for-byte.
+    provider.answers.extend([{"facts": [NO_DEC_5_RULE]}, {"labels": []}])
+    new_card = c.post("/api/chat/teach", json={"text": NO_DEC_5}, headers=HEADERS).json()["review_id"]
+    assert new_card and new_card != old_card
+    [pending] = c.get("/api/review").json()
+    assert pending["id"] == new_card and pending["type"] == "rule" and pending["shared"]
+    approved = c.post(f"/api/review/{new_card}", json={"decision": "approve", "applies_to": "event"}, headers=HEADERS)
+    assert approved.status_code == 200, approved.text
+    [rule_row] = c.get("/api/knowledge?tab=rules").json()
+    assert rule_row["item_id"] != tip["item_id"] and rule_row["applies_to"] == "event"
+    assert c.get(f"/api/knowledge/{tip['item_id']}").json()["kind"] == "decision"
+
+    store = KnowHowStore(open_club_store_backend(tmp_path, CLUB))
+    try:
+        [approved_rule] = store.current(CLUB, TODAY, kinds=[Kind.RULE])
+    finally:
+        store.close()
+    card_rule = {approved_rule.item_id: approved_rule}
+    for day, verdict in [(5, "applies"), (6, "not_applicable")]:
+        when = f"December {day}"
+        event = EventSpec(
+            event_id="ev-date-limit",
+            club_id=CLUB,
+            revision=1,
+            start=datetime(2026, 12, day, 12, tzinfo=UTC),
+            description=f"Synthetic workshop on {when}",
+        )
+        scripted = Provider(
+            {
+                "verdicts": [
+                    {
+                        "item_id": approved_rule.item_id,
+                        "verdict": verdict,
+                        "quote": when,
+                        "reason": f"The event is on {when}.",
+                    }
+                ],
+            }
+        )
+        result = RuleJudge(scripted.client(tmp_path))(event, [approved_rule])
+        assert approved_rule.item_id in scripted.prompts[0]
+        shown = warnings(PlannedEvent(spec=event, plan=None, rules=result, run_id=None), card_rule)
+        assert [row["warning_id"] for row in shown] == (["no-events-dec-5"] if day == 5 else [])
 
 
 ELECTION = "For 2026-2027 election week was in October, merge it with the no event during election week rule"

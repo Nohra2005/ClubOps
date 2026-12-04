@@ -49,7 +49,7 @@ from clubops.redaction import redact
 EXTRACT_VERSION = (
     "learn-extract-v10"  # v10: step audience (F-660); v9: teaching (F-553); v8: trigger list (F-544); v7: contacts
 )
-TEACH_EXTRACT_VERSION = "learn-teach-v4"  # v4: a taught limit on events is a rule (F-723)
+TEACH_EXTRACT_VERSION = "learn-teach-v5"  # v5: re-teaching can correct a limit previously saved as a fact
 MATCH_VERSION = "learn-match-v2"
 MAX_SOURCE_CHARS = 6000  # one piece of a source the model reads
 MAX_SOURCE_PIECES = 5  # a longer source is read in up to 5 pieces, one model call for all of them (F-308)
@@ -433,7 +433,8 @@ rules, so a taught limit recorded as anything else is never applied to a plan (F
 a restriction (or the form, approval, document or lead_time it asks for) as its requirement, the dates or kinds
 of event it is about in "applies_when" in the source's words, and "triggers" ["unsure"] when a date or a kind
 of event limits it ("always" only when it holds for every event). A limit tied to a date is "this_term" or
-"one_time"."""
+"one_time". If a related entry in <known_facts> was saved as a non-rule, still extract the rule from the new
+source. Leave the existing entry alone: this is a new rule for Review, not an update of a fact."""
 )
 
 _RECURRING_TEACHING = re.compile(r"(?i)^(?P<when>when .+?|for (?:each|every) .+?),\s*always\s+(?P<action>.+)$")
@@ -876,6 +877,17 @@ class Learner:
             )
         except ValidationError:
             return None
+        existing = self.store.latest(item.item_id)
+        if existing is None:
+            existing = next(
+                (p.candidate for p in self.store.pending.values() if p.candidate.item_id == item.item_id), None
+            )
+        if existing is not None and not same_layer(item, existing):
+            # Identical text can be re-taught as a rule without colliding with the old fact or replacing its history.
+            layer = "rule" if is_rule else "fact"
+            item = item.model_copy(
+                update={"item_id": f"kh-{_slug(fact.title)}-{_hash(fact.title, fact.statement, layer)[:8]}"}
+            )
         why = f"learned from {ref.kind.value.replace('_', ' ')}"
         if audience is not None and not is_rule:
             why += f"; the e-mail went to {audience} people, so " + (
