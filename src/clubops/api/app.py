@@ -1828,7 +1828,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         role: Role,
         body: HandOverBody,
         background: BackgroundTasks,
-        member: Member = Depends(signed_in),  # noqa: B008
+        member: Member = Depends(chat),  # noqa: B008
     ) -> dict[str, Any]:
         """The outgoing officer (or the president) names the successor; the role changes hands at once. Answers
         already sent stay. The old session ends."""
