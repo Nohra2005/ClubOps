@@ -6,6 +6,7 @@ Status: **decided** · **proposed** (awaiting the owner's confirmation) · **sup
 
 | # | Date | Decision | Alternatives considered | Why | Status |
 |---|---|---|---|---|---|
+| D-394 | 2026-12-04 | Calendar reminder entries ("Reminder: ...") are switched off for good; the calendar keeps the item itself. The WhatsApp reminder message draft stays (it is a message to participants, not a calendar entry). The planner is not touched. | Fewer reminders per item; delete the reminder code | Tatiana: reminders overcrowd the calendars and she wants them gone. One switch is the smallest change and keeps the proven code and tests. | decided | Tatiana (4 Dec) |
 | D-01 | 2026-10-12 | One OpenAI-compatible model client over `httpx`, provider set by configuration | A provider SDK; a framework (LangChain etc.) | Minimal dependencies; switch provider without code changes | decided |
 | D-02 | 2026-10-12 | Model calls run in `replay` mode by default; `record` and `live` on request | Always live | Free, reproducible results without API keys (brief: reproducibility) | decided |
 | D-03 | 2026-10-12 | Free model tier for synthetic data; a cheap paid provider that does not train on inputs for real club data | One provider for everything | Cost limit set by the owner; real chats must not be used for training | decided |
