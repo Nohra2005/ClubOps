@@ -2394,10 +2394,15 @@ kbd {
 }
 .proposal-row {
   display: grid;
-  grid-template-columns: 34px 1fr 30px;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   gap: 17px;
   padding: 23px 0;
   border-top: 1px solid var(--line);
+}
+.proposal-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
 }
 .question-number {
   padding-top: 3px;
@@ -2490,7 +2495,7 @@ kbd {
     flex-direction: column;
   }
   .proposal-row {
-    grid-template-columns: 24px 1fr 24px;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
     gap: 9px;
   }
   .proposal-label h3 {

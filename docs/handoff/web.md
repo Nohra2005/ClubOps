@@ -1679,3 +1679,13 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **C-71 final head:** frontend check passes (271 units, 43 tools, lint/format/types/build), including 16 timing tests. Dock browser suite passes 19 cases with nine device-specific skips, including automatic-scroll preservation versus wheel dismissal. No product change beyond navigation behavior; final CI remains the release gate.
 
 **C-71 nested-scroll refinement:** the browser regression also reproduced cancellation during the initial hover dwell. Internal list scroll events now leave that fixed target alone; document/page scrolling, actual wheel input, keyboard-scroll keys, pointer-down and typing are handled separately. Both pending and open hover states are covered. The 68-case Windows Chrome HTTP contracts pass is additional final-source coverage; no live API data used.
+
+## 2026-12-04 - Christophe (C-73 individual OSA answer copy)
+
+**Did:** removed Copy all from the OSA proposal. Each nonempty, non-file answer has a copy icon beside Edit, copying only its saved value. Empty fields (including SDG selection guidance) and file attachments have no copy control. Download text remains. Row actions fit desktop and phone.
+
+**State:** full frontend check passes (274 units, 43 tooling tests, lint/format/types/build). Synthetic HTTP regressions pass on desktop and phone: exact copied answer, saved edit, empty SDG/file exclusion, unavailable clipboard error and no horizontal overflow. Python lint/format/types, schemas, task validation and Bandit pass; full Python coverage suite is running. PR and CI pending.
+
+**Next:** green PR CI before merge.
+
+**Open questions / blockers:** no product blocker; D/F numbers follow the existing pending allocation in #298/#321. No real data or paid model calls.

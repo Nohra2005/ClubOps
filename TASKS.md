@@ -993,6 +993,14 @@ Reference documents:
 - What: Replace the desktop menu tab with a retracting navigation island that opens on deliberate hover, ignores fly-bys and other activity, and keeps keyboard and touch navigation usable.
 - Done when: pointer intent, retreat, Escape, focus, touch, reduced motion and short-screen checks pass; green CI is merged and deployed with host verification.
 
+### C-73 Copy individual OSA proposal answers
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Replace Copy all with per-answer copy beside Edit; leave empty selection guidance and file rows without copy controls.
+- Done when: exact answer copying, saved edits and clipboard failures pass desktop/phone regressions; frontend and repository checks are recorded in the PR.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google

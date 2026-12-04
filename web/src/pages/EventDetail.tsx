@@ -216,7 +216,7 @@ function EditEvent({
 }
 
 function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () => void }) {
-  const { api, hasFeature } = useApp();
+  const { api, hasFeature, notify } = useApp();
   const canEdit = hasFeature('plan_events');
   const { id = '' } = useParams();
   const action = useAction();
@@ -283,14 +283,34 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         )}
         <ErrorNotice message={action.error} />
       </div>
-      {canEdit && (answer.editable ?? api.mode === 'demo') && !editing && (
-        <button
-          className="icon-button"
-          aria-label={`Edit ${answer.label}`}
-          onClick={() => setEditing(true)}
-        >
-          <Edit3 size={14} />
-        </button>
+      {!editing && (
+        <div className="proposal-actions">
+          {!answer.file && !!answer.value.trim() && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Copy ${answer.label}`}
+              title="Copy answer"
+              disabled={action.pending}
+              onClick={async () => {
+                const result = await action.run(() => copyText(answer.value));
+                if (result.ok) notify('Answer copied.');
+              }}
+            >
+              <Copy size={14} />
+            </button>
+          )}
+          {canEdit && (answer.editable ?? api.mode === 'demo') && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Edit ${answer.label}`}
+              onClick={() => setEditing(true)}
+            >
+              <Edit3 size={14} />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -1119,17 +1139,6 @@ export default function EventDetail() {
                     <p>{proposalSummary(data.proposal)}</p>
                   </div>
                   <div className="compact-actions">
-                    <button
-                      className="button small"
-                      onClick={async () => {
-                        const result = await action.run(() =>
-                          copyText(data.proposal.map(proposalLine).join('\n\n')),
-                        );
-                        if (result.ok) notify('Proposal copied. Nothing was submitted.');
-                      }}
-                    >
-                      <Copy size={12} /> Copy all
-                    </button>
                     <button
                       className="button small"
                       onClick={() =>
