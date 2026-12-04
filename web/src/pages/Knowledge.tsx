@@ -392,6 +392,12 @@ export function KnowledgeFact() {
                 {' \u00b7 '}
                 {item.kind}
               </p>
+              {item.tab === 'tips' && item.status === 'current' && (
+                <p className="inline-note">
+                  If this tip sets a limit on events, teach it again as an event rule. In Review,
+                  choose to check the rule against every event. Then retire this tip.
+                </p>
+              )}
               <FactValidity validTo={item.valid_to} text={item.statement} />
               <p>
                 <Linkified text={item.statement} />

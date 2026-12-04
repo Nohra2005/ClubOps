@@ -155,6 +155,12 @@ function ReviewItem({
         </div>
         <StatusBadge status={card.status} />
       </div>
+      {card.applies_to === undefined && card.type !== 'plan' && card.op !== 'retire' && (
+        <p className="inline-note">
+          If this sets a limit on an event, reject this fact and teach it again as an event rule. A
+          rule card lets you choose whether to check it against every event.
+        </p>
+      )}
       {card.op === 'retire' && (
         <section className="notice warning" aria-label="Retirement">
           <p>
@@ -311,7 +317,7 @@ function ReviewItem({
             {card.shared_locked
               ? 'A new version stays where the known fact is, so this cannot be changed here.'
               : shared
-                ? 'Use for sourced knowledge that applies to every club.'
+                ? 'Use for sourced knowledge that applies to every club. Sharing a fact keeps it a fact.'
                 : 'Keep this knowledge in your club.'}{' '}
             The choice is saved only when you confirm a decision. Existing shared knowledge stays
             shared.

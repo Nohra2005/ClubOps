@@ -1029,6 +1029,14 @@ Reference documents:
 - What: Build a Chrome extension and in-app setup/open-form flow. Select an event from a signed-in ClubOps tab, fetch its current saved proposal, fill supported OSA controls on explicit click, report manual/failed fields, and leave submission and files to the user.
 - Done when: message/origin/session validation, fresh data, text/date/choice/dropdown/branching behavior, overwrite handling, real extension integration and packaging regressions pass; project checks and PR record publication/live acceptance separately.
 
+### C-76 Recover a taught event restriction saved as a tip
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Follow up on #416. Let a corrected rule be reviewed and approved when the same wording already exists as a tip, explain the scope choices, and verify the resulting event warning.
+- Done when: synthetic Teach, Review, and planning regressions pass and the review path explains how to correct an existing tip.
+
 ## Joey: calendar, reminders, drafts
 
 
