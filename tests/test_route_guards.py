@@ -9,6 +9,7 @@ OPEN = {
     ("POST", "/api/auth/dev"),
     ("POST", "/api/auth/logout"),
     ("POST", "/api/clubs/requests"),  # J-25: a stranger asks for a club; proven by Google, no session, no data
+    ("POST", "/api/clubs/requests/mine"),  # J-38: the same proof; only that person's own request outcome
 }
 
 

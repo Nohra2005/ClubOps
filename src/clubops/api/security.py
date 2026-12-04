@@ -252,6 +252,14 @@ class MemberStore:
         assert member is not None  # noqa: S101 (just written)
         return member
 
+    def end_sessions(self, club_id: str) -> int:
+        """Every open session of this club's members ends now (J-38: archiving). They may sign in again later."""
+        now = int(time.time() * 1000)
+        with self._lock, self._db:
+            ids = [str(r[0]) for r in self._db.execute("SELECT member_id FROM members WHERE club_id = ?", (club_id,))]
+            self._db.executemany("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", [(i, now) for i in ids])
+        return len(ids)
+
     def remove(self, club_id: str, member_id: str) -> bool:
         with self._lock, self._db:
             cur = self._db.execute("DELETE FROM members WHERE member_id = ? AND club_id = ?", (member_id, club_id))

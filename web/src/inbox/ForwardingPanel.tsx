@@ -162,7 +162,7 @@ function DemoForwarding() {
       </div>
       <ol className="forwarding-steps">
         <li>
-          Ask the president or operator for your club’s actual +tag address. The address above is an
+          Ask the president or the ClubOps admin for your club’s actual +tag address. The address above is an
           example only.
         </li>
         <li>

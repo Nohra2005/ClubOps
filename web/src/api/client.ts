@@ -44,6 +44,18 @@ import type {
 
 import { ApiError } from './errors';
 import { readMe } from './session-response';
+import {
+  isAdminMe,
+  readActivityList,
+  readAdminGmail,
+  readAdminMe,
+  readClub,
+  readClubDetail,
+  readClubs,
+  readOverview,
+  readRequest,
+  readRequests,
+} from '../admin/model';
 import { readLogoResult } from './branding';
 import { readSkippedEmail, readWaitingEmail } from '../inbox/http-metadata';
 import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from './action-responses';
@@ -123,7 +135,109 @@ export class ApiClient {
   }
   async me() {
     const value = await this.request<unknown>('/me');
+    if (this.mode === 'http' && isAdminMe(value)) {
+      // J-38: the admin session has no club; its home is the admin dashboard.
+      if (typeof window !== 'undefined') window.location.assign('/admin');
+      return new Promise<Me>(() => {});
+    }
     return this.mode === 'http' ? readMe(value) : (value as Me);
+  }
+  // ------------------------------------------------------------ J-38: platform admin (live only)
+  private admin<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    if (this.mode !== 'http')
+      return Promise.reject(
+        new ApiError(
+          'The admin dashboard works with the live server only. It has no demo data.',
+          501,
+        ),
+      );
+    return this.request<T>(`/admin${path}`, { publicErrorDetail: 'plain', ...options });
+  }
+  async adminMe() {
+    return readAdminMe(await this.admin<unknown>('/me'));
+  }
+  async adminOverview() {
+    return readOverview(await this.admin<unknown>('/overview'));
+  }
+  async adminRequests(status: 'pending' | 'decided') {
+    return readRequests(await this.admin<unknown>(`/requests?status=${status}`));
+  }
+  async approveClubRequest(id: string) {
+    return readRequest(
+      await this.admin<unknown>(`/requests/${encodeURIComponent(id)}/approve`, {
+        method: 'POST',
+        body: { test_user_confirmed: true },
+      }),
+    );
+  }
+  async rejectClubRequest(id: string, reason: string) {
+    return readRequest(
+      await this.admin<unknown>(`/requests/${encodeURIComponent(id)}/reject`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    );
+  }
+  async resendDecision(id: string) {
+    return readRequest(
+      await this.admin<unknown>(`/requests/${encodeURIComponent(id)}/resend`, { method: 'POST' }),
+    );
+  }
+  async adminClubs(status: 'active' | 'archived') {
+    return readClubs(await this.admin<unknown>(`/clubs?status=${status}`));
+  }
+  async adminClub(id: string) {
+    return readClubDetail(await this.admin<unknown>(`/clubs/${encodeURIComponent(id)}`));
+  }
+  async renameClub(id: string, name: string) {
+    return readClub(
+      await this.admin<unknown>(`/clubs/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: { name },
+      }),
+    );
+  }
+  async archiveClub(id: string, reason: string) {
+    return readClub(
+      await this.admin<unknown>(`/clubs/${encodeURIComponent(id)}/archive`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    );
+  }
+  async restoreClub(id: string) {
+    return readClub(
+      await this.admin<unknown>(`/clubs/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
+    );
+  }
+  async removeClubMember(clubId: string, memberId: string, reason: string) {
+    await this.admin<unknown>(
+      `/clubs/${encodeURIComponent(clubId)}/members/${encodeURIComponent(memberId)}`,
+      { method: 'DELETE', body: { reason } },
+    );
+  }
+  async adminActivity() {
+    return readActivityList(await this.admin<unknown>('/activity'));
+  }
+  async adminGmail() {
+    return readAdminGmail(await this.admin<unknown>('/gmail'));
+  }
+  /** J-38: the requester's own newest club request, for the Login page. ``null`` when there is none. */
+  async myClubRequest(proof: { credential: string } | { email: string }) {
+    if (this.mode !== 'http') return null;
+    try {
+      const value = await this.post<unknown>('/clubs/requests/mine', proof);
+      const data = (value ?? {}) as Record<string, unknown>;
+      const status = data.status;
+      if (status !== 'pending' && status !== 'approved' && status !== 'rejected') return null;
+      return {
+        status,
+        club_name: typeof data.club_name === 'string' ? data.club_name : '',
+        reason: typeof data.reason === 'string' ? data.reason : null,
+      } as const;
+    } catch {
+      return null;
+    }
   }
   async saveClubLogo(file: File, clubId: string) {
     const body = new FormData();
@@ -477,7 +591,7 @@ export class ApiClient {
       (result as { status?: unknown }).status !== 'pending'
     ) {
       throw new ApiError(
-        'The club request was not confirmed. Check with an operator before trying again.',
+        'The club request was not confirmed. Check with the ClubOps admin before trying again.',
         502,
       );
     }

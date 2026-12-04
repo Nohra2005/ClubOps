@@ -123,7 +123,7 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
               <p className="inline-note">
                 {service === 'calendar'
                   ? 'A president manages this connection.'
-                  : 'An operator manages this connection.'}
+                  : 'The ClubOps admin manages this connection.'}
               </p>
             )}
             <div className="form-actions">

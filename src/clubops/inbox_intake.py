@@ -27,6 +27,7 @@ SKIP_TEXT = {
     "original_sender_not_osa": "ClubOps only reads e-mails forwarded from OSA staff",
     "empty_forward": "the forwarded e-mail has no text",
     "already_read": "already read for another club",
+    "club_archived": "the club is archived, so its mail is not read",
 }
 
 
@@ -204,7 +205,7 @@ def _backfill_originals(
         notes.originals_retained(message_id)
 
 
-def intake(
+def intake(  # noqa: PLR0915 (one pass over the inbox; J-38 added the archived-club skip)
     gateway: MailGateway,
     queue: PendingInbox,
     *,
@@ -214,8 +215,10 @@ def intake(
     osa_senders: Collection[str],
     received_at: datetime,
     retain_attachments: Callable[[str, str, bytes], None] | None = None,
+    archived: Collection[str] = frozenset(),
 ) -> dict[str, int]:
-    """Queue only mail that passed every free check; note the reason for everything else."""
+    """Queue only mail that passed every free check; note the reason for everything else. Mail for an archived club
+    (J-38) is noted as skipped and never queued."""
     senders = {club: set(addresses) | ledger.verified_senders(club) for club, addresses in cabinet.items()}
     counts = {"queued": 0, "skipped": 0, "not_for_a_club": 0, "refreshed": 0}
     waiting = {message_id for club in cabinet for message_id, _ in queue.pending(club)}
@@ -260,6 +263,11 @@ def intake(
         request = capture_email(raw, message_id, senders, received_at)
         if request is None:
             counts["not_for_a_club"] += 1
+            continue
+        if request.club_id in archived:
+            subject = next((x[9:] for x in request.sources[0].content.splitlines() if x.startswith("Subject: ")), "")
+            notes.skip(message_id, request.club_id, "club_archived", subject[:200])
+            counts["skipped"] += 1
             continue
         checked = check_forward(raw, request.club_id, senders[request.club_id], osa_senders, ledger)
         if checked.reason is not None:

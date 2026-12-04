@@ -29,7 +29,8 @@ APP = {
     "client_secret": "gmail-secret",
     "redirect_uri": "https://clubops.test/api/inbox/gmail/callback",
 }
-SETTINGS = GmailSettings(**APP, operators=frozenset({"tp01@mail.aub.edu"}), osa_senders=frozenset({OSA}))
+ADMIN = "admin@clubops.test"  # J-38: the host's admin, no club's member
+SETTINGS = GmailSettings(**APP, operators=frozenset({ADMIN}), osa_senders=frozenset({OSA}))
 PRESIDENT, EVENTS, ADVISER = "tp01@mail.aub.edu", "te02@mail.aub.edu", "ta03@aub.edu.lb"
 INBOX = "clubops.agent@gmail.com"
 
@@ -150,19 +151,34 @@ def stored(data_dir: Path) -> list[bytes]:
 
 
 def connect(c: TestClient) -> None:
-    sign_in(c, PRESIDENT)
+    """The admin connects the inbox, then the president is signed in again for the club's own screens."""
+    sign_in(c, ADMIN)
     assert callback(c, state_of(c)).endswith("gmail=connected")
+    sign_in(c, PRESIDENT)
 
 
-def test_only_an_operator_connects_and_only_the_cabinet_fetches(client: TestClient) -> None:
+def admin_state(c: TestClient) -> dict[str, object]:
+    sign_in(c, ADMIN)
+    found: dict[str, object] = c.get("/api/admin/gmail").json()
+    return found
+
+
+def test_only_the_admin_connects_and_only_the_cabinet_fetches(client: TestClient) -> None:
     assert client.get("/api/inbox/gmail").status_code == 401
     assert client.post("/api/inbox/fetch", headers=HEADERS).status_code == 401
     assert client.get("/api/inbox/gmail/callback?state=x&code=y", follow_redirects=False).status_code == 401
     sign_in(client, PRESIDENT)  # J-25: the inbox is a role feature; the secretary has it, Events does not
     secretary = {"name": "Synthetic Secretary", "email": "ts06@example.org", "role_key": "secretary"}
     assert client.post("/api/cabinet", json=secretary, headers=HEADERS).status_code == 201
-    sign_in(client, "ts06@example.org")  # inbox feature, not an operator
-    assert client.get("/api/inbox/gmail").json()["can_manage"] is False
+    for member in ("ts06@example.org", PRESIDENT):  # inbox feature, but no club member is the admin (J-38)
+        sign_in(client, member)
+        assert client.get("/api/inbox/gmail").json()["can_manage"] is False
+        assert client.post("/api/inbox/gmail/connect", headers=HEADERS).status_code == 403
+    sign_in(client, ADMIN)  # the admin manages the inbox but has no club: no club inbox, no fetch (F-439)
+    assert client.get("/api/admin/gmail").json()["can_manage"] is True
+    assert client.get("/api/inbox/gmail").status_code == 403
+    assert client.post("/api/inbox/fetch", headers=HEADERS).status_code == 403
+    sign_in(client, "ts06@example.org")
     assert client.post("/api/inbox/gmail/connect", headers=HEADERS).status_code == 403
     assert client.delete("/api/inbox/gmail/connect", headers=HEADERS).status_code == 403
     assert client.get("/api/inbox/gmail/callback?state=x&code=y", follow_redirects=False).status_code == 403
@@ -181,12 +197,12 @@ def test_connect_says_not_set_up_without_an_operator_list(
     with make(data_dir, scripts, google, clock, GmailSettings(**APP)) as c:
         sign_in(c, PRESIDENT)
         assert c.get("/api/inbox/gmail").json()["state"] == "not_set_up"
-        assert c.post("/api/inbox/gmail/connect", headers=HEADERS).status_code == 403  # nobody is an operator
+        assert c.post("/api/inbox/gmail/connect", headers=HEADERS).status_code == 403  # nobody is the admin
 
 
 def test_connect_asks_google_for_reading_and_sending_and_nothing_else(client: TestClient) -> None:
-    """D-215 (J-39): sending joins reading so ClubOps can e-mail from its own account; nothing else is asked."""
-    sign_in(client, PRESIDENT)
+    """D-215 (J-38): sending joins reading so decisions on club requests reach the requester by e-mail."""
+    sign_in(client, ADMIN)
     url = client.post("/api/inbox/gmail/connect", headers=HEADERS).json()["url"]
     query = parse_qs(urlparse(url).query)
     assert query["scope"] == [f"{SCOPE} {SEND_SCOPE}"] and query["access_type"] == ["offline"]
@@ -199,7 +215,9 @@ def test_connecting_keeps_the_key_locked_and_the_fetch_uses_it(
     sign_in(client, PRESIDENT)
     assert client.get("/api/inbox/gmail").json()["state"] == "not_connected"
     assert client.post("/api/inbox/fetch", headers=HEADERS).status_code == 409  # no key yet
-    assert callback(client, state_of(client)) == "/inbox?gmail=connected"
+    sign_in(client, ADMIN)
+    assert callback(client, state_of(client)) == "/admin/platform?gmail=connected"
+    sign_in(client, PRESIDENT)
     (token,) = stored(data_dir)
     assert b"app-refresh" not in token and b"app-refresh" not in (data_dir / "calendar-auth.db").read_bytes()
     counts = client.post("/api/inbox/fetch", headers=HEADERS).json()
@@ -210,7 +228,7 @@ def test_connecting_keeps_the_key_locked_and_the_fetch_uses_it(
 
 
 def test_a_connect_link_works_once_and_expires(client: TestClient, clock: Clock, data_dir: Path) -> None:
-    sign_in(client, PRESIDENT)
+    sign_in(client, ADMIN)
     state = state_of(client)
     assert callback(client, state).endswith("gmail=connected")
     assert callback(client, state).endswith("gmail=failed")  # replay
@@ -226,7 +244,7 @@ def test_nothing_is_kept_for_the_wrong_account_or_a_missing_permission(
 ) -> None:
     only_inbox = GmailSettings(**APP, operators=SETTINGS.operators, osa_senders=SETTINGS.osa_senders, address=INBOX)
     with make(data_dir, scripts, google, clock, only_inbox) as c:
-        sign_in(c, PRESIDENT)
+        sign_in(c, ADMIN)
         google.account = "someone.else@gmail.com"
         assert callback(c, state_of(c)).endswith("gmail=failed") and stored(data_dir) == []
         google.account = INBOX
@@ -253,7 +271,9 @@ def test_a_key_google_ended_asks_for_a_reconnect_and_never_uses_the_host_key(
         refused = c.post("/api/inbox/fetch", headers=HEADERS)
         assert refused.status_code == 409 and "Reconnect Gmail" in refused.json()["detail"]
         assert c.get("/api/inbox/gmail").json()["state"] == "reconnect" and "host-refresh" not in google.refreshed
+        sign_in(c, ADMIN)
         assert callback(c, state_of(c)).endswith("gmail=connected")
+        sign_in(c, PRESIDENT)
         clock.now += timedelta(minutes=1)
         assert c.post("/api/inbox/fetch", headers=HEADERS).json()["queued"] == 1
 
@@ -276,9 +296,11 @@ def test_fetch_needs_the_osa_sender_list_and_two_quick_clicks_ask_gmail_once(
 
 def test_disconnecting_forgets_and_cancels_the_key(client: TestClient, google: FakeGoogle, data_dir: Path) -> None:
     connect(client)
+    assert client.delete("/api/inbox/gmail/connect", headers=HEADERS).status_code == 403  # a president can't
+    sign_in(client, ADMIN)
     assert client.delete("/api/inbox/gmail/connect", headers=HEADERS).status_code == 204
     assert stored(data_dir) == [] and google.revoked == ["app-refresh"]
-    assert client.get("/api/inbox/gmail").json()["state"] == "not_connected"
+    assert admin_state(client)["state"] == "not_connected"
 
 
 def test_an_ended_host_key_offers_reconnect_and_the_app_key_says_when_to_renew(
@@ -299,13 +321,14 @@ def test_an_ended_host_key_offers_reconnect_and_the_app_key_says_when_to_renew(
         assert refused.status_code == 409
         assert "Reconnect Gmail inbox" in refused.json()["detail"] and ".env" not in refused.json()["detail"]
         assert c.get("/api/inbox/gmail").json()["state"] == "reconnect"
+        sign_in(c, ADMIN)
         assert callback(c, state_of(c)).endswith("gmail=connected")
-        first = c.get("/api/inbox/gmail").json()
+        first = c.get("/api/admin/gmail").json()
         assert first["state"] == "connected" and first["source"] == "app"
         assert first["renew_by"] == (NOW + timedelta(days=6)).astimezone(BEIRUT).date().isoformat()
         clock.now += timedelta(days=3)
         assert callback(c, state_of(c)).endswith("gmail=connected")  # renew early, while still connected
-        assert c.get("/api/inbox/gmail").json()["renew_by"] > first["renew_by"]
+        assert c.get("/api/admin/gmail").json()["renew_by"] > first["renew_by"]
 
 
 def test_a_rejected_client_is_not_mistaken_for_an_ended_key(
@@ -351,11 +374,11 @@ def test_a_connected_inbox_with_sending_allowed_sends_a_plain_e_mail(
 
 def test_sending_is_refused_without_the_send_permission(client: TestClient, google: FakeGoogle, data_dir: Path) -> None:
     """F-445: a key connected before D-215, or with sending unticked, never sends; the person is told to reconnect."""
-    with pytest.raises(GmailConnectError, match="reconnect"):
+    with pytest.raises(GmailConnectError, match="allow sending"):
         service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")  # nothing connected
-    sign_in(client, PRESIDENT)
+    sign_in(client, ADMIN)  # J-38: only the admin connects
     assert callback(client, state_of(client), "read-only").endswith("gmail=connected")
-    assert client.get("/api/inbox/gmail").json()["can_send"] is False
+    assert client.get("/api/admin/gmail").json()["can_send"] is False
     with pytest.raises(GmailConnectError, match="allow sending"):
         service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
     assert google.sent == []
@@ -363,7 +386,7 @@ def test_sending_is_refused_without_the_send_permission(client: TestClient, goog
     service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
     assert len(google.sent) == 1
     client.delete("/api/inbox/gmail/connect", headers=HEADERS)  # disconnecting also forgets sending
-    assert client.get("/api/inbox/gmail").json()["can_send"] is False
+    assert client.get("/api/admin/gmail").json()["can_send"] is False
 
 
 def test_a_failed_send_says_so_and_a_refused_permission_turns_sending_off(
@@ -420,8 +443,9 @@ def test_a_read_only_reconnect_after_sending_turns_sending_off(
 ) -> None:
     connect(client)
     assert client.get("/api/inbox/gmail").json()["can_send"] is True
+    sign_in(client, ADMIN)
     assert callback(client, state_of(client), "read-only").endswith("gmail=connected")
-    assert client.get("/api/inbox/gmail").json()["can_send"] is False
+    assert client.get("/api/admin/gmail").json()["can_send"] is False
     with pytest.raises(GmailConnectError, match="allow sending"):
         service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
 
