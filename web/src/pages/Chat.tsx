@@ -1,8 +1,10 @@
 import { Linkified } from '../components/Linkified';
+import { ChatText } from '../components/ChatText';
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   ArrowUp,
+  CalendarDays,
   CheckCheck,
   ClipboardPaste,
   FileText,
@@ -56,15 +58,17 @@ function MoveSuggestion({
 }) {
   return (
     <div className="chat-move" role="group" aria-label="Where this conversation belongs">
-      <span>
+      <span className="chat-move-note">
         This conversation is about <strong>{event.title}</strong>.
       </span>
-      <button type="button" className="text-button" disabled={disabled} onClick={onMove}>
-        Move it to this event
-      </button>
-      <button type="button" className="text-button" disabled={disabled} onClick={onKeep}>
-        Keep in General
-      </button>
+      <div className="chat-move-actions">
+        <button type="button" className="button small primary" disabled={disabled} onClick={onMove}>
+          <CalendarDays size={14} /> Move it to this event
+        </button>
+        <button type="button" className="button small" disabled={disabled} onClick={onKeep}>
+          Keep in General
+        </button>
+      </div>
     </div>
   );
 }
@@ -81,14 +85,10 @@ function Reply({
   return (
     <div className="reply-content">
       {reply.kind === 'chat' ? (
-        <p>
-          <Linkified text={reply.text} compact />
-        </p>
+        <ChatText text={reply.text} />
       ) : reply.kind === 'unknown' ? (
         <>
-          <p>
-            <Linkified text={reply.text} compact />
-          </p>
+          <ChatText text={reply.text} />
           {whoMightKnow(reply) && <p className="reply-caption">{whoMightKnow(reply)}</p>}
         </>
       ) : reply.kind === 'learned' ? (
@@ -108,9 +108,7 @@ function Reply({
         </div>
       ) : (
         <>
-          <p>
-            <Linkified text={reply.text} compact />
-          </p>
+          <ChatText text={reply.text} />
           {reply.basis === 'disputed' && (
             <div className="notice warning">
               <span>
