@@ -36,6 +36,12 @@
 .section-tabs button[aria-pressed='true'] {
   color: var(--ink);
 }
+@media (hover: hover) {
+  .section-tabs button:hover:not([aria-pressed='true']) {
+    background: var(--control-hover);
+    color: var(--ink);
+  }
+}
 .section-tabs button span {
   padding: 2px 5px;
   border-radius: 5px;
