@@ -23,8 +23,10 @@ test.beforeEach(async ({ page }) => {
 function writes(page: Page) {
   const calls: string[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/') && request.method() !== 'GET')
-      calls.push(new URL(request.url()).pathname);
+    const path = new URL(request.url()).pathname;
+    // Refresh's free Gmail check is not a paid read; only count other writes.
+    if (path.startsWith('/api/') && request.method() !== 'GET' && path !== '/api/inbox/fetch')
+      calls.push(path);
   });
   return calls;
 }
