@@ -5,6 +5,8 @@ import draftSchema from '../../../schemas/draft.response.json';
 import {
   readAgentRun,
   readAnswer,
+  readChatThread,
+  readChatThreads,
   readDraft,
   readSetupStep,
   readRunStart,
@@ -84,6 +86,42 @@ describe('published 0.2.0 contract responses', () => {
     ])
       expect(() => readSetupStep({ ...step, ...change })).toThrow('incompatible data');
     expect(readSetupStep({ ...step, index: 10, done: true }).done).toBe(true);
+  });
+  it('reads chat replies, thread lists and saved conversations', () => {
+    const chat = {
+      kind: 'chat',
+      known: false,
+      text: 'Hi Sam!',
+      basis: 'none',
+      citations: [],
+      ask: null,
+      look_in: null,
+      thread_id: 't-1',
+    };
+    expect(readAnswer(chat)).toMatchObject({ kind: 'chat', text: 'Hi Sam!', thread_id: 't-1' });
+    expect(() => readAnswer({ ...chat, known: true })).toThrow('incompatible data');
+    expect(() => readAnswer({ ...chat, thread_id: 7 })).toThrow('incompatible data');
+    const row = {
+      id: 't-1',
+      title: 'hi',
+      event_id: null,
+      updated_at: '2026-12-04T10:00:00Z',
+      messages: 2,
+    };
+    expect(readChatThreads([row])).toEqual([row]);
+    expect(() => readChatThreads({})).toThrow('incompatible data');
+    expect(() => readChatThreads([{ ...row, messages: 'two' }])).toThrow('incompatible data');
+    const thread = readChatThread({
+      ...row,
+      messages: [
+        { id: 'm1', role: 'user', text: 'hi' },
+        { id: 'm2', role: 'assistant', text: 'Hi Sam!', reply: { ...chat, thread_id: undefined } },
+      ],
+    });
+    expect(thread.messages[1].reply?.kind).toBe('chat');
+    expect(() =>
+      readChatThread({ ...row, messages: [{ id: 'm', role: 'bot', text: 'x' }] }),
+    ).toThrow('incompatible data');
   });
   it('preserves the published HTTP chat view model with expanded citations and review links', () => {
     const reply = readAnswer({

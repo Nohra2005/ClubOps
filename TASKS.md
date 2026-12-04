@@ -929,6 +929,14 @@ Reference documents:
 - What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
 - Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
 
+### C-67 Conversational chat with saved conversations
+
+- Owner: christophe
+- Status: done
+- Needs: none
+- What: Chat holds a real conversation (greetings, follow-ups, general advice) instead of answering "I don't know this yet." in a yellow card; club facts are still stated only from cited verified facts or the event's own details. Conversations are saved per member on the server and listed in the left panel under General or an event, can be reopened, continued and deleted, in the live app as well as the demo. User authorized the backend chat and API changes across ownership boundaries (4 Dec).
+- Done when: "hi" gets a normal reply; a follow-up uses earlier turns; an invented citation is still refused; a member cannot read, continue or delete another member's conversation; conversations appear in the sidebar after the first reply and reopen with their messages.
+
 ### C-65 Stable chat viewport and scrolling
 
 - Owner: christophe

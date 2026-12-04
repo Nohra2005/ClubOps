@@ -398,3 +398,34 @@
   gap: 10px;
   min-height: 32px;
 }
+
+.chat-thread-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.chat-thread-row .chat-scope {
+  flex: 1;
+  min-width: 0;
+}
+.chat-thread-delete {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.chat-thread-delete:hover:not(:disabled) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.reply-caption {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}

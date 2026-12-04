@@ -17,6 +17,8 @@ import type {
   AgentRun,
   CalendarData,
   ChatReply,
+  ChatThread,
+  ChatThreadSummary,
   Draft,
   DraftTone,
   DraftType,
@@ -48,6 +50,8 @@ import { readInboxCapture, readRestoreAcknowledgement, validRestoreDate } from '
 import {
   readAgentRun,
   readAnswer,
+  readChatThread,
+  readChatThreads,
   readDraft,
   readRunStart,
   readSetupStep,
@@ -326,13 +330,34 @@ export class ApiClient {
       { answers },
     );
   }
-  async ask(text: string) {
-    const value = await this.post<unknown>('/chat/ask', { text });
+  async ask(text: string, options: { threadId?: string | null; eventId?: string | null } = {}) {
+    const value = await this.post<unknown>('/chat/ask', {
+      text,
+      ...(options.threadId ? { thread_id: options.threadId } : {}),
+      ...(options.eventId ? { event_id: options.eventId } : {}),
+    });
     return this.mode === 'http' ? readAnswer(value) : (value as ChatReply);
   }
-  async teach(text: string) {
-    const value = await this.post<unknown>('/chat/teach', { text });
+  async teach(text: string, options: { threadId?: string | null; eventId?: string | null } = {}) {
+    const value = await this.post<unknown>('/chat/teach', {
+      text,
+      ...(options.threadId ? { thread_id: options.threadId } : {}),
+      ...(options.eventId ? { event_id: options.eventId } : {}),
+    });
     return this.mode === 'http' ? readAnswer(value) : (value as ChatReply);
+  }
+  /** The signed-in member's saved conversations in one space: an event, or General when `null`. */
+  async chatThreads(eventId: string | null): Promise<ChatThreadSummary[]> {
+    const query = eventId ? `?event_id=${encodeURIComponent(eventId)}` : '';
+    const value = await this.request<unknown>(`/chat/threads${query}`);
+    return this.mode === 'http' ? readChatThreads(value) : (value as ChatThreadSummary[]);
+  }
+  async chatThread(id: string): Promise<ChatThread> {
+    const value = await this.request<unknown>(`/chat/threads/${encodeURIComponent(id)}`);
+    return this.mode === 'http' ? readChatThread(value) : (value as ChatThread);
+  }
+  async deleteChatThread(id: string) {
+    await this.request<unknown>(`/chat/threads/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
   review(filter: ReviewFilter = 'all') {
     return this.request<ReviewCard[]>(`/review?filter=${filter}`);

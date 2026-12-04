@@ -6,6 +6,7 @@ test('F-513: event conversations and General stay separate and can be reopened',
   await page.goto('/chat');
   const spaces = page.getByRole('navigation', { name: 'Chat spaces' });
   const history = page.getByRole('navigation', { name: 'Conversations' });
+  const rows = history.getByRole('button', { name: /^(?!Delete conversation)/ });
   const ask = async (text: string) => {
     await page.getByLabel('Ask your club', { exact: true }).fill(text);
     await page.getByRole('button', { name: 'Ask ClubOps' }).click();
@@ -40,18 +41,19 @@ test('F-513: event conversations and General stay separate and can be reopened',
   await page.getByRole('button', { name: 'New chat' }).click();
   await ask('Where is it?');
   await expect(transcript).toContainText('Sunset campus run is scheduled at');
-  await expect(history.getByRole('button')).toHaveCount(2);
+  await expect(rows).toHaveCount(2);
 
   await openSpace('Welcome run');
   await expect(history.getByText('No conversations yet')).toBeVisible();
   await openSpace('General');
+  await expect(rows).toHaveCount(1);
+  await rows.first().click();
   await expect(transcript).toContainText('Welcome run debrief');
-  await expect(history.getByRole('button')).toHaveCount(1);
   await openSpace('Sunset campus run');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Sunset campus run', exact: true })).toBeVisible();
   await openHistory();
-  await history.getByRole('button', { name: 'When is this event?' }).click();
+  await history.getByRole('button', { name: 'When is this event?', exact: true }).click();
   await expect(transcript.getByText(/Sunset campus run starts on/)).toHaveCount(2);
 });
 

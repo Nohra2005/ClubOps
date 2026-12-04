@@ -10,29 +10,38 @@ import {
   MessageCircle,
   Paperclip,
   Plus,
-  SquarePen,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { ChatLibrary } from '../chat/ChatLibrary';
 import { type ChatMessage, type ChatReply } from '../api/types';
 import { Feedback } from '../components/Feedback';
 import { AiActivity } from '../components/AiActivity';
-import {
-  PageHeading,
-  ErrorNotice,
-  FallbackNotice,
-  Modal,
-  NotSure,
-  SourceChip,
-} from '../components/ui';
+import { ErrorNotice, FallbackNotice, Modal, SourceChip } from '../components/ui';
 import { useAction } from '../hooks';
 import { LimitedTextarea } from '../components/LimitedTextarea';
+
+function whoMightKnow(reply: Extract<ChatReply, { kind: 'unknown' }>) {
+  const parts = [
+    reply.ask?.who && `Who might know: ${reply.ask.who}`,
+    reply.look_in && `Look in: ${reply.look_in}`,
+  ].filter(Boolean);
+  return parts.join(' · ');
+}
 
 function Reply({ reply, id }: { reply: ChatReply; id: string }) {
   return (
     <div className="reply-content">
-      {reply.kind === 'unknown' ? (
-        <NotSure compactLinks ask={reply.ask} lookIn={reply.look_in} explanation={reply.text} />
+      {reply.kind === 'chat' ? (
+        <p>
+          <Linkified text={reply.text} compact />
+        </p>
+      ) : reply.kind === 'unknown' ? (
+        <>
+          <p>
+            <Linkified text={reply.text} compact />
+          </p>
+          {whoMightKnow(reply) && <p className="reply-caption">{whoMightKnow(reply)}</p>}
+        </>
       ) : reply.kind === 'learned' ? (
         <div className="learned-card">
           <CheckCheck size={18} />
@@ -92,20 +101,18 @@ function Reply({ reply, id }: { reply: ChatReply; id: string }) {
 }
 
 export default function Chat() {
-  const { api, me } = useApp();
-  return api.mode === 'demo' ? (
-    <ChatLibrary key={JSON.stringify([me.club.id, me.user.member_id])} panel={ChatPanel} />
-  ) : (
-    <ChatPanel />
-  );
+  const { me } = useApp();
+  return <ChatLibrary key={JSON.stringify([me.club.id, me.user.member_id])} panel={ChatPanel} />;
 }
 
 export interface ChatPanelProps {
   initialMessages?: ChatMessage[];
-  onTurn?: (messages: ChatMessage[]) => void;
+  /** The saved conversation this panel continues; absent until the first reply creates one. */
+  threadId?: string;
+  eventId?: string;
+  onThread?: (threadId: string) => void;
   onActivity?: (pending: boolean) => void;
   eventTitle?: string;
-  previewAsk?: (text: string, messages: ChatMessage[]) => Promise<ChatReply>;
   suggestions?: string[];
 }
 
@@ -188,10 +195,11 @@ function AddMenu({
 
 function ChatPanel({
   initialMessages = [],
-  onTurn,
+  threadId: initialThreadId,
+  eventId,
+  onThread,
   onActivity,
   eventTitle,
-  previewAsk,
   suggestions = [
     'What do I need for an event with outside guests?',
     'Who do we contact about the venue?',
@@ -206,6 +214,7 @@ function ChatPanel({
 
   const [search] = useSearchParams();
   const [messages, setMessages] = useState(initialMessages);
+  const [threadId, setThreadId] = useState(initialThreadId);
   const [text, setText] = useState(
     search.get('prepare') === '1'
       ? 'For the next cabinet: what happened, what worked, and what still needs checking: '
@@ -266,8 +275,8 @@ function ChatPanel({
     setMessages([...messages, userMessage]);
     setText('');
     const result = await action.run(() => {
-      if (inputMode === 'teach') return api.teach(content);
-      return previewAsk ? previewAsk(submitted, messages) : api.ask(submitted);
+      if (inputMode === 'teach') return api.teach(content, { threadId, eventId });
+      return api.ask(submitted, { threadId, eventId });
     });
     if (result.ok) {
       const completed: ChatMessage[] = [
@@ -281,7 +290,10 @@ function ChatPanel({
         },
       ];
       setMessages(completed);
-      onTurn?.(completed);
+      if (result.value.thread_id) {
+        setThreadId(result.value.thread_id);
+        onThread?.(result.value.thread_id);
+      }
       setPaste(false);
       setDocument('');
       refresh();
@@ -315,7 +327,6 @@ function ChatPanel({
         },
       ];
       setMessages(completed);
-      onTurn?.(completed);
       notify('Document uploaded for review. Its contents are not approved yet.');
       refresh();
     } else {
@@ -428,25 +439,6 @@ function ChatPanel({
 
   return (
     <>
-      {!onTurn && (
-        <PageHeading
-          title="Chat"
-          action={
-            canEdit && (
-              <button
-                className="button"
-                onClick={() => {
-                  setMessages([]);
-                  action.clearError();
-                }}
-                disabled={action.pending}
-              >
-                <SquarePen size={14} /> New chat
-              </button>
-            )
-          }
-        />
-      )}
       <section
         className={`chat-workspace${empty ? ' is-empty' : ''}`}
         aria-label={eventTitle ? `Chat about ${eventTitle}` : 'Chat'}

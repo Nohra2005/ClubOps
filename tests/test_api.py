@@ -530,10 +530,10 @@ def test_usage_adds_up_the_agent_runs(client: TestClient, scripts: Scripts) -> N
 
 
 def test_chat_unknown_says_who_to_ask(data_dir: Path, scripts: Scripts) -> None:
-    from clubops.contracts.knowhow import Answer, AskWho
-    from tests.test_chat_ask import FakeModel
+    from clubops.chat.converse import ConverseReply
+    from tests.test_chat_converse import FakeConverseModel
 
-    model = FakeModel(Answer(known=False, text="Not sure", basis="none", ask=AskWho(who="Club president")))
+    model = FakeConverseModel(ConverseReply(kind="unknown", text="Not sure", ask_who="Club president"))
     client = make_client(data_dir, scripts, model_client=lambda: model)
     sign_in(client)
     assert client.get("/api/handover/president").status_code == 200
@@ -578,15 +578,18 @@ def test_setup_is_for_the_president_only(client: TestClient) -> None:
 def test_chat_answers_with_dated_sources(data_dir: Path, scripts: Scripts, end: str | None) -> None:
     from datetime import date
 
+    from clubops.chat.converse import ConverseReply
     from clubops.knowhow.backends import open_club_store_backend
     from tests.factories import verified
-    from tests.test_chat_ask import FakeModel, known
+    from tests.test_chat_converse import FakeConverseModel
 
     fact = verified(item(valid_to=date.fromisoformat(end) if end else None))
     store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
     store.backend.append(fact)
     store.close()
-    model = FakeModel(known([fact.item_id]))
+    model = FakeConverseModel(
+        ConverseReply(kind="answer", text="Ask the events officer.", citations=[fact.item_id], basis="verified")
+    )
     with make_client(data_dir, scripts, model_client=lambda: model) as c:
         sign_in(c)
         response = c.post("/api/chat/ask", json={"text": "Green Field", "club_id": "asme"}, headers=HEADERS)
@@ -620,7 +623,8 @@ def test_chat_access_and_invalid_input_never_call_model(data_dir: Path, scripts:
         for body in ({}, {"text": ""}, {"text": "x" * 501}):
             assert c.post("/api/chat/ask", json=body, headers=HEADERS).status_code == 422
         hi = c.post("/api/chat/ask", json={"text": "hi"}, headers=HEADERS)  # F-335: a greeting is answered, not refused
-        assert hi.status_code == 200 and hi.json()["known"] is False and hi.json()["kind"] == "unknown"
+        assert hi.status_code == 200 and hi.json()["known"] is False and hi.json()["kind"] == "chat"
+        assert hi.json()["ask"] is None and hi.json()["thread_id"]
         assert c.post("/api/chat/ask", json={"text": "Green Field"}).status_code == 403
 
 
@@ -629,17 +633,20 @@ def test_chat_excludes_inactive_store_facts(data_dir: Path, scripts: Scripts, ch
     import json
     from datetime import date
 
+    from clubops.chat.converse import ConverseReply
     from clubops.contracts.knowhow import ItemStatus
     from clubops.knowhow.backends import open_club_store_backend
     from tests.factories import verified
-    from tests.test_chat_ask import FakeModel, known
+    from tests.test_chat_converse import FakeConverseModel
 
     changes = {k: ItemStatus(v) if k == "status" else date.fromisoformat(v) for k, v in change.items()}
     fact = verified(item()).model_copy(update=changes)
     store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
     store.backend.append(fact)
     store.close()
-    model = FakeModel(known([fact.item_id]))
+    model = FakeConverseModel(
+        ConverseReply(kind="answer", text="Ask the events officer.", citations=[fact.item_id], basis="verified")
+    )
     with make_client(data_dir, scripts, model_client=lambda: model) as c:
         sign_in(c)
         answer = c.post("/api/chat/ask", json={"text": "Green Field"}, headers=HEADERS).json()
@@ -1548,3 +1555,144 @@ def test_audit_after_event_accepts_json_and_keeps_lessons_in_review(data_dir: Pa
         assert c.get(f"/api/events/{event_id}").json()["status"] == "closed"
         assert c.get(f"/api/events/{event_id}").json()["drafts"]["impact_report"]["text"]
         assert any(item["status"] == "pending" for item in c.get("/api/review").json())
+
+
+# ------------------------------------------------- saved conversations (C-67)
+
+
+def _talker(data_dir: Path, scripts: Scripts, text: str = "Sure, happy to help.") -> tuple[Any, Any]:
+    from clubops.chat.converse import ConverseReply
+    from tests.test_chat_converse import FakeConverseModel
+
+    model = FakeConverseModel(ConverseReply(kind="chat", text=text))
+    return make_client(data_dir, scripts, model_client=lambda: model), model
+
+
+def test_a_thread_is_created_listed_and_continued_with_its_history(data_dir: Path, scripts: Scripts) -> None:
+    c, model = _talker(data_dir, scripts)
+    with c:
+        sign_in(c)
+        first = c.post("/api/chat/ask", json={"text": "Help me write an invitation"}, headers=HEADERS).json()
+        assert first["kind"] == "chat" and first["thread_id"]
+        thread_id = first["thread_id"]
+        assert json.loads(model.user)["history"] == []
+        second = c.post("/api/chat/ask", json={"text": "make it shorter", "thread_id": thread_id}, headers=HEADERS)
+        assert second.json()["thread_id"] == thread_id
+        history = json.loads(model.user)["history"]
+        assert [h["role"] for h in history] == ["user", "assistant"] and history[0]["text"].startswith("Help me")
+        listed = c.get("/api/chat/threads").json()
+        assert [(t["id"], t["title"], t["event_id"], t["messages"]) for t in listed] == [
+            (thread_id, "Help me write an invitation", None, 4)
+        ]
+        got = c.get(f"/api/chat/threads/{thread_id}").json()
+        assert [m["role"] for m in got["messages"]] == ["user", "assistant", "user", "assistant"]
+        assert "reply" not in got["messages"][0] and got["messages"][1]["reply"]["kind"] == "chat"
+        assert "thread_id" not in got["messages"][1]["reply"]
+
+
+def test_a_member_cannot_read_delete_or_continue_another_members_thread(data_dir: Path, scripts: Scripts) -> None:
+    c, model = _talker(data_dir, scripts)
+    with c:
+        sign_in(c)
+        thread_id = c.post("/api/chat/ask", json={"text": "private plan"}, headers=HEADERS).json()["thread_id"]
+        for email in ("te02@mail.aub.edu", "op04@mail.aub.edu"):  # a teammate and another club
+            sign_in(c, email)
+            assert c.get(f"/api/chat/threads/{thread_id}").status_code == 404
+            assert c.delete(f"/api/chat/threads/{thread_id}", headers=HEADERS).status_code == 404
+            model.called = False
+            ask = c.post("/api/chat/ask", json={"text": "hello there", "thread_id": thread_id}, headers=HEADERS)
+            assert ask.status_code == 404 and not model.called
+            taught = c.post("/api/chat/teach", json={"text": "x fact", "thread_id": thread_id}, headers=HEADERS)
+            assert taught.status_code == 404
+            assert c.get("/api/chat/threads").json() == []
+        sign_in(c)
+        assert c.get(f"/api/chat/threads/{thread_id}").status_code == 200
+        assert c.post("/api/chat/ask", json={"text": "x", "thread_id": "nope"}, headers=HEADERS).status_code == 404
+
+
+def test_threads_are_listed_per_event_and_an_unknown_event_is_404(data_dir: Path, scripts: Scripts) -> None:
+    c, model = _talker(data_dir, scripts)
+    with c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        general = c.post("/api/chat/ask", json={"text": "general question here"}, headers=HEADERS).json()
+        in_event = c.post(
+            "/api/chat/ask", json={"text": "what is left to do?", "event_id": event_id}, headers=HEADERS
+        ).json()
+        assert json.loads(model.user)["event"]["title"] is not None  # the trusted event context reached the model
+        assert [t["id"] for t in c.get("/api/chat/threads").json()] == [general["thread_id"]]
+        found = c.get(f"/api/chat/threads?event_id={event_id}").json()
+        assert [(t["id"], t["event_id"]) for t in found] == [(in_event["thread_id"], event_id)]
+        bad = c.post("/api/chat/ask", json={"text": "hello there", "event_id": "nope"}, headers=HEADERS)
+        assert bad.status_code == 404
+        sign_in(c, "op04@mail.aub.edu")  # another club cannot open this club's event
+        assert (
+            c.post("/api/chat/ask", json={"text": "hi there", "event_id": event_id}, headers=HEADERS).status_code == 404
+        )
+
+
+def test_deleting_a_thread_removes_it(data_dir: Path, scripts: Scripts) -> None:
+    c, _ = _talker(data_dir, scripts)
+    with c:
+        sign_in(c)
+        thread_id = c.post("/api/chat/ask", json={"text": "one thing"}, headers=HEADERS).json()["thread_id"]
+        assert c.delete(f"/api/chat/threads/{thread_id}", headers=HEADERS).status_code == 204
+        assert c.get(f"/api/chat/threads/{thread_id}").status_code == 404 and c.get("/api/chat/threads").json() == []
+        assert c.delete(f"/api/chat/threads/{thread_id}").status_code == 403  # no CSRF header
+
+
+def test_a_greeting_is_a_free_chat_reply_saved_to_the_thread(data_dir: Path, scripts: Scripts) -> None:
+    def forbidden_model() -> None:
+        pytest.fail("A greeting must not call the model")
+
+    with make_client(data_dir, scripts, model_client=forbidden_model) as c:
+        sign_in(c)
+        for text in ("hi", "Hello!", "thanks"):
+            reply = c.post("/api/chat/ask", json={"text": text}, headers=HEADERS).json()
+            assert reply["kind"] == "chat" and "Test" in reply["text"] and reply["citations"] == []
+        thread = c.get(f"/api/chat/threads/{reply['thread_id']}").json()
+        assert [m["role"] for m in thread["messages"]] == ["user", "assistant"]
+
+
+def test_an_answer_whose_cited_facts_vanish_is_saved_as_unknown(
+    data_dir: Path, scripts: Scripts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F-551: an answer left with no loadable source is never shown or saved uncited (the web app rejects it, and a
+    saved one would make the whole conversation unreadable)."""
+    from clubops.chat.converse import ConverseReply
+    from clubops.knowhow.backends import open_club_store_backend
+    from tests.factories import verified
+    from tests.test_chat_converse import FakeConverseModel
+
+    fact = verified(item())
+    store = KnowHowStore(open_club_store_backend(data_dir, "running-club"))
+    store.backend.append(fact)
+    store.close()
+    model = FakeConverseModel(
+        ConverseReply(kind="answer", text="Ask the events officer.", citations=[fact.item_id], basis="verified")
+    )
+    monkeypatch.setattr(KnowHowStore, "latest", lambda self, item_id: None)
+    with make_client(data_dir, scripts, model_client=lambda: model) as c:
+        sign_in(c)
+        answer = c.post("/api/chat/ask", json={"text": "Green Field"}, headers=HEADERS).json()
+        assert model.called and answer["kind"] == "unknown" and answer["citations"] == [] and answer["ask"]["who"]
+        saved = c.get(f"/api/chat/threads/{answer['thread_id']}").json()["messages"][1]["reply"]
+        assert saved["kind"] == "unknown" and saved["known"] is False
+
+
+def test_teaching_first_in_an_event_space_files_the_conversation_under_that_event(
+    data_dir: Path, scripts: Scripts
+) -> None:
+    """F-552: a new conversation started by teaching (not asking) in an event's space belongs to that event."""
+
+    class NoFacts:  # the learner finds nothing to keep; the turn is still saved
+        def complete(self, request: Any, output: Any, budget: Budget) -> tuple[Any, Usage]:
+            return output.model_validate({"facts": []}), Usage()
+
+    with make_client(data_dir, scripts, model_client=NoFacts) as c:
+        sign_in(c)
+        event_id = c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"]
+        taught = c.post("/api/chat/teach", json={"text": "x fact", "event_id": event_id}, headers=HEADERS).json()
+        assert [t["id"] for t in c.get(f"/api/chat/threads?event_id={event_id}").json()] == [taught["thread_id"]]
+        assert c.get("/api/chat/threads").json() == []
+        assert c.post("/api/chat/teach", json={"text": "x", "event_id": "nope"}, headers=HEADERS).status_code == 404

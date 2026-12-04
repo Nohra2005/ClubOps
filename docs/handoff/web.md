@@ -1621,3 +1621,14 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** frontend check passes (262 units, 43 tooling tests); focused demo chat/dock/interview browser checks 47 passed, five mouse-only phone skips. Types, schema/task validation, lint and security checks pass after syncing the locked Python environment. Full Python and HTTP/live checks are recorded in the PR when complete. Desktop/phone sent-answer screenshots inspected.
 
 **Next:** green PR CI, merge, deploy the exact current-main revision and verify host health, preserved configuration, private backups and public asset hashes. J-13/#370 remains a teammate-owned conflicting evaluation PR awaiting the stated owner review; no claimed paid evaluation acceptance.
+
+## 2026-12-04 - C-67 conversational chat with saved conversations
+
+**Owner:** Christophe (user authorized the backend chat and API changes across ownership boundaries). **Status:** built; PR, CI, merge and deploy pending. Chat replies to greetings, follow-ups and general questions instead of a yellow "I don't know this yet." card; club facts still need a cited verified fact (F-587). Conversations are saved on the server per member and listed under General or an event in both the demo and the live app, with open, continue and delete; another member's thread is 404 (F-588). New routes: `GET /api/chat/threads`, `GET`/`DELETE /api/chat/threads/{id}`; `/api/chat/ask` and `/teach` take optional `thread_id` and `event_id` and return `thread_id`; new reply kind `chat`.
+
+**Verification:** backend ruff, mypy and chat/API/learning tests pass (the 7 `test_deploy_vm.py` failures are the same without this change on this machine). Web: lint, types, build, 264 unit tests, chat/event-chat/shell/accessibility/contracts browser specs on desktop and phone. Synthetic data only, no paid calls.
+
+**Final review:** real `TestClient` replies (chat, answer with a source, unknown at the length limits, thread list and detail) were fed through `readAnswer`, `readChatThreads` and `readChatThread` and all passed. Two fixes: an answer whose cited facts can no longer be loaded is now returned and saved as `unknown`, since an uncited answer would have made the saved conversation unreadable (F-551); teaching as the first message in an event's space now sends the event, so the thread is listed under that event instead of General (F-552).
+
+**Next:** documents added from the + menu are not saved into the conversation yet (no endpoint); they show until reload.
+
