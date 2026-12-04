@@ -1007,9 +1007,9 @@ Reference documents:
 ### C-72 Comprehensive production monitoring
 
 - Owner: christophe
-- Status: doing
+- Status: done
 - Needs: none
-- Progress (2026-12-04): implementation in #396; 52 widgets in six groups, read-only inventory and 30-second aggregate cache. Focused checks pass; fresh CI and live acceptance remain pending.
+- Closed (2026-12-04): #396 merged with all nine checks green; 52 widgets in six groups are live. All 52 public panel queries, inventory/report reads, observer and authentication checks pass. Sanitized receipt: `web/observability/live/c72-production-check.json`.
 - What: Expand Grafana into grouped club/event inventory, planning outcomes, model activity and cost, traffic and monitoring health. Investigate slow login. Use private read-only aggregates with fixed labels and explicit missing-data states.
 - Done when: synthetic privacy/failure regressions and project checks pass, PR CI is green, and the dashboard and exporter are deployed and verified without production mutations or paid calls.
 
