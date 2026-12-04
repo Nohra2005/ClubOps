@@ -31,8 +31,27 @@ export async function fillOsaForm(
       !!element.getClientRects().length &&
       getComputedStyle(element).visibility !== 'hidden' &&
       !element.closest('[hidden],[aria-hidden="true"]');
-    const heading = (row: Element) =>
-      (row.querySelector('[data-automation-id="questionTitle"]') || row).textContent || '';
+    // Microsoft Forms appends screen-reader-only text to each title with no space
+    // ("Event/Activity TitleMulti Line Text."). Read only what a person sees.
+    const srOnly = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return (
+        element.closest('[aria-hidden="true"]') !== null ||
+        (style.position === 'absolute' && box.width <= 1 && box.height <= 1)
+      );
+    };
+    const heading = (row: Element) => {
+      const title = row.querySelector('[data-automation-id="questionTitle"]') || row;
+      const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+      let text = '';
+      for (let node = walker.nextNode(); node; node = walker.nextNode())
+        if (!node.parentElement || !srOnly(node.parentElement)) text += ` ${node.textContent}`;
+      return text.replace(
+        /(single line text|multi ?line text|multiple choice|single choice|file upload)\.?\s*$/i,
+        '',
+      );
+    };
     const stripNumber = (text: string) => text.replace(/^\s*\d+\s*[.)]\s*/, '');
     // Labels supplied by the user and the observed 2026-2027 OSA form, not invented rules.
     const aliases: Record<number, string> = {
@@ -402,7 +421,11 @@ export async function fillOsaForm(
     for (const answer of pending) {
       try {
         if (!(await apply(answer)))
-          report(answer, 'manual', 'Question hidden, changed or ambiguous. Review the form.');
+          report(
+            answer,
+            'manual',
+            'Not on the form yet: it appears after an earlier answer. Answer that, then Fill again (your answers stay).',
+          );
       } catch {
         report(answer, 'manual', 'Could not fill this control.');
       }
