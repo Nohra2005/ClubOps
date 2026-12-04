@@ -61,7 +61,14 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
           .toBe('done');
       };
       if (id === 'P21') {
-        const changed = await json(path, 'PATCH', { fields: { date: '2026-12-10' } });
+        const moved = await json(path, 'PATCH', { fields: { date: '2026-12-10' } });
+        expect(moved.response.ok()).toBe(true);
+        expect(moved.data.fields.date).toBe('2026-12-10');
+        expect(moved.data.plan_outdated).toBe(false);
+        expect(moved.data.revision).toBeGreaterThan(initial.revision);
+        const changed = await json(path, 'PATCH', {
+          fields: { has_prizes: moved.data.fields.has_prizes === 'yes' ? 'no' : 'yes' },
+        });
         expect(changed.response.ok()).toBe(true);
         const current = await read();
         expect(current.fields.date).toBe('2026-12-10');

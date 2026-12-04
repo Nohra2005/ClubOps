@@ -1044,6 +1044,7 @@ Reference documents:
 - Owner: joey
 - Status: done
 - Needs: J-02, J-32
+- What: Save title and schedule edits in place, derive affected deadlines, and suggest a title during planning.
 - Done when: renames and reschedules update the affected outputs without AI, and planning finishes with an editable title.
 
 ### J-01 Read the calendar contract and set up Google
