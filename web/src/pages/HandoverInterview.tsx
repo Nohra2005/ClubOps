@@ -335,37 +335,50 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
         </div>
       )}
       {record.status === 'done' ? (
-        <section className="panel interview-done">
-          <h2>All done</h2>
-          <p>
-            {record.answered_count
-              ? `${record.answered_count} answers sent for review. They become club knowledge only after approval.`
-              : 'No answers were sent. You can leave these questions for the next officer.'}
-          </p>
-          {record.sent_answers && record.sent_answers.length > 0 && (
-            <dl className="interview-sent">
-              {record.sent_answers.map((a) => (
-                <div key={a.question}>
-                  <dt>{a.question}</dt>
-                  <dd>{a.answer}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {record.open_questions.length > 0 && (
-            <p>{record.open_questions.length} skipped questions remain open.</p>
-          )}
-          <div className="form-actions">
-            <Link className="button primary" to={`/handover?role=${record.role}`}>
-              Read the role reference
-            </Link>
-            {me.role === 'president' && (
-              <Link className="button" to="/review">
-                Review the answers
-              </Link>
+        <>
+          <section className="panel interview-done">
+            <h2>All done</h2>
+            <p>
+              {record.answered_count
+                ? `${record.answered_count} answers sent for review. They become club knowledge only after approval.`
+                : 'No answers were sent. You can leave these questions for the next officer.'}
+            </p>
+            {record.sent_answers && record.sent_answers.length > 0 && (
+              <dl className="interview-sent">
+                {record.sent_answers.map((a) => (
+                  <div key={a.question}>
+                    <dt>{a.question}</dt>
+                    <dd>{a.answer}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
-          </div>
-        </section>
+            {record.open_questions.length > 0 && (
+              <p>
+                {record.open_questions.length} skipped{' '}
+                {record.open_questions.length === 1 ? 'question remains' : 'questions remain'} open.
+                {record.outgoing.member_id === me.user.member_id && ' You can answer them below.'}
+              </p>
+            )}
+            <div className="form-actions">
+              <Link className="button primary" to={`/handover?role=${record.role}`}>
+                Read the role reference
+              </Link>
+              {me.role === 'president' && (
+                <Link className="button" to="/review">
+                  Review the answers
+                </Link>
+              )}
+            </div>
+          </section>
+          {record.outgoing.member_id === me.user.member_id && record.questions.length > 0 && (
+            <RoundForm
+              key={`${record.id}:${record.round}:${record.revision}`}
+              record={record}
+              onChange={setRecord}
+            />
+          )}
+        </>
       ) : (
         <>
           <p className="interview-round">
