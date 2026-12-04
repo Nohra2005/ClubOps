@@ -96,7 +96,7 @@ test('workspace search submits from the toolbar and restores phone focus on Esca
     await trigger.click();
   }
   await input.fill('room booking');
-  await search.getByRole('button', { name: 'Search', exact: true }).click();
+  await search.getByRole('button', { name: 'Submit Knowledge search' }).click();
   await expect(page).toHaveURL(/\/knowledge\?q=room%20booking$/);
   await expect(page.getByRole('heading', { name: 'Knowledge', exact: true })).toBeVisible();
 });
