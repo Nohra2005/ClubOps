@@ -1656,6 +1656,13 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Verification:** backend ruff, mypy and chat/API/roles/learning tests; web lint, types, units (mock move and validator), chat and event-chat browser specs on desktop and phone. Synthetic data only, no paid calls.
 
+## 2026-12-04 - C-70 readable chat replies and real move buttons
+
+**Owner:** Christophe. **Status:** done in the PR. Replies render paragraphs, "- " bullet lists, "1. " numbered lists and **bold** (`ChatText`); the prompt (`converse-v3`) asks for one item per line when listing three or more things. "Move it to this event" / "Keep in General" are real buttons on their own row. The demo answers "which events do we have?" with a bullet list. F-558.
+
+**Verification:** ChatText unit tests, converse prompt test, chat and event-chat browser specs on desktop and phone, web check, backend lint/types/tests. Synthetic data only.
+
+
 
 ## 2026-12-04 - Christophe (C-71 hover navigation island)
 

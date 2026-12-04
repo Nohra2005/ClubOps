@@ -173,3 +173,11 @@ def test_general_chat_sends_the_club_events_as_data() -> None:
     result = turn(model, events=events)
     assert json.loads(model.user)["events"][0]["title"] == "Spring Run"
     assert result.about_event == "evt-spring" and result.kind == "chat"
+
+
+def test_the_prompt_asks_for_lists_as_one_item_per_line() -> None:
+    """C-70 (F-558): listed events, tasks or steps come back as "- " lines the chat shows as bullets."""
+    listed = "Your events:\n- Alumni panel\n- Guest talk"
+    model = FakeConverseModel(ConverseReply(kind="chat", text=listed))
+    assert turn(model).text == listed  # line breaks reach the page as sent
+    assert "starting with '- '" in model.system and "one item per line" in model.system

@@ -929,6 +929,14 @@ Reference documents:
 - What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
 - Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
 
+### C-70 Readable chat replies and real move buttons
+
+- Owner: christophe
+- Status: done
+- Needs: C-69
+- What: Chat replies use short paragraphs and bullet or numbered lists (one item per line) instead of comma-separated paragraphs, shown as real lists with bold key words. "Move it to this event" and "Keep in General" are real buttons on their own row (F-558).
+- Done when: "Which events do we have?" shows one event per bullet; the move choices are buttons; no reply text is read as HTML.
+
 ### C-69 Chat recognises events asked about in General
 
 - Owner: christophe

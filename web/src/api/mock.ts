@@ -2,6 +2,7 @@ import { applyTurnover, initialTurnover, type TurnoverAction, localDate } from '
 import { ApiError, type RequestOptions, type Transport } from './client';
 import { isShared } from './review-policy';
 import { answerFromEvent } from '../chat/conversations';
+import { formatDate } from '../lib';
 import type { RoleDirectory } from '../roles/model';
 import { isInterviewRole, type InterviewSubmission } from '../handover/interview';
 import { sampleInterview, submitSampleInterview } from '../handover/mockInterview';
@@ -812,8 +813,25 @@ export function createMockTransport(
       // C-69: a General question that names one event is answered from it, with an offer to move the chat.
       const meant = thread.event_id ? undefined : eventNamedIn(data.events, text);
       const fromMeant = meant ? answerFromEvent(meant, text, earlier) : undefined;
+      // C-70: a question about all the club's events gets a bullet list, one event per line.
+      const listing = /\b(which|what|list|all|my|our)\b.*\bevents\b/i.test(text)
+        ? ({
+            kind: 'chat',
+            known: false,
+            basis: 'none',
+            citations: [],
+            text: [
+              `Your club has ${data.events.length} events:`,
+              ...data.events.map(
+                (e) =>
+                  `- **${e.title}**, ${formatDate(e.start, true)}${e.venue ? `, ${e.venue}` : ''}`,
+              ),
+            ].join('\n'),
+          } satisfies ChatReply)
+        : undefined;
       let reply: ChatReply | undefined =
         (eventDetail ? answerFromEvent(eventDetail, text, earlier) : undefined) ??
+        listing ??
         (meant && fromMeant
           ? ({
               kind: 'chat',
