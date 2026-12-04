@@ -1309,7 +1309,8 @@ Reference documents:
 ### J-37 Per-call model traces and cost per successful plan
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-04): merged in #366; one trace line per model call, cost per successful plan in /api/usage and Grafana.
 - Needs: none
 - What: The rubric's "traces across model calls" was claimed but the live app never wrote a per-call line. Write one metadata-only `TraceMeta` line per model call, on success and failure, to the calling club's `traces.jsonl` (D-222, F-455 to F-460); keep cost per successful plan in `/api/usage` and Prometheus, add it to the Grafana overview (D-223) and make the rubric map accurate. No contract change. Cross-owner change in Tatiana's backend and Christophe's reports and dashboard, requested by Joey.
 - Done when: trace, privacy, failure, isolation, write-failure, monitoring and cost-per-success tests pass; `make check` and the web check pass; the backend and web owners have reviewed the PR.
