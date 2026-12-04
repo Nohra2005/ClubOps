@@ -167,7 +167,7 @@ export default function NewEvent() {
       try {
         return await api.answerRun(runId, text);
       } catch (error) {
-        // The server keeps planning after the wait ends (a slow reply, a proxy cut): follow it quietly (F-466).
+        // The server keeps planning after the wait ends (a slow reply, a proxy cut): follow it quietly (F-724).
         if (serverMayStillBeWorking(error)) return null;
         if (isUnconfirmedMutation(error)) setUnconfirmedAction('answer');
         throw error;

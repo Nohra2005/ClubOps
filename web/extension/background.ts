@@ -44,11 +44,20 @@ chrome.runtime.onMessage.addListener((request: unknown, sender, respond) => {
       const app = await chrome.tabs.get(data.appTabId as number);
       if (!app.url || !__OSA_ORIGINS__.includes(new URL(app.url).origin))
         throw new Error('The ClubOps tab moved. Refresh events.');
-      const reply = await chrome.tabs.sendMessage(
-        data.appTabId as number,
-        { type: 'PREPARE_EVENT', eventId: data.eventId, scope: data.scope },
-        { frameId: 0 },
-      );
+      const ask = () =>
+        chrome.tabs.sendMessage(
+          data.appTabId as number,
+          { type: 'PREPARE_EVENT', eventId: data.eventId, scope: data.scope },
+          { frameId: 0 },
+        );
+      const reply = await ask().catch(async () => {
+        // The relay is missing after an extension reload: add it to the ClubOps tab and retry once.
+        await chrome.scripting.executeScript({
+          target: { tabId: data.appTabId as number },
+          files: ['app-bridge.js'],
+        });
+        return ask();
+      });
       if (!reply?.ok) throw new Error(reply?.error || 'Sign in to ClubOps and refresh its tab.');
       const snapshot = readSnapshot(reply.value);
       if (

@@ -257,22 +257,43 @@ export async function fillOsaForm(
             ...document.querySelectorAll<HTMLElement>(
               '[role="option"],[data-automation-id="choiceItem"]',
             ),
-          ]
-            .filter(visible)
-            .filter((option) => norm(option.textContent) === norm(answer.value));
-          if (candidates.length !== 1) {
-            dropdown.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-            report(answer, 'manual', 'Dropdown option missing or ambiguous.');
+          ].filter(visible);
+          const wanted = norm(answer.value);
+          let matches = candidates.filter((option) => norm(option.textContent) === wanted);
+          // The OSA list may word a club slightly differently ("AUB Running Club"); accept one
+          // unique option that contains the saved name, never a guess between several.
+          if (!matches.length && wanted.length >= 4)
+            matches = candidates.filter((option) => {
+              const text = norm(option.textContent);
+              return text.length >= 4 && (text.includes(wanted) || wanted.includes(text));
+            });
+          if (matches.length !== 1) {
+            for (const target of [document.activeElement, dropdown])
+              target?.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
+              );
+            await wait();
+            if (dropdown.getAttribute('aria-expanded') === 'true') {
+              dropdown.click();
+              await wait();
+            }
+            report(
+              answer,
+              'manual',
+              matches.length
+                ? 'Several dropdown options match; choose yours.'
+                : 'Your club is not in this dropdown list; choose it yourself.',
+            );
             return true;
           }
-          candidates[0].click();
+          const chosen = norm(matches[0].textContent);
+          matches[0].click();
           await wait();
           const fresh = findRow(answer)?.querySelector(
             '[role="combobox"],[aria-haspopup="listbox"]',
           );
           const accepted =
-            fresh &&
-            norm(fresh.textContent || fresh.getAttribute('aria-label')) === norm(answer.value);
+            fresh && norm(fresh.textContent || fresh.getAttribute('aria-label')) === chosen;
           report(
             answer,
             accepted ? 'filled' : 'manual',
@@ -349,7 +370,12 @@ export async function fillOsaForm(
       }
       nativeSet(element, answer.value);
       await wait();
-      const fresh = textControl(findRow(answer));
+      let fresh = textControl(findRow(answer));
+      if (fresh && fresh.value !== answer.value) {
+        nativeSet(fresh, answer.value);
+        await wait();
+        fresh = textControl(findRow(answer));
+      }
       const accepted = fresh?.value === answer.value && fresh.validity.valid;
       report(
         answer,
