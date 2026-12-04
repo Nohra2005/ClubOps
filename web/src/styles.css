@@ -2998,6 +2998,11 @@ kbd {
 .calendar-sync.not-connected {
   color: var(--amber);
 }
+.calendar-connections:not(:empty) {
+  display: grid;
+  gap: 20px;
+  margin-bottom: 20px;
+}
 .calendar-toolbar {
   display: flex;
   justify-content: space-between;

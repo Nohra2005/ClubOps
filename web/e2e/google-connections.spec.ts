@@ -90,7 +90,7 @@ test('Calendar exposes all states, validates callback against status and does no
     await page.goto('/calendar?google=connected');
     const panel = page.getByRole('region', { name: 'Google Calendar connection' });
     await expect(panel.getByRole('button', { name: 'Refresh status', exact: true })).toBeEnabled();
-    await expect(panel).toContainText('2 cabinet access change(s) waiting.');
+    await expect(panel).toContainText('2 cabinet access changes waiting.');
     await expect(
       panel.getByRole('button', {
         name: state === 'reconnect' ? 'Reconnect Google Calendar' : 'Connect Google Calendar',
@@ -100,6 +100,27 @@ test('Calendar exposes all states, validates callback against status and does no
     if (state !== 'connected')
       await expect(panel).toContainText('connection has not been confirmed');
   }
+  expect(f.writes).toEqual([]);
+});
+
+test('Calendar leaves room between the connection card and month controls', async ({ page }) => {
+  const f = await fixture(page);
+  f.current.access_changes_waiting = 1;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/calendar');
+  const panel = page.getByRole('region', { name: 'Google Calendar connection' });
+  const today = page.getByRole('button', { name: 'Today', exact: true });
+  await expect(panel.getByText('Not connected', { exact: true })).toBeVisible();
+  await expect(panel).toContainText('1 cabinet access change waiting.');
+  await expect(panel.getByRole('button', { name: 'Connect Google Calendar' })).toBeEnabled();
+  const panelBox = await panel.boundingBox();
+  const todayBox = await today.boundingBox();
+  expect(panelBox).not.toBeNull();
+  expect(todayBox).not.toBeNull();
+  expect(todayBox!.y - (panelBox!.y + panelBox!.height)).toBeGreaterThanOrEqual(20);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await today.click();
   expect(f.writes).toEqual([]);
 });
 
