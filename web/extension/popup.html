@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ClubOps form filler</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">ClubOps · OSA proposal</p>
+      <h1>Fill your event form</h1>
+      <p>
+        Open the OSA form and finish AUB sign-in. Choose an event below, then review every answer
+        after filling.
+      </p>
+      <a id="open-clubops" target="_blank" rel="noreferrer">Open ClubOps</a>
+      <p id="error" role="alert" hidden></p>
+      <label
+        >ClubOps workspace
+        <select id="workspace" disabled></select
+      ></label>
+      <label
+        >Event
+        <select id="event" disabled></select
+      ></label>
+      <p id="context" role="status"></p>
+      <label class="check"
+        ><input id="overwrite" type="checkbox" /> Replace answers already on the form</label
+      >
+      <label class="check"
+        ><input id="guesses" type="checkbox" /> Include suggested answers; I will check them</label
+      >
+      <div class="actions">
+        <button id="refresh" type="button">Refresh events</button>
+        <button id="fill" type="button" disabled>Fill OSA form</button>
+      </div>
+      <p class="hint">
+        Uses the latest saved proposal when you click Fill. Student ID, phone and files stay manual.
+        Nothing is submitted.
+      </p>
+      <section id="result" aria-label="Fill results" hidden>
+        <h2>Review the form</h2>
+        <p id="summary"></p>
+        <ul id="rows"></ul>
+      </section>
+    </main>
+    <script type="module" src="./popup.ts"></script>
+  </body>
+</html>

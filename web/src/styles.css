@@ -2418,7 +2418,7 @@ kbd {
 }
 .proposal-row {
   display: grid;
-  grid-template-columns: 34px 1fr 30px;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   gap: 17px;
   padding: 23px 0;
   border-top: 1px solid var(--line);
@@ -2514,7 +2514,7 @@ kbd {
     flex-direction: column;
   }
   .proposal-row {
-    grid-template-columns: 24px 1fr 24px;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
     gap: 9px;
   }
   .proposal-label h3 {
@@ -5171,4 +5171,38 @@ h1 {
     padding-left: 25px;
     padding-right: 25px;
   }
+}
+
+.proposal-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.osa-filler {
+  margin: 20px 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.osa-filler h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.osa-filler p,
+.osa-preview-setup li {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.osa-filler .compact-actions {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.osa-preview-setup {
+  margin-top: 14px;
+}
+.osa-preview-setup summary {
+  cursor: pointer;
+  font-size: 13px;
 }

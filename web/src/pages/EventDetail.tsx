@@ -66,6 +66,7 @@ import {
 } from '../lib';
 import { taskRoleName, taskRoleOptions } from '../roles/taskRoles';
 import { LimitedTextarea } from '../components/LimitedTextarea';
+import { OsaFiller } from '../osa/OsaFiller';
 
 function EditEvent({
   event,
@@ -217,7 +218,7 @@ function EditEvent({
 }
 
 function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () => void }) {
-  const { api, hasFeature } = useApp();
+  const { api, hasFeature, notify } = useApp();
   const canEdit = hasFeature('plan_events');
   const { id = '' } = useParams();
   const action = useAction();
@@ -284,14 +285,33 @@ function ProposalRow({ answer, onSaved }: { answer: ProposalAnswer; onSaved: () 
         )}
         <ErrorNotice message={action.error} />
       </div>
-      {canEdit && (answer.editable ?? api.mode === 'demo') && !editing && (
-        <button
-          className="icon-button"
-          aria-label={`Edit ${answer.label}`}
-          onClick={() => setEditing(true)}
-        >
-          <Edit3 size={14} />
-        </button>
+      {!editing && (
+        <div className="proposal-actions">
+          {!answer.file && !!answer.value.trim() && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Copy ${answer.label}`}
+              title="Copy answer"
+              disabled={action.pending}
+              onClick={async () => {
+                const response = await action.run(() => copyText(answer.value));
+                if (response.ok) notify('Answer copied.');
+              }}
+            >
+              <Copy size={14} />
+            </button>
+          )}
+          {canEdit && (answer.editable ?? api.mode === 'demo') && (
+            <button
+              className="icon-button"
+              aria-label={`Edit ${answer.label}`}
+              onClick={() => setEditing(true)}
+            >
+              <Edit3 size={14} />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -1140,17 +1160,6 @@ export default function EventDetail() {
                   <div className="compact-actions">
                     <button
                       className="button small"
-                      onClick={async () => {
-                        const result = await action.run(() =>
-                          copyText(data.proposal.map(proposalLine).join('\n\n')),
-                        );
-                        if (result.ok) notify('Proposal copied. Nothing was submitted.');
-                      }}
-                    >
-                      <Copy size={12} /> Copy all
-                    </button>
-                    <button
-                      className="button small"
                       onClick={() =>
                         downloadText(
                           `${data.event_id}-proposal.txt`,
@@ -1162,6 +1171,7 @@ export default function EventDetail() {
                     </button>
                   </div>
                 </div>
+                <OsaFiller eventId={data.event_id} />
                 {api.mode === 'demo' && (
                   <p className="inline-note">
                     Use sample information in this demo. This draft is never submitted to OSA.
@@ -1169,10 +1179,10 @@ export default function EventDetail() {
                 )}
                 {api.mode === 'http' && (
                   <p className="inline-note">
-                    ClubOps cannot submit this form: the OSA proposal is a Microsoft Form behind AUB
-                    sign-in. Fill or fix an answer here, then copy the answers into the OSA form and
-                    attach the files. An answer typed here changes only this draft; to change the
-                    event itself, use Edit details and rebuild the plan.
+                    Fill or fix an answer here, then use the extension or copy individual answers
+                    into the OSA form. Attach files and submit on the form yourself. An answer typed
+                    here changes only this draft; to change the event itself, use Edit details and
+                    rebuild the plan.
                   </p>
                 )}
                 {data.proposal.map((answer) => (

@@ -28,6 +28,7 @@ export default defineConfig({
     'planner-questions.spec.ts',
     'ux-audit-http.spec.ts',
     'knowledge-motion.spec.ts',
+    'osa-filler-http.spec.ts',
   ],
   fullyParallel: true,
   workers: 2,

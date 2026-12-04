@@ -46,6 +46,7 @@ import { storage } from './api';
 import { PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
 import './theme/topbar.css';
+import { OsaAppBridge } from './osa/bridge';
 
 const navigation = [
   { to: '/chat', label: 'Chat', icon: MessageCircle },
@@ -109,6 +110,7 @@ function Shell() {
           overdueCount={me.counts.overdue_events}
         />
       )}
+      <OsaAppBridge />
       <div className="app-body">
         <header className="topbar">
           <Link className="dock-brand" to="/events">
