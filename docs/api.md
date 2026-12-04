@@ -57,6 +57,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Calendar | `GET /api/calendar/callback?code=&state=` | president only, the page Google sends the president back to; answers with a redirect to `/calendar?google=connected`, `denied` or `failed`. |
 | Calendar | `DELETE /api/calendar/connect` | president only (204): forgets the key and asks Google to cancel it; queued items stay queued. |
 | Calendar | `POST /api/calendar/share-cabinet` | president only: `{queued}`; gives the current cabinet read-only access. Adding or removing a cabinet member does this by itself. |
+| Calendar | `POST /api/calendar/clean-up` | president only: `{reminders, orphans, kept}`; deletes the "Reminder: ..." and orphaned entries ClubOps made on the club calendar (tagged only, D-397). |
 | Knowledge | `GET /api/knowledge?tab=&q=` | live (tabs rules, tips, contacts, sponsors, documents) |
 | Knowledge | `GET /api/knowledge/{item_id}` | live |
 | Handover interviews | `GET /api/handover-interviews`, `GET /api/handover-interviews/{role}` | live (C-55): the president sees every interview, an officer only theirs; `null` when none started. `?member_id=` on the role route picks one officer when two share a task role (president only; an officer always gets their own) |

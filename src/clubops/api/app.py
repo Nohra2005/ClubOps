@@ -76,7 +76,13 @@ from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
 from clubops.api.turnover import AccessChange, TurnoverError, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
-from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
+from clubops.calendar.service import (
+    CalendarKeyError,
+    CalendarService,
+    CalendarSettings,
+    ConnectError,
+    settings_from_env,
+)
 from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.converse import candidates_for, chat_turn, converse, missing_fact
 from clubops.chat.threads import ChatThreads
@@ -441,6 +447,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             threading.Thread(
                 target=late.loop, args=(send_late_notes, clock, stop), name="late-tasks", daemon=True
             ).start()
+        if calendar_transport is None:  # the real host, not a test: clear old ClubOps reminder entries once (D-397)
+            threading.Thread(target=clean_calendars, name="calendar-clean", daemon=True).start()
         yield
         stop.set()
 
@@ -464,6 +472,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         transport=calendar_transport,
         session_secret=config.session_secret,
     )
+
+    def clean_calendars() -> None:
+        for club in sorted(calendar_service.settings.calendar_ids):
+            try:
+                calendar_service.remove_stale_entries(club)
+            except (CalendarKeyError, OSError, httpx.HTTPError) as exc:
+                logging.getLogger(__name__).warning("calendar clean-up for %s waits: %s", club, type(exc).__name__)
+
     starting: dict[str, str] = {}  # run_id -> club, between "plan" and the agent's first saved step
     working: set[str] = set()  # runs this process is stepping now; a saved "running" run outside it was cut off (F-697)
     crashed: dict[str, str] = {}  # run_id -> club, for a run that failed before saving any step (F-697)
@@ -1239,6 +1255,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         """Retry now, own club only. Sends only what an approved plan queued; it never creates anything."""
         calendar_service.drain(member.club_id)
         return calendar_service.status(member.club_id)
+
+    @app.post("/api/calendar/clean-up")
+    def calendar_clean_up(member: Member = Depends(president)) -> dict[str, int]:  # noqa: B008
+        """Own club, president only: remove the "Reminder: ..." entries and orphaned entries ClubOps made on the
+        Google calendar. Never touches an entry a person made (D-397)."""
+        try:
+            return calendar_service.remove_stale_entries(member.club_id)
+        except CalendarKeyError as exc:
+            raise HTTPException(409, str(exc)) from None
+        except (OSError, httpx.HTTPError):
+            raise HTTPException(502, "Google could not be reached. Try again in a minute.") from None
 
     @app.get("/api/calendar/connection")
     def calendar_connection(member: Member = Depends(calendar_reader)) -> dict[str, Any]:  # noqa: B008
