@@ -6,6 +6,7 @@ Status: **decided** · **proposed** (awaiting the owner's confirmation) · **sup
 
 | # | Date | Decision | Alternatives considered | Why | Status |
 |---|---|---|---|---|---|
+| D-391 | 2026-12-04 | The reminder draft returns as a toggle on the WhatsApp card (Announcement / Reminder), not as a fifth card. | A separate Reminder card | Both are WhatsApp messages for the same event; one card keeps the tab short. The existing tab control is reused. | decided | Tatiana (4 Dec) |
 | D-390 | 2026-12-04 | Club setup accepts a club-wide (AUB-scope, no club id) card for Review, like handover and Chat. Setup's queue callback now receives the answering club's id. AUB rules, other clubs' cards and approved cards stay refused. | Force every interview fact to club scope (would undo yesterday's fix that sends AUB-wide handover facts to AUB knowledge); drop such cards silently | The refusal was the bug: Review already gates every card, so nothing reaches other clubs unapproved. Forcing scope would hide real AUB-wide facts. | decided | Tatiana (4 Dec) |
 | D-01 | 2026-10-12 | One OpenAI-compatible model client over `httpx`, provider set by configuration | A provider SDK; a framework (LangChain etc.) | Minimal dependencies; switch provider without code changes | decided |
 | D-02 | 2026-10-12 | Model calls run in `replay` mode by default; `record` and `live` on request | Always live | Free, reproducible results without API keys (brief: reproducibility) | decided |

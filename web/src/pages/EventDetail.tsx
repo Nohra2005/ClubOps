@@ -633,6 +633,8 @@ export default function EventDetail() {
     storage.setItem(draftPreferenceKey, JSON.stringify(next));
     setDraftPreferences((current) => ({ ...current, [draftPreferenceKey]: next }));
   };
+  // One WhatsApp card: the announcement before the event, the reminder close to it (toggle).
+  const [whatsappKind, setWhatsappKind] = useState<'announcement' | 'reminder'>('announcement');
   const hiddenDrafts = (data?.hidden_drafts ?? []).filter((h) => !shownDrafts.includes(h.type));
   const reloaded = () => {
     event.reload();
@@ -1149,20 +1151,42 @@ export default function EventDetail() {
                           )}
                         </section>
                       ) : (
-                        <DraftCard
-                          key={type}
-                          type={type}
-                          draft={data.drafts[type]}
-                          canEdit={hasFeature('drafts')}
-                          onGenerate={async (instruction, tone) => {
-                            await api.draft(id, type, instruction, tone);
-                            event.reload();
-                          }}
-                          onSave={async (text) => {
-                            await api.saveDraft(id, type, text);
-                            event.reload();
-                          }}
-                        />
+                        <div className="draft-whatsapp" key={type}>
+                          {type === 'announcement' && (
+                            <FilterTabs
+                              label="WhatsApp message type"
+                              value={whatsappKind}
+                              options={[
+                                { value: 'announcement', label: 'Announcement' },
+                                { value: 'reminder', label: 'Reminder' },
+                              ]}
+                              onChange={setWhatsappKind}
+                            />
+                          )}
+                          <DraftCard
+                            key={type === 'announcement' ? whatsappKind : type}
+                            type={type === 'announcement' ? whatsappKind : type}
+                            draft={data.drafts[type === 'announcement' ? whatsappKind : type]}
+                            canEdit={hasFeature('drafts')}
+                            onGenerate={async (instruction, tone) => {
+                              await api.draft(
+                                id,
+                                type === 'announcement' ? whatsappKind : type,
+                                instruction,
+                                tone,
+                              );
+                              event.reload();
+                            }}
+                            onSave={async (text) => {
+                              await api.saveDraft(
+                                id,
+                                type === 'announcement' ? whatsappKind : type,
+                                text,
+                              );
+                              event.reload();
+                            }}
+                          />
+                        </div>
                       ),
                     )}
                 </div>
