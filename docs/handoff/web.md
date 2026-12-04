@@ -1710,3 +1710,5 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Next:** fill the release card from the exact frozen deployment and record V00-V02 after rehearsing the main event and failure recovery.
 
 **Open questions / blockers:** professor login/access and final owner evidence need observation; the guide explicitly handles missing results, provider delivery, outdated chat scores and absent volunteer/pilot studies. Decision number follows the existing allocation request; no number outside Christophe's block was taken.
+
+**Validation / PR:** #401, initial head 17416dd4. All 11 schedule blocks total 120 minutes; all 35 local links resolve. Prettier, whitespace, root lint/format/types/schema/task/Bandit checks pass. Full Python coverage run: 1,684 passed, one skipped, seven failures in test_deploy_vm.py because /usr/bin/env is absent on Windows; coverage 94.59%. Those seven platform failures are already recorded in earlier handoffs. No source behavior changed. GitHub connector creation returned 403; authenticated CLI created the PR. T3 PR linking is unavailable. PR remains unmerged pending CI.
