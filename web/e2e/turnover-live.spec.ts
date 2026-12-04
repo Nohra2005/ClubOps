@@ -38,11 +38,22 @@ test('a president starts a handover and hands one role over at once, on the serv
   // Nothing changes until the hand over is confirmed.
   await page.getByLabel('Successor name').fill('Synthetic Incoming Treasurer');
   await page.getByLabel('Successor Google email').fill(incoming);
-  await page.getByRole('button', { name: 'Hand over now', exact: true }).click();
+  await page.getByRole('button', { name: /^Invite Synthetic Incoming Treasurer/ }).click();
+  await expect(page.getByRole('heading', { name: 'Invitation sent' })).toBeVisible();
+  expect((await leaving.request.get('/api/me')).status()).toBe(200); // still in place
+  const link = (await page.locator('code').innerText()).trim();
+  const token = new URL(link, 'http://localhost').searchParams.get('token');
+
+  // The invitee accepts (the dev sign-in stands in for Google), then the outgoing officer leaves.
+  const accept = await context.request.post('/api/handover-invites/accept', {
+    headers: csrf,
+    data: { token, credential: `dev:${incoming}` },
+  });
+  expect(accept.status()).toBe(200);
   expect((await leaving.request.get('/api/me')).status()).toBe(200);
-  await page
-    .getByRole('button', { name: /^Confirm: hand over to Synthetic Incoming Treasurer/ })
-    .click();
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.getByRole('heading', { name: /accepted$/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Hand over to Synthetic Incoming Treasurer/ }).click();
   await expect(page.getByRole('heading', { name: 'Handed over' })).toBeVisible();
 
   // The president stayed; the outgoing treasurer's session ended and cannot return.
