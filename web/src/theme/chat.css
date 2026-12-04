@@ -748,20 +748,50 @@
   color: var(--muted);
 }
 
-/* C-69: under a General reply about one event, plain text and two text buttons: move the chat or keep it. */
+/* C-69/C-70: under a General reply about one event, a short note and two real buttons on their own row. */
 .app-shell .chat-move {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  margin: 10px 0 2px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.app-shell .chat-move-note {
   font-size: 13px;
   color: var(--muted);
 }
-.app-shell .chat-move strong {
+.app-shell .chat-move-note strong {
   color: var(--ink);
   font-weight: 600;
 }
-.app-shell .chat-move .text-button {
-  font-size: 13px;
+.app-shell .chat-move-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* C-70: replies laid out like a chat app: paragraphs, bullet and numbered lists. */
+.app-shell .chat-message .chat-text > p:last-child,
+.app-shell .chat-message .chat-text > ul:last-child,
+.app-shell .chat-message .chat-text > ol:last-child {
+  margin-bottom: 4px;
+}
+.app-shell .chat-message .chat-text ul,
+.app-shell .chat-message .chat-text ol {
+  margin: 0 0 10px;
+  padding-left: 1.4em;
+}
+.app-shell .chat-message .chat-text li {
+  margin: 3px 0;
+  padding-left: 2px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.app-shell .chat-message .chat-text li::marker {
+  color: var(--muted);
+}
+.app-shell .chat-message .chat-text strong {
+  font-weight: 650;
 }
