@@ -55,7 +55,7 @@ AgentOps, a protected action and a measured limit (slide 8), usefulness, depth a
 
 ### Christophe (guide, app, access, recording)
 
-- [ ] Add the professor's Gmail to the Running Club cabinet as **president** and to Google's test users (and `CLUBOPS_BETA_TEST_USERS` if set). Sign in with it in a private window, or ask him to confirm it works.
+- [ ] Add the professor's Gmail to the Running Club cabinet as **president** and to Google's test users (and `CLUBOPS_BETA_TEST_USERS` if set). Sign in with it in a private window, or ask the professor to confirm it works.
 - [ ] Deploy C-75 (PR #406) before 12:00 on 5 December and check Settings → AI provider key with a test key, then press **Stop using this key** so the course key keeps working until it ends. After 12:00 every AI step fails until a key is pasted: say so in V0.
 - [ ] Create a Grafana **viewer** account for the professor; send the login privately (never in the repo).
 - [ ] Decide on C-74 (form filler): deploy by Saturday afternoon or mark it as video-only.
