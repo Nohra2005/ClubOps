@@ -13,3 +13,14 @@ test('a cabinet member edits a fact at once and can undo the change', async ({ p
   await page.getByRole('button', { name: 'Undo last change' }).click();
   await expect(page.locator('.fact-statement')).toContainText('ten days');
 });
+
+test('a document row shows no source chip: the row opens the file itself (D-409)', async ({
+  page,
+}) => {
+  await page.goto('/knowledge?tab=documents');
+  const rows = page.locator('.knowledge-row');
+  await expect(rows.first()).toBeVisible();
+  await expect(page.locator('.knowledge-row .source-list')).toHaveCount(0);
+  await page.goto('/knowledge?tab=rules');
+  await expect(page.locator('.knowledge-row .source-list').first()).toBeVisible();
+});
