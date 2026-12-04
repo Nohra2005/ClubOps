@@ -106,3 +106,19 @@ test('the + menu returns focus on Escape and a failed upload asks for the file a
     'Typed question stays unsent',
   );
 });
+
+test('chat fills the window width on a laptop (F-556)', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'laptop layout only');
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 860 });
+    await page.goto('/chat');
+    await page.locator('.chat-library').waitFor();
+    const sizes = await page.evaluate(() => ({
+      page: document.querySelector('.page')!.getBoundingClientRect().width,
+      library: document.querySelector('.chat-library')!.getBoundingClientRect().width,
+      window: window.innerWidth,
+    }));
+    expect(sizes.page).toBeGreaterThan(sizes.window * 0.9);
+    expect(sizes.library).toBeGreaterThan(sizes.page * 0.9);
+  }
+});
