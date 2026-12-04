@@ -1689,3 +1689,7 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Next:** green PR CI before merge.
 
 **Open questions / blockers:** no product blocker; D/F numbers follow the existing pending allocation in #298/#321. No real data or paid model calls.
+
+**C-73 PR:** #397 (https://github.com/Nohra2005/ClubOps/pull/397), head b5238e71. GitHub connector PR creation returned 403; authenticated CLI creation succeeded. T3 PR linking is unavailable in this runtime. CI remains the merge gate.
+
+**C-73 final frontend scope:** all eight cases in the modified HTTP UX-audit spec pass across desktop and phone, alongside the complete frontend quality check. Full Python coverage remains running locally and is not claimed as passed; CI is required before merge.
