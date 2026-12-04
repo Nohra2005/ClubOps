@@ -394,6 +394,21 @@ export class ApiClient {
       throw new ApiError('Cancelling is only available in the live app.', 501);
     await this.post<unknown>(`/handover-interviews/${role}/cancel`, { interview_id: interviewId });
   }
+  /** Hand over now: the successor takes the role at once and the outgoing officer's session ends. */
+  async handOverNow(role: Role, interviewId: string, name: string, email: string) {
+    if (this.mode !== 'http')
+      throw new ApiError('Hand over now is only available in the live app.', 501);
+    const value = await this.post<{ handed_over?: boolean; session_ended?: boolean }>(
+      `/handover-interviews/${role}/hand-over`,
+      { interview_id: interviewId, name, email },
+    );
+    if (!value || value.handed_over !== true)
+      throw new ApiError(
+        'The handover was not confirmed. Check the cabinet before trying again.',
+        502,
+      );
+    return { sessionEnded: value.session_ended === true };
+  }
   async sendHandover(role: Role, club: string, submission: InterviewSubmission) {
     const value =
       this.mode === 'demo'

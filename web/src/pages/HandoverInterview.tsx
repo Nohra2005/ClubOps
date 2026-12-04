@@ -284,6 +284,91 @@ function RoundForm({
   );
 }
 
+/** Hand over now: name the successor; the role changes hands at once (live app only). */
+function HandOverNow({ record }: { record: HandoverInterview }) {
+  const { api, me, refresh } = useApp();
+  const action = useAction();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [sure, setSure] = useState(false);
+  if (api.mode !== 'http') return null;
+  const allowed = me.role === 'president' || record.outgoing.member_id === me.user.member_id;
+  if (record.successor)
+    return (
+      <section className="panel interview-done">
+        <h2>Handed over</h2>
+        <p>
+          {record.successor.name} ({record.successor.email}) now holds this role. The answers sent
+          stay in Review and the role reference.
+        </p>
+      </section>
+    );
+  if (!allowed) return null;
+  const own = record.outgoing.member_id === me.user.member_id;
+  return (
+    <section className="panel" aria-label="Hand over now">
+      <h2>Hand over now</h2>
+      <p>
+        Name who takes over {roleLabels[record.role]}. The role changes hands immediately
+        {own ? ' and you lose access to the club.' : ' and the outgoing officer loses access.'}{' '}
+        Answers you already sent are kept; unanswered questions stay open for the next officer.
+      </p>
+      <div className="turnover-dates">
+        <label className="field">
+          <span>Successor name</span>
+          <input maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Successor Google email</span>
+          <input
+            type="email"
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+      </div>
+      <ErrorNotice message={action.error} />
+      <div className="form-actions">
+        {!sure ? (
+          <button
+            type="button"
+            className="button primary"
+            disabled={!name.trim() || !email.trim()}
+            onClick={() => setSure(true)}
+          >
+            Hand over now
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="button primary"
+              disabled={action.pending}
+              onClick={async () => {
+                const result = await action.run(() =>
+                  api.handOverNow(record.role, record.id, name.trim(), email.trim()),
+                );
+                if (!result.ok) return;
+                if (result.value.sessionEnded) window.location.assign('/login');
+                else {
+                  refresh();
+                  window.location.reload();
+                }
+              }}
+            >
+              {action.pending ? 'Handing over…' : `Confirm: hand over to ${name.trim()}`}
+            </button>
+            <button type="button" className="text-button" onClick={() => setSure(false)}>
+              Not yet
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function InterviewFlow({ initial }: { initial: HandoverInterview }) {
   const { me, api } = useApp();
   const [record, setRecord] = useState(initial);
@@ -393,6 +478,7 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
           />
         </>
       )}
+      <HandOverNow record={record} />
     </div>
   );
 }

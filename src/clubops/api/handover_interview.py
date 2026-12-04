@@ -67,6 +67,7 @@ def view(club_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
             for q in row["questions"]
             if done and row["answers"].get(q["id"])
         ],
+        "successor": row.get("successor"),
         "answered_count": sum(bool(v) for v in row["answers"].values()),
         "skipped_count": row["skipped"],
         "last_sent_count": row["last_sent"],
