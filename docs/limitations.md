@@ -15,7 +15,9 @@ claimed fixed until it is merged and deployed.
 2. **The Google app stays in Testing mode** (D-122, office hours Q8). Only people the operator adds as test
    users (up to 100) can sign in; anyone else is refused by Google. Google cancels the Gmail inbox key and
    any connected calendar key every 7 days. Renewing the inbox is one press: an operator opens Inbox and
-   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. No
+   chooses Reconnect Gmail inbox; the Inbox shows the date to renew by, and renewing early is allowed. Since
+   D-215 the same connection also asks to send e-mail: `gmail.send` must be listed on the Google consent
+   screen, and an inbox connected before D-215 keeps reading but cannot send until it is reconnected. No
    `.env` edit or redeploy is needed. A club reconnects its calendar when asked (F-207, F-324, F-630). Publishing the app would need
    Google's review and a paid yearly security check for Gmail read access. Dr. Mohanna accepted Testing
    mode on condition that this limit is stated.

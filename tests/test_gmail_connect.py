@@ -4,6 +4,7 @@ A fake Google (an httpx mock) stands in for the real one. Synthetic people and m
 from __future__ import annotations
 
 import base64
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
@@ -16,7 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from clubops.api.app import ApiConfig, create_app
-from clubops.gmail_connect import BEIRUT, SCOPE, GmailSettings
+from clubops.gmail_connect import BEIRUT, SCOPE, SEND_SCOPE, GmailConnectError, GmailService, GmailSettings
 from tests import test_api as base
 from tests.test_api import HEADERS, NOW, Scripts, sign_in
 from tests.test_inbox_routes import OSA, _mail
@@ -42,6 +43,9 @@ class FakeGoogle:
         self.revoked: list[str] = []
         self.lists = 0
         self.client_rejected = False
+        self.sent: list[bytes] = []  # J-39: raw messages the app sent
+        self.send_status = 200
+        self.send_reason = "insufficientPermissions"
 
     def transport(self) -> httpx.MockTransport:
         def handle(request: httpx.Request) -> httpx.Response:
@@ -53,10 +57,11 @@ class FakeGoogle:
                     return httpx.Response(200)
                 if form["grant_type"] == ["authorization_code"]:
                     code = form["code"][0]
-                    if code == "good":
+                    if code in {"good", "read-only"}:  # "read-only": the person unticked sending (D-215)
                         self.valid.add("app-refresh")
+                        scope = SCOPE if code == "read-only" else f"{SCOPE} {SEND_SCOPE}"
                         return httpx.Response(
-                            200, json={"refresh_token": "app-refresh", "access_token": "at", "scope": SCOPE}
+                            200, json={"refresh_token": "app-refresh", "access_token": "at", "scope": scope}
                         )
                     if code == "other-scope":
                         return httpx.Response(
@@ -70,6 +75,15 @@ class FakeGoogle:
                 if token not in self.valid:
                     return httpx.Response(400, json={"error": "invalid_grant"})
                 return httpx.Response(200, json={"access_token": "short-lived"})
+            if path.endswith("/messages/send"):
+                if self.send_status != 200:
+                    errors = [{"reason": self.send_reason}]
+                    return httpx.Response(
+                        self.send_status, json={"error": {"code": self.send_status, "errors": errors}}
+                    )
+                raw = json.loads(request.content)["raw"]
+                self.sent.append(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+                return httpx.Response(200, json={"id": f"sent-{len(self.sent)}"})
             if path.endswith("/profile"):
                 return httpx.Response(200, json={"emailAddress": self.account})
             if path.endswith("/messages"):
@@ -170,11 +184,13 @@ def test_connect_says_not_set_up_without_an_operator_list(
         assert c.post("/api/inbox/gmail/connect", headers=HEADERS).status_code == 403  # nobody is an operator
 
 
-def test_connect_asks_google_for_read_only_inbox_access_and_nothing_else(client: TestClient) -> None:
+def test_connect_asks_google_for_reading_and_sending_and_nothing_else(client: TestClient) -> None:
+    """D-215 (J-39): sending joins reading so ClubOps can e-mail from its own account; nothing else is asked."""
     sign_in(client, PRESIDENT)
     url = client.post("/api/inbox/gmail/connect", headers=HEADERS).json()["url"]
     query = parse_qs(urlparse(url).query)
-    assert query["scope"] == [SCOPE] and query["access_type"] == ["offline"] and "gmail-secret" not in url
+    assert query["scope"] == [f"{SCOPE} {SEND_SCOPE}"] and query["access_type"] == ["offline"]
+    assert "gmail-secret" not in url
 
 
 def test_connecting_keeps_the_key_locked_and_the_fetch_uses_it(
@@ -310,3 +326,121 @@ def test_no_key_at_all_points_to_connect_not_to_env(
         sign_in(c, PRESIDENT)
         refused = c.post("/api/inbox/fetch", headers=HEADERS)
         assert refused.status_code == 409 and "Connect Gmail inbox" in refused.json()["detail"]
+
+
+# ------------------------------------------------------------------ sending (J-39, D-215)
+
+
+def service(data_dir: Path, google: FakeGoogle, settings: GmailSettings = SETTINGS) -> GmailService:
+    """The same service the app runs, reading the key the app's Connect saved (same files, same secret)."""
+    return GmailService(data_dir, settings, transport=google.transport(), session_secret="test-secret")  # noqa: S106
+
+
+def test_a_connected_inbox_with_sending_allowed_sends_a_plain_e_mail(
+    client: TestClient, google: FakeGoogle, data_dir: Path
+) -> None:
+    connect(client)
+    assert client.get("/api/inbox/gmail").json()["can_send"] is True
+    service(data_dir, google).send_notice("founder@example.org", "Your club is approved", "Sign in here: /login")
+    (mail,) = google.sent
+    text = mail.decode()
+    assert "To: founder@example.org" in text and "Subject: Your club is approved" in text
+    assert "Sign in here: /login" in text and "app-refresh" not in text
+    assert google.refreshed == ["app-refresh"]  # a short-lived token from the stored key, never the key itself
+
+
+def test_sending_is_refused_without_the_send_permission(client: TestClient, google: FakeGoogle, data_dir: Path) -> None:
+    """F-445: a key connected before D-215, or with sending unticked, never sends; the person is told to reconnect."""
+    with pytest.raises(GmailConnectError, match="reconnect"):
+        service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")  # nothing connected
+    sign_in(client, PRESIDENT)
+    assert callback(client, state_of(client), "read-only").endswith("gmail=connected")
+    assert client.get("/api/inbox/gmail").json()["can_send"] is False
+    with pytest.raises(GmailConnectError, match="allow sending"):
+        service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
+    assert google.sent == []
+    assert callback(client, state_of(client)).endswith("gmail=connected")  # reconnect and allow it
+    service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
+    assert len(google.sent) == 1
+    client.delete("/api/inbox/gmail/connect", headers=HEADERS)  # disconnecting also forgets sending
+    assert client.get("/api/inbox/gmail").json()["can_send"] is False
+
+
+def test_a_failed_send_says_so_and_a_refused_permission_turns_sending_off(
+    client: TestClient, google: FakeGoogle, data_dir: Path
+) -> None:
+    """F-445: Gmail failing gives a plain error; Google refusing (403) means the key can't send any more."""
+    connect(client)
+    google.send_status = 500
+    with pytest.raises(GmailConnectError, match="could not send"):
+        service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
+    assert client.get("/api/inbox/gmail").json()["can_send"] is True  # a passing failure keeps sending on
+    google.send_status, google.send_reason = 403, "userRateLimitExceeded"  # a passing limit keeps sending on
+    with pytest.raises(GmailConnectError, match="could not send"):
+        service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
+    assert client.get("/api/inbox/gmail").json()["can_send"] is True
+    google.send_reason = "insufficientPermissions"
+    with pytest.raises(GmailConnectError, match="allow sending"):
+        service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
+    assert client.get("/api/inbox/gmail").json()["can_send"] is False
+    assert google.sent == []
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("not-an-address", "Hello", "Text"),
+        ("founder@example.org\nBcc: x@example.org", "Hello", "Text"),
+        ("x,y@example.org", "Hello", "Text"),
+        ("Founder <founder@example.org>", "Hello", "Text"),
+        ("founder@example.org", "Hello\x00", "Text"),
+        ("founder@example.org", "  ", "Text"),
+        ("founder@example.org", "Hello", " "),
+    ],
+)
+def test_a_bad_address_subject_or_text_is_never_sent(
+    client: TestClient, google: FakeGoogle, data_dir: Path, case: tuple[str, str, str]
+) -> None:
+    """No header injection and no empty mail: the address must be one address, and nothing may be blank."""
+    connect(client)
+    with pytest.raises(GmailConnectError, match="not sent"):
+        service(data_dir, google).send_notice(*case)
+    assert google.sent == []
+
+
+def test_a_subject_with_a_line_break_stays_one_header(client: TestClient, google: FakeGoogle, data_dir: Path) -> None:
+    connect(client)
+    service(data_dir, google).send_notice("founder@example.org", "Hello\r\nBcc: x@example.org", "Text")
+    (mail,) = google.sent
+    assert b"\nBcc:" not in mail and b"Subject: Hello Bcc: x@example.org" in mail
+
+
+def test_a_read_only_reconnect_after_sending_turns_sending_off(
+    client: TestClient, google: FakeGoogle, data_dir: Path
+) -> None:
+    connect(client)
+    assert client.get("/api/inbox/gmail").json()["can_send"] is True
+    assert callback(client, state_of(client), "read-only").endswith("gmail=connected")
+    assert client.get("/api/inbox/gmail").json()["can_send"] is False
+    with pytest.raises(GmailConnectError, match="allow sending"):
+        service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
+
+
+def test_an_ended_key_asks_for_a_reconnect_instead_of_sending(
+    client: TestClient, google: FakeGoogle, data_dir: Path
+) -> None:
+    connect(client)
+    google.valid.discard("app-refresh")  # Google ended the key (Testing mode, 7 days)
+    with pytest.raises(GmailConnectError, match="Reconnect Gmail inbox"):
+        service(data_dir, google).send_notice("founder@example.org", "Hello", "Text")
+    assert client.get("/api/inbox/gmail").json()["can_send"] is False and google.sent == []
+
+
+def test_a_pasted_host_key_reads_but_never_sends(data_dir: Path, google: FakeGoogle) -> None:
+    """The older key in the host's settings was given for reading only, so it is never used to send."""
+    host = GmailSettings(**APP, refresh_token="host-refresh", operators=SETTINGS.operators)  # noqa: S106
+    found = service(data_dir, google, host)
+    assert found.state()["can_send"] is False
+    with pytest.raises(GmailConnectError, match="allow sending"):
+        found.send_notice("founder@example.org", "Hello", "Text")
+    assert google.sent == [] and google.refreshed == []
