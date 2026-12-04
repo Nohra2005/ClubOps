@@ -78,7 +78,7 @@ def test_the_admin_gets_an_admin_session_and_no_club_route(client: TestClient) -
 def test_an_address_that_is_admin_and_cabinet_is_asked_which_side_to_test(
     data_dir: Path, scripts: Scripts, google: FakeGoogle, clock: Clock
 ) -> None:
-    """F-718 (J-40): no pick means no cookie and a question; the pick opens only that side; the sides stay apart;
+    """F-720 (J-40): no pick means no cookie and a question; the pick opens only that side; the sides stay apart;
     switching is signing out and in again; a pick cannot give admin to anyone off the list."""
     both = type(SETTINGS)(**{**SETTINGS.__dict__, "operators": frozenset({PRESIDENT})})
     with make(data_dir, scripts, google, clock, both) as c:
@@ -346,3 +346,34 @@ def test_an_archived_club_waits_out_the_daily_read_and_the_calendar(
     service.drain("running-club")
     service.drain("asme")
     assert drained == ["asme"]
+
+
+def test_a_demo_alias_signs_in_as_the_same_seat_not_a_new_president(
+    data_dir: Path, scripts: Scripts, google: FakeGoogle, clock: Clock
+) -> None:
+    """F-721 (J-41): a guest address listed in CLUBOPS_DEMO_ALIASES opens the existing member's seat (same member
+    id and data); an address not listed still gets nothing; the guest on the admin list is still asked the side."""
+    from clubops.api.app import ApiConfig, create_app, demo_aliases
+
+    guest = "guest.demo@example.org"
+    assert demo_aliases({"CLUBOPS_DEMO_ALIASES": f" {guest.upper()} = {PRESIDENT} ,bad,=x"}) == {guest: PRESIDENT}
+    config = ApiConfig(
+        data_dir=data_dir,
+        session_secret="test-secret",  # noqa: S106 (test only)
+        dev_login=True,
+        cookie_secure=False,
+        gmail=type(SETTINGS)(**{**SETTINGS.__dict__, "operators": frozenset({guest})}),
+        demo_aliases={guest: PRESIDENT},
+    )
+    with TestClient(create_app(config, scripts.factory(), clock=clock, calendar_transport=google.transport())) as c:
+        sign_in(c, PRESIDENT)
+        seat = c.get("/api/me").json()["user"]
+        c.post("/api/auth/logout", headers=HEADERS)
+        assert c.post("/api/auth/dev", json={"email": guest}, headers=HEADERS).json()["kind"] == "choose"
+        r = c.post("/api/auth/dev", json={"email": guest, "as": "president"}, headers=HEADERS)
+        assert r.json()["kind"] == "member"
+        assert c.get("/api/me").json()["user"] == seat
+        c.post("/api/auth/logout", headers=HEADERS)
+        assert c.post("/api/auth/dev", json={"email": "other.guest@example.org"}, headers=HEADERS).status_code == 403
+        r = c.post("/api/auth/dev", json={"email": guest, "as": "admin"}, headers=HEADERS)
+        assert r.json() == {"kind": "admin", "user": {"email": guest}}

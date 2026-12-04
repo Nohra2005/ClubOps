@@ -12,6 +12,7 @@ Conventions (agreed for C-13):
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import logging
 import os
@@ -165,7 +166,18 @@ class ApiConfig:
     daily_inbox_max_reads: int = MAX_READS
     beta_test_users: frozenset[str] = frozenset()  # beta only: invitees must be Google test users; empty = no check
     public_url: str | None = None  # the site's own address for links in invitations and decision e-mails (J-38)
+    demo_aliases: Mapping[str, str] = dataclasses.field(default_factory=dict)  # demo: guest e-mail -> member (J-41)
     late_notes: bool = False  # a calendar note to owner + president when a task becomes late (D-282); live only
+
+
+def demo_aliases(values: Mapping[str, str]) -> dict[str, str]:
+    """``CLUBOPS_DEMO_ALIASES="guest@x=member@x,other@x=member@x"``: each guest signs in AS that member (J-41)."""
+    out: dict[str, str] = {}
+    for pair in (values.get("CLUBOPS_DEMO_ALIASES") or "").split(","):
+        guest, _, seat = pair.partition("=")
+        if guest.strip() and seat.strip():
+            out[guest.strip().lower()] = seat.strip().lower()
+    return out
 
 
 def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env")) -> ApiConfig:
@@ -185,6 +197,7 @@ def load_api_config(env: dict[str, str] | None = None, dotenv: Path = Path(".env
         calendar=settings_from_env(values),
         gmail=gmail_settings_from_env(values),
         beta_test_users=beta_test_users(values),
+        demo_aliases=demo_aliases(values),
         public_url=(values.get("CLUBOPS_PUBLIC_URL") or "").rstrip("/") or None,
         # A replay-mode app has no recordings for real mail, so it never schedules paid reads (D-272)
         daily_inbox=values.get("CLUBOPS_INBOX_DAILY", "1") != "0"
@@ -741,13 +754,19 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         set_session(response, found.member_id, "")
         return {"kind": "admin", "user": {"email": found.email}}
 
+    def seat_of(email: str) -> Member | None:
+        """The cabinet seat this address signs in to. A demo alias (J-41) opens an existing member's seat, so the
+        guest sees and changes exactly that member's data; no second president is created."""
+        key = email.strip().lower()
+        return members.by_email(config.demo_aliases.get(key, key))
+
     def pick_role(email: str, wanted: str | None) -> Callable[[Response], dict[str, Any]] | None:
         """J-40 (D-226): an address on the admin list that is also on a cabinet list is asked which side to test. With
         no pick it gets ``{kind: "choose"}`` and no cookie; the pick is sent with the same Google proof, so nothing
         is stored between the two calls. Anyone else keeps the old rule: admin list means admin, else the cabinet."""
         if not gmail_service.is_operator(email):
             return None
-        member = members.by_email(email)
+        member = seat_of(email)
         if member is None or wanted == "admin":
             return lambda response: start_admin(response, email)
         if wanted == "president":
@@ -767,7 +786,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             picked = pick_role(email, body.as_)
             if picked is not None:
                 return picked(response)
-        member = members.by_email(email) if email else None
+        member = seat_of(email) if email else None
         if member is None:
             raise HTTPException(403, "This account is not on a club's cabinet list. Ask your president to add you.")
         return start_session(response, member)
@@ -779,7 +798,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         picked = pick_role(body.email, body.as_)
         if picked is not None:
             return picked(response)
-        member = members.by_email(body.email)
+        member = seat_of(body.email)
         if member is None:
             raise HTTPException(403, "No member with this e-mail.")
         return start_session(response, member)
