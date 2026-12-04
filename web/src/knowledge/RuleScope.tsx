@@ -5,7 +5,7 @@ export const RULE_SCOPES: { value: RuleScope; label: string }[] = [
   {
     value: 'event',
     label:
-      'It can change what an event needs (a form, approval or deadline): check it against every event',
+      'It can restrict when an event is held or require a form, approval or deadline: check it against every event',
   },
   {
     value: 'both',

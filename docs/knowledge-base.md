@@ -42,6 +42,12 @@ Instruction warnings and old-document flags are visible in Review and excluded f
 
 Handover entries retain every current approved source. Unsupported entries become gaps naming a question, who to ask and where to look; they do not become fabricated rules. The cabinet chat route now uses J-15's source-gated core for the authenticated club (#149, D-200). Source labels include expiry or No end date, and inactive facts are filtered. This is merged API wiring, not measured provider answer quality, a cross-device tutor or verified deployed acceptance. The owner's API table still contains a historical placeholder note; #149/D-200 supersede that availability note.
 
+## Sharing, rules and planning
+
+**AUB-wide** means the record is visible to all clubs. **Club-only** means it is visible inside one club. The Knowledge tab is determined separately by the record's kind. An AUB-wide fact can appear under **Club tips**. **AUB rules** are structured rules that are shared with all clubs. Their Review setting decides where they appear: checked against each event, shown as a tip on plans, or kept in Knowledge.
+
+If a sourced event restriction was approved as a tip, teach it again as an event rule with an explicit date and year. Approve the rule with **Checked against every event** selected, retire the old tip, and rebuild any existing plan that needs the new check. A restriction the judge finds applicable is shown under **Reminders** with its source. The cabinet decides whether to change the event.
+
 ## Examples and authority
 
 Know-how kinds include procedures, lessons, relationships, gotchas, decisions, identity, rhythm, obligations and shared rules. A synthetic operational example is: "The example supplier prefers a confirmation call." It is test data, not an AUB policy. Real lead times and submission requirements must come from the sourced rulebook or authorized verified club knowledge; none are inferred from these examples.

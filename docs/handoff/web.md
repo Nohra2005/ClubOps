@@ -1728,3 +1728,10 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** live dashboard accepted; report screenshot and permanent latency guarantees are not claimed. Deployment initially stopped on a parent directory in the source archive, then the acceptance check stopped on the expected public configuration mount relocation. Archive handling was corrected; persistent data and settings are verified separately from the versioned public monitoring mount. The recovery reboot was confirmed from the new kernel uptime. Azure management status continues to lag; the optional remaining host metadata probe is read-only and queues no further application or agent restart. Public acceptance is complete.
 
 **Next:** merge this dated acceptance record after CI. The original 1 December alert-firing receipt remains historical. C-26's report screenshot is separate unfinished work.
+
+
+## 2026-12-04 - Christophe (C-76 taught event restrictions)
+
+**Did:** Followed up merged #416. A corrected rule can be approved separately when its wording matches an older tip. Review and Knowledge explain how to re-teach and choose event checking. An existing tip keeps its reviewed history.
+
+**State:** Synthetic Teach, Review and rule-judge regression verifies the matching date warns and the next day does not. Provider classification and deployed behavior require separate live verification.
