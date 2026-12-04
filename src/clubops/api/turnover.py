@@ -527,7 +527,7 @@ class TurnoverStore:
             db.execute("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (old.member_id, int(time.time() * 1000)))
             self._bump(db, club_id)
             found = known.get(old.role_key)
-            reads = old.role is not Role.ADVISER and found is not None and CALENDAR_ACCESS in found[2]
+            reads = found is not None and CALENDAR_ACCESS in found[2]
             return AccessChange((email,) if reads else (), (old.email,) if reads else ())
 
     # -------------------------------------------------------- activation
