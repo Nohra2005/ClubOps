@@ -373,6 +373,15 @@ Reference documents:
 - Acceptance test: Run scripts/eval_plans.py as documented in eval/README.md on six frozen events, three repeats, across checklist/plain/rulebook/ClubOps. Record missing outputs as failures. Publish paired event counts for direct catches, silent misses, flags, extras, latency and all spend per usable plan; report spread across events and repeats. Vary input completeness on practice cases at fixed model/budget. Show one decision that changed the saved result relative to rulebook.
 - Done when: Predeclare two outcomes: usable plan (completed, no silent misses, at most two wrong extras) and accepted packet (all required approvals identified, required fields accepted without edits). Have an officer independently inspect final state and log corrections, unresolved flags, manual vs assisted time and sample size. Link redacted before/fix/retest traces and residual failure rates. Include sourced workflow frequency or narrow the claim. Report handover/ASME separately only with blinded results/leak check. Report negative results under the same thresholds.
 
+### T-65 Hand over by invitation
+
+- Owner: tatiana
+- Status: done
+- Needs: none
+- What: Hand over e-mails an accept link; the role changes only after the invitee accepts with Google and the outgoing officer presses Leave (F-392, D-397). Operator routes for the developer dashboard.
+- Acceptance test: tests/test_handover_invites.py
+- Done when: a mistyped address cannot take a role and the outgoing officer keeps access until Leave.
+
 ## Christophe: frontend
 
 ### C-01 Read the UI spec and pick the stack
