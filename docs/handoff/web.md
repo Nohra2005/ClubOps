@@ -1699,3 +1699,12 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** web check, demo browser suite and HTTP browser suite pass locally; layout looked at on a local demo at 1600, 900 and 375 px. Not checked signed in on the live site.
 
 **Next:** green PR CI, merge, deploy and verify.
+
+
+## 2026-12-04 - Christophe (C-72 live operations acceptance)
+
+**Did:** merged #396 after all nine checks passed, deployed the tested merged monitoring revision, and installed 52 Grafana widgets in six sections. A public authenticated check on 4 December at 16:35 UTC passed every panel query, inventory/report reads and observer availability. ClubOps login and Grafana login are 200; unauthenticated ClubOps API and Grafana dashboard API are 401. Grafana login took 0.73 seconds in this observation. Receipt: `web/observability/live/c72-production-check.json`; no real club identities, paid calls or production data mutations.
+
+**State:** live dashboard accepted; report screenshot and permanent latency guarantees are not claimed. Deployment initially stopped on a parent directory in the source archive, then the acceptance check stopped on the expected public configuration mount relocation. Archive handling was corrected; persistent data and settings are verified separately from the versioned public monitoring mount. The recovery reboot was confirmed from the new kernel uptime. Azure management status continues to lag; the optional remaining host metadata probe is read-only and queues no further application or agent restart. Public acceptance is complete.
+
+**Next:** merge this dated acceptance record after CI. The original 1 December alert-firing receipt remains historical. C-26's report screenshot is separate unfinished work.
