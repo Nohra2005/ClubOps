@@ -18,6 +18,36 @@ from clubops.reports.live_metrics import Observer, handler
 from clubops.reports.live_usage import usage_metrics
 
 
+def test_aggregate_cache_does_not_delay_log_ingestion(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from clubops.reports import live_metrics
+
+    tick = [100.0]
+    calls: list[float] = []
+
+    def aggregate(*args: object) -> str:
+        calls.append(tick[0])
+        return "clubops_reports_read_ok 1\n"
+
+    monkeypatch.setattr(live_metrics.time, "monotonic", lambda: tick[0])
+    monkeypatch.setattr(live_metrics, "usage_metrics", aggregate)
+    log = tmp_path / "requests.jsonl"
+    log.write_bytes(row())
+    observer = Observer(log, tmp_path)
+    try:
+        observer.refresh()
+        with log.open("ab") as stream:
+            stream.write(row())
+        tick[0] += 5
+        observer.refresh()
+        assert calls == [100.0]
+        assert sum(observer.http.counts.values()) == 2
+        tick[0] += 25
+        observer.refresh()
+        assert calls == [100.0, 130.0]
+    finally:
+        observer.tail.close()
+
+
 def row(**changes: object) -> bytes:
     return (
         json.dumps(dict(monitor_route="me", monitor_method="GET", status=401, duration=0.25) | changes).encode() + b"\n"
