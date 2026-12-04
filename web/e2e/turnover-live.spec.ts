@@ -1,5 +1,5 @@
-/** C-39 live turnover: production app factory, real cookies and SQLite; synthetic accounts, no interception.
- * No invitation, e-mail, Google or model call happens: sign-in is the local dev route. */
+/** Live handover with the production app factory, real cookies and SQLite, and synthetic accounts.
+ * Google credentials are substituted by the local test server, with no external e-mail or model calls. */
 import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
 
 const csrf = { 'X-Requested-With': 'ClubOps' };
@@ -24,6 +24,24 @@ test('a president starts a handover and hands one role over at once, on the serv
   const president = `${club}@example.com`;
   const outgoing = `${club}-treasurer@example.com`;
   const incoming = `${club}-next-treasurer@example.com`;
+  const arriving = await browser.newContext();
+  const requestData = { headers: csrf, data: { email: incoming } };
+  const request = await arriving.request.post('/api/clubs/requests', {
+    headers: csrf,
+    data: { email: incoming, name: 'Synthetic Incoming Treasurer', club_name: `Old ${club}` },
+  });
+  expect(request.status()).toBe(201);
+  const { id } = await request.json();
+  const admin = await person(browser, 'admin@example.com');
+  const rejection = await admin.request.post(`/api/admin/requests/${id}/reject`, {
+    headers: csrf,
+    data: { reason: 'Synthetic duplicate club request.' },
+  });
+  expect(rejection.status()).toBe(200);
+  await admin.close();
+  const previous = await arriving.request.post('/api/clubs/requests/mine', requestData);
+  expect((await previous.json()).status).toBe('rejected');
+
   await signIn(context.request, president);
   const leaving = await person(browser, outgoing);
   expect((await leaving.request.get('/api/me')).status()).toBe(200);
@@ -44,16 +62,23 @@ test('a president starts a handover and hands one role over at once, on the serv
   const link = (await page.locator('code').innerText()).trim();
   const token = new URL(link, 'http://localhost').searchParams.get('token');
 
-  // The invitee accepts (the dev sign-in stands in for Google), then the outgoing officer leaves.
-  const accept = await context.request.post('/api/handover-invites/accept', {
+  // The invitee accepts in their own browser (the dev sign-in stands in for Google): the role changes hands at
+  // once and they are signed in (D-405). The outgoing officer is not asked again.
+  const fallback = await arriving.request.post('/api/clubs/requests/mine', requestData);
+  expect(fallback.status()).toBe(404);
+  const invitePage = await arriving.newPage();
+  const inviteUrl = new URL(link, page.url());
+  await invitePage.goto(inviteUrl.pathname + inviteUrl.search);
+  await expect(
+    invitePage.getByRole('heading', { name: /You're invited to become Treasurer/ }),
+  ).toBeVisible();
+  const accept = await arriving.request.post('/api/handover-invites/accept', {
     headers: csrf,
     data: { token, credential: `dev:${incoming}` },
   });
   expect(accept.status()).toBe(200);
-  expect((await leaving.request.get('/api/me')).status()).toBe(200);
-  await page.getByRole('button', { name: 'Check again' }).click();
-  await expect(page.getByRole('heading', { name: /accepted$/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Hand over to Synthetic Incoming Treasurer/ }).click();
+  expect((await accept.json()).status).toBe('done');
+  await page.reload();
   await expect(page.getByRole('heading', { name: 'Handed over' })).toBeVisible();
 
   // The president stayed; the outgoing treasurer's session ended and cannot return.
@@ -66,9 +91,10 @@ test('a president starts a handover and hands one role over at once, on the serv
   expect(relogin.status()).toBe(403);
   await leaving.close();
 
-  const arriving = await person(browser, incoming);
   const me = await (await arriving.request.get('/api/me')).json();
   expect(me.role).toBe('treasurer');
   expect(me.user.name).toBe('Synthetic Incoming Treasurer');
+  await invitePage.goto('/events');
+  await expect(invitePage.getByRole('heading', { name: 'Events', exact: true })).toBeVisible();
   await arriving.close();
 });

@@ -1,15 +1,16 @@
-"""Handover invitations: a role changes hands only after the invited person accepts and the outgoing officer leaves.
+"""Handover invitations: a role changes hands when the invited person signs in with the invited Google account.
 
-"Hand over" no longer swaps anyone. It saves an invitation (a one-time link sent to the typed e-mail). The link
-opens a page where the invitee signs in with Google; only the Google account whose verified e-mail equals the
-invited address can accept, so a mistyped address never gets the role. After that the outgoing officer is told
-"you may leave now" and presses Leave: only then ``TurnoverStore.hand_over`` runs and the old session ends.
-Until then the outgoing officer keeps full access.
+"Hand over" does not swap anyone by itself. It saves an invitation (a one-time link sent to the typed e-mail). The
+invitee signs in with Google, on the link's page or on the ordinary sign-in page; only the Google account whose
+verified e-mail equals the invited address completes it, so a mistyped address never gets the role. That sign-in runs
+``TurnoverStore.hand_over`` at once: the successor takes the seat, the outgoing officer's session ends, and no second
+confirmation is needed (F-722, D-405). Until then the outgoing officer keeps full access.
 
-States: ``pending`` -> ``accepted`` -> ``done`` (left); ``pending``/``accepted`` -> ``cancelled``; a ``pending`` one
-older than ``INVITE_DAYS`` reads as ``expired``. Only a SHA-256 of the link's token is stored. The same store backs
-the operator routes (list every club's invites, cancel one, put a named president back), so a developer dashboard
-manages them without touching the database by hand.
+States: ``pending`` -> ``done`` (handed over); ``pending``/``accepted`` -> ``cancelled``; a ``pending`` one older than
+``INVITE_DAYS`` reads as ``expired``. ``accepted`` is only left by invitations made before D-405 (accepted, waiting
+for Leave); the invitee signing in, or Leave, completes them. Only a SHA-256 of the link's token is stored. The same
+store backs the operator routes (list every club's invites, cancel one, put a named president back), so a developer
+dashboard manages them without touching the database by hand.
 
 Beta only: ``CLUBOPS_BETA_TEST_USERS`` (comma list) limits invitees to Google's Testing-mode test users, which are
 the only accounts Google lets sign in. Leave it empty in the final app and the check is off.
@@ -155,21 +156,46 @@ class InviteStore:
         return [self._view(r, now) for r in rows if club_id is None or r[1] == club_id]
 
     def accept(self, token: str, verified_email: str | None, now: datetime) -> dict[str, Any]:
+        """The invitation behind this link, if ``verified_email`` is the invited address and it can still be used.
+        Changes nothing: completing it is ``claim`` (the caller then hands the role over)."""
         found = self.by_token(token, now)
         if found["status"] == "expired":
             raise InviteError(410, "This invitation expired. Ask for a new one.")
         if found["status"] == "cancelled":
             raise InviteError(410, "This invitation was cancelled.")
-        if verified_email is None or verified_email.lower() != found["email"]:
+        if verified_email is None or verified_email.strip().lower() != found["email"]:
             raise InviteError(403, f"Sign in with the Google account {found['email']} to accept.")
-        if found["status"] == "pending":
-            with self._lock, self._db:
-                self._db.execute(
-                    "UPDATE handover_invites SET status = 'accepted', accepted_at = ? "
-                    "WHERE invite_id = ? AND status = 'pending'",
-                    (now.isoformat(), found["invite_id"]),
-                )
-        return self.get(found["invite_id"], now)
+        return found
+
+    def open_for(self, email: str, now: datetime) -> dict[str, Any] | None:
+        """The newest invitation to this address that signing in completes (pending and unexpired, or accepted
+        before D-405), or None."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT invite_id, club_id, interview_id, role, role_name, outgoing_id, invited_by, name, "
+                "email, status, created_at, expires_at, accepted_at FROM handover_invites "
+                "WHERE email = ? AND status IN ('pending', 'accepted') ORDER BY created_at DESC",
+                (email.strip().lower(),),
+            ).fetchall()
+        found = [self._view(r, now) for r in rows]
+        return next((i for i in found if i["status"] in ("pending", "accepted")), None)
+
+    def claim(self, invite_id: str, now: datetime) -> str:
+        """Mark the invitation done before the role changes hands, so two sign-ins at once swap only once. Returns
+        the status it had, for ``set_status`` to put back if the handover then fails."""
+        with self._lock, self._db:
+            row = self._db.execute(
+                "SELECT status, expires_at FROM handover_invites WHERE invite_id = ?", (invite_id,)
+            ).fetchone()
+            usable = row is not None and (row[0] == "accepted" or (row[0] == "pending" and row[1] > now.isoformat()))
+            if not usable:
+                raise InviteError(409, "This invitation changed. Ask for a new one.")
+            self._db.execute(
+                "UPDATE handover_invites SET status = 'done', accepted_at = COALESCE(accepted_at, ?) "
+                "WHERE invite_id = ?",
+                (now.isoformat(), invite_id),
+            )
+        return str(row[0])
 
     def set_status(self, invite_id: str, status: str, *, only_from: tuple[str, ...]) -> None:
         with self._lock, self._db:
@@ -187,7 +213,8 @@ def invite_mail(role_name: str, club_name: str, inviter: str, link: str) -> tupl
     body = (
         f"{inviter} invited you to become {role_name} of {club_name} on ClubOps.\n\n"
         f"To accept, open this link and sign in with this Google account:\n{link}\n\n"
-        f"Nothing changes until you accept and {inviter} confirms. The link works for {INVITE_DAYS} days. "
+        f"When you sign in, you take over the role and {inviter}'s access to it ends. "
+        f"The link works for {INVITE_DAYS} days. "
         "If you were not expecting this, ignore this e-mail."
     )
     return subject, body

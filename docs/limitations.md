@@ -261,7 +261,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 
 - Handover invitations are e-mailed from the ClubOps Gmail account (J-39). When that account cannot send, nothing is sent and the person who pressed Hand over is shown the link and the reason to pass on. An invitation link works for 7 days and any one invitation can be replaced by a newer one.
 - While the Google app is in Testing mode only listed test users can sign in. `CLUBOPS_BETA_TEST_USERS` mirrors that list by hand (the app cannot read Google's list), so an address missing from it is refused early and one missing from Google's own list still cannot sign in. Leave it empty in the final app.
-- The invited person is not on the cabinet list until the outgoing officer presses Leave, so they cannot sign in before then. If the outgoing officer never presses Leave, nothing changes.
+- The outgoing officer is not asked again: the role changes hands the moment the invited Google account signs in (D-405). To stop a handover, cancel the invitation before then. An officer being upgraded into another seat is moved by their next sign-in after the invitation, wherever they sign in.
 
 - No invitation is sent and nobody accepts before activation. Incoming officers sign in with Google after the president activates the term; until then they have no account. Their acknowledgment of the introduction is not proof of training.
 - A term is activated only by the president, with the "Hand over now" button, on any day (there is no date system: a term starts the day it is made and the stored end date is only a year later). Nothing is scheduled.

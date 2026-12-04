@@ -564,7 +564,7 @@ export class ApiClient {
       throw new ApiError('Cancelling is only available in the live app.', 501);
     await this.post<unknown>(`/handover-interviews/${role}/cancel`, { interview_id: interviewId });
   }
-  /** Hand over: invites the successor by e-mail. The role changes hands only after they accept and you leave. */
+  /** Hand over: invites the successor by e-mail. The role changes hands when they sign in with that account. */
   async inviteSuccessor(role: Role, interviewId: string, name: string, email: string) {
     if (this.mode !== 'http')
       throw new ApiError('Handing over is only available in the live app.', 501);
@@ -588,7 +588,7 @@ export class ApiClient {
   async cancelInvite(inviteId: string) {
     await this.postPlain<unknown>(`/handover-invites/${encodeURIComponent(inviteId)}/cancel`);
   }
-  /** After the successor accepted: the role changes hands and the outgoing officer's session ends. */
+  /** An invitation accepted before D-405: the role changes hands and the outgoing officer's session ends. */
   async leaveInvite(inviteId: string) {
     const value = await this.postPlain<{ left?: boolean; session_ended?: boolean }>(
       `/handover-invites/${encodeURIComponent(inviteId)}/leave`,

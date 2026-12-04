@@ -329,9 +329,9 @@ def test_the_president_can_start_a_handover_over_until_the_role_is_handed_over(
     assert c.post(url, json={"interview_id": again["id"]}, headers=HEADERS).status_code == 204  # still only invited
     again = start(c, officer)
     hand = {"interview_id": again["id"], "name": "New Events", "email": "ne09@mail.aub.edu"}
-    invite, token = invite_successor(c, hand)
-    accept(c, token, "ne09@mail.aub.edu")
-    assert c.post(f"/api/handover-invites/{invite['invite_id']}/leave", headers=HEADERS).status_code == 200
+    _, token = invite_successor(c, hand)
+    assert accept(c, token, "ne09@mail.aub.edu").status_code == 200  # signing in hands the role over at once
+    sign_in(c, "tp01@mail.aub.edu")
     assert c.post(url, json={"interview_id": again["id"]}, headers=HEADERS).status_code == 409  # handed over
 
 

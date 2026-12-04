@@ -69,3 +69,11 @@ See `docs/handoff/TEMPLATE.md` for the entry format. Append new entries at the b
 **Next:** deploy, then try one invite end to end with a second Google test user.
 
 **Open questions / blockers:** none.
+
+## 2026-12-04 - T-65 instant handover and signed-out invite links
+
+**Did:** Moved the invitation route outside the workspace session provider. Verified sign-in completes a current invitation and starts the successor's session. The login fallback skips past club requests while an invitation is active.
+
+**State:** Local desktop and phone tests reproduce the original redirect and pass with the fix. The synthetic successor has a previously rejected club request and takes the role on acceptance. Focused Python handover checks pass. Production verification remains pending.
+
+**Next:** Review the backend and web changes together and verify a fresh invitation on the deployed build after deployment approval.

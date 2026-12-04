@@ -7,7 +7,8 @@ import { useResource } from '../hooks';
 import { ErrorNotice } from '../components/ui';
 import type { InvitePreview } from '../handover/invites';
 
-/** Public route, opened from the invitation e-mail. Only the invited Google account can accept. */
+/** Public route, opened from the invitation e-mail. Only the invited Google account can accept; accepting hands the
+ *  role over at once and signs the successor in (D-405), so the page then opens the app. */
 export default function AcceptInvite() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
@@ -43,12 +44,12 @@ export default function AcceptInvite() {
               <Check size={22} /> Accepted
             </h1>
             <p>
-              You accepted to become {shown.role_name} of {shown.club_name}. When the current
-              officer confirms, sign in to ClubOps with this Google account.
+              You are now {shown.role_name} of {shown.club_name}. Sign in to ClubOps with this
+              Google account to continue.
             </p>
-            <Link className="button primary" to="/login">
-              Go to sign in
-            </Link>
+            <a className="button primary" href="/">
+              Open ClubOps
+            </a>
           </>
         ) : shown.status === 'pending' ? (
           <>
@@ -57,15 +58,18 @@ export default function AcceptInvite() {
             </h1>
             <p>
               Sign in with the Google account this invitation was sent to, {shown.name}, to accept.
-              Nothing changes until the current officer confirms.
+              You take over the role as soon as you sign in.
             </p>
             {clientId ? (
               <GoogleSignIn
                 clientId={clientId}
                 pendingLabel="Accepting your invitation..."
-                onCredential={async (credential) =>
-                  setAccepted(await api.acceptInvite(token, credential))
-                }
+                onCredential={async (credential) => {
+                  const done = await api.acceptInvite(token, credential);
+                  setAccepted(done);
+                  // The server signed this person in to their new role: open the app with that session.
+                  window.location.assign('/');
+                }}
                 onSuccess={() => undefined}
               />
             ) : (

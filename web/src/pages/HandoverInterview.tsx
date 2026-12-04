@@ -282,7 +282,8 @@ function RoundForm({
   );
 }
 
-/** Hand over: invite the successor, wait for them to accept, then leave (live app only). */
+/** Hand over: invite the successor; the role changes hands when they sign in with that account (D-405). Live
+ *  app only. An invitation accepted before D-405 still shows Leave. */
 function HandOver({ record }: { record: HandoverInterview }) {
   const { api, me } = useApp();
   const action = useAction();
@@ -338,9 +339,10 @@ function HandOver({ record }: { record: HandoverInterview }) {
       <section className="panel" aria-label="Invitation sent">
         <h2>Invitation sent</h2>
         <p>
-          Waiting for {open.name} ({open.email}) to accept. {roleLabels[record.role]} stays with{' '}
-          {own ? 'you' : record.outgoing.name} until they do. You will see a notice here when they
-          accept.
+          Waiting for {open.name} ({open.email}) to sign in. {roleLabels[record.role]} stays with{' '}
+          {own ? 'you' : record.outgoing.name} until then. When they sign in with that Google
+          account, the role is theirs and {own ? 'you are' : `${record.outgoing.name} is`} signed
+          out.
         </p>
         {sentLink && (
           <p className="inline-note" role="status">
@@ -375,9 +377,9 @@ function HandOver({ record }: { record: HandoverInterview }) {
       <h2>Hand over</h2>
       <p>
         Name who takes over {roleLabels[record.role]}. They get an e-mail invitation, and may
-        already be on the cabinet (their old seat is then left vacant). Nothing changes until they
-        accept and you press Leave, so a mistyped address cannot take the role. Answers you already
-        sent are kept; unanswered questions stay open for the next officer.
+        already be on the cabinet (their old seat is then left vacant). The role changes hands when
+        they sign in with that Google account, so a mistyped address cannot take it. Answers you
+        already sent are kept; unanswered questions stay open for the next officer.
       </p>
       <div className="turnover-dates">
         <label className="field">
