@@ -1,9 +1,15 @@
 # C-26 production monitoring
 
 Grafana and Prometheus run alongside ClubOps on its existing VM. No new public
-ports or external monitoring account are needed. The live deployment was verified on 1 December 2026.
+ports or external monitoring account are needed. The original deployment was verified on 1 December 2026.
 `production-check.json` records the deployed revision, authenticated dashboard,
 real-request ingestion and observer alert firing/recovery without private data.
+
+C-72 live acceptance on 4 December is recorded in `c72-production-check.json`:
+52 widgets in six groups, every panel query successful, readable inventory and
+reports, observer up, and anonymous dashboard/API access denied. Grafana login
+responded in 0.73 seconds in that observation; this is not a latency guarantee.
+The earlier six-panel and alert firing/recovery receipt remains historical.
 
 Open https://clubops-aub-chris.swedencentral.cloudapp.azure.com/monitoring/d/clubops-production.
 Administrator credentials stay in the private host settings and local access
