@@ -506,7 +506,8 @@ class TurnoverStore:
 
     def hand_over(self, actor: Member, outgoing_id: str, name: str, email: str, now: datetime) -> AccessChange:
         """Swap one officer for their successor at once, same role, every other officer untouched (D-385).
-        The president, or the outgoing officer for their own role, may do it. The old session ends."""
+        The president, or the outgoing officer for their own role, may do it. The old session ends. A successor who
+        is already an officer of this club is upgraded: their row takes the seat, their old seat is left vacant."""
         name = _text(name, "the successor's name", 120)
         email = email.strip().lower()
         if not EMAIL_PATTERN.match(email):
@@ -518,17 +519,58 @@ class TurnoverStore:
                 raise TurnoverError(404, "No such officer to hand over from.")
             if actor.role is not Role.PRESIDENT and actor.member_id != old.member_id:
                 raise TurnoverError(403, "Only the president or the outgoing officer can hand over this role.")
-            if db.execute("SELECT 1 FROM members WHERE email = ?", (email,)).fetchone():
-                raise TurnoverError(422, "That e-mail is already on a cabinet list. Use the successor's own e-mail.")
+            existing = self._successor(db, club_id, old, email)
             known = self._club_roles(db, club_id)
-            new_id = self._new_id(db, name, set())
+            now_ms = int(time.time() * 1000)
             db.execute("DELETE FROM members WHERE member_id = ? AND club_id = ?", (old.member_id, club_id))
-            db.execute(MemberStore.INSERT, (new_id, club_id, name, email, old.role.value, old.role_key))
-            db.execute("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (old.member_id, int(time.time() * 1000)))
+            db.execute("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (old.member_id, now_ms))
+            had = frozenset[str]()
+            if existing is None:  # a new person takes the seat
+                new_id = self._new_id(db, name, set())
+                db.execute(MemberStore.INSERT, (new_id, club_id, name, email, old.role.value, old.role_key))
+            else:  # an upgrade: the officer's own row takes the seat and their old seat is vacated (no second row)
+                db.execute(
+                    "UPDATE members SET role = ?, role_key = ? WHERE member_id = ? AND club_id = ?",
+                    (old.role.value, old.role_key, existing.member_id, club_id),
+                )
+                db.execute("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (existing.member_id, now_ms))
+                before = known.get(existing.role_key)
+                had = before[2] if before is not None else frozenset()
             self._bump(db, club_id)
             found = known.get(old.role_key)
             reads = found is not None and CALENDAR_ACCESS in found[2]
-            return AccessChange((email,) if reads else (), (old.email,) if reads else ())
+            was = existing is not None and CALENDAR_ACCESS in had
+            grant = (email,) if reads and not was else ()
+            revoke = [old.email] if reads and old.email != email else []
+            if was and not reads and existing is not None:
+                revoke.append(existing.email)
+            return AccessChange(grant, tuple(revoke))
+
+    @staticmethod
+    def _successor(db: sqlite3.Connection, club_id: str, old: Member, email: str) -> Member | None:
+        """The person already on this club's cabinet who may be upgraded into ``old``'s seat, or None for a new
+        person. Refused: the same person, an adviser (change that in Cabinet), another club's member."""
+        row = db.execute(f"{MemberStore._COLUMNS} WHERE email = ?", (email,)).fetchone()
+        if row is None:
+            return None
+        found = _member(row)
+        if found.club_id != club_id:
+            raise TurnoverError(422, "That e-mail is on another club's cabinet list.")
+        if found.member_id == old.member_id:
+            raise TurnoverError(422, "That is the officer who is leaving. Name their successor.")
+        if found.role is Role.ADVISER:
+            raise TurnoverError(422, "That e-mail is the adviser's. Change the adviser in Cabinet first.")
+        if found.role_key == PRESIDENT_KEY:
+            raise TurnoverError(422, "That e-mail is the president, who cannot be moved into another seat here.")
+        return found
+
+    def check_successor(self, club_id: str, outgoing_id: str, email: str) -> None:
+        """Refuse an unusable successor e-mail before an invitation is saved (same rules as ``hand_over``)."""
+        with self._lock:
+            old = next((m for m in self._club_members(self._db, club_id) if m.member_id == outgoing_id), None)
+            if old is None:
+                raise TurnoverError(404, "No such officer to hand over from.")
+            self._successor(self._db, club_id, old, email.strip().lower())
 
     def set_president(self, club_id: str, name: str, email: str) -> dict[str, Any]:
         """Operator recovery: the club's president row now names this person (a mistaken handover), and the

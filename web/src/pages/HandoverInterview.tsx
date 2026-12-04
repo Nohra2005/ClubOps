@@ -374,9 +374,10 @@ function HandOver({ record }: { record: HandoverInterview }) {
     <section className="panel" aria-label="Hand over">
       <h2>Hand over</h2>
       <p>
-        Name who takes over {roleLabels[record.role]}. They get an e-mail invitation. Nothing
-        changes until they accept and you press Leave, so a mistyped address cannot take the role.
-        Answers you already sent are kept; unanswered questions stay open for the next officer.
+        Name who takes over {roleLabels[record.role]}. They get an e-mail invitation, and may
+        already be on the cabinet (their old seat is then left vacant). Nothing changes until they
+        accept and you press Leave, so a mistyped address cannot take the role. Answers you already
+        sent are kept; unanswered questions stay open for the next officer.
       </p>
       <div className="turnover-dates">
         <label className="field">

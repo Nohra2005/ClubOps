@@ -257,6 +257,8 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 
 ## Cabinet turnover (C-39, J-35)
 
+- An upgraded officer's old seat is left vacant, not refilled; the president adds someone to it in Cabinet. The president cannot be moved into another seat by an invitation.
+
 - Handover invitations are e-mailed from the ClubOps Gmail account (J-39). When that account cannot send, nothing is sent and the person who pressed Hand over is shown the link and the reason to pass on. An invitation link works for 7 days and any one invitation can be replaced by a newer one.
 - While the Google app is in Testing mode only listed test users can sign in. `CLUBOPS_BETA_TEST_USERS` mirrors that list by hand (the app cannot read Google's list), so an address missing from it is refused early and one missing from Google's own list still cannot sign in. Leave it empty in the final app.
 - The invited person is not on the cabinet list until the outgoing officer presses Leave, so they cannot sign in before then. If the outgoing officer never presses Leave, nothing changes.

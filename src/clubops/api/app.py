@@ -2052,8 +2052,10 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 422,
                 f"{email} is not a test user of the beta app. Ask the admin to add it in Google's test users first.",
             )
-        if members.by_email(email):
-            raise HTTPException(422, "That e-mail is already on a cabinet list. Invite an address that is not on it.")
+        try:
+            turnover.check_successor(member.club_id, outgoing.member_id, email)
+        except TurnoverError as err:
+            raise HTTPException(err.status, err.message) from None
         role_name = roles.name_of(outgoing)
         try:
             invite, token = invites.create(
