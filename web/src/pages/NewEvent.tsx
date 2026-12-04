@@ -169,6 +169,7 @@ export default function NewEvent() {
       } catch (error) {
         // The server keeps planning after the wait ends (a slow reply, a proxy cut): follow it quietly (F-723).
         if (serverMayStillBeWorking(error)) return null;
+        if (isUnconfirmedMutation(error)) setUnconfirmedAction('answer');
         throw error;
       }
     });
@@ -352,6 +353,7 @@ export default function NewEvent() {
                     return await api.continueRun(runId);
                   } catch (error) {
                     if (serverMayStillBeWorking(error)) return null;
+                    if (isUnconfirmedMutation(error)) setUnconfirmedAction('continue');
                     throw error;
                   }
                 });
