@@ -205,6 +205,7 @@ for (const integrationId of ['I01', 'I02'])
         }
         event.fields = route.request().postDataJSON().fields;
         event.revision++;
+        event.plan_outdated = true;
       } else reads++;
       await route.fulfill({ json: event });
     });
