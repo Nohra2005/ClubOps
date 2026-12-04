@@ -54,34 +54,15 @@ section.draft-card {
 }
 
 /* The WhatsApp card's announcement/reminder switch sits inside its heading. */
-.draft-card .draft-heading .filter-tabs {
-  flex-wrap: nowrap;
+.draft-heading .section-tabs {
+  width: max-content;
+  grid-template-columns: repeat(2, 1fr);
   margin: 0 0 0 auto;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
 }
-.draft-card .draft-heading .filter-tabs button {
-  justify-content: center;
-  min-height: 30px;
-  padding: 4px 12px;
-}
-.draft-card .draft-heading .filter-tabs button.selected {
-  border-color: var(--line);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
-}
-/* A narrow card gives the switch its own full row instead of a ragged second line. */
 @container draft-card (max-width: 440px) {
-  .draft-card .draft-heading .filter-tabs {
+  .draft-heading .section-tabs {
     width: 100%;
     margin: 0;
-  }
-  .draft-card .draft-heading .filter-tabs button {
-    flex: 1;
-  }
-}
-@media (pointer: coarse) {
-  .draft-card .draft-heading .filter-tabs button {
-    min-height: 44px;
   }
 }
 

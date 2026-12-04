@@ -1,9 +1,10 @@
+import SectionTabs from '../components/SectionTabs';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, CalendarDays, Check, Flag, MapPin, Plus } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { roleLabels, type EventSummary, type LateTask } from '../api/types';
-import { PageHeading, EmptyState, FilterTabs, Resource, StatusBadge } from '../components/ui';
+import { PageHeading, EmptyState, Resource, StatusBadge } from '../components/ui';
 import { useResource } from '../hooks';
 import { formatDate, formatTime } from '../lib';
 import TermArrival from '../turnover/TermArrival';
@@ -199,7 +200,7 @@ export default function Events() {
       </div>
       <LateTasks tasks={late.value ?? []} />
       <div className="events-list-toolbar">
-        <FilterTabs
+        <SectionTabs
           value={filter}
           label="Filter events"
           onChange={setFilter}

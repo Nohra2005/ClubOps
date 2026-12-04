@@ -1,3 +1,4 @@
+import SectionTabs from '../components/SectionTabs';
 import { useEffect, useState, type FormEvent, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
@@ -47,7 +48,6 @@ import {
   ApproveBar,
   EmptyState,
   ErrorNotice,
-  FilterTabs,
   Modal,
   OriginTag,
   Resource,
@@ -867,7 +867,7 @@ export default function EventDetail() {
                 )}
               </section>
             )}
-            <FilterTabs
+            <SectionTabs
               value={tab}
               onChange={(tab) => setSearch({ tab })}
               label="Event sections"
@@ -1259,7 +1259,7 @@ export default function EventDetail() {
                           type={type === 'announcement' ? whatsappKind : type}
                           switcher={
                             type === 'announcement' && (
-                              <FilterTabs
+                              <SectionTabs
                                 label="WhatsApp message type"
                                 value={whatsappKind}
                                 options={[

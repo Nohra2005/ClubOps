@@ -1,8 +1,9 @@
+import SectionTabs from '../components/SectionTabs';
 import FactValidity, { FactEndDateWarning } from '../knowledge/FactValidity';
 import DocumentActions from '../components/DocumentActions';
 import { Linkified } from '../components/Linkified';
 import { useLayoutEffect, useRef, useState } from 'react';
-import KnowledgeTabs from '../knowledge/KnowledgeTabs';
+import '../knowledge/knowledge-motion.css';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
@@ -246,7 +247,7 @@ export default function Knowledge() {
         </form>
         <span>Plain search. No AI call.</span>
       </div>
-      <KnowledgeTabs
+      <SectionTabs
         value={tab}
         label="Knowledge categories"
         onChange={(tab) => setParams({ tab, ...(query ? { q: query } : {}) })}
@@ -254,7 +255,7 @@ export default function Knowledge() {
       />
       {api.mode === 'http' && (
         <>
-          <KnowledgeTabs
+          <SectionTabs
             label="Knowledge lifetime"
             value={lifetime}
             onChange={setLifetime}

@@ -1,13 +1,7 @@
+import SectionTabs from '../components/SectionTabs';
 import { useState } from 'react';
 import { Check, Mail, RotateCw, X } from 'lucide-react';
-import {
-  EmptyState,
-  ErrorNotice,
-  FilterTabs,
-  Modal,
-  PageHeading,
-  Resource,
-} from '../components/ui';
+import { EmptyState, ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
 import { useAction, useResource } from '../hooks';
 import { Reason, useAdmin } from './AdminApp';
 import { reasonOk, shortDate, type ClubRequestRow } from './model';
@@ -39,7 +33,7 @@ export default function AdminRequests() {
         title="Club requests"
         description="People who asked to start a club. Approving makes them its president."
       />
-      <FilterTabs
+      <SectionTabs
         label="Requests"
         value={tab}
         onChange={setTab}

@@ -712,6 +712,42 @@ test('HTTP draft rejects a sent result and then accepts a matching published dra
   await expect(card).toContainText('Draft · not sent');
 });
 
+test('event sections share the row evenly and follow keyboard and history navigation', async ({
+  page,
+}) => {
+  const workspace = createWorkspace('running-club');
+  const event = workspace.events.find((item) => item.event_id === 'ev-sunset-run')!;
+  await page.route('**/api/events/ev-sunset-run', (route) => route.fulfill({ json: event }));
+  await page.route('**/api/cabinet', (route) => route.fulfill({ json: workspace.members }));
+  await page.goto('/events/ev-sunset-run?tab=approvals');
+  const sections = page.getByRole('group', { name: 'Event sections' });
+  const tasks = sections.getByRole('button', { name: /^Tasks/ });
+  await expect(tasks).toHaveAttribute('aria-pressed', 'true');
+  const widths = await sections
+    .getByRole('button')
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width));
+  expect(widths).toHaveLength(5);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+  const centerError = await tasks.evaluate((button) => {
+    const text = document.createRange();
+    text.selectNodeContents(button.firstChild!);
+    const left = text.getBoundingClientRect().left;
+    const right = button.querySelector('span')!.getBoundingClientRect().right;
+    const bounds = button.getBoundingClientRect();
+    return Math.abs((left + right) / 2 - (bounds.left + bounds.width / 2));
+  });
+  expect(centerError).toBeLessThan(1);
+  await tasks.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  const proposal = sections.getByRole('button', { name: 'Proposal' });
+  await expect(proposal).toBeFocused();
+  await expect(proposal).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/tab=proposal$/);
+  await page.goBack();
+  await expect(tasks).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('the WhatsApp card toggles between the announcement and the reminder (F-711)', async ({
   page,
 }) => {

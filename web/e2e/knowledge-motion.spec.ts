@@ -63,9 +63,7 @@ test('Knowledge labels are centered and selection glides without replacing the f
   await expect(lifetime).toBeVisible();
   expect((await lifetime.boundingBox())?.y).toBe(before?.y);
   await expect
-    .poll(() =>
-      categories.locator('.knowledge-tab-pill').evaluate((el) => el.getAnimations().length),
-    )
+    .poll(() => categories.locator('.section-tab-pill').evaluate((el) => el.getAnimations().length))
     .toBeGreaterThan(0);
   await expect(page.getByRole('heading', { name: 'Synthetic tips', exact: true })).toBeVisible();
   await expect(categories.getByRole('button', { name: 'Club tips' })).toBeFocused();
@@ -73,7 +71,7 @@ test('Knowledge labels are centered and selection glides without replacing the f
     .poll(async () => {
       return categories.evaluate((el) => {
         const selected = el.querySelector('[aria-pressed="true"]')!.getBoundingClientRect();
-        const pill = el.querySelector('.knowledge-tab-pill')!.getBoundingClientRect();
+        const pill = el.querySelector('.section-tab-pill')!.getBoundingClientRect();
         return Math.abs(selected.x - pill.x) + Math.abs(selected.width - pill.width);
       });
     })
@@ -111,7 +109,7 @@ test('rapid category changes retain the newest results and reduced motion skips 
   ).toBe('none');
   expect(
     await categories
-      .locator('.knowledge-tab-pill')
+      .locator('.section-tab-pill')
       .evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration)),
   ).toBeLessThan(0.001);
 });
