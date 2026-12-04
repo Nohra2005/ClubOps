@@ -736,3 +736,7 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Next:** Verify a repeated move on the deployed app during the next practice session.
 
 **Open questions / blockers:** A date-dependent condition written only in free text may need a cabinet review.
+
+## T-65 follow-up for the shared log IDs
+
+PRs #417 and #419 each passed CI independently. Their merge duplicated D-226 and F-465 on main. The T-65 entries and task references now use D-228 and F-467. Both duplicate-ID tests pass locally.
