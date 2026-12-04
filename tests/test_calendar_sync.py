@@ -23,6 +23,12 @@ from clubops.contracts.event import EventSpec
 from clubops.contracts.planning import Plan, PlanTask, TaskState
 
 
+@pytest.fixture(autouse=True)
+def _reminder_entries_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests prove the reminder-entry mechanism itself; the app keeps it off (D-394)."""
+    monkeypatch.setattr("clubops.calendar.sync.REMINDER_ENTRIES", True)
+
+
 class FakeGateway:
     def __init__(self) -> None:
         self.events: dict[str, dict[str, object]] = {}
@@ -409,3 +415,18 @@ def test_calendar_titles_tell_simultaneous_events_apart() -> None:
     long = event_task_title("ev-aaaaaa111111", "x" * 200, "y" * 100)
     assert len(long) == 200 and long.startswith("y" * 45 + ": ")
     assert event_task_title("ev-run-1", "Book") == "Book"
+
+
+def test_no_reminder_entries_are_written_and_an_old_one_is_removed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F-714: "Reminder: ..." entries crowded the calendars. The item stays; reminders are not written any more."""
+    gateway = FakeGateway()
+    roles = {Role.PRESIDENT: "president@example.com", Role.EVENTS: "events@example.com"}
+    sync = CalendarSync(gateway, {"math-club": "shared"})
+    item = task()
+    assert item.reminders  # the item still carries its default reminders
+    monkeypatch.setattr("clubops.calendar.sync.REMINDER_ENTRIES", True)
+    sync.sync(item, approved=True, role_emails=roles)
+    assert len(gateway.events) > 1  # before: the item plus its reminder entries
+    monkeypatch.setattr("clubops.calendar.sync.REMINDER_ENTRIES", False)
+    sync.sync(item, approved=True, role_emails=roles)
+    assert gateway.events and all(k.endswith(google_id("math-club", item.item_id)) for k in gateway.events)

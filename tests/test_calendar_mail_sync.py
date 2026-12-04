@@ -33,6 +33,12 @@ DIRECTORY = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _reminder_entries_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests prove the reminder-entry mechanism itself; the app keeps it off (D-394)."""
+    monkeypatch.setattr("clubops.calendar.sync.REMINDER_ENTRIES", True)
+
+
 def request(*, trusted: bool = True, day: date = date(2026, 12, 6), club: str = "math-club") -> DeadlineTasksRequest:
     return DeadlineTasksRequest(
         club_id=club,

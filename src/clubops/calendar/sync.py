@@ -113,6 +113,9 @@ def _reminder_body(item: CalendarItem, when: datetime) -> dict[str, object]:
     return body
 
 
+REMINDER_ENTRIES = False  # tests switch it on to keep proving the mechanism; the app never does
+
+
 class CalendarSync:
     def __init__(
         self,
@@ -141,6 +144,10 @@ class CalendarSync:
             raise ValueError("calendar sync requires an approved plan")
         if len(item.reminders) > 5:
             raise ValueError("at most five reminders are supported per item")
+        if not REMINDER_ENTRIES:
+            # No separate "Reminder: ..." entries: they crowded the calendars (D-394). The item itself stays; a
+            # reminder entry written earlier is deleted the next time the item syncs, by the loops below.
+            item = item.model_copy(update={"reminders": []})
         if self.reminder_calendars is None:
             return self._sync_cabinet(item, role_emails)
         calendar_id = self.calendars[item.club_id]

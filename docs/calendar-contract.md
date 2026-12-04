@@ -36,6 +36,8 @@ What the backend gives the calendar part, and what the calendar part does with i
 
 ## Default reminders
 
+> **Switched off (D-394, 4 Dec 2026).** Calendar sync writes no "Reminder: ..." entries; the table shows what the items still carry. A reminder entry written earlier is deleted when its item next syncs.
+
 | Item | Reminders |
 |---|---|
 | Task | 2 days before, and 08:00 on the day |
