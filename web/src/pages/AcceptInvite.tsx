@@ -17,7 +17,7 @@ export default function AcceptInvite() {
   const preview = useResource(() => api.invitePreview(token), [token]);
   const [accepted, setAccepted] = useState<InvitePreview | null>(null);
   const shown = accepted ?? preview.value;
-  const done = shown?.status === 'accepted' || shown?.status === 'done';
+  const done = shown?.status === 'done';
   return (
     <main className="login-page">
       <div className="login-art">
@@ -51,7 +51,7 @@ export default function AcceptInvite() {
               Open ClubOps
             </a>
           </>
-        ) : shown.status === 'pending' ? (
+        ) : shown.status === 'pending' || shown.status === 'accepted' ? (
           <>
             <h1>
               You're invited to become {shown.role_name} of {shown.club_name}
