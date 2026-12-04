@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { roleLabels, roles, type Role } from '../api/types';
-import type { TurnoverInput, TurnoverOfficer } from './model';
+import { localDate, type TurnoverInput, type TurnoverOfficer } from './model';
 const cabinetRoles = roles.filter((role) => role !== 'adviser');
 
 /** A club role (J-25) an incoming officer can hold; HTTP mode only. */
@@ -34,8 +34,8 @@ export default function PrepareTerm({
     () =>
       initial ?? {
         label: '',
-        start_date: '',
-        end_date: '',
+        start_date: localDate(),
+        end_date: localDate(new Date(Date.now() + 365 * 864e5)),
         officers: [blankOfficer('president')],
       },
   );
@@ -67,25 +67,6 @@ export default function PrepareTerm({
             value={input.label}
             onChange={(event) => setInput({ ...input, label: event.target.value })}
             placeholder="e.g. Spring 2027"
-          />
-        </label>
-        <label className="field">
-          <span>Starts</span>
-          <input
-            required
-            type="date"
-            value={input.start_date}
-            onChange={(event) => setInput({ ...input, start_date: event.target.value })}
-          />
-        </label>
-        <label className="field">
-          <span>Ends</span>
-          <input
-            required
-            type="date"
-            min={input.start_date}
-            value={input.end_date}
-            onChange={(event) => setInput({ ...input, end_date: event.target.value })}
           />
         </label>
       </div>

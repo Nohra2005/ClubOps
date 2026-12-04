@@ -5,7 +5,7 @@ import { roleLabels, roles, type EventSummary, type Member } from '../api/types'
 import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
 import { useAction, useResource } from '../hooks';
 import { formatDate } from '../lib';
-import { localDate, type TurnoverAction } from '../turnover/model';
+import type { TurnoverAction } from '../turnover/model';
 import { activationToken } from '../turnover/http';
 
 import PrepareTerm from '../turnover/PrepareTerm';
@@ -104,9 +104,6 @@ function TurnoverFlow() {
   const [confirmation, setConfirmation] = useState('');
   const value = state.value;
   const draft = value?.draft;
-  const today = value?.today ?? localDate();
-  const activationOpen =
-    draft?.activation_open ?? (!!draft && today >= draft.start_date && today <= draft.end_date);
   async function change(next: TurnoverAction) {
     const result = await action.run(() => api.changeTurnover(next));
     if (result.ok) {
@@ -137,10 +134,6 @@ function TurnoverFlow() {
             {value.active && (
               <section className="panel">
                 <h2>Active term: {value.active.label}</h2>
-                <p>
-                  {formatDate(value.active.start_date, true)} –{' '}
-                  {formatDate(value.active.end_date, true)}
-                </p>
                 <Roster members={value.active.members} />
                 <div className="form-actions">
                   <Link className="button primary" to="/events">
@@ -183,9 +176,6 @@ function TurnoverFlow() {
                     <h2>{draft.label}</h2>
                     <span>{draft.phase === 'ready' ? 'Ready to activate' : 'Draft'}</span>
                   </div>
-                  <p>
-                    {formatDate(draft.start_date, true)} – {formatDate(draft.end_date, true)}
-                  </p>
                   <h3>Incoming cabinet</h3>
                   <Roster members={draft.officers} />
                   <p>
@@ -264,25 +254,16 @@ function TurnoverFlow() {
                         Activation replaces the current officers and keeps a record of their
                         cabinet. Work and knowledge carry forward.
                       </p>
-                      {!activationOpen && (
-                        <p role="status">
-                          Activate between {formatDate(draft.start_date, true)} and{' '}
-                          {formatDate(draft.end_date, true)}. Dates do not activate a term
-                          automatically.
-                        </p>
-                      )}
                       <button
                         className="button primary"
-                        disabled={
-                          action.pending || events.loading || !!events.error || !activationOpen
-                        }
+                        disabled={action.pending || events.loading || !!events.error}
                         onClick={() => {
                           token.current = activationToken();
                           setConfirmation('');
                           setConfirm('activate');
                         }}
                       >
-                        {live ? 'Activate term' : 'Activate demo term'}
+                        Hand over now
                       </button>
                     </>
                   )}
@@ -295,10 +276,7 @@ function TurnoverFlow() {
                 <h2>Previous terms</h2>
                 {[...value.history].reverse().map((term) => (
                   <details key={term.id}>
-                    <summary>
-                      {term.label} · {formatDate(term.start_date, true)} –{' '}
-                      {formatDate(term.end_date, true)}
-                    </summary>
+                    <summary>{term.label}</summary>
                     <Roster members={term.members} />
                   </details>
                 ))}

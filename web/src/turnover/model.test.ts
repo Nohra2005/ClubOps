@@ -113,11 +113,10 @@ describe('C-39 synthetic term lifecycle', () => {
     ])
       expect(() => applyTurnover(ready, roster, treasurer, action)).toThrow('Only a president');
   });
-  it('dates never activate a term and activation outside its dates is rejected', () => {
+  it('activates on any day: there is no date window', () => {
     const ready = prepared();
-    expect(() => activate(ready, roster, president, '2026-12-31')).toThrow('Activate during');
-    expect(() => activate(ready, roster, president, '2027-07-01')).toThrow('Activate during');
-    expect(ready.active).toBeNull();
+    expect(activate(ready, roster, president, '2026-12-31').state.active).not.toBeNull();
+    expect(activate(ready, roster, president, '2030-07-01').state.active).not.toBeNull();
   });
   it('cancels a pending draft without replacing the cabinet', () => {
     const ready = prepared();
@@ -130,15 +129,8 @@ describe('C-39 synthetic term lifecycle', () => {
     expect(next.state.active).toBeNull();
     expect(next.members).toEqual(roster);
   });
-  it('keeps a real history across terms and rejects overlapping dates', () => {
+  it('keeps a real history across terms, even for a same-day second handover', () => {
     const first = activate(prepared());
-    expect(() =>
-      applyTurnover(first.state, first.members, first.members[0], {
-        kind: 'save',
-        revision: first.state.revision,
-        input: input(),
-      }),
-    ).toThrow('after the active term');
     const secondInput = {
       ...input(),
       label: 'Next example term',
