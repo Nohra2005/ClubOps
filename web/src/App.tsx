@@ -264,12 +264,18 @@ function NotFound() {
 export default function App() {
   return (
     <BrowserRouter useTransitions={false}>
-      <AppProvider>
-        <Routes>
+      <Routes>
+        <Route path="/accept-invite" element={<AcceptInvite />} />
+        <Route
+          element={
+            <AppProvider>
+              <Outlet />
+            </AppProvider>
+          }
+        >
           <Route path="/login" element={<Login />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/admin/*" element={<AdminApp />} />
-          <Route path="/accept-invite" element={<AcceptInvite />} />
           <Route element={<Shell />}>
             <Route index element={<Navigate to="/events" replace />} />
             <Route path="events" element={<Events />} />
@@ -288,8 +294,8 @@ export default function App() {
             <Route path="setup" element={<Setup />} />
             <Route path="*" element={<NotFound />} />
           </Route>
-        </Routes>
-      </AppProvider>
+        </Route>
+      </Routes>
     </BrowserRouter>
   );
 }

@@ -376,11 +376,11 @@ Reference documents:
 ### T-65 Hand over by invitation
 
 - Owner: tatiana
-- Status: done
+- Status: doing
 - Needs: none
-- What: Hand over e-mails an accept link; the role changes only after the invitee accepts with Google and the outgoing officer presses Leave (F-392, D-397). Operator routes for the developer dashboard.
-- Acceptance test: tests/test_handover_invites.py
-- Done when: a mistyped address cannot take a role and the outgoing officer keeps access until Leave.
+- What: Hand over e-mails a public accept link. The role transfers when the invitee verifies the invited Google address, and the successor gets a workspace session. A current invitation takes precedence over an earlier club request on Login (D-227, D-226, F-465).
+- Acceptance test: tests/test_handover_invites.py and web/e2e/turnover-live.spec.ts
+- Done when: a signed-out recipient can open the invite, take the role and enter the workspace, and a different Google account cannot take the role.
 
 ## Christophe: frontend
 

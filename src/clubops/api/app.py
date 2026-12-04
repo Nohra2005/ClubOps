@@ -18,6 +18,7 @@ import logging
 import os
 import re
 import threading
+import time
 import uuid
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, asynccontextmanager, contextmanager
@@ -756,9 +757,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     inbox_feature = requires(perms.INBOX)
 
     def set_session(response: Response, member_id: str, club_id: str) -> None:
+        # Issued after any session floor of this person, even one set in this same millisecond by a handover that
+        # this sign-in completed (D-227): ``signed_in`` refuses sessions issued at or before the floor.
+        floor = members.session_floor(member_id) if club_id else 0
         response.set_cookie(
             SESSION_COOKIE,
-            sign_session(config.session_secret, member_id, club_id),
+            sign_session(config.session_secret, member_id, club_id, max(time.time(), (floor + 1) / 1000)),
             max_age=SESSION_SECONDS,
             httponly=True,
             secure=config.cookie_secure,
@@ -803,26 +807,49 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(501, "Google sign-in is not set up yet.")
         return google_email(credential, config.google_client_id, google_transport)
 
+    def invited_session(
+        email: str, seat: Member | None, response: Response, background: BackgroundTasks
+    ) -> dict[str, Any] | None:
+        """Someone signs in with an address a handover invitation was sent to, a new person or an officer being
+        upgraded: the handover completes now, the outgoing officer is signed out, and they are signed in to the new
+        role (D-227). None when no invitation is open. An officer whose invitation can no longer complete still
+        signs in to their current seat."""
+        found = invites.open_for(email, clock())
+        if found is None:
+            return None
+        try:
+            return complete_invite(found, response, background)
+        except HTTPException:
+            if seat is None:
+                raise
+            return None
+
     @app.post("/api/auth/google")
-    def google_sign_in(body: GoogleBody, response: Response) -> dict[str, Any]:
+    def google_sign_in(body: GoogleBody, response: Response, background: BackgroundTasks) -> dict[str, Any]:
         email = verified_email(body.credential)
         if email:
             picked = pick_role(email, body.as_)
             if picked is not None:
                 return picked(response)
         member = seat_of(email) if email else None
+        invited = invited_session(email, member, response, background) if email else None
+        if invited is not None:
+            return invited
         if member is None:
             raise HTTPException(403, "This account is not on a club's cabinet list. Ask your president to add you.")
         return start_session(response, member)
 
     @app.post("/api/auth/dev")
-    def dev_sign_in(body: DevBody, response: Response) -> dict[str, Any]:
+    def dev_sign_in(body: DevBody, response: Response, background: BackgroundTasks) -> dict[str, Any]:
         if not config.dev_login:
             raise HTTPException(404, "Not found.")
         picked = pick_role(body.email, body.as_)
         if picked is not None:
             return picked(response)
         member = seat_of(body.email)
+        invited = invited_session(body.email, member, response, background)
+        if invited is not None:
+            return invited
         if member is None:
             raise HTTPException(403, "No member with this e-mail.")
         return start_session(response, member)
@@ -1866,8 +1893,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     @app.post("/api/clubs/requests/mine")
     def my_club_request(body: MyRequestBody) -> dict[str, Any]:
-        """The requester's own latest request: status, club name and the rejection reason (J-38). Nothing else."""
-        found = club_requests.latest_for(requester_email(body.credential, body.email))
+        """Login fallback for club requests. An active handover takes priority over an earlier request."""
+        email = requester_email(body.credential, body.email)
+        if invites.open_for(email, clock()) is not None:
+            raise HTTPException(404, "No club request applies to this sign-in.")
+        found = club_requests.latest_for(email)
         if found is None:
             raise HTTPException(404, "No club request for this account.")
         return {"status": found.status, "club_name": found.club_name, "reason": found.reason}
@@ -2091,8 +2121,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         request: Request,
         member: Member = Depends(chat),  # noqa: B008
     ) -> dict[str, Any]:
-        """The outgoing officer (or the president) invites the successor. Nothing changes hands yet: the successor
-        must accept by e-mail link, then the outgoing officer presses Leave (see ``invites.py``)."""
+        """The outgoing officer (or the president) invites the successor. Nothing changes hands yet: the role changes
+        hands when the successor signs in with the invited Google account (D-227, see ``invites.py``)."""
         with club(member.club_id) as (_, _, _, api):
             row = next((r for r in api.interviews() if r["interview_id"] == body.interview_id), None)
         if row is None or row["role"] != role.value:
@@ -2161,26 +2191,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         except InviteError as err:
             raise invite_failed(err) from None
 
-    @app.post("/api/handover-invites/{invite_id}/leave")
-    def invite_leave(
-        invite_id: str,
-        background: BackgroundTasks,
-        member: Member = Depends(chat),  # noqa: B008
-    ) -> dict[str, Any]:
-        """After the successor accepted: the role changes hands now and the outgoing officer's session ends."""
-        found = invite_for(member, invite_id)
-        if found["status"] != "accepted":
-            raise HTTPException(409, "The successor has not accepted yet.")
-        try:
-            invites.set_status(invite_id, "done", only_from=("accepted",))  # claim it: a double click swaps once
-        except InviteError as err:
-            raise invite_failed(err) from None
-        try:
-            change = turnover.hand_over(member, found["outgoing_id"], found["name"], found["email"], clock())
-        except TurnoverError as err:
-            invites.set_status(invite_id, "accepted", only_from=("done",))
-            raise HTTPException(err.status, err.message) from None
-        with club(member.club_id) as (_, _, _, api):
+    def record_successor(found: dict[str, Any]) -> None:
+        """The handover interview names who took the role, for Review and the role reference."""
+        with club(found["club_id"]) as (_, _, _, api):
             row = next((r for r in api.interviews() if r["interview_id"] == found["interview_id"]), None)
             if row is not None:
                 api.save_interview(
@@ -2191,8 +2204,49 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     },
                     expected_revision=row["revision"],
                 )
+
+    def hand_over_invite(actor: Member, found: dict[str, Any], background: BackgroundTasks) -> None:
+        """Claim the invitation, then swap the role. A refused swap puts the invitation back as it was."""
+        try:
+            previous = invites.claim(found["invite_id"], clock())  # a double click or two sign-ins swap once
+        except InviteError as err:
+            raise invite_failed(err) from None
+        try:
+            change = turnover.hand_over(actor, found["outgoing_id"], found["name"], found["email"], clock())
+        except TurnoverError as err:
+            invites.set_status(found["invite_id"], previous, only_from=("done",))
+            raise HTTPException(err.status, err.message) from None
+        record_successor(found)
         if change.grant or change.revoke:
-            turnover_access(member.club_id, change, background)
+            turnover_access(found["club_id"], change, background)
+
+    def complete_invite(found: dict[str, Any], response: Response, background: BackgroundTasks) -> dict[str, Any]:
+        """The invited person proved the invited address (D-227): the role changes hands now, with no second
+        confirmation, the outgoing officer's session ends, and the successor is signed in."""
+        if found["status"] != "done":
+            outgoing = members.get(found["outgoing_id"])
+            if outgoing is None or outgoing.club_id != found["club_id"]:
+                raise HTTPException(
+                    409, "The officer this invitation replaces is no longer on the cabinet. Ask for a new invitation."
+                )
+            hand_over_invite(outgoing, found, background)
+        member = members.by_email(found["email"])
+        if member is None or member.club_id != found["club_id"]:
+            raise HTTPException(409, "The cabinet changed since this invitation. Ask for a new one.")
+        return start_session(response, member)
+
+    @app.post("/api/handover-invites/{invite_id}/leave")
+    def invite_leave(
+        invite_id: str,
+        background: BackgroundTasks,
+        member: Member = Depends(chat),  # noqa: B008
+    ) -> dict[str, Any]:
+        """An invitation accepted before D-227 (still waiting for Leave): the role changes hands now and the
+        outgoing officer's session ends. Newer invitations complete when the successor signs in."""
+        found = invite_for(member, invite_id)
+        if found["status"] != "accepted":
+            raise HTTPException(409, "The successor has not accepted yet.")
+        hand_over_invite(member, found, background)
         return {"left": True, "session_ended": member.member_id == found["outgoing_id"]}
 
     @app.get("/api/handover-invites/preview")
@@ -2210,8 +2264,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         }
 
     @app.post("/api/handover-invites/accept")
-    def invite_accept(body: AcceptInviteBody) -> dict[str, Any]:
-        """Public: the invitee proves the invited address with Google. Only that account can accept."""
+    def invite_accept(body: AcceptInviteBody, response: Response, background: BackgroundTasks) -> dict[str, Any]:
+        """Public: the invitee proves the invited address with Google. Only that account can accept, and accepting
+        hands the role over at once and signs them in (D-227)."""
         try:
             dev = (
                 body.credential.removeprefix("dev:")
@@ -2221,11 +2276,12 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             found = invites.accept(body.token, dev or verified_email(body.credential), clock())
         except InviteError as err:
             raise invite_failed(err) from None
+        complete_invite(found, response, background)
         return {
             "role_name": found["role_name"],
             "club_name": club_title(found["club_id"]),
             "name": found["name"],
-            "status": found["status"],
+            "status": "done",
         }
 
     @app.get("/api/operator/handover-invites")
