@@ -324,7 +324,8 @@ export type ChatReply =
       look_in?: string | null;
       fallback?: boolean;
     }
-  | { kind: 'learned'; text: string; review_id: string };
+  | { kind: 'learned'; text: string; review_id: string }
+  | { kind: 'chat'; text: string };
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';

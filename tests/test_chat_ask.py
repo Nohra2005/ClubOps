@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 import pytest
 
@@ -32,7 +33,11 @@ class FakeModel:
         self.budget: Budget | None = None
         self.max_tokens = 0
 
-    def complete(self, request: object, output: object, budget: Budget) -> tuple[Answer, Usage]:
+    def complete(self, request: object, output: object, budget: Budget) -> tuple[Any, Usage]:
+        if getattr(output, "__name__", "") == "Smalltalk":  # the greeting check: these tests ask real questions
+            from clubops.chat.ask import Smalltalk
+
+            return Smalltalk(greeting=False), Usage()
         self.called = True
         self.user = request.user  # type: ignore[attr-defined]
         self.budget = budget
@@ -191,3 +196,40 @@ def test_the_chatbot_reads_the_contact_of_a_club_fact() -> None:
     ask(question(text="Who do we call about water?"), FakeStore([fact]), model)  # type: ignore[arg-type]
     [sent] = json.loads(model.user)["facts"]
     assert sent["contact"] == "Rami Synthetic (events), rami@example.com, +961 76 123 456"
+
+
+class SmalltalkModel:
+    """Answers the small-talk call with a scripted verdict."""
+
+    def __init__(self, greeting: bool, reply: str = "") -> None:
+        from clubops.chat.ask import Smalltalk
+
+        self.verdict = Smalltalk(greeting=greeting, reply=reply)
+
+    def complete(self, request: object, output: object, budget: Budget) -> tuple[object, Usage]:
+        budget.check()
+        budget.charge(Usage())
+        return self.verdict, Usage()
+
+
+def test_a_greeting_gets_a_friendly_reply_not_i_dont_know() -> None:
+    """F-712: "Hi!" in Chat answered "I don't know this yet"."""
+    from clubops.chat.ask import smalltalk
+
+    budget = Budget(max_usd=Decimal("0.05"), max_steps=2)
+    reply = smalltalk("Hi!", SmalltalkModel(True, "Hi! Ask me about your club's rules."), budget)  # type: ignore[arg-type]
+    assert reply == "Hi! Ask me about your club's rules."
+
+
+def test_a_question_is_never_taken_for_a_greeting_and_a_failed_call_changes_nothing() -> None:
+    from clubops.chat.ask import smalltalk
+
+    budget = Budget(max_usd=Decimal("0.05"), max_steps=2)
+    assert smalltalk("How many members?", SmalltalkModel(False), budget) is None  # type: ignore[arg-type]
+    assert smalltalk("hello", SmalltalkModel(True, "  "), budget) is None  # type: ignore[arg-type]
+
+    class Broken:
+        def complete(self, *_: object) -> None:
+            raise CapabilityError(ErrorCode.MALFORMED_MODEL_OUTPUT, "bad")
+
+    assert smalltalk("hello", Broken(), budget) is None  # type: ignore[arg-type]

@@ -6,6 +6,7 @@ Status: **decided** · **proposed** (awaiting the owner's confirmation) · **sup
 
 | # | Date | Decision | Alternatives considered | Why | Status |
 |---|---|---|---|---|---|
+| D-392 | 2026-12-04 | A greeting in Chat is recognised by the model, not by a word list or a length rule. Only when the chat has no verified answer, one extra cheap call classifies the message and writes the friendly reply; the call may spend at most 2 steps of the usual $0.05 cap. | A list of greeting words; a longer length rule | The project rule: the model judges, code checks only shape. Real questions never reach a reply with facts, because the reply is only used when the model says it is small talk. | decided | Tatiana (4 Dec) |
 | D-01 | 2026-10-12 | One OpenAI-compatible model client over `httpx`, provider set by configuration | A provider SDK; a framework (LangChain etc.) | Minimal dependencies; switch provider without code changes | decided |
 | D-02 | 2026-10-12 | Model calls run in `replay` mode by default; `record` and `live` on request | Always live | Free, reproducible results without API keys (brief: reproducibility) | decided |
 | D-03 | 2026-10-12 | Free model tier for synthetic data; a cheap paid provider that does not train on inputs for real club data | One provider for everything | Cost limit set by the owner; real chats must not be used for training | decided |

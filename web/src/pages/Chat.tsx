@@ -33,6 +33,10 @@ function Reply({ reply, id }: { reply: ChatReply; id: string }) {
     <div className="reply-content">
       {reply.kind === 'unknown' ? (
         <NotSure compactLinks ask={reply.ask} lookIn={reply.look_in} explanation={reply.text} />
+      ) : reply.kind === 'chat' ? (
+        <p>
+          <Linkified text={reply.text} compact />
+        </p>
       ) : reply.kind === 'learned' ? (
         <div className="learned-card">
           <CheckCheck size={18} />

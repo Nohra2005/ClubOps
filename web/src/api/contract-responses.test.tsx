@@ -118,6 +118,13 @@ describe('published 0.2.0 contract responses', () => {
     expect(
       readAnswer({ kind: 'learned', text: 'Proposed for review.', review_id: 'review-example' }),
     ).toEqual({ kind: 'learned', text: 'Proposed for review.', review_id: 'review-example' });
+    // F-712: a greeting is answered like one, not as "I don't know"
+    expect(
+      readAnswer({ kind: 'chat', known: false, text: 'Hi! Ask me anything.', basis: 'none' }),
+    ).toEqual({
+      kind: 'chat',
+      text: 'Hi! Ask me anything.',
+    });
     expect(() =>
       readAnswer({
         kind: 'answer',

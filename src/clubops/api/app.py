@@ -79,6 +79,7 @@ from clubops.calendar.items import cancel_items, event_items, impact_form_item
 from clubops.calendar.service import CalendarService, CalendarSettings, ConnectError, settings_from_env
 from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.ask import ask as ask_question
+from clubops.chat.ask import smalltalk
 from clubops.config import _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
 from clubops.contracts.calendar import CalendarItem
@@ -2220,11 +2221,15 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 basis="none",
                 ask=AskWho(who="Your president"),
             ).model_dump(mode="json") | {"kind": "unknown"}
-        one_call = Budget(max_usd=Decimal("0.05"), max_steps=1)
-        with metered(member.club_id, "ask", one_call) as budget, club(member.club_id) as (store, _, _, _):
+        two_calls = Budget(max_usd=Decimal("0.05"), max_steps=2)
+        with metered(member.club_id, "ask", two_calls) as budget, club(member.club_id) as (store, _, _, _):
             answer = ask_question(
                 AskRequest(club_id=member.club_id, question=body.text, as_of=today()), store, model_client(), budget
             )
+            if not answer.known:  # a greeting is answered like one (F-712); one more cheap call at most
+                friendly = smalltalk(body.text, model_client(), budget)
+                if friendly:
+                    return {"kind": "chat", "known": False, "text": friendly, "basis": "none", "citations": []}
         with club(member.club_id) as (store, _, _, _):
             out = answer.model_dump(mode="json")
             out["kind"] = "answer" if answer.known else "unknown"
