@@ -1,4 +1,4 @@
-# Developer dashboard: spec notes from the calendar clean-up (D-397)
+# Developer dashboard: spec notes from the calendar clean-up (D-400)
 
 - Action "Clean up club calendar": calls `POST /api/calendar/clean-up` for a club and shows `{reminders, orphans, kept}`. It is safe to repeat.
 - Show per club: ClubOps-made entries on Google (kept / reminders / orphans), last clean-up time, and a count of entries per day above 10, since a day with 40 entries is unreadable.
