@@ -704,6 +704,48 @@ test('HTTP draft rejects a sent result and then accepts a matching published dra
   await expect(card).toContainText('Draft · not sent');
 });
 
+test('the WhatsApp card toggles between the announcement and the reminder (F-711)', async ({
+  page,
+}) => {
+  const workspace = createWorkspace('running-club');
+  const event = workspace.events.find((item) => item.event_id === 'ev-sunset-run')!;
+  event.drafts = {};
+  event.agent_run = undefined;
+  const asked: string[] = [];
+  await page.route('**/api/cabinet', (route) => route.fulfill({ json: workspace.members }));
+  await page.route('**/api/events/ev-sunset-run', (route) => route.fulfill({ json: event }));
+  await page.route('**/api/events/ev-sunset-run/drafts/reminder', (route) => {
+    asked.push('reminder');
+    const body = 'A synthetic reminder for human review.';
+    event.drafts.reminder = { type: 'reminder', text: body, state: 'draft' };
+    return route.fulfill({
+      json: {
+        event_id: event.event_id,
+        draft_type: 'reminder_message',
+        template_version: 'synthetic-1',
+        body,
+        based_on: [],
+        subject: null,
+        state: 'draft',
+      },
+    });
+  });
+  await page.goto('/events/ev-sunset-run?tab=drafts');
+  await expect(
+    page.getByRole('heading', { name: 'WhatsApp announcement', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('group', { name: 'WhatsApp message type' })
+    .getByRole('button', { name: 'Reminder', exact: true })
+    .click();
+  const card = page
+    .locator('.draft-card')
+    .filter({ has: page.getByRole('heading', { name: 'Reminder message', exact: true }) });
+  await card.getByRole('button', { name: 'Write draft', exact: true }).click();
+  await expect(card.getByRole('textbox')).toHaveValue('A synthetic reminder for human review.');
+  expect(asked).toEqual(['reminder']);
+});
+
 test('draft tone is sent, kept for a rewrite, and a tone change alone can rewrite (F-639)', async ({
   page,
 }) => {
