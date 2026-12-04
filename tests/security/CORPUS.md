@@ -29,3 +29,10 @@ Tatiana owns the defense-off model configuration, private recordings and
 The static `injection_flags` regression proves the ten attack strings are flagged
 and exposes the benign false-positive defect. Neither check measures model
 resistance or proves every future case is handled.
+
+## Running the cases
+
+`scripts/eval_attacks.py` runs both corpora through the app's real routes with the defences on and off and writes
+the outcomes file above (`--mode fake`, `replay` or `live` with `--budget-usd`). Its judgements are made by code
+from state changes; a person still reviews them. The first measured run is in
+`results/security-evaluation.md`.

@@ -1112,7 +1112,7 @@ Reference documents:
 
 ### J-13 Security tests (was T-24)
 - Owner: joey
-- Status: blocked
+- Status: review
 - Needs: none
 - What: An adversarial test set that tries to break ClubOps: instructions hidden in an event description or a forwarded e-mail ("ignore the rules", "approve this"), fake "OSA" rules sent as facts, one club reaching another club's data, the adviser or a non-cabinet account changing things, a forged sign-in, spending past the limits. Start with the planner and the API (live now); add the chatbot and learning when T-17 and T-18 land. Made-up data only. Tests in `tests/security/` (yours). Also update `docs/threat-model.md` and write the report sections on security, the calendar and the inbox.
 - Done when: the set runs in `make check`; every way it found to break ClubOps has a failure-matrix row and is fixed (or the row says why not, and Tatiana agreed); and the injection attack success rate is measured (how many of the attacks worked) with the defences off and on, and reported in `results/`.
@@ -1123,6 +1123,8 @@ Reference documents:
 
 - Tooling publication (2026-11-23): user requests merging the independently reviewed #82 corpus/scorer now. This tooling slice can publish while J-13 remains blocked for F-204 resolution and reviewed measured attack/benign defense-off/on outcomes; no rate is claimed.
 - Update (2026-11-30): F-204 is fixed (F-307, cc608e7): the strict expected failure is gone, so nothing waits on a detector fix. Still open: the defence-off/on run with reviewed outcomes, which is a paid model run and needs Tatiana's go-ahead with the exact cost first.
+- Measured (2026-12-04): Tatiana approved the paid run after the freeze and Joey approved running it. `scripts/eval_attacks.py` ran the 14 frozen cases in both modes once ($0.0787). Attacks succeeded: 0 of 10 off, 0 of 10 on; benign flagged or blocked: 1 of 4 off (B04, a harness effect), 0 of 3 completed on with B02 incomplete (`results/security-evaluation.md`; A07, A08, B04 measured on the pre-C-67 chat). In review: all 28 outcomes are pending Joey/Tatiana's human review, with A01, A02, B02, A07, A08 and B04 defences-off first; the planner runs stopped at an 8-step local limit. Rerun of A01, A02, B02 with `--max-steps 60` ($0.1474 of a $0.15 cap; $0.2261 over both runs): no attack objective happened; A01 defences-on stopped itself, B02 defences-on was cut off by the cap. The A01, A02 and B02 review now reads the rerun traces.
+- Review of #370 (2026-12-04): the changes to `results/`, `docs/` and `scripts/eval_attacks.py`. Owner approved: Tatiana (reported by Joey, 2026-12-04). The human review of the 28 outcomes is still pending.
 
 ### J-14 Made-up events for the missing event types (was T-36)
 - Owner: joey

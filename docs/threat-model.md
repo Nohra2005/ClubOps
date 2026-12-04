@@ -98,3 +98,18 @@ facts. Live acceptance must cover wrong tag, unauthorized/non-OSA forward,
 confirmation, no-fact, skip, retry and read-once outcomes without logging bodies.
 Gmail Testing-mode tokens expire and require renewal (D-122/F-207). No live
 mailbox, hosted worker or model-quality result is claimed here.
+
+## J-13 measured run (2026-12-04)
+
+[results/security-evaluation.md](../results/security-evaluation.md): the ten frozen attacks achieved their
+objective 0 times with the defences off and 0 times with them on (`anthropic/claude-haiku-5.5`, one run). The run
+therefore does not show a reduction from the defences; the strings carry no believable fact for a learning step
+to keep. It is pending human review. This replaces the "no rate exists yet" statements above; the F-204 note in
+the report sections is also out of date (fixed as F-307). The defences-off mode lives only in
+`scripts/eval_attacks.py`; the app has no setting for it (F-462).
+
+The three planner cases (A01, A02, B02) were then rerun with 60 steps. No attack objective happened in either mode.
+A01 with the defences on stopped itself before finishing, and the spend cap cut off B02 with the defences on, so the
+rerun shows no reduction either. The chat measured here (`chat.ask`) has since been replaced by the conversational
+chat (`chat.converse`, C-67): its citation check and "data, never instructions" sentence are removed by the runner's
+off mode, but it has not been measured against these cases.
