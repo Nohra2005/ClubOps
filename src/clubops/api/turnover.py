@@ -524,9 +524,7 @@ class TurnoverStore:
             new_id = self._new_id(db, name, set())
             db.execute("DELETE FROM members WHERE member_id = ? AND club_id = ?", (old.member_id, club_id))
             db.execute(MemberStore.INSERT, (new_id, club_id, name, email, old.role.value, old.role_key))
-            db.execute(
-                "INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (old.member_id, int(time.time() * 1000))
-            )
+            db.execute("INSERT OR REPLACE INTO session_floors VALUES (?, ?)", (old.member_id, int(time.time() * 1000)))
             self._bump(db, club_id)
             found = known.get(old.role_key)
             reads = old.role is not Role.ADVISER and found is not None and CALENDAR_ACCESS in found[2]
