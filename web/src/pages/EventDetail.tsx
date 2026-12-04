@@ -1118,16 +1118,7 @@ export default function EventDetail() {
                   </details>
                 )}
                 <div className="draft-grid">
-                  {(
-                    [
-                      'announcement',
-                      'reminder',
-                      'sponsor_email',
-                      'instagram',
-                      'poster',
-                      'expense',
-                    ] as DraftType[]
-                  )
+                  {(['announcement', 'sponsor_email', 'instagram', 'expense'] as DraftType[])
                     .filter((type) => !hiddenDrafts.some((h) => h.type === type))
                     .map((type) =>
                       type === 'expense' ? (
