@@ -192,7 +192,7 @@ test('live Settings shows no demo-only forwarding panel, and the inbox link open
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Forwarding setup' })).toHaveCount(0);
   await expect(page.getByText('not available on this server')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'OSA email inbox' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Manual email notes' })).toHaveAttribute(
     'href',
     '#inbox',
   );
