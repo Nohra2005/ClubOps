@@ -101,6 +101,15 @@ class ChatThreads:
                 db.execute("DELETE FROM messages WHERE thread_id = ?", (thread_id,))
         return bool(found)
 
+    def move(self, thread_id: str, club_id: str, member_id: str, event_id: str | None) -> bool:
+        """File the member's own conversation under an event (or back under General). False if it is not theirs."""
+        with closing(self._connect()) as db, db:
+            moved = db.execute(
+                "UPDATE threads SET event_id = ? WHERE id = ? AND club_id = ? AND member_id = ?",
+                (event_id, thread_id, club_id, member_id),
+            ).rowcount
+        return moved > 0
+
     def append(self, thread_id: str, turns: list[tuple[str, str, dict[str, Any] | None]], now: datetime) -> None:
         """Add (role, text, reply) turns in order. The caller has already checked the thread is the member's."""
         with closing(self._connect()) as db, db:

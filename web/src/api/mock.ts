@@ -112,6 +112,21 @@ const setupQuestions = [
 ];
 
 /** Friendly replies for greetings and small talk; anything about the club still needs a record. */
+/** The one event whose title words a question uses most (at least one word of 3+ letters), if unambiguous. */
+function eventNamedIn<T extends { title: string }>(events: T[], question: string): T | undefined {
+  const words = new Set(question.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
+  const scored = events
+    .map((event) => ({
+      event,
+      score: (event.title.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).filter((w) => words.has(w))
+        .length,
+    }))
+    .filter((row) => row.score > 0)
+    .sort((a, b) => b.score - a.score);
+  if (!scored.length || scored[1]?.score === scored[0].score) return undefined;
+  return scored[0].event;
+}
+
 function smallTalk(text: string, firstName: string): ChatReply | undefined {
   const t = text
     .trim()
@@ -794,8 +809,21 @@ export function createMockTransport(
       const eventDetail = thread.event_id ? findEvent(data, thread.event_id) : undefined;
       const earlier = thread.messages;
       const previous = earlier.at(-1)?.reply;
+      // C-69: a General question that names one event is answered from it, with an offer to move the chat.
+      const meant = thread.event_id ? undefined : eventNamedIn(data.events, text);
+      const fromMeant = meant ? answerFromEvent(meant, text, earlier) : undefined;
       let reply: ChatReply | undefined =
         (eventDetail ? answerFromEvent(eventDetail, text, earlier) : undefined) ??
+        (meant && fromMeant
+          ? ({
+              kind: 'chat',
+              known: false,
+              basis: 'none',
+              citations: [],
+              text: `If you mean ${meant.title}: ${fromMeant.text}`,
+              suggested_event: { event_id: meant.event_id, title: meant.title },
+            } satisfies ChatReply)
+          : undefined) ??
         smallTalk(text, firstName);
       if (
         !reply &&
@@ -883,6 +911,20 @@ export function createMockTransport(
         }));
     } else if (/^\/chat\/threads\/[^/]+$/.test(path) && method === 'GET') {
       result = findThread(loadThreads(), path.split('/')[3]);
+    } else if (/^\/chat\/threads\/[^/]+$/.test(path) && method === 'PATCH') {
+      const store = loadThreads();
+      const found = findThread(store, path.split('/')[3]);
+      const target = typeof body.event_id === 'string' && body.event_id ? body.event_id : null;
+      if (target) findEvent(data, target);
+      found.event_id = target;
+      storage.setItem(threadsKey, JSON.stringify(store));
+      result = {
+        id: found.id,
+        title: found.title,
+        event_id: found.event_id,
+        updated_at: found.updated_at,
+        messages: found.messages.length,
+      };
     } else if (/^\/chat\/threads\/[^/]+$/.test(path) && method === 'DELETE') {
       const store = loadThreads();
       const found = findThread(store, path.split('/')[3]);

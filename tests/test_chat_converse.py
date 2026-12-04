@@ -153,3 +153,23 @@ def test_an_unknown_reply_fits_the_web_app_limits() -> None:
     assert long.look_in is not None and len(long.look_in) == 200
     short = check(ConverseReply(kind="unknown", text="Not in the records.", ask_who="a"), [])
     assert short.ask_who == "Club president"
+
+
+def test_an_event_the_model_names_must_be_one_of_the_clubs_events() -> None:
+    """C-69 (F-557): a General question about an event names it only if it is in the list the app sent."""
+    reply = ConverseReply(kind="chat", text="If you mean the Spring Run: it starts at 7.", about_event="evt-spring")
+    assert check(reply, [], {"evt-spring", "evt-gala"}).about_event == "evt-spring"
+    assert check(reply, [], {"evt-gala"}).about_event is None
+    assert check(reply, []).about_event is None
+    invented = ConverseReply(kind="answer", text="It is at 7.", citations=["nope"], basis="verified", about_event="x")
+    assert check(invented, [], {"x"}).kind == "unknown"  # an invented citation is still refused
+
+
+def test_general_chat_sends_the_club_events_as_data() -> None:
+    model = FakeConverseModel(ConverseReply(kind="chat", text="It starts at 7.", about_event="evt-spring"))
+    events = [
+        {"id": "evt-spring", "title": "Spring Run", "start": "2026-12-10T07:00:00", "venue": None, "open_tasks": []}
+    ]
+    result = turn(model, events=events)
+    assert json.loads(model.user)["events"][0]["title"] == "Spring Run"
+    assert result.about_event == "evt-spring" and result.kind == "chat"

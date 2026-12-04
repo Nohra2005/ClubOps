@@ -7,6 +7,7 @@ import { PageHeading, EmptyState, FilterTabs, Resource, StatusBadge } from '../c
 import { useResource } from '../hooks';
 import { formatDate, formatTime } from '../lib';
 import TermArrival from '../turnover/TermArrival';
+import { activePlanKey, readActivePlan } from './NewEvent';
 
 function HandoverNotice() {
   const { api, me } = useApp();
@@ -117,6 +118,7 @@ function LateTasks({ tasks }: { tasks: LateTask[] }) {
 export default function Events() {
   const { api, me, hasFeature } = useApp();
   const canEdit = hasFeature('plan_events');
+  const activePlan = readActivePlan(activePlanKey(me.club.id, me.user.member_id));
   const events = useResource(() => api.events(), [api]);
   const late = useResource(() => api.lateTasks(), [api]);
   const [filter, setFilter] = useState('all');
@@ -155,6 +157,20 @@ export default function Events() {
           )
         }
       />
+      {canEdit && activePlan.run && (
+        <div className="notice" role="status">
+          <div>
+            <strong>A plan is in progress.</strong>
+            <p>It keeps running while you are elsewhere. Pick it up where you left it.</p>
+            <Link
+              to={`/events/new?run=${encodeURIComponent(activePlan.run)}${activePlan.approve ? `&approve=${encodeURIComponent(activePlan.approve)}` : ''}`}
+              className="button small"
+            >
+              Continue planning
+            </Link>
+          </div>
+        </div>
+      )}
       {me.role !== 'adviser' && <HandoverNotice />}
       <TermArrival events={events} />
       <div className="events-overview">

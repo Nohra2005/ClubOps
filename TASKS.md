@@ -929,6 +929,14 @@ Reference documents:
 - What: Reconcile Tatiana's UX audit with current main; isolate this work from C-62, #364 and #366; user authorized outstanding web/backend/calendar fixes across ownership boundaries.
 - Done when: Scoped fixes have regression evidence and checks; audit dispositions and remaining ownership dependencies are recorded in the web handoff and PR.
 
+### C-69 Chat recognises events asked about in General
+
+- Owner: christophe
+- Status: done
+- Needs: C-67
+- What: A General chat question about one of the club's events is answered from that event's details ("If you mean ..."), and the reply offers to move the conversation under that event or keep it in General. The "Who might know" line under an unknown reply is a small muted caption. User authorized the backend chat changes (4 Dec), as for C-67.
+- Done when: "What time does the 5km run start?" in General is answered from the event and offers the move; moving files and opens the conversation under the event; an event ID the model invents is never offered; only the owner can move a conversation, and only to their own club's event (F-557).
+
 ### C-68 Full-width chat on laptops
 
 - Owner: christophe
