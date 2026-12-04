@@ -19,6 +19,7 @@ export function AgentSteps({
   pending,
   error,
   onAnswer,
+  validateAnswer,
   onContinue,
   onStop,
   folded = false,
@@ -31,6 +32,7 @@ export function AgentSteps({
   pending?: boolean;
   error?: string;
   onAnswer?: (answer: string) => void;
+  validateAnswer?: (answer: string, question: string) => string | undefined;
   onContinue?: () => void;
   onStop?: () => void;
   folded?: boolean;
@@ -128,6 +130,7 @@ export function AgentSteps({
               pending={pending}
               blocked={Boolean(unconfirmedAction)}
               onAnswer={onAnswer}
+              validateAnswer={validateAnswer}
             />
           )}
           {(unconfirmedAction || (error && run.question?.kind === 'text')) && onCheckStatus && (

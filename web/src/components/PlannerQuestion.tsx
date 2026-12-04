@@ -18,11 +18,13 @@ export function PlannerQuestion({
   pending,
   blocked,
   onAnswer,
+  validateAnswer,
 }: {
   text: string;
   pending?: boolean;
   blocked?: boolean;
   onAnswer: (answer: string) => void;
+  validateAnswer?: (answer: string, question: string) => string | undefined;
 }) {
   const found = questionParts(text);
   // Very large batches must still leave space for a real answer, not just blank placeholders.
@@ -30,6 +32,7 @@ export function PlannerQuestion({
   const parts = found.length ? (fits ? found : [found.flat()]) : [[{ text, asks: false }]];
   const many = parts.length > 1;
   const [draft, setDraft] = useState({ question: text, answers: [] as string[], index: 0 });
+  const [validationError, setValidationError] = useState('');
   const { answers, index } = draft.question === text ? draft : { answers: [], index: 0 };
   const at = Math.min(index, parts.length - 1);
   const value = answers[at] ?? '';
@@ -56,6 +59,18 @@ export function PlannerQuestion({
       onSubmit={(e) => {
         e.preventDefault();
         if (pending || blocked) return;
+        // Recheck earlier answers on Send in case their date passed while this form was open.
+        const indices = last ? parts.map((_, i) => i) : [at];
+        for (const i of indices) {
+          const question = parts[i].map((line) => line.text).join(' ');
+          const error = validateAnswer?.(answers[i] ?? '', question);
+          if (error) {
+            setValidationError(error);
+            go(i);
+            field.current?.focus();
+            return;
+          }
+        }
         if (!last) go(at + 1);
         else if (answered && !tooLong) onAnswer(sent);
       }}
@@ -77,6 +92,7 @@ export function PlannerQuestion({
           readOnly={pending}
           value={value}
           onChange={(e) => {
+            setValidationError('');
             const next = [...answers];
             next[at] = e.target.value;
             update({ answers: next });
@@ -87,6 +103,11 @@ export function PlannerQuestion({
           rows={3}
         />
       </label>
+      {validationError && (
+        <p role="alert" className="field-error">
+          {validationError}
+        </p>
+      )}
       {tooLong && (
         <p className="inline-note" role="status">
           Together the answers are over {ANSWER_LIMIT} characters. Shorten one before sending.
@@ -98,7 +119,10 @@ export function PlannerQuestion({
             className="button"
             type="button"
             disabled={at === 0 || pending}
-            onClick={() => go(at - 1)}
+            onClick={() => {
+              setValidationError('');
+              go(at - 1);
+            }}
           >
             <ArrowLeft size={15} /> Back
           </button>

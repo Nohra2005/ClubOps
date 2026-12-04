@@ -221,3 +221,7 @@ The old overview hid existing planner/model series and had no club/event invento
 ### C-74 Filling a form across two authenticated sites
 
 AUB sign-in belongs to the user's Microsoft browser session; ClubOps must not collect that login or assume its own Google session grants access. The extension relays bounded, current proposal data through the signed-in ClubOps page, then verifies supported DOM controls on the exact OSA form after an explicit Fill click. Native and custom dates, checkboxes, dropdowns and revealed questions need distinct adapters. Duplicate choices and form drift remain manual instead of producing a reassuring false success. A worker-owned operation survives popup closure and retains only a browser-session status report, not answer values. Store publication and a live AUB extension test remain release gates.
+
+### C-77 Planner dates in free text
+
+An event description can mention past dates as background or list several options. The web guard handles clear submitted starts and compares them with Beirut wall time, including around midnight when the browser can report a different calendar date. Final enforcement needs the date the planner resolves and a fresh clock check before saving. Tatiana owns that follow-up in #425.

@@ -32,6 +32,53 @@ async function open(page: Page, question: string) {
   return state;
 }
 
+test('a past event date asks for a new date before starting a run', async ({ page }) => {
+  // It is already 5 December in Beirut.
+  await page.clock.setFixedTime(new Date('2026-12-04T22:30:00Z'));
+  const { state } = await fixture(page, 'C77');
+  await page.goto('/events/new');
+  const description = page.getByLabel('Describe your event');
+  const plan = page.getByRole('button', { name: 'Plan it', exact: true });
+  await description.fill('A synthetic club workshop on Dec 1.');
+  await plan.click();
+  await expect(page.getByRole('alert')).toContainText(
+    '1 Dec was 4 days ago. What future date should we use instead?',
+  );
+  expect(state.starts).toBe(0);
+
+  await description.fill('A synthetic club workshop on Dec 5 at 00:15.');
+  await plan.click();
+  await expect(page.getByRole('alert')).toContainText('00:15 Beirut time has already passed');
+  expect(state.starts).toBe(0);
+
+  await description.fill('A synthetic club workshop on Dec 5 at 01:00.');
+  await plan.click();
+  await expect(box(page)).toBeVisible();
+  expect(state.starts).toBe(1);
+});
+
+test('a past date answer stays editable and is replaced before the group is sent', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-05T08:00:00Z'));
+  const state = await open(
+    page,
+    'What date will the event start? Where will the event take place?',
+  );
+  await box(page).fill('December 1');
+  await next(page).click();
+  await expect(page.getByRole('alert')).toContainText('What future date should we use instead?');
+  await expect(box(page)).toHaveValue('December 1');
+  expect(state.answers).toBe(0);
+
+  await box(page).fill('December 6');
+  await next(page).click();
+  await box(page).fill('The synthetic workshop room');
+  await send(page).click();
+  await expect(page.locator('.agent-question')).toContainText(nextQuestion);
+  expect(state.answerTexts).toEqual(['1. December 6\n2. The synthetic workshop room']);
+});
+
 test('the current question is shown once, as plain steps and not as an error', async ({ page }) => {
   await open(page, reported);
   // Once on the page: in the form, not repeated in the step list above it.

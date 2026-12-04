@@ -256,6 +256,8 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 
 ## Planner steps panel (J-34)
 
+- The C-77 web check uses the browser's clock and recognizes a single clearly proposed date, with a local start time when present. It also checks structured confirmation fields. Multiple dates and other free-text expressions are resolved by the planner. Server-side enforcement of the resolved start is tracked in #425.
+
 - Only the four self-checks before finishing show as completed checks. Other held-back steps (for example a repeated question, or a fact without its words) still read as "Failed".
 - Runs saved before J-34 keep their old "Failed" self-check lines.
 - "Sending your answer…" stays up while the server plans the next steps, because the answer request returns only when the planner stops; the page waits at most 65 seconds, then offers "Check plan status".

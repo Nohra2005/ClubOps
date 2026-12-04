@@ -1047,6 +1047,15 @@ Reference documents:
 - Needs: none
 - What: The course OpenRouter key stops on 5 December at 12:00 and the professor will review with their own key. A president pastes an OpenRouter key in Settings → AI provider key; it is checked with OpenRouter, stored encrypted and used by every AI call instead of the host key until removed. The host key is never changed.
 - Done when: a refused key is not saved, the key never reaches the browser or disk in plain text, an officer gets 403, removing it restores the host key, the professor guide says where to paste it, CI is green, merged and deployed.
+
+### C-77 Ask for a future event date in the planner
+
+- Owner: christophe
+- Status: review
+- Needs: none
+- What: Refuse clearly stated past starts in the web planner, explain when they passed in Beirut, and let the member enter a replacement in the same form.
+- Done when: Past dates and same-day start times are refused before submission, corrected starts can proceed, and synthetic browser coverage passes. Final validation of dates inferred on the server belongs to the planner owner.
+
 ### J-42 Update saved events without rerunning the planner
 
 - Owner: joey
