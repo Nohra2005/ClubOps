@@ -40,3 +40,27 @@ test('an event saved without a plan opens the form, names what is missing, then 
   await expect(page.getByRole('dialog', { name: 'Rebuild this plan?' })).toBeVisible();
   expect(saved?.venue).toBe('Green Field');
 });
+
+// F-716: leaving the planning page (to check Knowledge, say) keeps the plan and its open question.
+test('planning stays in the background while you check Knowledge, and its question is still there', async ({
+  page,
+}) => {
+  const { runId, state } = await fixture(page, 'P716');
+  await page.goto('/events/new');
+  await page
+    .getByRole('textbox', { name: 'Describe your event' })
+    .fill('Synthetic campus run next week');
+  await page.getByRole('button', { name: /Plan it/ }).click();
+  await expect(page.getByPlaceholder('Your answer')).toBeVisible();
+  await page.goto('/knowledge');
+  await expect(page).toHaveURL(/\/knowledge/);
+  await page.goto('/events');
+  await expect(page.getByText('A plan is in progress.')).toBeVisible();
+  await page.getByRole('link', { name: 'Continue planning' }).click();
+  await expect(page).toHaveURL(new RegExp(`run=${runId}`));
+  await expect(page.getByPlaceholder('Your answer')).toBeVisible();
+  // Opening "Plan an event" again also lands on the same plan, not a blank form.
+  await page.goto('/events/new');
+  await expect(page).toHaveURL(new RegExp(`run=${runId}`));
+  expect(state.starts).toBe(1);
+});
