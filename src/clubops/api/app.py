@@ -75,6 +75,7 @@ from clubops.api.invites import (
 from clubops.api.model_key import ModelKeyStore, fernet_key, model_key_router
 from clubops.api.owners import assign_owners, cabinet_roster
 from clubops.api.proposal_view import editable_field, proposal_rows
+from clubops.api.reschedule import reschedule_plan
 from clubops.api.roles import ClubRequests, ClubRoles, Feature, RoleError
 from clubops.api.security import (
     CSRF_HEADER,
@@ -110,7 +111,16 @@ from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.calendar import ItemStatus as CalendarStatus
 from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceRef, Untrusted
 from clubops.contracts.drafts import Draft, DraftRequest, DraftType, Tone
-from clubops.contracts.event import AttendanceRange, EventRecord, EventSpec, EventStatus, Funding, Venue, VenueKind
+from clubops.contracts.event import (
+    AttendanceRange,
+    EventRecord,
+    EventSpec,
+    EventStatus,
+    EventType,
+    Funding,
+    Venue,
+    VenueKind,
+)
 from clubops.contracts.handover import HandoverRequest
 from clubops.contracts.knowhow import (
     CaptureRequest,
@@ -928,7 +938,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return event_rows(member.club_id)[0]
 
     def event_detail(club_id: str, event_id: str, requester_id: str) -> dict[str, Any]:
-        with club(club_id) as (store, directory, _, api):
+        with club(club_id) as (store, directory, runs, api):
             event = api.event(event_id)
             if event is None or event.spec.club_id != club_id:
                 raise HTTPException(404, "No such event.")
@@ -941,7 +951,7 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             proposal = proposal_rows(
                 event.spec, members.of_club(club_id), requester_id, today(), saved, applied=event.rules
             )
-            return views.detail(
+            detail = views.detail(
                 directory.event(event_id),
                 event,
                 rows,
@@ -952,6 +962,17 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 today=today(),
                 dismissed=dismissed,
             )
+            last = runs.get(event.run_id) if event.run_id and event.rules and not event.plan_outdated else None
+            if last and event.rules:
+                changed_times = {
+                    f"spec.{key}" for key in ("start", "end") if getattr(last.spec, key) != getattr(event.spec, key)
+                }
+                for verdict in event.rules.verdicts:
+                    if changed_times.intersection(verdict.facts_used):
+                        rule = rules.get(verdict.item_id)
+                        name = rule.title if rule else verdict.item_id
+                        detail["plan_notes"].append(f"Review {name}: its rule check used the previous date or time.")
+            return detail
 
     @app.get("/api/events/{event_id}")
     def get_event(event_id: str, member: Member = Depends(signed_in)) -> dict[str, Any]:  # noqa: B008
@@ -1001,6 +1022,10 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     def finish(state: RunState, runs: RunStore, api: ApiStore) -> RunState:
         if state.run.status is RunStatus.DONE:
+            if not state.spec.title:
+                state = state.model_copy(
+                    update={"spec": state.spec.model_copy(update={"title": suggested_title(state.spec)})}
+                )
             old = api.event(state.spec.event_id)
             saved = api.save_event(
                 PlannedEvent(
@@ -1126,9 +1151,16 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def keep_going(run_id: str, member: Member = Depends(plan_events)) -> dict[str, Any]:  # noqa: B008
         return continue_run(member, run_id, lambda p, s: p.keep_going(s))
 
+    event_edit_lock = threading.Lock()
+
     @app.patch("/api/events/{event_id}")
-    def edit_event(event_id: str, body: FieldsBody, member: Member = Depends(plan_events)) -> dict[str, Any]:  # noqa: B008
-        with club(member.club_id) as (_, _, _, api):
+    def edit_event(
+        event_id: str,
+        body: FieldsBody,
+        background: BackgroundTasks,
+        member: Member = Depends(plan_events),  # noqa: B008
+    ) -> dict[str, Any]:
+        with event_edit_lock, club(member.club_id) as (store, directory, runs, api):
             event = api.event(event_id)
             if event is None:
                 raise HTTPException(404, "No such event.")
@@ -1136,10 +1168,36 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 spec = apply_fields(event.spec, body.fields)
             except ValueError as err:
                 raise HTTPException(422, f"Those details don't fit together: {explain(err)}") from None
-            revision = event.spec.revision
-            event.spec = spec
-            if not api.save_event(event, expected_revision=revision):
-                raise HTTPException(409, "The event changed. Reload it before saving details.")
+            if spec != event.spec:
+                record = directory.event(event_id)
+                approved = approval_current(record, event)
+                can_sync = approved and perms.APPROVE_PLANS in roles.features_for(member)
+                previous = event.spec
+                changed = changed_event_fields(previous, body.fields)
+                local = changed <= {"title", "date", "time", "end_time"}
+                if local and not event.plan_outdated and event.plan is not None:
+                    last = runs.get(event.run_id) if event.run_id else None
+                    habits = (
+                        store.current(member.club_id, today(), kinds=[Kind.PROCEDURE]) if changed - {"title"} else []
+                    )
+                    event.plan, event.rules = reschedule_plan(event, spec, today(), habits, earlier_habits(last))
+                    if can_sync:
+                        event.approved_revision = spec.revision
+                    elif approved and record:
+                        record = record.model_copy(update={"status": EventStatus.PLANNED})
+                event.spec = spec
+                if record:
+                    record = record.model_copy(
+                        update={
+                            "title": spec.title or suggested_title(spec),
+                            "on": spec.start.date() if spec.start else record.on,
+                            "spec_revision": spec.revision,
+                        }
+                    )
+                if not api.save_event(event, expected_revision=previous.revision, record=record):
+                    raise HTTPException(409, "The event changed. Reload it before saving details.")
+                if can_sync and local and not event.plan_outdated:
+                    put_on_calendar(member.club_id, event, api, background)
         return event_detail(member.club_id, event_id, member.member_id)
 
     def put_on_calendar(club_id: str, event: PlannedEvent, api: ApiStore, background: BackgroundTasks) -> None:
@@ -3000,27 +3058,46 @@ def _club_ids(text: str) -> list[str]:
     return list(dict.fromkeys(i[:64] for i in ids))
 
 
-def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
+def suggested_title(spec: EventSpec) -> str:
+    if spec.event_type is EventType.OTHER:
+        return spec.event_type_other or "New event"
+    if spec.event_type:
+        return spec.event_type.value.replace("_", " ").title()
+    return "New event"
+
+
+def changed_event_fields(spec: EventSpec, changes: dict[str, str]) -> set[str]:
+    old = views.fields(spec)
+    return {key for key, value in changes.items() if key in old and value.strip() != old[key]}
+
+
+def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:  # noqa: PLR0915
     """Apply the event page's edits (text fields) to the event details; bumps the revision."""
-    values = views.fields(spec) | {k: v.strip() for k, v in changes.items() if k in views.fields(spec)}
+    old = views.fields(spec)
+    changed = changed_event_fields(spec, changes)
+    if not changed:
+        return spec
+    values = old | {key: changes[key].strip() for key in changed}
     data = spec.model_dump()
-    data["title"] = values["title"] or None
-    data["description"] = values["description"] or None
-    if values["venue"]:
+    if "title" in changed:
+        data["title"] = values["title"] or suggested_title(spec)
+    if "description" in changed:
+        data["description"] = values["description"] or None
+    if "venue" in changed and values["venue"]:
         kind = (
             VenueKind.GREEN_FIELD
             if "green field" in values["venue"].lower()
             else (spec.venue.kind if spec.venue else VenueKind.OTHER_ON_CAMPUS)
         )
         data["venue"] = Venue(kind=kind, name=values["venue"][:120]).model_dump()
-    data["audience"] = _AUD.get(_choice("audience", values["audience"]))
+    if "audience" in changed:
+        data["audience"] = _AUD.get(_choice("audience", values["audience"]))
     for key, field in (("has_prizes", "has_prizes"), ("catering", "has_catering")):
-        data[field] = _YES[_choice(key, values[key].lower())]
+        if key in changed:
+            data[field] = _YES[_choice(key, values[key].lower())]
     # Every field the box shows is read back: these four were shown but dropped, so "no sponsors" or a new head
     # count changed nothing (F-643). Each is applied only when the person changed it, so a value the box only
     # derived (sponsors from the funding) is never stored as something they said.
-    old = views.fields(spec)
-    changed = {k for k in old if values[k] != old[k]}
     if "sponsors" in changed:
         said = _YES[_choice("sponsors", values["sponsors"].lower())]
         funding: list[Funding] = [f for f in spec.funding if f != Funding.EXTERNAL_SPONSOR]
@@ -3046,7 +3123,7 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
         data["organizer"] = next((k for k, v in views.ORGANIZERS.items() if v == picked), None)
     if "partner_clubs" in changed:
         data["collaborating_clubs"] = _club_ids(values["partner_clubs"])
-    if values["date"] and values["time"]:
+    if changed & {"date", "time", "end_time"} and values["date"] and values["time"]:
         day = date.fromisoformat(values["date"])
         start = datetime.fromisoformat(f"{day}T{values['time']}").replace(tzinfo=views.BEIRUT)
         end_time = values["end_time"] or values["time"]
@@ -3057,7 +3134,8 @@ def apply_fields(spec: EventSpec, changes: dict[str, str]) -> EventSpec:
     data["assumed"] = {k: v for k, v in spec.assumed.items() if values.get(names[k]) == old.get(names[k])}
     # "What happens" may name the old place or plan: an edit clears it and the re-plan Approve requires rewrites it
     # from the current facts (F-624, D-323).
-    data["activities"] = None
+    if changed - {"title", "date", "time", "end_time"}:
+        data["activities"] = None
     data["revision"] = spec.revision + 1
     return EventSpec.model_validate(data)
 

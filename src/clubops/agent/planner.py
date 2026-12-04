@@ -1245,11 +1245,12 @@ class Planner:
             )
         # Approve refuses a plan with no title. Live runs were given one in the answers but never recorded it, and
         # the self-check above skips what was already asked, so the cabinet hit the refusal at Approve (F-633).
-        # Once per run: if no words give a title, the plan finishes and the event page asks the cabinet for it.
+        # Once per run: give the planner a chance to name the event using the cabinet's words.
         if not spec.title and not any(n.startswith(f"refused finish: {NO_TITLE}") for n in state.notes):
             raise SelfCheck(
                 f"{NO_TITLE} If the description or the cabinet's answers name one, even a plain one, record it with "
-                "update-event and quote its words, then finish. If none does, finish: the cabinet adds it",
+                "update-event and quote its words. Otherwise suggest a short title from the event type and activity, "
+                "quoting the supporting words, then finish.",
                 shown="Checked the title Approve needs: none recorded yet",
             )
         # SDGs are the model's judgement, not a fact the words state, so a fact-recording step never chose them: 0 of 17

@@ -714,14 +714,21 @@ export function createMockTransport(
           throw new ApiError('No changes were supplied.', 422);
         for (const key of Object.keys(fields))
           if (!(key in event.fields)) throw new ApiError('Unknown event field.', 422);
+        const changed = (Object.keys(fields) as (keyof EventFields)[]).filter(
+          (key) => fields[key]?.trim() !== event.fields[key],
+        );
+        if (changed.length) {
+          event.revision++;
+          event.plan_outdated ||= changed.some(
+            (key) => !['title', 'date', 'time', 'end_time'].includes(key),
+          );
+          if (event.plan_outdated && event.status === 'approved') event.status = 'planned';
+        }
         event.fields = { ...event.fields, ...fields };
         event.title = event.fields.title;
         event.venue = event.fields.venue;
         event.start = demoTimestamp(event.fields.date, event.fields.time);
         event.end = demoTimestamp(event.fields.date, event.fields.end_time);
-        event.revision++;
-        event.plan_outdated = true;
-        if (event.status === 'approved') event.status = 'planned';
       }
       result = event;
     } else if (path === '/roles' && method === 'GET') {

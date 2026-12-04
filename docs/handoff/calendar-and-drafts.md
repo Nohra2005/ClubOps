@@ -726,3 +726,13 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 **Next:** Independent review of the PR.
 
 **Open questions / blockers:** None for the review.
+
+## 2026-12-04 - Joey J-42 saved event updates
+
+**Did:** Renaming or rescheduling keeps the saved plan and updates approved Calendar items with the same IDs. The plan uses saved rule decisions, and planning includes a title suggestion and fallback.
+
+**State:** Implemented with synthetic API regressions.
+
+**Next:** Verify a repeated move on the deployed app during the next practice session.
+
+**Open questions / blockers:** A date-dependent condition written only in free text may need a cabinet review.

@@ -490,6 +490,8 @@ def detail(
     out = summary(record, event, task_rows)
     approval_rows = approvals(event, rules, statuses, today)
     notes = plan_notes(event.spec, approval_rows)
+    if event.plan and not event.plan_outdated and not event.plan.feasible:
+        notes.append("Some approval deadlines have passed for this date. Review the overdue approvals.")
     out.update(
         {
             "revision": event.spec.revision,
