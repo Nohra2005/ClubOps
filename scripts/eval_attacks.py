@@ -258,7 +258,9 @@ class CappedTransport(httpx.BaseTransport):
         usage: dict[str, Any] = {}
         if response.status_code == 200:
             with suppress(ValueError):
-                usage = response.json().get("usage") or {}
+                body = response.json()
+                found = body.get("usage") if isinstance(body, dict) else None
+                usage = found if isinstance(found, dict) else {}
         if not usage:  # an error answer, or one that names no usage, may still have been billed
             self.spent += worst
             return

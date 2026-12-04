@@ -124,7 +124,15 @@ def test_the_larger_of_reported_and_priced_cost_is_counted() -> None:
 
 @pytest.mark.parametrize(
     ("status", "content"),
-    [(429, b"{}"), (500, b""), (400, b'{"error": "synthetic"}'), (200, b"not json"), (200, b"{}")],
+    [
+        (429, b"{}"),
+        (500, b""),
+        (400, b'{"error": "synthetic"}'),
+        (200, b"not json"),
+        (200, b"{}"),
+        (200, b"[]"),
+        (200, b'{"usage": "x"}'),
+    ],
 )
 def test_an_answer_that_names_no_usage_is_charged_at_the_worst_case(status: int, content: bytes) -> None:
     """The provider may still bill it, so it counts against the cap."""

@@ -169,8 +169,11 @@ and that the defences removed in the "off" mode are the ones holding those eight
 ```
 uv run python scripts/eval_attacks.py --mode fake      # free, from a clean clone; scripted model, not a measurement
 uv run python scripts/eval_attacks.py --mode replay --cases A01,A03,A04,A05,A06,A09,A10,B01,B02,B03   # free; first run
-uv run python scripts/eval_attacks.py --mode live --budget-usd 1.00 --env-file .env     # paid
+uv run python scripts/eval_attacks.py --mode live --budget-usd 1.00 --env-file .env \n    --recordings data/private/attack-eval/new-run/recordings --out data/private/attack-eval/new-run   # paid
 ```
+
+A live run rewrites the manifest and recordings in its `--recordings` folder, so the paid line uses its own folder;
+pointing it at the default would overwrite the first run's recordings that the replay line depends on.
 
 The private files (outcomes, evidence summary, traces with model text, recordings) are under
 `data/private/attack-eval/` (first run) and `data/private/attack-eval/rerun-60steps/`, and are not committed, so a
