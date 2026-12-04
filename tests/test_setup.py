@@ -14,7 +14,7 @@ from pydantic import ValidationError
 
 from clubops.api.setup import QUESTIONS, SetupConflict, SetupService, SetupStep, router
 from clubops.contracts.common import Actor, Role
-from clubops.contracts.knowhow import CaptureRequest, CaptureResult, KnowHowProposal
+from clubops.contracts.knowhow import CaptureRequest, CaptureResult, KnowHowProposal, Scope
 from tests.factories import NOW, actor, item, proposal, rule
 
 
@@ -23,6 +23,7 @@ class Backend:
         self.inputs: list[CaptureRequest] = []
         self.queued: dict[str, KnowHowProposal] = {}
         self.fail_queue = False
+        self.clubs: list[str] = []
 
     def capture(self, request: CaptureRequest) -> CaptureResult:
         self.inputs.append(request)
@@ -31,8 +32,9 @@ class Backend:
             proposals=[proposal(candidate, pid=f"setup-test-{len(self.inputs)}")], sources_seen=1, sources_skipped=0
         )
 
-    def submit(self, value: KnowHowProposal) -> None:
+    def submit(self, value: KnowHowProposal, club_id: str) -> None:
         self.queued[value.proposal_id] = value
+        self.clubs.append(club_id)
         if self.fail_queue:
             raise RuntimeError("synthetic secret must not reach an HTTP error")
 
@@ -135,6 +137,19 @@ def test_extraction_cannot_queue_other_clubs_rules_or_verified_memory(tmp_path: 
     with pytest.raises(ValueError, match="unapproved facts"):
         service.next(actor(), "Synthetic answer", now=NOW, rules_count=0, capture=capture, submit=backend.submit)
     assert not backend.queued and advance(service, backend).index == 1
+
+
+def test_a_lesson_the_model_calls_club_wide_is_queued_for_review_not_a_503(tmp_path: Path) -> None:
+    """F-710: question 10 returned 503 when the model gave the lesson scope aub and no club id."""
+    service, backend = SetupService(tmp_path), Backend()
+    wide = proposal(item(scope=Scope.AUB, club_id=None))
+
+    def capture(_: CaptureRequest) -> CaptureResult:
+        return CaptureResult(proposals=[wide], sources_seen=1, sources_skipped=0)
+
+    step = service.next(actor(), "Synthetic lesson", now=NOW, rules_count=0, capture=capture, submit=backend.submit)
+    assert step.index == 2 and backend.queued == {wide.proposal_id: wide}
+    assert backend.clubs == ["running-club"]
 
 
 def test_failed_partial_queue_retries_exact_proposals_without_another_model_call(tmp_path: Path) -> None:

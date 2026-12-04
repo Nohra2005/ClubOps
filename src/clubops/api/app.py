@@ -2405,14 +2405,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         with metered(request.club_id, "setup") as budget, club(request.club_id) as (store, _, _, _):
             return Learner(model_client(), store, ScopeLabeller(model_client())).capture(request, today(), budget)
 
-    def setup_submit(proposed: KnowHowProposal) -> None:
+    def setup_submit(proposed: KnowHowProposal, club_id: str) -> None:
         """Queue one proposal for Review, idempotently by id, and never verify it.
 
         A retry after a partial queue failure must not duplicate a card, nor bring back one already
         approved. A proposal the president *rejected* leaves no record in the store, so that one case
         no longer reappears: a rejection is remembered (F-201, F-312).
         """
-        with club(proposed.candidate.club_id or "invalid") as (store, _, _, _):
+        with club(club_id) as (store, _, _, _):
             if proposed.proposal_id in store.pending:
                 return  # already waiting for a decision
             if store.latest(proposed.candidate.item_id) is not None:
