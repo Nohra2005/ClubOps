@@ -44,8 +44,6 @@ test('one form sends two answers, skips the rest, bounds follow-ups and keeps Re
 }, info) => {
   await page.goto('/settings/turnover');
   await page.getByLabel('Term name').fill(term.label);
-  await page.getByLabel('Starts', { exact: true }).fill(term.start_date);
-  await page.getByLabel('Ends', { exact: true }).fill(term.end_date);
   await page.getByLabel('Name', { exact: true }).fill('Incoming Example');
   await page.getByLabel('Google email', { exact: true }).fill('incoming@example.com');
   await page.getByRole('button', { name: 'Save and review', exact: true }).click();

@@ -33,9 +33,6 @@ test('a president prepares, reviews and activates the next cabinet on the server
   await expect(page.getByText('Saved on the server.', { exact: false })).toBeVisible();
   await expect(page.getByText('Term activation is not available yet.')).toHaveCount(0);
   await page.getByLabel('Term name', { exact: true }).fill(label);
-  // The live server's clock is 1 Oct 2026 (tests/live_web_api.py); dates are checked there.
-  await page.getByLabel('Starts', { exact: true }).fill('2026-10-01');
-  await page.getByLabel('Ends', { exact: true }).fill('2027-06-30');
   const first = page.getByRole('group', { name: 'Officer 1', exact: true });
   await first.getByLabel('Name', { exact: true }).fill('Synthetic Turnover President');
   await first.getByLabel('Google email', { exact: true }).fill(president);
@@ -77,7 +74,7 @@ test('a president prepares, reviews and activates the next cabinet on the server
   });
   expect(forged.status()).toBe(403);
 
-  await page.getByRole('button', { name: 'Activate term', exact: true }).click();
+  await page.getByRole('button', { name: 'Hand over now', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Activate this cabinet?' });
   await expect(dialog).toContainText('signed out');
   await dialog.getByLabel('Type the term name to confirm').fill(label);

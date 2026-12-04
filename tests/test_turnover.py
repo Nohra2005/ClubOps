@@ -229,22 +229,18 @@ def test_a_second_term_archives_the_first_with_its_roster(app: TestClient) -> No
     first = ready(president, officers=[{"name": "Synthetic President", "email": PRESIDENT, "role_key": "president"}])
     assert activate(president, first).status_code == 200
     state = president.get("/api/turnover").json()
-    too_early = president.put("/api/turnover/draft", json=draft(revision=state["revision"]), headers=HEADERS)
-    assert too_early.status_code == 422  # must start after the active term ends
-    assert "after the active term ends" in too_early.json()["detail"]
-
+    # No date system (D-383): a second handover can follow at once, with or without dates, and activates any time.
     second = ready(
         president,
         revision=state["revision"],
         label="Autumn 2027",
-        start_date="2027-07-01",
-        end_date="2027-12-31",
+        start_date="",
+        end_date="",
         officers=[{"name": "Synthetic President", "email": PRESIDENT, "role_key": "president"}],
     )
-    assert second["draft"]["activation_open"] is False
-    blocked = activate(president, second)
-    assert blocked.status_code == 422  # dates never activate anything, and outside them nothing can
-    assert president.get("/api/turnover").json()["active"]["label"] == "Spring 2027"
+    assert second["draft"]["activation_open"] is True
+    assert activate(president, second).status_code == 200
+    assert president.get("/api/turnover").json()["active"]["label"] == "Autumn 2027"
 
 
 # ------------------------------------------------------ review and stale

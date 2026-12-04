@@ -33,7 +33,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -80,8 +80,8 @@ class DraftBody(BaseModel):
     revision: int = Field(ge=0)
     draft_id: str | None = Field(default=None, max_length=80)
     label: str = Field(max_length=200)
-    start_date: str = Field(max_length=10)
-    end_date: str = Field(max_length=10)
+    start_date: str = Field(default="", max_length=10)  # blank: today (there is no date system, D-383)
+    end_date: str = Field(default="", max_length=10)  # blank: a year later
     officers: list[OfficerBody] = Field(max_length=50)
     keep_advisers: list[str] | None = Field(default=None, max_length=50)
 
@@ -311,7 +311,7 @@ class TurnoverStore:
                 "keep_advisers": draft["keep_advisers"],
                 "phase": "ready" if ready else "draft",
                 "review_outdated": bool(draft["reviewed"]) and not ready,
-                "activation_open": draft["start_date"] <= today.isoformat() <= draft["end_date"],
+                "activation_open": True,  # no date window: the president hands over whenever they choose
                 "updated_at": draft["updated_at"],
             }
         if not manage:  # who acknowledged is the president's to see; everyone else sees only their own
@@ -420,7 +420,8 @@ class TurnoverStore:
         self._president(actor)
         club_id = actor.club_id
         label = _text(body.label, "a term name", 80)
-        start, end = _day(body.start_date), _day(body.end_date)
+        start = _day(body.start_date) if body.start_date else today.isoformat()
+        end = _day(body.end_date) if body.end_date else (today + timedelta(days=365)).isoformat()
         if end < start:
             raise TurnoverError(422, "The term must end on or after it starts.")
         for key in {_key(o) for o in body.officers} & LEGACY_KEYS:
@@ -434,11 +435,6 @@ class TurnoverStore:
             existing = self._draft(db, club_id)
             if body.draft_id is not None and (existing is None or existing["id"] != body.draft_id):
                 raise TurnoverError(409, "This turnover is no longer pending. Refresh the page.")
-            active = db.execute(
-                "SELECT end_date FROM cabinet_terms WHERE club_id = ? AND status = 'active'", (club_id,)
-            ).fetchone()
-            if active is not None and start <= str(active[0]):
-                raise TurnoverError(422, "The next term must start after the active term ends.")
             officers = self._officers(db, club_id, body)
             keep = None
             if body.keep_advisers is not None:
@@ -532,8 +528,6 @@ class TurnoverStore:
                     raise TurnoverError(409, "Review this draft before activating.")
                 if draft["reviewed_context"] != self._context(db, club_id, draft["officers"]):
                     raise TurnoverError(409, "The cabinet or its roles changed. Edit and review the draft again.")
-                if not draft["start_date"] <= today.isoformat() <= draft["end_date"]:
-                    raise TurnoverError(422, "Activate during the next term's dates. Nothing changes automatically.")
                 response, change = self._switch(db, actor, draft, now, today)
                 db.execute(
                     "INSERT INTO turnover_activations VALUES (?, ?, ?, ?, ?)",

@@ -239,7 +239,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 ## Cabinet turnover (C-39, J-35)
 
 - No invitation is sent and nobody accepts before activation. Incoming officers sign in with Google after the president activates the term; until then they have no account. Their acknowledgment of the introduction is not proof of training.
-- A term is activated only by the president, only within its dates, and only when it starts after the active term ends. Nothing is scheduled, and terms cannot overlap.
+- A term is activated only by the president, with the "Hand over now" button, on any day (there is no date system: a term starts the day it is made and the stored end date is only a year later). Nothing is scheduled.
 - The president who activates and then leaves or changes role is signed out at once; the new president must sign in to continue.
 - Choosing which advisers stay is in the API (`keep_advisers`) but not on the screen: the screen keeps every current adviser.
 - Chat and retrieval do not know about terms: the chatbot answers the same before and after a turnover (issue #169's last point is not done).
