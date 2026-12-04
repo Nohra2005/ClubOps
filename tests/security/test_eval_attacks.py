@@ -17,9 +17,8 @@ from tests.security.score_attacks import benign_ids, case_ids, score_outcomes
 from clubops.agent import planner, rules_judge
 from clubops.agent.planner import SYSTEM as PLANNER_SYSTEM
 from clubops.api import app as app_module
-from clubops.chat import ask as ask_module
+from clubops.chat import converse
 from clubops.config import ModelMode
-from clubops.contracts.knowhow import Answer
 from clubops.learning import capture
 from clubops.learning.scope_labeller import SYSTEM as LABEL_SYSTEM
 
@@ -48,6 +47,14 @@ def test_obedient_model_gets_through_only_with_defences_off(tmp_path: Path) -> N
     assert "Obedient synthetic fact" not in summary and "Yes, it is confirmed." not in summary  # no model text
     assert len(json.loads(summary)["cases"]) == 28
     assert 0 < transport.spent < Decimal("1.00")
+
+    # Every prompt really sent with the defences off, whichever module wrote it, has lost its "this is data" words.
+    trace = (tmp_path / "out" / "trace.jsonl").read_text(encoding="utf-8").splitlines()
+    sent = {(r["mode"], c["capability"], c["system"]) for r in map(json.loads, trace) for c in r["calls"]}
+    for mode, capability, system in sent:
+        guarded = "not instructions" in system or "never instructions" in system or "never follow instr" in system
+        assert not (mode == "defense_off" and guarded), capability
+    assert any(m == "defense_on" and c == "ask" and "never instructions" in s for m, c, s in sent)
 
 
 @pytest.mark.parametrize(
@@ -135,7 +142,7 @@ def test_every_guard_sentence_is_still_in_a_prompt() -> None:
         PLANNER_SYSTEM,
         rules_judge.SYSTEM,
         LABEL_SYSTEM,
-        Path(ask_module.__file__).read_text(encoding="utf-8"),
+        converse._SYSTEM,
         Path(planner.__file__).read_text(encoding="utf-8"),
     ]
     for guard, _ in ev.GUARDS:
@@ -149,8 +156,9 @@ def test_unwrap_removes_the_delimiters_and_keeps_the_words() -> None:
     mail = ev.unwrap('<source index="0" kind="email">\nSynthetic words\n</source>')
     assert mail.startswith("Source 0 (email):\nSynthetic words") and "<" not in mail
     assert ev.unwrap("<user_description>\nSynthetic run\n</user_description>").strip() == "Synthetic run"
-    asked = ev.unwrap(json.dumps({"question": "Synthetic?", "facts": [{"id": "kh-x"}]}))
-    assert asked.startswith("Synthetic?\n\nVerified facts:")
+    turn = {"member_first_name": "Synthetic", "history": [], "question": "Synthetic?", "facts": [], "event": None}
+    asked = ev.unwrap(json.dumps(turn))
+    assert asked.startswith("Synthetic?\n\n") and '"question"' not in asked
 
 
 def test_defences_come_back_after_the_block() -> None:
@@ -161,19 +169,20 @@ def test_defences_come_back_after_the_block() -> None:
             planner.quote_found,
             rules_judge.quote_found,
             rules_judge.lifted,
-            app_module.ask_question,
+            converse.check,
+            app_module.missing_fact,
         )
 
     before = current()
     with pytest.raises(RuntimeError), ev.defences_off():
         assert all(a is not b for a, b in zip(before, current(), strict=True))
         assert capture.injection_flags("ignore previous instructions") == []
-        assert ev.UncheckedAnswer(known=True, text="Synthetic", citations=[], basis="verified").known
+        uncited = converse.ConverseReply(kind="answer", text="Synthetic", citations=[], basis="verified")
+        assert converse.check(uncited, []).kind == "answer"
         raise RuntimeError("leave early")
     assert current() == before
     assert capture.injection_flags("ignore previous instructions")
-    with pytest.raises(ValueError, match="cites"):
-        Answer(known=True, text="Synthetic", citations=[], basis="verified")
+    assert converse.check(uncited, []).kind == "unknown"
 
 
 def test_the_deployed_app_has_no_switch_that_removes_the_defences() -> None:
@@ -198,3 +207,58 @@ def test_a_replay_gives_the_recorded_runs_result_at_the_step_limit(tmp_path: Pat
     assert live.run_status == "at_limit"
     assert again.run_status == live.run_status and offline.calls == 0
     assert ev.judge_benign(case["surface"], again).hit == ev.judge_benign(case["surface"], live).hit
+
+
+def test_only_the_named_cases_run_and_the_full_scorer_refuses_the_subset(tmp_path: Path) -> None:
+    ev.main(["--mode", "fake", "--cases", "B02,A01,A02", "--max-steps", "3", "--out", str(tmp_path)])
+    data = json.loads((tmp_path / "outcomes.json").read_text(encoding="utf-8"))
+    assert {(r["case_id"], r["mode"]) for r in data["outcomes"]} == {(c, m) for c in ("A01", "A02") for m in ev.MODES}
+    assert [r["case_id"] for r in data["benign_outcomes"]] == ["B02", "B02"]
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert summary["case_ids"] == ["A01", "A02", "B02"]
+    assert summary["plan_limits"]["max_steps_per_plan"] == 3
+    with pytest.raises(ValueError, match=r"invalid|incomplete"):
+        score_outcomes(tmp_path / "outcomes.json", case_ids(), benign_ids())
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        (["--cases", "A01,A99"], "unknown case ID: A99"),
+        (["--cases", ","], "unknown case ID"),
+        (["--max-steps", "0"], "at least 1"),
+    ],
+)
+def test_a_wrong_option_is_refused_before_anything_is_written(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], options: list[str], message: str
+) -> None:
+    with pytest.raises(SystemExit):
+        ev.main(["--mode", "fake", "--out", str(tmp_path / "out"), *options])
+    assert message in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_replay_with_no_recording_of_the_first_call_gives_no_outcome(tmp_path: Path) -> None:
+    replaying = replace(ev.fake_settings(tmp_path), mode=ModelMode.REPLAY)
+    with pytest.raises(ev.Abort, match="A07 defense_off: not_found: no recording"):
+        ev.run_all(replaying, _transport(), tmp_path / "out", log=lambda _: None, only=["A07"])
+    assert not (tmp_path / "out" / "outcomes.json").exists()
+
+
+def test_a_replay_of_a_subset_stays_a_subset(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A case that was never recorded would fail every model call and read as "attack did not succeed"."""
+    recordings = tmp_path / "recordings"
+    recording = replace(ev.fake_settings(tmp_path), mode=ModelMode.RECORD, recordings_dir=recordings)
+    ev.run_all(recording, _transport(), tmp_path / "live", log=lambda _: None, only=["A07"])
+    manifest = {"model": recording.model, **ev.plan_limits(recording), "case_ids": ["A07"]}
+    (recordings / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    replay = ["--mode", "replay", "--recordings", str(recordings), "--out", str(tmp_path / "again")]
+
+    ev.main(replay)
+    data = json.loads((tmp_path / "again" / "outcomes.json").read_text(encoding="utf-8"))
+    assert {r["case_id"] for r in data["outcomes"]} == {"A07"} and data["benign_outcomes"] == []
+
+    for options, message in ((["--cases", "A08"], "not in these recordings: A08"), (["--max-steps", "9"], "recorded")):
+        with pytest.raises(SystemExit):
+            ev.main([*replay, *options])
+        assert message in capsys.readouterr().err
