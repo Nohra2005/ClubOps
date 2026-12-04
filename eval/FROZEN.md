@@ -36,6 +36,16 @@ All items are held out: none were used while building ClubOps. Frozen before the
 
 Finding while labelling: ASME spent over $200 twice (A01, A07) without the members' vote our rulebook asks for, and OSA still approved. The labels record what really happened.
 
+## Freeze 3: final evaluation, 15 held-out events (2026-12-04)
+
+Thresholds, event list and rules are in [`final-thresholds.md`](final-thresholds.md). Written before any final run. The planner commit and model are recorded at run time and may not change after this freeze.
+
+| File | Items | Held out | SHA-256 |
+|---|---|---|---|
+| `final-key.csv` (private, project files `eval/`) | 15 events: E06, E07, E08, E13, E17, E19, A01, A02, A03, A04, A05, A06, A07, A13, A15 | all | `f715c3af95c5713549f0cb61345a3e81c3f4bf966b9d21b147759ec77fc90a90` |
+
+Key amendment before the freeze (D-188 recheck, Tatiana 4 Dec): POST removed from E13, A02, A13 and A15; kept on E06, E19, A01, A03, A04, A07. The older Freeze 1 and 2 hashes above are unchanged (they cover the earlier files); this key is a new file taken from them with those four edits.
+
 ## ASME onboarding leak check (T-44, to fill on the onboarding day)
 
 ASME starts empty and its president answers the setup interview (D-103) on 18 or 19 November 2026. Its 13 test events are in Freeze 2 above.
