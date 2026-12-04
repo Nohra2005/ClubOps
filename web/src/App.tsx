@@ -45,7 +45,9 @@ import AcceptInvite from './pages/AcceptInvite';
 import { storage } from './api';
 import { PageHeading } from './components/ui';
 import Turnover from './pages/Turnover';
+import AdminApp from './admin/AdminApp';
 import './theme/topbar.css';
+import { OsaAppBridge } from './osa/bridge';
 
 const navigation = [
   { to: '/chat', label: 'Chat', icon: MessageCircle },
@@ -109,6 +111,7 @@ function Shell() {
           overdueCount={me.counts.overdue_events}
         />
       )}
+      <OsaAppBridge />
       <div className="app-body">
         <header className="topbar">
           <Link className="dock-brand" to="/events">
@@ -265,6 +268,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/admin/*" element={<AdminApp />} />
           <Route path="/accept-invite" element={<AcceptInvite />} />
           <Route element={<Shell />}>
             <Route index element={<Navigate to="/events" replace />} />

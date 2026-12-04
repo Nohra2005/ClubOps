@@ -21,6 +21,7 @@ export default defineConfig({
     'ux-audit-http.spec.ts',
     'knowledge-motion.spec.ts',
     'planless-event.spec.ts',
+    'osa-filler-http.spec.ts',
   ],
   use: { ...base.use, baseURL: 'http://127.0.0.1:5174', serviceWorkers: 'block' },
   webServer: {

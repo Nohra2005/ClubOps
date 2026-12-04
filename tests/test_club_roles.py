@@ -1,4 +1,4 @@
-"""J-25: per-club roles with feature permissions, and operator-approved club sign-up (D-201).
+"""J-25: per-club roles with feature permissions, and admin-approved club sign-up (D-201, J-38).
 
 Synthetic people and clubs only (example.org addresses); no Google call leaves the test (an httpx mock)."""
 
@@ -35,7 +35,8 @@ EMAIL = {
     "social_media": "social@example.org",
 }
 ADVISER, OTHER = "adviser@example.org", "other-pres@example.org"
-OPERATORS = frozenset({EMAIL["president"]})  # the host's operator is also a signed-in member (existing rule)
+ADMIN = "admin@example.org"  # J-38: the host's admin list; the admin is no club's member
+OPERATORS = frozenset({ADMIN})
 GRANTS = {b.key: b.features for b in BASE_ROLES}
 
 
@@ -88,6 +89,7 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/auth/dev"): "public",
     ("POST", "/api/auth/logout"): "public",
     ("POST", "/api/clubs/requests"): "public",  # proven by a Google token; no session, no club data
+    ("POST", "/api/clubs/requests/mine"): "public",  # the same proof; only the requester's own outcome
     ("POST", "/api/events/plan"): perms.PLAN_EVENTS,
     ("POST", "/api/events/{event_id}/rebuild"): perms.PLAN_EVENTS,
     ("POST", "/api/runs/{run_id}/answer"): perms.PLAN_EVENTS,
@@ -130,8 +132,8 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/handover-invites/{invite_id}/cancel"): perms.CHAT,
     ("POST", "/api/handover-invites/{invite_id}/leave"): perms.CHAT,
     ("POST", "/api/handover-invites/accept"): "public",  # the invitee is not on any cabinet yet; Google vouches
-    ("POST", "/api/operator/handover-invites/{invite_id}/cancel"): "operator",
-    ("POST", "/api/operator/clubs/{club_id}/president"): "operator",
+    ("POST", "/api/operator/handover-invites/{invite_id}/cancel"): "admin",  # J-38: the admin, no club member
+    ("POST", "/api/operator/clubs/{club_id}/president"): "admin",
     ("DELETE", "/api/cabinet"): "president",
     ("POST", "/api/club/logo"): "president",
     ("DELETE", "/api/club/logo"): "president",
@@ -144,12 +146,19 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/turnover/activate"): "president",
     ("POST", "/api/turnover/acknowledge"): "cabinet",  # any officer of the active term; never the adviser
     ("POST", "/api/setup/next"): "setup",  # the setup router checks president itself (C-21)
-    ("POST", "/api/inbox/gmail/connect"): "operator",
-    ("DELETE", "/api/inbox/gmail/connect"): "operator",
-    ("GET", "/api/clubs/requests"): "operator",
-    ("GET", "/api/operator/handover-invites"): "operator",
-    ("POST", "/api/clubs/requests/{request_id}/approve"): "operator",
-    ("POST", "/api/clubs/requests/{request_id}/reject"): "operator",
+    ("POST", "/api/inbox/gmail/connect"): "admin",  # J-38: the platform admin, never a club member
+    ("DELETE", "/api/inbox/gmail/connect"): "admin",
+    ("GET", "/api/admin/requests"): "admin",
+    ("POST", "/api/admin/requests/{request_id}/approve"): "admin",
+    ("POST", "/api/admin/requests/{request_id}/reject"): "admin",
+    ("POST", "/api/admin/requests/{request_id}/resend"): "admin",
+    ("GET", "/api/admin/clubs"): "admin",
+    ("PATCH", "/api/admin/clubs/{club_id}"): "admin",
+    ("POST", "/api/admin/clubs/{club_id}/archive"): "admin",
+    ("POST", "/api/admin/clubs/{club_id}/restore"): "admin",
+    ("DELETE", "/api/admin/clubs/{club_id}/members/{member_id}"): "admin",
+    ("GET", "/api/admin/activity"): "admin",
+    ("GET", "/api/operator/handover-invites"): "admin",
 }
 # Feature-gated reads: the inbox screens and calendar connection state.
 READS = {
@@ -158,7 +167,7 @@ READS = {
     ("GET", "/api/chat/threads"): perms.CHAT,
     ("GET", "/api/chat/threads/{thread_id}"): perms.CHAT,
 }
-DEPENDENCY = {"president": "president", "operator": "operator", "setup": "setup_actor", "cabinet": "cabinet"}
+DEPENDENCY = {"president": "president", "admin": "admin", "setup": "setup_actor", "cabinet": "cabinet"}
 
 
 def _names(dependant: Any) -> set[str]:
@@ -206,7 +215,7 @@ def _allowed(who: str, role_key: str, email: str) -> bool:
         return role_key == "president"
     if who == "cabinet":
         return role_key != "adviser"
-    return who == "operator" and email in OPERATORS
+    return who == "admin" and email in OPERATORS  # never true for a member: admin sessions have no club
 
 
 @pytest.mark.parametrize("role_key", [*EMAIL, "adviser"])
@@ -389,7 +398,12 @@ def ask(c: TestClient, email: str = "founder@example.org", club: str = "Chess So
     return c.post("/api/clubs/requests", json=body, headers=HEADERS)
 
 
-def test_club_request_approved_by_an_operator_creates_the_club(client: TestClient) -> None:
+def approve(c: TestClient, request_id: str) -> httpx.Response:
+    body = {"test_user_confirmed": True}
+    return c.post(f"/api/admin/requests/{request_id}/approve", json=body, headers=HEADERS)
+
+
+def test_club_request_approved_by_the_admin_creates_the_club(client: TestClient) -> None:
     asked = ask(client)
     assert asked.status_code == 201, asked.text
     assert asked.json()["status"] == "pending" and asked.json()["club_id"] == "chess-society"
@@ -399,21 +413,22 @@ def test_club_request_approved_by_an_operator_creates_the_club(client: TestClien
     assert ask(client).status_code == 409  # one pending request per e-mail
     assert ask(client, email=EMAIL["treasurer"]).status_code == 409  # already a member somewhere
 
-    as_(client, EMAIL["treasurer"])  # a member who is not an operator
-    assert client.get("/api/clubs/requests").status_code == 403
-    request_id = asked.json()["id"]
-    assert client.post(f"/api/clubs/requests/{request_id}/approve", headers=HEADERS).status_code == 403
+    for member in (EMAIL["treasurer"], EMAIL["president"]):  # no club member is the admin, not even a president
+        as_(client, member)
+        assert client.get("/api/admin/requests").status_code == 403
+        request_id = asked.json()["id"]
+        assert approve(client, request_id).status_code == 403
 
-    as_(client, EMAIL["president"])  # the operator
-    assert [r["id"] for r in client.get("/api/clubs/requests").json()] == [request_id]
-    approved = client.post(f"/api/clubs/requests/{request_id}/approve", headers=HEADERS)
+    as_(client, ADMIN)
+    assert [r["id"] for r in client.get("/api/admin/requests").json()] == [request_id]
+    approved = approve(client, request_id)
     assert approved.status_code == 200 and approved.json()["status"] == "approved"
-    assert client.post(f"/api/clubs/requests/{request_id}/approve", headers=HEADERS).status_code == 409
-    assert client.get("/api/clubs/requests").json() == []
+    assert approve(client, request_id).status_code == 409
+    assert client.get("/api/admin/requests").json() == []
 
     me = as_(client, "founder@example.org").get("/api/me").json()
-    assert me["club"]["id"] == "chess-society" and me["role_key"] == "president"
-    assert me["features"] == list(perms.FEATURES)
+    assert me["club"]["id"] == "chess-society" and me["club"]["name"] == "Chess Society"
+    assert me["role_key"] == "president" and me["features"] == list(perms.FEATURES)
     assert [r["key"] for r in client.get("/api/roles").json()["roles"]] == [b.key for b in BASE_ROLES]
     assert [m["email"] for m in client.get("/api/cabinet").json()] == ["founder@example.org"]
 
@@ -421,11 +436,16 @@ def test_club_request_approved_by_an_operator_creates_the_club(client: TestClien
 def test_club_request_rejected_and_slug_kept_unique(client: TestClient) -> None:
     taken = ask(client, email="rival@example.org", club="Running Club")
     assert taken.json()["club_id"] == "running-club-2"  # an existing club keeps its slug
-    as_(client, EMAIL["president"])
-    rejected = client.post(f"/api/clubs/requests/{taken.json()['id']}/reject", headers=HEADERS)
+    as_(client, ADMIN)
+    rejected = client.post(
+        f"/api/admin/requests/{taken.json()['id']}/reject",
+        json={"reason": "This club already exists."},
+        headers=HEADERS,
+    )
     assert rejected.status_code == 200 and rejected.json()["status"] == "rejected"
+    assert rejected.json()["reason"] == "This club already exists."
     assert client.post("/api/auth/dev", json={"email": "rival@example.org"}, headers=HEADERS).status_code == 403
-    assert client.post("/api/clubs/requests/req-missing/approve", headers=HEADERS).status_code == 404
+    assert approve(client, "req-missing").status_code == 404
     again = ask(client, email="rival@example.org", club="Running Club")
     assert again.status_code == 201  # a rejected person may ask again
     assert ask(client, email="third@example.org", club="!!").status_code == 422
@@ -520,12 +540,13 @@ def test_club_approval_is_all_or_nothing(client: TestClient, data_dir: Path, mon
         raise sqlite3.OperationalError("synthetic failure while recording the decision")
 
     monkeypatch.setattr(ClubRequests, "_decide", fail)
-    as_(client, EMAIL["president"])  # the operator
+    as_(client, ADMIN)
     with pytest.raises(sqlite3.OperationalError):
-        client.post(f"/api/clubs/requests/{asked['id']}/approve", headers=HEADERS)
+        approve(client, asked["id"])
     with closing(sqlite3.connect(data_dir / "general.db")) as db:
         assert db.execute("SELECT COUNT(*) FROM club_roles WHERE club_id = ?", (slug,)).fetchone() == (0,)
         assert db.execute("SELECT COUNT(*) FROM members WHERE club_id = ?", (slug,)).fetchone() == (0,)
+        assert db.execute("SELECT COUNT(*) FROM clubs WHERE club_id = ?", (slug,)).fetchone() == (0,)
         assert db.execute("SELECT status FROM club_requests WHERE request_id = ?", (asked["id"],)).fetchone() == (
             "pending",
         )
@@ -533,8 +554,8 @@ def test_club_approval_is_all_or_nothing(client: TestClient, data_dir: Path, mon
     assert client.post("/api/auth/dev", json={"email": "founder@example.org"}, headers=HEADERS).status_code == 403
 
     monkeypatch.undo()  # once the fault is gone, the same request approves cleanly
-    as_(client, EMAIL["president"])
-    assert client.post(f"/api/clubs/requests/{asked['id']}/approve", headers=HEADERS).status_code == 200
+    as_(client, ADMIN)
+    assert approve(client, asked["id"]).status_code == 200
     assert as_(client, "founder@example.org").get("/api/me").json()["role_key"] == "president"
 
 

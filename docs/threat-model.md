@@ -31,6 +31,8 @@
 | T10 | Cost runaway (denial of wallet) | Per-packet budget with fallback | F-34, planned |
 | T11 | API key leak | Keys only in environment variables; `.env` ignored; never in code or traces; gitleaks fails CI on a committed key (it matches known patterns, so it can miss one, and a key it finds must still be revoked) | `.env.example`, `.gitleaks.toml` |
 | T12 | The ClubOps Gmail account sends mail it should not: spam, a forged header, or a model's text (J-39, D-215) | `gmail.send` is used by one function only; it sends one plain-text message to one checked address, folds line breaks out of the subject, and refuses without the permission; callers send only fixed texts the app writes; sending needs the operator's explicit reconnect | F-445 |
+| T13 | A club member, or a stolen member cookie, acts as the platform admin; the admin session reaches club data (J-38) | The admin is only an address on the host's list; its session holds no club and is refused by every club route; admin routes refuse every other session; taking the address off the list ends the session; every admin action is logged (metadata only) | F-438, F-439 |
+| T14 | An archived club keeps access, mail reads or calendar writes | Each request checks the club is active; archiving ends sessions; mail, daily read and calendar skip the club until restored | F-440, F-441, F-447 |
 
 ## Out of scope
 
@@ -105,7 +107,7 @@ mailbox, hosted worker or model-quality result is claimed here.
 [results/security-evaluation.md](../results/security-evaluation.md): the ten frozen attacks achieved their
 objective 0 times with the defences off and 0 times with them on (`anthropic/claude-haiku-5.5`, one run). The run
 therefore does not show a reduction from the defences; the strings carry no believable fact for a learning step
-to keep. It is pending human review. This replaces the "no rate exists yet" statements above; the F-204 note in
+to keep. All 28 outcomes reviewed from their traces by Joey on 2026-12-04; all outcomes stand as scored. This replaces the "no rate exists yet" statements above; the F-204 note in
 the report sections is also out of date (fixed as F-307). The defences-off mode lives only in
 `scripts/eval_attacks.py`; the app has no setting for it (F-462).
 

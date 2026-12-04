@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run extension:build && tsc --noEmit && tsc -p tsconfig.extension.json && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "test:tools": "node --test scripts/project-*.test.mjs",
@@ -26,7 +26,9 @@
     "check": "npm run lint && npm run format:check && npm test && npm run test:tools && npm run typecheck:rehearsal && npm run typecheck:reliability && npm run build",
     "board:reconcile:plan": "node scripts/project-native-board.mjs",
     "board:reconcile": "node scripts/project-native-board.mjs --apply --native-fields",
-    "typecheck:reliability": "tsc --project tsconfig.c54.json --noEmit"
+    "typecheck:reliability": "tsc --project tsconfig.c54.json --noEmit",
+    "extension:build": "node scripts/build-osa-extension.mjs",
+    "extension:build:test": "node scripts/build-osa-extension.mjs --dev"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
@@ -40,12 +42,14 @@
     "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.1",
+    "@types/chrome": "^0.3.9",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fflate": "^0.8.3",
     "prettier": "^3.9.10",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.72.0",

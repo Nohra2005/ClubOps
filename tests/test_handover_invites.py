@@ -191,11 +191,14 @@ def test_operator_can_list_cancel_and_restore_a_president(tmp_path: Path) -> Non
     """What the developer dashboard needs: no database edits to undo a mistaken handover."""
     from clubops.gmail_connect import GmailSettings
 
-    with make_app(tmp_path, gmail=GmailSettings(operators=frozenset({"tp01@mail.aub.edu"}))) as c:
+    admin = "admin@example.org"  # J-38: the operator is the ClubOps admin, with an admin session and no club
+    with make_app(tmp_path, gmail=GmailSettings(operators=frozenset({admin}))) as c:
         interview = start_events(c)
         sent = c.post(
             "/api/handover-interviews/events/hand-over", json={"interview_id": interview["id"], **NEW}, headers=HEADERS
         ).json()
+        president = c.cookies.get("clubops_session")
+        sign_in(c, admin)
         listed = c.get("/api/operator/handover-invites").json()
         assert [i["invite_id"] for i in listed] == [sent["invite"]["invite_id"]] and listed[0]["outgoing_name"]
         cancel = f"/api/operator/handover-invites/{sent['invite']['invite_id']}/cancel"
@@ -206,9 +209,15 @@ def test_operator_can_list_cancel_and_restore_a_president(tmp_path: Path) -> Non
         assert c.post(url, json={**body, "email": "te02@mail.aub.edu"}, headers=HEADERS).status_code == 422
         done = c.post(url, json=body, headers=HEADERS)
         assert done.status_code == 200 and done.json()["replaced_email"] == "tp01@mail.aub.edu"
+        actions = [a["action"] for a in c.get("/api/admin/activity").json()]
+        assert actions[:2] == ["set_president", "cancel_invite"]
+        c.cookies.clear()
+        c.cookies.set("clubops_session", str(president))
         assert c.get("/api/me").status_code == 401  # the replaced president's session ended
         sign_in(c, "rp03@mail.aub.edu")
         assert c.get("/api/me").json()["role"] == "president"
+        assert c.get("/api/operator/handover-invites").status_code == 403  # a president is not the admin
+        sign_in(c, admin)
         assert c.post("/api/operator/clubs/nowhere/president", json=body, headers=HEADERS).status_code in {403, 404}
 
 

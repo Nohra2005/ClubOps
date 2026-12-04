@@ -197,8 +197,8 @@ cut off the sixth run. The chat the app uses also changed in between (C-67), so 
 results for calls that were never made. The first fix checked only a case's first call, which a review showed was not
 enough: failed replies are not recorded, so a replay can run out of recordings halfway. It now stops on any missing
 recording (F-464), and fewer cases replay. Still open: a stronger corpus
-(a new one, since this one is frozen), measuring the new chat, B02 with the defences on, and the human review of the
-outcomes. See
+(a new one, since this one is frozen), measuring the new chat, and B02 with the defences on. All 28 outcomes
+reviewed from their traces by Joey on 2026-12-04; all outcomes stand as scored. See
 [the evaluation](../results/security-evaluation.md).
 
 ## C-56 club identity
@@ -217,3 +217,7 @@ A desktop hover affordance must distinguish resting from moving through a region
 ### C-72 Operational metrics without misleading outcomes
 
 The old overview hid existing planner/model series and had no club/event inventory. A reporting-owned query-only adapter now counts roster clubs and event lifecycle metadata with fixed labels and bounded reads, tested against synthetic stores and the real HTTP event flow. A failed planner run is separate from an event's eventual outcome; completed plans, closed events and cancelled events retain their own definitions. Reporting scans are cached for 30 seconds to limit added VM work. Existing D/F ranges are exhausted, so entries follow the task-labelled pending allocation in #298/#321. Grafana-specific login slowness remains under investigation; the application login was responsive.
+
+### C-74 Filling a form across two authenticated sites
+
+AUB sign-in belongs to the user's Microsoft browser session; ClubOps must not collect that login or assume its own Google session grants access. The extension relays bounded, current proposal data through the signed-in ClubOps page, then verifies supported DOM controls on the exact OSA form after an explicit Fill click. Native and custom dates, checkboxes, dropdowns and revealed questions need distinct adapters. Duplicate choices and form drift remain manual instead of producing a reassuring false success. A worker-owned operation survives popup closure and retains only a browser-session status report, not answer values. Store publication and a live AUB extension test remain release gates.

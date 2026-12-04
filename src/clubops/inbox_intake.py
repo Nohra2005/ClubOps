@@ -214,8 +214,10 @@ def intake(
     osa_senders: Collection[str],
     received_at: datetime,
     retain_attachments: Callable[[str, str, bytes], None] | None = None,
+    archived: Collection[str] = frozenset(),
 ) -> dict[str, int]:
-    """Queue only mail that passed every free check; note the reason for everything else."""
+    """Queue only mail that passed every free check; note the reason for everything else. Mail for an archived club
+    (J-38) is noted as skipped and never queued."""
     senders = {club: set(addresses) | ledger.verified_senders(club) for club, addresses in cabinet.items()}
     counts = {"queued": 0, "skipped": 0, "not_for_a_club": 0, "refreshed": 0}
     waiting = {message_id for club in cabinet for message_id, _ in queue.pending(club)}
@@ -260,6 +262,10 @@ def intake(
         request = capture_email(raw, message_id, senders, received_at)
         if request is None:
             counts["not_for_a_club"] += 1
+            continue
+        if request.club_id in archived:
+            # J-38 (F-447): not written down as seen, so the next fetch after a restore reads it like new mail
+            counts["skipped"] += 1
             continue
         checked = check_forward(raw, request.club_id, senders[request.club_id], osa_senders, ledger)
         if checked.reason is not None:

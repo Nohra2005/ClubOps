@@ -11,6 +11,8 @@ COPY web/ ./
 # Public OAuth ID only. No provider keys or OAuth secrets belong in build args.
 ARG VITE_GOOGLE_CLIENT_ID
 ARG VITE_DEV_LOGIN=0
+ARG VITE_OSA_EXTENSION_ID
+ARG VITE_OSA_EXTENSION_PUBLISHED=0
 ENV VITE_API_MODE=http VITE_API_BASE=/api
 RUN if [ "$VITE_DEV_LOGIN" != 1 ]; then test -n "$VITE_GOOGLE_CLIENT_ID"; fi && npm run build
 

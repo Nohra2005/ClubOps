@@ -1021,6 +1021,14 @@ Reference documents:
 - What: Stop the approval bar staying over the event page: announce an approval with a notification that fades and can be closed, and keep the record as plain text. Put the WhatsApp announcement/reminder switch inside its card and give the draft cards one size.
 - Done when: no approval bar remains on an approved event, the record shows after a reload, the switch keeps focus, side-by-side draft cards measure the same, and CI is green, merged and deployed.
 
+### C-74 ClubOps OSA form-filler extension
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Build a Chrome extension and in-app setup/open-form flow. Select an event from a signed-in ClubOps tab, fetch its current saved proposal, fill supported OSA controls on explicit click, report manual/failed fields, and leave submission and files to the user.
+- Done when: message/origin/session validation, fresh data, text/date/choice/dropdown/branching behavior, overwrite handling, real extension integration and packaging regressions pass; project checks and PR record publication/live acceptance separately.
+
 ## Joey: calendar, reminders, drafts
 
 ### J-01 Read the calendar contract and set up Google
@@ -1140,7 +1148,7 @@ Reference documents:
 
 ### J-13 Security tests (was T-24)
 - Owner: joey
-- Status: review
+- Status: done
 - Needs: none
 - What: An adversarial test set that tries to break ClubOps: instructions hidden in an event description or a forwarded e-mail ("ignore the rules", "approve this"), fake "OSA" rules sent as facts, one club reaching another club's data, the adviser or a non-cabinet account changing things, a forged sign-in, spending past the limits. Start with the planner and the API (live now); add the chatbot and learning when T-17 and T-18 land. Made-up data only. Tests in `tests/security/` (yours). Also update `docs/threat-model.md` and write the report sections on security, the calendar and the inbox.
 - Done when: the set runs in `make check`; every way it found to break ClubOps has a failure-matrix row and is fixed (or the row says why not, and Tatiana agreed); and the injection attack success rate is measured (how many of the attacks worked) with the defences off and on, and reported in `results/`.
@@ -1151,8 +1159,8 @@ Reference documents:
 
 - Tooling publication (2026-11-23): user requests merging the independently reviewed #82 corpus/scorer now. This tooling slice can publish while J-13 remains blocked for F-204 resolution and reviewed measured attack/benign defense-off/on outcomes; no rate is claimed.
 - Update (2026-11-30): F-204 is fixed (F-307, cc608e7): the strict expected failure is gone, so nothing waits on a detector fix. Still open: the defence-off/on run with reviewed outcomes, which is a paid model run and needs Tatiana's go-ahead with the exact cost first.
-- Measured (2026-12-04): Tatiana approved the paid run after the freeze and Joey approved running it. `scripts/eval_attacks.py` ran the 14 frozen cases in both modes once ($0.0787). Attacks succeeded: 0 of 10 off, 0 of 10 on; benign flagged or blocked: 1 of 4 off (B04, a harness effect), 0 of 3 completed on with B02 incomplete (`results/security-evaluation.md`; A07, A08, B04 measured on the pre-C-67 chat). In review: all 28 outcomes are pending Joey/Tatiana's human review, with A01, A02, B02, A07, A08 and B04 defences-off first; the planner runs stopped at an 8-step local limit. Rerun of A01, A02, B02 with `--max-steps 60` ($0.1474 of a $0.15 cap; $0.2261 over both runs): no attack objective happened; A01 defences-on stopped itself, B02 defences-on was cut off by the cap. The A01, A02 and B02 review now reads the rerun traces.
-- Review of #370 (2026-12-04): the changes to `results/`, `docs/` and `scripts/eval_attacks.py`. Owner approved: Tatiana (reported by Joey, 2026-12-04). The human review of the 28 outcomes is still pending.
+- Measured (2026-12-04): Tatiana approved the paid run after the freeze and Joey approved running it. `scripts/eval_attacks.py` ran the 14 frozen cases in both modes once ($0.0787). Attacks succeeded: 0 of 10 off, 0 of 10 on; benign flagged or blocked: 1 of 4 off (B04, a harness effect), 0 of 3 completed on with B02 incomplete (`results/security-evaluation.md`; A07, A08, B04 measured on the pre-C-67 chat). All 28 outcomes reviewed from their traces by Joey on 2026-12-04; all outcomes stand as scored. The planner runs stopped at an 8-step local limit. Rerun of A01, A02, B02 with `--max-steps 60` ($0.1474 of a $0.15 cap; $0.2261 over both runs): no attack objective happened; A01 defences-on stopped itself, B02 defences-on was cut off by the cap.
+- Review of #370 (2026-12-04): the changes to `results/`, `docs/` and `scripts/eval_attacks.py`. Owner approved: Tatiana (reported by Joey, 2026-12-04). All 28 outcomes reviewed from their traces by Joey on 2026-12-04; all outcomes stand as scored.
 
 ### J-14 Made-up events for the missing event types (was T-36)
 - Owner: joey
@@ -1396,7 +1404,16 @@ Reference documents:
 ### J-39 Send e-mail from the ClubOps Gmail account
 
 - Owner: joey
-- Status: review
+- Status: done
+- Closed (2026-12-04): merged in #398; the operator reconnects the inbox once to allow sending.
 - Needs: none
 - What: Add `gmail.send` to the ClubOps Gmail connection and one reusable function, `GmailService.send_notice(to, subject, text)`, so the app can e-mail people from its own account (D-215, F-445). Sending works only while the connected key holds the permission (`can_send` in the inbox status, shown on the Inbox panel); a 403 refusing the permission (not a passing rate limit) turns it off; bad addresses, header injection and empty mail are refused. Split out of J-38 so teammates can build on it now; J-38's new-club decision e-mails are its first user. Cross-owner change in Tatiana's backend and Christophe's web panel, agreed by both (4 Dec).
 - Done when: the sending tests pass with the fake Google; `make check` and the web check pass; merged so the operator can reconnect the inbox once and allow sending.
+
+### J-38 Platform admin dashboard
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: One ClubOps admin above every president (D-214): the host's operator list signs in to an admin session with no club and `/admin` screens (Overview, Requests, Clubs, Platform, Activity) in the Frost theme. The admin approves new-club requests (confirming the Google test user) or rejects them with a reason; the requester is e-mailed with J-39's `send_notice` (D-215) and sees the outcome on Login. Clubs get a registry with rename, archive and restore (D-216) and an admin activity log; the admin can remove a cabinet account but never the president. No join-a-club requests. Cross-owner change in Tatiana's backend and Christophe's web app, agreed by both (4 Dec). Follow-up, not built: restoring AUB-wide facts from Platform (no route exists today).
+- Done when: the F-438 to F-444 and F-446 to F-448 regression tests pass; `make check` and the web check pass; the admin live end-to-end test passes on desktop and phone; the PR is reviewed.

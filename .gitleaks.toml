@@ -22,3 +22,14 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^tests/test_gmail_access\.py$''']
 regexes = ['''^ya29\.synthetic$''']
+
+[[allowlists]]
+# The Chrome extension preview manifest "key" is a PUBLIC RSA key (SubjectPublicKeyInfo, base64,
+# always starting MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCg). It fixes the unpacked extension ID and
+# signs nothing; no private key is stored (C-74).
+description = "Chrome extension preview public key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^web/extension/preview-key\.json$''']
+regexTarget = "line"
+regexes = ['''"key":\s*"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/=]+"''']

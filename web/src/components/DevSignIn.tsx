@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createApi } from '../api';
 import { ErrorNotice } from './ui';
 import { useAction } from '../hooks';
+import { signInAndLand } from '../admin/landing';
 
 /** Included only when a local build explicitly enables VITE_DEV_LOGIN. Server permissions still apply. */
 export function DevSignIn() {
@@ -12,8 +13,7 @@ export function DevSignIn() {
       onSubmit={async (event) => {
         event.preventDefault();
         if (action.pending) return;
-        const result = await action.run(() => createApi().signInDev(email));
-        if (result.ok) window.location.assign('/events');
+        await action.run(() => signInAndLand(() => createApi().signInDev(email), { email }));
       }}
     >
       <p className="inline-note">Local development only. Use a cabinet test account.</p>

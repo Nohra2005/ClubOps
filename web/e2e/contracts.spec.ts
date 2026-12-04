@@ -668,7 +668,7 @@ test('event source returns to the event and any task marked not needed stays res
       'ClubOps never stores student IDs or phone numbers. Type it straight into the OSA form.',
     ),
   ).toHaveCount(2);
-  await expect(page.getByText(/ClubOps cannot submit this form/)).toBeVisible();
+  await expect(page.getByText(/Attach files and submit on the form yourself/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Edit Requester.s AUB ID number/i })).toHaveCount(
     0,
   );

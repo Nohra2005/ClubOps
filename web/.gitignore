@@ -7,3 +7,6 @@ playwright-report/
 *.tsbuildinfo
 .env.local
 .env.*.local
+dist-extension/
+dist-extension-test/
+public/osa-extension-preview.zip
