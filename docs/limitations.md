@@ -21,11 +21,16 @@ claimed fixed until it is merged and deployed.
    `.env` edit or redeploy is needed. A club reconnects its calendar when asked (F-207, F-324, F-630). Publishing the app would need
    Google's review and a paid yearly security check for Gmail read access. Dr. Mohanna accepted Testing
    mode on condition that this limit is stated.
-3. **ClubOps cannot fill or submit the OSA event proposal.** It is a Microsoft Form behind AUB sign-in, and
-   Microsoft Forms has no way for an app to fill it. ClubOps prepares every answer; the president copies
-   them into the form, attaches the files and presses submit (D-177). The Proposal tab says this at the top,
-   counts what is left to fill, check or attach, and lets the cabinet type any answer except the ID and phone
-   (D-329).
+3. **OSA form filling needs an optional browser extension; submission and files remain manual.**
+   The earlier claim that a Microsoft Form cannot be filled by an app was too broad: the user's
+   bookmarklet tests filled its text, choices and dates behind AUB sign-in. C-74 implements a Chrome
+   extension and ClubOps setup flow using the latest saved proposal. This is not deployed or available
+   in the Chrome Web Store until its release steps are complete. The extension's full signed-in AUB
+   acceptance remains separate from synthetic extension tests. Missing, ambiguous, hidden or changed
+   fields are reported for manual completion; suggested answers require an explicit checkbox. ID,
+   phone and file uploads stay manual, and the user reviews and submits. The public form can change,
+   requiring an extension update. Browser-installed extensions are a desktop Chrome feature; phone
+   users keep per-answer copy and Download text.
 4. **OSA decides approvals and how clubs pay.** ClubOps lists which approvals and bookings apply, with the
    rule it read, but who approves, whether a request is accepted, and how money is paid or reimbursed are
    OSA's decisions. When ClubOps does not know a rule, it says who to ask; it does not invent one.
