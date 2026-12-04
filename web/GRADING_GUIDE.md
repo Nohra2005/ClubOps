@@ -1,5 +1,7 @@
 # How to assess ClubOps
 
+For the professor's timed review, start with the [complete two-hour walkthrough](PROFESSOR_WALKTHROUGH.md): app exercises, checkpoints, welcome/backup recording scripts, fresh-case time and a final-rehearsal release card. Prepared from the 30 November grading slides; access links, recordings and final acceptance still need the observed release details.
+
 ## Start with the 55-point application review
 
 The grading rubric supplied on 2 December scores 13 application criteria out of

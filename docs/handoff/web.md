@@ -1699,3 +1699,14 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** web check, demo browser suite and HTTP browser suite pass locally; layout looked at on a local demo at 1600, 900 and 375 px. Not checked signed in on the live site.
 
 **Next:** green PR CI, merge, deploy and verify.
+
+
+## 2026-12-04 - Christophe (C-53 professor walkthrough)
+
+**Did:** read all eleven supplied grading slides and inspected their rendered layout. Added web/PROFESSOR_WALKTHROUGH.md: complete 120-minute review, first-ten-minute result/baseline/recovery, concrete synthetic app inputs/checkpoints, actual local replay commands, fresh-case time, two-minute welcome script, fifteen minutes of planned backup chapters, preparation priorities and separate ten-minute defense. Linked it from the owned grading guide and historical demo script.
+
+**State:** documentation preparation only; release card, videos, final live rehearsal and owner-supplied final evaluation/trace evidence remain pending. No model calls, production changes or invented results. Validation is recorded in the PR. C-53 stays doing because its wider acceptance is unfinished.
+
+**Next:** fill the release card from the exact frozen deployment and record V00-V02 after rehearsing the main event and failure recovery.
+
+**Open questions / blockers:** professor login/access and final owner evidence need observation; the guide explicitly handles missing results, provider delivery, outdated chat scores and absent volunteer/pilot studies. Decision number follows the existing allocation request; no number outside Christophe's block was taken.

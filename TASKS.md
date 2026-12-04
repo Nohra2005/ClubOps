@@ -841,6 +841,7 @@ Reference documents:
 
 ### C-53 Prove stale approval recovery and ship the grader walkthrough
 
+- Progress (2026-12-04): Prepared web/PROFESSOR_WALKTHROUGH.md from the supplied 11-slide grading deck: complete 120-minute app exercises/checkpoints, starter/backup video scripts, evidence links, fresh-case space and unfinished-feature fallbacks. This is preparation, not completed live acceptance or final evaluation; C-53 stays doing.
 - Owner: christophe
 - Status: doing
 - Needs: none
