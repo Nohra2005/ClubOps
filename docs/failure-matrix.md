@@ -626,3 +626,10 @@ Other audit polish: unavailable historical approver names have an honest fallbac
 | Private identifiers or event content become monitoring labels, or duplicate members inflate club counts | Distinct registered club roster; export only numeric aggregates and EventStatus labels | `tests/test_live_inventory.py` privacy/read-only counts; `tests/test_api.py::test_monitoring_inventory_matches_real_event_store` | covered |
 | Lifecycle completion is presented as real-world event success, or recovered planning failures counted as failed events | Separate lifecycle, planning transitions and latest recorded states; explicitly state limits in panel descriptions | `tests/test_live_inventory.py::test_dashboard_groups_queries_and_layout` plus reporting regressions | covered |
 | More dashboard widgets cause repeated full reporting scans | Cache aggregates for 30 seconds while preserving five-second log ingestion and cached metrics responses | `tests/test_live_monitoring.py::test_aggregate_cache_does_not_delay_log_ingestion` | covered |
+
+### C-73 Approval bar and draft cards (number pending #298/#321)
+
+| Failure | Handling | Evidence | Status |
+|---|---|---|---|
+| The approved bar stays stuck over the event page with no way to close it, hiding proposal rows and drafts | Announce with a notification that fades and closes; keep the record as plain text in the event facts | `web/e2e/planning.spec.ts` approval and reload | covered |
+| The announcement/reminder switch floats above its card and the cards beside it have different sizes | Put the switch inside the card, keep it mounted so focus stays, give side-by-side cards one height | `web/e2e/contracts.spec.ts` WhatsApp card toggle (F-711) | covered |

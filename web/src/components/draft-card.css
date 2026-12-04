@@ -15,10 +15,12 @@ section.draft-card {
   background: var(--surface-raised);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent);
   min-width: 0;
+  container: draft-card / inline-size;
 }
 
 .draft-card .draft-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin: 0;
@@ -51,12 +53,59 @@ section.draft-card {
   letter-spacing: 0;
 }
 
-/* Empty state: tone and the write button share one row. */
+/* The WhatsApp card's announcement/reminder switch sits inside its heading. */
+.draft-card .draft-heading .filter-tabs {
+  flex-wrap: nowrap;
+  margin: 0 0 0 auto;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+.draft-card .draft-heading .filter-tabs button {
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 12px;
+}
+.draft-card .draft-heading .filter-tabs button.selected {
+  border-color: var(--line);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+/* A narrow card gives the switch its own full row instead of a ragged second line. */
+@container draft-card (max-width: 440px) {
+  .draft-card .draft-heading .filter-tabs {
+    width: 100%;
+    margin: 0;
+  }
+  .draft-card .draft-heading .filter-tabs button {
+    flex: 1;
+  }
+}
+@media (pointer: coarse) {
+  .draft-card .draft-heading .filter-tabs button {
+    min-height: 44px;
+  }
+}
+
+/* Empty state: the space the text will fill, then tone and the write button in one row. */
 .draft-card .draft-empty {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   padding: 0;
+}
+.draft-card .draft-placeholder {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  min-height: 96px;
+  margin: 0;
+  padding: 16px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+  text-align: center;
 }
 .draft-card .draft-hint {
   margin: 0;
@@ -94,6 +143,7 @@ section.draft-card {
 /* While writing, a quiet placeholder sits where the text will appear. */
 .draft-card .draft-writing {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 10px;
   padding: 14px;
@@ -146,8 +196,9 @@ section.draft-card {
   }
 }
 
-/* Written draft. */
+/* Written draft: the text takes the card's spare height. */
 .draft-card textarea {
+  flex: 1 0 auto;
   width: 100%;
   margin: 0;
   padding: 12px 14px;
@@ -183,15 +234,9 @@ section.draft-card {
   }
 }
 
-/* Each card keeps its own height, so an unwritten card never stretches into empty space
-   beside a written one. */
-.draft-grid:has(> .draft-card) {
-  align-items: start;
-}
-
-/* The WhatsApp card: a toggle above it switches between the announcement and the reminder. */
-.draft-whatsapp {
-  display: grid;
-  gap: 10px;
-  align-content: start;
+/* All draft cards are the same size when they sit side by side. */
+@media (min-width: 651px) {
+  .draft-grid:has(> .draft-card) {
+    grid-auto-rows: 1fr;
+  }
 }

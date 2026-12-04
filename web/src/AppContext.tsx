@@ -28,6 +28,8 @@ interface Context {
   signingOut: boolean;
   signIn: () => void;
 }
+/* The .toast animation in styles.css fades out over this same time. */
+const TOAST_MS = 4500;
 const AppContext = createContext<Context | null>(null);
 export const useApp = () => {
   const context = useContext(AppContext);
@@ -46,7 +48,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signOutLock = useRef(false);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 4500);
+    const timer = setTimeout(() => setToast(''), TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast]);
   useEffect(() => {
@@ -148,7 +150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     >
       {children}
       {toast && (
-        <div className="toast" role="status">
+        <div className="toast" role="status" key={toast}>
           {toast}
           <button aria-label="Dismiss notification" onClick={() => setToast('')}>
             ×

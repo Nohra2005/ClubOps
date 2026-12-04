@@ -1691,3 +1691,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 
 **C-72 validation and PR:** implementation is pushed in #396 (https://github.com/Nohra2005/ClubOps/pull/396). Full local Python run collected 1,632 tests and reached 94.56% coverage: 1,624 passed, seven Linux `/usr/bin/env` deployment tests fail on Windows, and the evaluation CLI rejected our in-repository `--basetemp`; the latter passed when rerun with the normal external temporary directory. All 34 focused checks passed again on final source. Web lint/format/types/build, 274 units and 43 tooling tests passed; the first CI found JSON formatting only, now corrected with project Prettier. The VM diagnostic timed out without a receipt. No live installation or slowness fix is claimed. Fresh CI, merge and deployment remain pending. PR linking/watching tools are unavailable in this runtime; connector PR creation returned 403, so the existing authenticated CLI created the PR.
+
+## 2026-12-04 C-73 approval notification and draft cards
+
+**Done:** the approved bar is gone; "Plan approved" is a notification that fades or closes (all app notifications now fade); "Approved by … on …" sits with the event facts. The WhatsApp switch is inside its card and the draft cards share one height.
+
+**State:** web check, demo browser suite and HTTP browser suite pass locally; layout looked at on a local demo at 1600, 900 and 375 px. Not checked signed in on the live site.
+
+**Next:** green PR CI, merge, deploy and verify.
