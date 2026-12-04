@@ -131,12 +131,6 @@ function RoundForm({
         setBusy(undefined);
       }}
     >
-      {!canAnswer && (
-        <p className="notice">
-          These questions are for <strong>{record.outgoing.name}</strong>. Only they can send the
-          answers.
-        </p>
-      )}
       {record.preparation !== 'full' && (
         <section className="interview-fallback" aria-label="Question preparation notice">
           <strong>We couldn't prepare the full interview.</strong>
@@ -169,7 +163,10 @@ function RoundForm({
       )}
       <ol className="interview-questions">
         {record.questions.map((question, i) => (
-          <li className="interview-question panel" key={question.id}>
+          <li
+            className={`interview-question panel${canAnswer ? '' : ' is-locked'}`}
+            key={question.id}
+          >
             <div className="interview-question-heading">
               <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <h2>
@@ -370,8 +367,9 @@ function HandOverNow({ record }: { record: HandoverInterview }) {
 }
 
 function InterviewFlow({ initial }: { initial: HandoverInterview }) {
-  const { me, api } = useApp();
+  const { me } = useApp();
   const [record, setRecord] = useState(initial);
+  const canAnswer = record.outgoing.member_id === me.user.member_id;
   const heading = useRef<HTMLHeadingElement>(null);
   const previousRevision = useRef(record.revision);
   useEffect(() => {
@@ -399,14 +397,14 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
         <h1 ref={heading} tabIndex={-1}>
           Handover: {roleLabels[record.role]}
         </h1>
-        <p>A few questions only you can answer. Leave a box empty to skip it.</p>
+        {record.status !== 'done' && (
+          <p>
+            {canAnswer
+              ? 'Please answer the questions below to the best of your ability to help the next cabinet.'
+              : `Only ${record.outgoing.name} can answer these questions.`}
+          </p>
+        )}
       </div>
-      {api.mode === 'demo' && (
-        <p className="interview-demo-note">
-          Demo interview: example questions, no AI calls or messages. Answers are stored only in
-          this sample workspace.
-        </p>
-      )}
       {record.last_submission_id && (
         <div className="interview-receipt" role="status">
           <Check size={19} />
@@ -421,22 +419,25 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
       )}
       {record.status === 'done' ? (
         <>
-          <section className="panel interview-done">
+          <section className="interview-done">
             <h2>All done</h2>
             <p>
               {record.answered_count
-                ? `${record.answered_count} answers sent for review. They become club knowledge only after approval.`
+                ? `${record.answered_count} ${record.answered_count === 1 ? 'answer' : 'answers'} sent for review. They become club knowledge only after approval.`
                 : 'No answers were sent. You can leave these questions for the next officer.'}
             </p>
             {record.sent_answers && record.sent_answers.length > 0 && (
-              <dl className="interview-sent">
-                {record.sent_answers.map((a) => (
-                  <div key={a.question}>
-                    <dt>{a.question}</dt>
-                    <dd>{a.answer}</dd>
-                  </div>
+              <ol className="interview-questions" aria-label="Sent answers">
+                {record.sent_answers.map((a, i) => (
+                  <li className="interview-question panel is-locked" key={a.question}>
+                    <div className="interview-question-heading">
+                      <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                      <h3>{a.question}</h3>
+                    </div>
+                    <p className="interview-answer">{a.answer}</p>
+                  </li>
                 ))}
-              </dl>
+              </ol>
             )}
             {record.open_questions.length > 0 && (
               <p>
@@ -461,11 +462,12 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
         </>
       ) : (
         <>
-          <p className="interview-round">
-            {record.round === 1
-              ? `${record.questions.length} questions · answer what you can`
-              : `Follow-up round ${record.round} of 3 · ${record.questions.length} ${record.questions.length === 1 ? 'question' : 'questions'}`}
-          </p>
+          {record.round > 1 && (
+            <p className="interview-round">
+              Follow-up round {record.round} of 3 · {record.questions.length}{' '}
+              {record.questions.length === 1 ? 'question' : 'questions'}
+            </p>
+          )}
           <RoundForm
             key={`${record.id}:${record.round}:${record.revision}`}
             record={record}

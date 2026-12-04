@@ -4516,14 +4516,6 @@ h1 {
   line-height: 1.7;
   color: var(--muted);
 }
-.interview-demo-note {
-  font-size: 12px;
-  color: var(--muted);
-  border-left: 2px solid var(--line);
-  padding-left: 12px;
-  line-height: 1.6;
-  margin-bottom: 28px;
-}
 .interview-round {
   color: var(--muted);
   font-size: 13px;
@@ -4548,11 +4540,37 @@ h1 {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.interview-question h2 {
+.interview-question h2,
+.interview-question h3 {
   font-size: 18px;
   line-height: 1.6;
   margin: 0;
   overflow-wrap: anywhere;
+}
+/* Read-only: already sent, or addressed to someone else. */
+.interview-question.is-locked {
+  background: #e7eaed;
+  border-color: var(--line);
+  box-shadow: none;
+}
+.interview-question.is-locked :is(h2, h3) {
+  color: var(--muted);
+}
+.interview-question.is-locked .interview-sources {
+  margin-bottom: 0;
+}
+.interview-answer {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #dde1e5;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: default;
 }
 .interview-why {
   color: var(--muted);
@@ -4644,7 +4662,8 @@ h1 {
   .interview-question {
     padding: 20px 16px;
   }
-  .interview-question h2 {
+  .interview-question h2,
+  .interview-question h3 {
     font-size: 16px;
   }
   .interview-submit {

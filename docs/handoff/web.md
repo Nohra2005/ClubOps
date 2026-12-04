@@ -1605,3 +1605,19 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Verification:** frontend check passed (259 units, 43 tools, types/lint/format/build). Two desktop/phone HTTP regressions cover waiting/reply stability, document height/scrollY, long transcript scrolling, manual reading position and a 480px window. Demo chat, event-chat and dock checks: 23 passed, five mouse-only phone skips. No production data or model calls. F-585.
 
 **Next:** green CI, merge and verify deployment.
+
+## 2026-12-03 - C-64 clearer handover interview page
+
+**Owner:** Christophe. **Status:** implementation complete; not committed. The interview intro is one sentence. Other members see the questions greyed out with one line naming who can answer. Sent answers are greyed read-only cards that keep line breaks (F-586). The demo note under the heading is gone (the app shell already marks the demo workspace).
+
+**Verification:** `npm run check` (260 units, 43 tools) and the handover interview browser tests on desktop and phone. Synthetic data only.
+
+**Next:** PR and green CI. PR #367 also edits `HandoverInterview.tsx` (the demo note), so whichever merges second resolves that block by removing the note.
+
+## 2026-12-04 - Christophe (C-64 cleanup and release)
+
+**Did:** recovered six uncommitted C-64 files and merged current main, preserving skipped-question continuation, Start over and per-officer Hand over now. Kept all shared task and handoff entries. Reviewed and merged status-only #376 after green CI. C-63/#367 and chat-scroll/#368 were already merged.
+
+**State:** frontend check passes (262 units, 43 tooling tests); focused demo chat/dock/interview browser checks 47 passed, five mouse-only phone skips. Types, schema/task validation, lint and security checks pass after syncing the locked Python environment. Full Python and HTTP/live checks are recorded in the PR when complete. Desktop/phone sent-answer screenshots inspected.
+
+**Next:** green PR CI, merge, deploy the exact current-main revision and verify host health, preserved configuration, private backups and public asset hashes. J-13/#370 remains a teammate-owned conflicting evaluation PR awaiting the stated owner review; no claimed paid evaluation acceptance.
