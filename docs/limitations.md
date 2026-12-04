@@ -188,6 +188,10 @@ claimed fixed until it is merged and deployed.
 15. **A planning run cut off by a restart is not resumed** (F-697, D-376). If the server restarts mid-plan, the run is shown as
     failed and the cabinet starts it again. This check assumes one API worker; with several workers a run being
     planned by another worker would look cut off.
+16. **A very slow answer or "Continue planning" is followed, not failed** (F-723, D-406). If the reply is lost (the
+    browser's 65 s wait, a proxy 504), the page polls the run for up to 3 minutes and shows no error while the
+    server plans on. After that it asks the person to check status. The proxy's own timeout is set on the host, not
+    in this repo.
 
 ## Hidden navigation
 
