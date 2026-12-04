@@ -79,3 +79,33 @@ test('the top bar fits narrow phones without sideways scroll (421-500px)', async
     ).toBeLessThanOrEqual(0);
   }
 });
+
+test('workspace search submits from the toolbar and restores phone focus on Escape', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/events');
+  const search = page.getByRole('search', { name: 'Club knowledge' });
+  const input = search.getByRole('textbox', { name: 'Search Knowledge' });
+  if (testInfo.project.name === 'phone') {
+    const trigger = search.getByRole('button', { name: 'Open Knowledge search' });
+    await trigger.click();
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+    await expect(input).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+  }
+  await input.fill('room booking');
+  await search.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page).toHaveURL(/\/knowledge\?q=room%20booking$/);
+  await expect(page.getByRole('heading', { name: 'Knowledge', exact: true })).toBeVisible();
+});
+
+test('the demo login reopens the workspace after sign-out', async ({ page }) => {
+  await page.goto('/events');
+  await page.locator('.user-menu > summary').click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'ClubOps demo' })).toBeVisible();
+  await page.getByRole('link', { name: 'Explore the demo' }).click();
+  await expect(page).toHaveURL(/\/events$/);
+});

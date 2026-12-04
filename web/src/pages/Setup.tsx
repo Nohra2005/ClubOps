@@ -41,27 +41,13 @@ export default function Setup() {
   };
   return (
     <div className="setup-page">
-      <PageHeading
-        title={
-          !step
-            ? `Welcome, ${me.club.name}.`
-            : step.done
-              ? 'A good beginning.'
-              : 'Make this workspace yours.'
-        }
-      />
-      {!step?.done && (
-        <p className="inline-note">
-          Complete setup in one tab so each answer stays with its question. No chat history is
-          required.
-        </p>
-      )}
+      <PageHeading title="Club setup" />
       {!step ? (
         <section className="panel setup-welcome">
           <div className="setup-welcome-icon">
             <BookOpen size={31} />
           </div>
-          <h2>Shared rules are the starting point.</h2>
+          <h2>{me.club.name}</h2>
           <p>
             {rules.loading ? (
               'Checking the shared rulebook…'
@@ -70,7 +56,7 @@ export default function Setup() {
             ) : rules.value?.length ? (
               <>{rules.value.length} approved shared AUB rules are available to this club.</>
             ) : (
-              'No approved shared rules are available yet. Ask your president to load the sourced rulebook.'
+              'No approved shared AUB rules are available yet.'
             )}{' '}
             Setup answers never create or approve AUB rules.
           </p>
@@ -93,7 +79,7 @@ export default function Setup() {
               {action.pending ? 'Opening setup…' : 'Start or resume club setup'}
               <ArrowRight size={14} />
             </button>
-            <button className="text-button" onClick={stop}>
+            <button className="button" onClick={stop}>
               Do this later
             </button>
           </div>
@@ -107,11 +93,9 @@ export default function Setup() {
             </span>
             <h2>Your club interview is complete.</h2>
             <p>
-              The interview is complete. Any facts extracted from your answers are waiting in
-              Review; none were approved here. Skipped or uninformative answers may produce no
-              facts.
+              Any facts from your answers are waiting in Review for approval. You can add more
+              knowledge in Chat.
             </p>
-            <p>You can add more knowledge later in Chat. Setup does not change cabinet accounts.</p>
             <div className="form-actions">
               <Link className="button primary" to="/review">
                 Review what we learned <ArrowRight size={14} />
@@ -127,9 +111,9 @@ export default function Setup() {
         <>
           <div className="setup-progress">
             <div>
-              <span>Getting to know your club</span>
+              <span>Use one tab so each answer stays with its question.</span>
               <strong>
-                {step.index} of {step.total}
+                Question {step.index} of {step.total}
               </strong>
             </div>
             <div className="progress-track">
@@ -174,7 +158,7 @@ export default function Setup() {
                   <ArrowRight size={14} />
                 </button>
                 <button
-                  className="text-button"
+                  className="button"
                   type="button"
                   disabled={action.pending}
                   onClick={() => next('[skip]')}
@@ -186,7 +170,7 @@ export default function Setup() {
               {action.pending && <AiActivity label="Processing your response…" />}
               {action.error && (
                 <button
-                  className="text-button"
+                  className="button"
                   type="button"
                   disabled={action.pending}
                   onClick={() => next()}
@@ -196,14 +180,12 @@ export default function Setup() {
               )}
             </form>
           </section>
-          <button className="text-button stop-setup" onClick={stop} disabled={action.pending}>
-            Stop for now · saved progress is kept
-          </button>
-          <p className="inline-note">
-            Next question may use AI to propose facts. Skipping or resuming does not call AI.
-            Nothing runs while you type. Names and e-mails are fine; leave out passwords and private
-            links.
-          </p>
+          <div className="form-actions setup-footer">
+            <button className="button" onClick={stop} disabled={action.pending}>
+              Stop for now
+            </button>
+            <p>Submitted answers stay saved. Leave out passwords and private links.</p>
+          </div>
         </>
       )}
       <ForwardingPanel />

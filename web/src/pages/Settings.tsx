@@ -56,10 +56,9 @@ export default function Settings() {
       <PageHeading title="Settings" />
       {!isPresident && (
         <div className="notice warning">
-          Ask your president to change members, documents or connections.
           {canEdit && api.mode === 'demo'
-            ? ' You can practice verifying your own forwarding address below.'
-            : ' Your view is read only.'}
+            ? 'You can practice verifying your forwarding address below. The president manages members, documents and connections.'
+            : 'Ask your president to change members, documents or connections.'}
         </div>
       )}
       <div className="settings-layout">
@@ -78,13 +77,19 @@ export default function Settings() {
             <Users size={14} />
             Cabinet
           </a>
+          {isPresident && (
+            <a href="#transition">
+              <Users size={14} />
+              Cabinet turnover
+            </a>
+          )}
           <a href="#calendar">
             <Link2 size={14} />
             Google Calendar
           </a>
           <a href={api.mode === 'demo' ? '#forwarding' : '#inbox'}>
             <Mail size={14} />
-            OSA email inbox
+            {api.mode === 'demo' ? 'Email forwarding' : 'Manual email notes'}
           </a>
           <a href="#documents">
             <FileText size={14} />
@@ -208,12 +213,12 @@ export default function Settings() {
                     </p>
                   </div>
                   {api.mode === 'demo' && (
-                    <a className="text-button" href="#forwarding">
-                      Check connection setup →
+                    <a className="button" href="#forwarding">
+                      Check connection setup
                     </a>
                   )}
                 </div>
-                <Link className="text-button" to="/calendar">
+                <Link className="button" to="/calendar">
                   View club calendar <ArrowUpRight size={12} />
                 </Link>
               </Resource>
@@ -289,20 +294,20 @@ export default function Settings() {
               ) : (
                 <EmptyState
                   title="No documents yet."
-                  description="Add an authorized document with Upload in Knowledge, or the + button in Chat."
+                  description="Upload a document you have permission to share."
                 />
               )}
             </Resource>
-            <p className="inline-note upload-note">
-              To add a document, open <Link to="/chat">Chat</Link> and press +. Uploaded content
-              stays unverified until reviewed.
-            </p>
+            <div className="form-actions">
+              <Link className="button" to="/knowledge?tab=documents">
+                Open Knowledge <ArrowUpRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
           </section>
           <section className="panel" id="usage">
             <div className="panel-header">
               <div>
                 <h2>AI cost this month</h2>
-                <p>Saved results stay saved. Opening a page never regenerates them.</p>
               </div>
               <BarChart3 size={20} className="section-line-icon" />
             </div>
@@ -385,7 +390,7 @@ export default function Settings() {
             </Resource>
           </section>
           {isPresident && (
-            <Link className="text-button" to="/setup">
+            <Link className="button" to="/setup">
               Revisit your club setup <ArrowUpRight size={13} />
             </Link>
           )}
