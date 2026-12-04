@@ -290,6 +290,7 @@ test('flagged learning proposals display warnings and stay out of batch approval
   await expect(page.getByText(/This source may be outdated/)).toBeVisible();
   await expect(page.locator('script').filter({ hasText: 'untrusted()' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Approve all facts', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve all', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic clean fact' })).toHaveCount(0);
   expect(decisions).toEqual(['clean-fact']);
   await expect(page.getByRole('heading', { name: 'Synthetic flagged fact' })).toBeVisible();
