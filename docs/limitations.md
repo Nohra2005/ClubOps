@@ -306,3 +306,6 @@ An address that is both admin and cabinet (the instructor's test account, J-40) 
 sign-in; there is no switch inside the app, so changing side means signing out and in again. The chooser appears only
 for such addresses; everyone else signs in as before.
 
+Demo aliases (`CLUBOPS_DEMO_ALIASES`, J-41) let guest addresses sign in as one existing member's seat. Their actions
+appear under that member, not under their own name. It is a host setting for the demo; empty it afterwards.
+

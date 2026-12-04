@@ -38,3 +38,5 @@ the admin activity log (`cancel_invite`, `set_president`).
 
 9. **Test-account view (J-40).** List the addresses that are both on `CLUBOPS_OPERATOR_EMAILS` and a cabinet list, so the
    host sees who gets the "president or admin" question, and add/remove an address without editing `.env`.
+10. **Demo aliases (J-41).** Show, add and remove `CLUBOPS_DEMO_ALIASES` entries (guest address -> seat) without editing
+    `.env`, with an expiry date so a guest cannot stay on the seat after the demo.
