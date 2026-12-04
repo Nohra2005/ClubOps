@@ -69,6 +69,7 @@ export function syntheticForm({
   customDates = false,
   duplicateSdg = false,
   customClub = false,
+  clubOptions = ['Synthetic Club'],
 } = {}) {
   const row = (n: number, label: string, control: string) =>
     `<section data-automation-id="questionItem"><h2 data-automation-id="questionTitle">${n}. ${label}</h2>${control}</section>`;
@@ -98,7 +99,7 @@ export function syntheticForm({
   ${row(29, 'Promotional material', '<input aria-label="Poster" type="file">')}
   <button type="submit">Submit</button></form>
   <script>
-  ${customClub ? `document.querySelector('[aria-label="Club selection"]').onclick=function(){if(document.getElementById('clubs'))return;const list=document.createElement('div');list.id='clubs';list.setAttribute('role','listbox');list.innerHTML='<button type="button" role="option">Synthetic Club</button>';list.firstChild.onclick=()=>{this.textContent='Synthetic Club';list.remove()};document.body.append(list)};` : ''}
+  ${customClub ? `const club=document.querySelector('[aria-label="Club selection"]');club.setAttribute('aria-expanded','false');const closeClubs=()=>{document.getElementById('clubs')?.remove();club.setAttribute('aria-expanded','false')};club.addEventListener('keydown',e=>{if(e.key==='Escape')closeClubs()});club.onclick=function(){if(document.getElementById('clubs'))return closeClubs();const list=document.createElement('div');list.id='clubs';list.setAttribute('role','listbox');for(const name of ${JSON.stringify(clubOptions).replace(/"/g, "'")}){const option=document.createElement('button');option.type='button';option.setAttribute('role','option');option.textContent=name;option.onclick=()=>{club.textContent=name;closeClubs()};list.append(option)}club.setAttribute('aria-expanded','true');document.body.append(list)};` : ''}
   window.submits=0;document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();window.submits++});
   document.querySelectorAll('input[type=radio],input[type=checkbox]').forEach(input=>input.addEventListener('change',()=>{document.querySelectorAll('[name="'+input.name+'"]').forEach(el=>el.setAttribute('aria-checked',String(el.checked)));if(input.name==='q19'){document.getElementById('branch').innerHTML=input.value==='Yes'?'${row(34, 'Number of chairs', '<input aria-label="Chairs" type="number">')}${row(35, 'Additional material instructions', '<input aria-label="Other materials">')}':''}}));
   ${customDates ? `document.querySelectorAll('input[role=combobox]').forEach(input=>{input.addEventListener('focus',()=>{document.getElementById('picker')?.remove();const picker=document.createElement('div');picker.id='picker';picker.setAttribute('role','grid');picker.innerHTML='<button type="button" role="gridcell" aria-label="December 11, 2026">11</button>';picker.querySelector('button').onclick=()=>{input.value='12/11/2026';picker.remove()};input.after(picker)});input.addEventListener('input',()=>{input.value=''})});` : ''}

@@ -4,7 +4,7 @@ import { serverMayStillBeWorking, stillWaiting, type Follow } from './followRun'
 
 const follow: Follow = { from: 3, since: 0, status: 'limit_reached', action: 'continue' };
 
-describe('following a plan after a request ends without a reply (F-723)', () => {
+describe('following a plan after a request ends without a reply (F-724)', () => {
   it('treats a timed-out wait and a proxy 504 as "still working", not as an error', () => {
     expect(serverMayStillBeWorking(new ApiError('This took too long.', 0, true))).toBe(true);
     expect(serverMayStillBeWorking(new ApiError('Gateway timeout.', 504))).toBe(true);

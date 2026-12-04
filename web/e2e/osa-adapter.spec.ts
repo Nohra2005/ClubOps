@@ -139,3 +139,26 @@ test('adapter refuses sign-in shells, concurrent fills and destination changes',
   await setup(page, '<!doctype html><title>Sign in</title><h1>Sign in to AUB</h1>');
   await expect(fill(page)).rejects.toThrow('not ready');
 });
+test('adapter picks the one club option containing the saved name and closes an unmatched list', async ({
+  page,
+}) => {
+  await setup(
+    page,
+    syntheticForm({ customClub: true, clubOptions: ['AUB Synthetic Club', 'Chess'] }),
+  );
+  let result = await fill(page);
+  expect(result.rows.find((row) => row.fieldId === 'q01')?.state).toBe('filled');
+  await expect(page.getByRole('combobox', { name: 'Club selection' })).toHaveText(
+    'AUB Synthetic Club',
+  );
+  // No matching club: the list is closed again and later fields (the title) still fill.
+  await setup(page, syntheticForm({ customClub: true, clubOptions: ['Chess', 'Debate'] }));
+  result = await fill(page);
+  expect(result.rows.find((row) => row.fieldId === 'q01')).toMatchObject({
+    state: 'manual',
+    reason: 'Your club is not in this dropdown list; choose it yourself.',
+  });
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  expect(result.rows.find((row) => row.fieldId === 'q09')?.state).toBe('filled');
+  await expect(page.getByLabel('Event title', { exact: true })).not.toHaveValue('');
+});

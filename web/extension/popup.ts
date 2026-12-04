@@ -36,7 +36,20 @@ async function appRequest(request: unknown): Promise<unknown> {
   const tab = await chrome.tabs.get(tabId);
   if (!tab.url || !__OSA_ORIGINS__.includes(new URL(tab.url).origin))
     throw new Error('This ClubOps tab moved. Choose Refresh events.');
-  const reply = await chrome.tabs.sendMessage(tabId, request);
+  let reply;
+  try {
+    reply = await chrome.tabs.sendMessage(tabId, request);
+  } catch {
+    // No relay in that tab (opened before the extension was installed or reloaded): add it, retry once.
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, files: ['app-bridge.js'] });
+      reply = await chrome.tabs.sendMessage(tabId, request);
+    } catch {
+      throw new Error(
+        'Could not reach ClubOps. Reload the ClubOps tab, then choose Refresh events.',
+      );
+    }
+  }
   if (!reply?.ok) throw new Error(reply?.error || 'Sign in to ClubOps and refresh its tab.');
   return reply.value;
 }
