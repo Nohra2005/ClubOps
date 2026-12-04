@@ -602,7 +602,7 @@ Other audit polish: unavailable historical approver names have an honest fallbac
 |---|---|---|---|
 | The first category label is off-center; category changes blink the whole page and remove lifetime controls while loading | Symmetric centered buttons, local sliding pill and results entrance, stable controls and reserved loading height; rapid switches discard stale responses; reduced motion skips animation | `web/e2e/knowledge-motion.spec.ts` desktop/phone centering, moving pill, loading, Archive, focus, latest response and reduced-motion checks | covered |
 
-### C-70 Desktop navigation island (number pending #298/#321)
+### C-71 Desktop navigation island (number pending #298/#321)
 
 | Failure | Response | Regression evidence | Status |
 |---|---|---|---|

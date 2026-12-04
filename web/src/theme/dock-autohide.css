@@ -126,7 +126,7 @@ html:has(.bottom-dock[data-open='true'], .bottom-dock:focus-within) .toast {
   }
 }
 
-/* C-70: one continuous surface expands from the desktop hover island. Touch keeps its
+/* C-71: one continuous surface expands from the desktop hover island. Touch keeps its
  * stationary, 44px tap target and separate rail; no hover is required there. */
 @media (hover: hover) and (pointer: fine) {
   .app-shell.app-shell--dock {

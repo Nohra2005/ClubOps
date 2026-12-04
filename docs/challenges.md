@@ -195,6 +195,6 @@ A logo must persist for every member without letting one club view or change ano
 
 The audit predates several merged changes. Reconciled it against main in a separate worktree rather than changing the active C-62 chat-link branch. PR #364 also touches Calendar and Settings; C-63 keeps its session/forwarding work separate and changes different controls. User explicitly authorized the backend/calendar ownership crossing. No contract schema changes, paid calls, real club data, production writes or deployment are part of verification. D/F number allocation remains pending (#298/#321), with task-labelled evidence used instead of taking another owner's range.
 
-### C-70 Hover intent across input methods
+### C-71 Hover intent across input methods
 
 A desktop hover affordance must distinguish resting from moving through a region without becoming an invisible overlay. The controller now samples movement around a dwell anchor, keeps an exit grace corridor and suppresses reveal during other activity. One animated surface and fixed link geometry keep the target reachable while it expands; keyboard focus bypasses animation, and touch retains its explicit stationary target. Tests cover timing, crossing, dismissal/rearming, pointer transparency and both input modes. The timings remain heuristics, with physical-device acceptance still listed in limitations.md.

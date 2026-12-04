@@ -8,7 +8,7 @@ import '../theme/dock-autohide.css';
 export type DockItem = { to: string; label: string; icon: LucideIcon };
 
 /** Main navigation reveals after settled hover on its island/edge, keyboard focus, or the explicit
- * Menu fallback (C-60/C-70). The links are always in the page and in the
+ * Menu fallback (C-60/C-71). The links are always in the page and in the
  * tab order; hiding only slides them below the window. */
 export function BottomDock({
   items,
