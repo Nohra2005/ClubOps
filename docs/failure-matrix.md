@@ -601,3 +601,12 @@ Other audit polish: unavailable historical approver names have an honest fallbac
 | Failure | Response | Regression evidence | Status |
 |---|---|---|---|
 | The first category label is off-center; category changes blink the whole page and remove lifetime controls while loading | Symmetric centered buttons, local sliding pill and results entrance, stable controls and reserved loading height; rapid switches discard stale responses; reduced motion skips animation | `web/e2e/knowledge-motion.spec.ts` desktop/phone centering, moving pill, loading, Archive, focus, latest response and reduced-motion checks | covered |
+
+### C-70 Desktop navigation island (number pending #298/#321)
+
+| Failure | Response | Regression evidence | Status |
+|---|---|---|---|
+| Hovering the visible Menu target does nothing unless the cursor reaches a separate six-pixel screen edge | Reveal after settled hover over the visible island; keep a narrow edge shortcut underneath | `web/src/components/dockIntent.test.ts` visible island case; `web/e2e/dock.spec.ts` visible island hover | covered |
+| A slow cursor sweep spends enough time inside the menu area to open it accidentally | Restart dwell after movement beyond the 8 px jitter radius; ignore dragging, scrolling, typing and modal activity | `web/src/components/dockIntent.test.ts` sweep/jitter/scroll cases; `web/e2e/dock.spec.ts` moving sweep and old wide edge | covered |
+| Escape immediately reopens the island while the pointer is still on its upper half | Require leaving the activation region before rearming | `web/src/components/dockIntent.test.ts` upper island Escape case; `web/e2e/dock.spec.ts` hover, dismissal and reentry | covered |
+| A desktop-only hover redesign breaks touch, keyboard focus, reduced motion or underlying page clicks | Keep touch's stationary tap target, immediate keyboard reveal, explicit motion overrides and pointer-transparent collapsed shell | `web/e2e/dock.spec.ts` keyboard, touch, reduced-motion and invisible-overlay cases | covered |

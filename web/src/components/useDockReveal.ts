@@ -24,6 +24,10 @@ export function useDockReveal(
       const dock = nav.current;
       if (!dock || event.pointerType !== 'mouse' || !window.matchMedia(HOVER_DEVICE).matches)
         return;
+      const origin = dock.offsetParent?.getBoundingClientRect();
+      const left = (origin?.left ?? 0) + dock.offsetLeft;
+      const top = (origin?.top ?? 0) + dock.offsetTop;
+      const handle = toggle.current?.getBoundingClientRect();
       // Layout offsets ignore the slide transform, so this is where the dock sits when shown.
       intent.move({
         x: event.clientX,
@@ -31,10 +35,11 @@ export function useDockReveal(
         buttons: event.buttons,
         viewportHeight: document.documentElement.clientHeight,
         dock: {
-          left: dock.offsetLeft,
-          right: dock.offsetLeft + dock.offsetWidth,
-          top: dock.offsetTop,
+          left,
+          right: left + dock.offsetWidth,
+          top,
         },
+        handle,
       });
     };
     const out = (event: PointerEvent) => {
@@ -43,6 +48,7 @@ export function useDockReveal(
     const down = (event: PointerEvent) => intent.press(inDock(event.target));
     const scrolled = () => intent.scrolled();
     const blur = () => intent.leaveWindow();
+    const resize = () => intent.dismiss();
     const focus = (event: FocusEvent) => {
       if (intent.current() === 'pinned' && !inDock(event.target)) intent.dismiss();
     };
@@ -67,6 +73,7 @@ export function useDockReveal(
     document.addEventListener('focusin', focus, true);
     document.addEventListener('keydown', key, true);
     window.addEventListener('blur', blur);
+    window.addEventListener('resize', resize);
     return () => {
       intent.dispose();
       document.removeEventListener('pointermove', move, true);
@@ -77,6 +84,7 @@ export function useDockReveal(
       document.removeEventListener('focusin', focus, true);
       document.removeEventListener('keydown', key, true);
       window.removeEventListener('blur', blur);
+      window.removeEventListener('resize', resize);
     };
   }, [intent, nav, toggle]);
 

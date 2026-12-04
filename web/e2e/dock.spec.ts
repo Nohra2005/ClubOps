@@ -26,6 +26,64 @@ async function restOnEdge(page: Page) {
 test.describe('mouse', () => {
   test.beforeEach(({ isMobile }) => test.skip(!!isMobile, 'a fine pointer is a desktop behavior'));
 
+  test('the visible island opens on settled hover, expands one surface and retracts without a click', async ({
+    page,
+  }, info) => {
+    await ready(page, '/events');
+    const menu = menuOf(page);
+    const island = page.locator('.dock-island');
+    const surface = () =>
+      island.evaluate((el) => parseFloat(getComputedStyle(el, '::before').width));
+    await expect.poll(surface).toBe(124);
+    const box = await menu.boundingBox();
+    await page.screenshot({ path: info.outputPath('island-collapsed.png') });
+    await menu.hover();
+    await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+    await expect.poll(surface).toBeGreaterThan(650);
+    expect(await menu.boundingBox()).toEqual(box);
+    await page.screenshot({ path: info.outputPath('island-expanded.png') });
+    await dockOf(page)
+      .getByRole('link', { name: /^Review/ })
+      .hover();
+    await page.waitForTimeout(SETTLE);
+    await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expectHidden(page);
+    await page.waitForTimeout(SETTLE);
+    await expectHidden(page);
+    await page.mouse.move(200, 200);
+    await menu.hover();
+    await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+    await page.mouse.move(200, 200);
+    await expectHidden(page);
+    await expect.poll(surface).toBe(124);
+  });
+
+  test('a moving sweep across the island and the old wide edge do not imply intent', async ({
+    page,
+  }) => {
+    await ready(page, '/events');
+    const box = (await menuOf(page).boundingBox())!;
+    await page.mouse.move(200, 200);
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.move(box.x + 2 + i * 10, box.y + box.height / 2);
+      await page.waitForTimeout(35);
+    }
+    await page.mouse.move(200, 200);
+    await page.waitForTimeout(SETTLE);
+    await expectHidden(page);
+    // This is inside the old 720px edge target, but outside the visible island.
+    await page.mouse.move(box.x - 100, page.viewportSize()!.height - 2);
+    await page.waitForTimeout(SETTLE);
+    await expectHidden(page);
+    await menuOf(page).hover();
+    await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+    await page.mouse.wheel(0, 250);
+    await expectHidden(page);
+    await page.waitForTimeout(SETTLE);
+    await expectHidden(page);
+  });
+
   test('opens on a rest at the bottom edge, holds while used, then leaves', async ({
     page,
   }, testInfo) => {
@@ -123,7 +181,7 @@ test.describe('mouse', () => {
     const { width, height } = page.viewportSize()!;
     // Where the open dock would be, the page itself receives the click.
     const covered = await page.evaluate(
-      ([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.bottom-dock')),
+      ([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.dock-island, .bottom-dock')),
       [width / 2, height - 60],
     );
     expect(covered).toBe(false);
@@ -201,13 +259,40 @@ test('the Menu button opens, follows a route and closes without hover', async ({
   await expectHidden(page);
 });
 
-test('reduced motion shows and hides the dock without sliding', async ({ page }) => {
+test('reduced motion shows and hides the dock without sliding', async ({ page, isMobile }) => {
   await ready(page, '/events');
-  await expect(dockOf(page)).toHaveCSS('transition-property', 'transform');
+  await expect(dockOf(page)).toHaveCSS(
+    'transition-property',
+    isMobile ? 'transform' : 'transform, opacity',
+  );
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(dockOf(page)).toHaveCSS('transition-property', 'none');
   await menuOf(page).click();
   await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+  await expect(dockOf(page)).toHaveCSS('transition-property', 'none');
+  expect(
+    await page
+      .locator('.dock-island')
+      .evaluate((el) => getComputedStyle(el, '::before').transitionProperty),
+  ).toBe('none');
+});
+
+test('touch keeps its stationary tap target and does not depend on hover', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'touch behavior');
+  await ready(page, '/events');
+  const menu = menuOf(page);
+  const box = (await menu.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(SETTLE);
+  await expectHidden(page);
+  await menu.tap();
+  await expect(dockOf(page)).toBeInViewport({ ratio: 1 });
+  expect(await menu.boundingBox()).toEqual(box);
+  await menu.tap();
+  await expectHidden(page);
 });
 
 test('the handover interview still has neither the dock nor its button', async ({ page }) => {

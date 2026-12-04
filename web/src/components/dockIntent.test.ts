@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDockIntent, DOCK_TIMING, type DockOpen, type DockPointer } from './dockIntent';
+import {
+  createDockIntent,
+  DOCK_TIMING,
+  INTENT_RADIUS,
+  type DockOpen,
+  type DockPointer,
+} from './dockIntent';
 
 const VIEWPORT = 800;
 const dock = { left: 360, right: 1080, top: 705 };
@@ -23,6 +29,70 @@ const rest = (ms = DOCK_TIMING.dwell) => vi.advanceTimersByTime(ms);
 describe('hidden dock intent (F-580)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  const handle = { left: 658, right: 782, top: 760, bottom: 792 };
+  const island = (x = 720, y = 770) => ({ ...at(x, y), handle });
+
+  it('opens from the visible island without reaching the screen edge', () => {
+    const { intent, changes } = setup();
+    intent.move(island());
+    rest();
+    expect(changes).toEqual(['hover']);
+  });
+
+  it('requires settling, not time spent sweeping across the island', () => {
+    const { intent, changes } = setup();
+    for (let x = handle.left + 1; x < handle.right; x += INTENT_RADIUS + 1) {
+      intent.move(island(x));
+      rest(40);
+    }
+    intent.move(page);
+    rest();
+    expect(changes).toEqual([]);
+    intent.move(island());
+    rest();
+    expect(changes).toEqual(['hover']);
+  });
+
+  it('allows a little hand jitter but restarts the dwell after a larger movement', () => {
+    const { intent, changes } = setup();
+    intent.move(island());
+    rest(100);
+    intent.move(island(720 + INTENT_RADIUS - 1));
+    rest(100);
+    intent.move(island(720 + INTENT_RADIUS + 1));
+    rest(DOCK_TIMING.dwell - 1);
+    expect(changes).toEqual([]);
+    rest(1);
+    expect(changes).toEqual(['hover']);
+  });
+
+  it('does not rearm after Escape while the pointer is still on the upper island', () => {
+    const { intent, changes } = setup();
+    intent.move(island(720, 762));
+    rest();
+    intent.dismiss();
+    intent.move(island(721, 762));
+    rest(5000);
+    expect(changes).toEqual(['hover', 'closed']);
+    intent.move(page);
+    intent.move(island());
+    rest();
+    expect(changes).toEqual(['hover', 'closed', 'hover']);
+  });
+
+  it('retracts hover navigation when scrolling begins, but preserves explicit touch intent', () => {
+    const { intent, changes } = setup();
+    intent.move(island());
+    rest();
+    intent.scrolled();
+    intent.move(island());
+    rest(5000);
+    expect(changes).toEqual(['hover', 'closed']);
+    intent.toggle();
+    intent.scrolled();
+    expect(intent.current()).toBe('pinned');
+  });
 
   it('opens only after the mouse rests on the bottom edge', () => {
     const { intent, changes } = setup();
@@ -134,12 +204,14 @@ describe('hidden dock intent (F-580)', () => {
     expect(changes).toEqual(['pinned', 'closed']);
   });
 
-  it('the Menu button on a hover-opened dock keeps it rather than closing it', () => {
+  it('the Menu button retracts a hover-opened dock without immediately reopening it', () => {
     const { intent, changes } = setup();
     intent.move(edge);
     rest();
     intent.toggle();
-    expect(changes).toEqual(['hover', 'pinned']);
+    intent.move(edge);
+    rest(5000);
+    expect(changes).toEqual(['hover', 'closed']);
   });
 
   it('after a link, keeps mouse intent and clears explicit touch or keyboard intent', () => {

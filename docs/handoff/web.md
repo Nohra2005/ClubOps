@@ -1656,3 +1656,13 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Verification:** backend ruff, mypy and chat/API/roles/learning tests; web lint, types, units (mock move and validator), chat and event-chat browser specs on desktop and phone. Synthetic data only, no paid calls.
 
+
+## 2026-12-04 - Christophe (C-70 hover navigation island)
+
+**Did:** researched Apple's hidden Dock and pointer guidance, then replaced the desktop tab/rail presentation with one expanding navigation island. A settled 250 ms hover over the visible target opens it; 8 px jitter is allowed, motion restarts dwell, exit grace is 450 ms, and scroll/drag/typing/dialog/Escape suppress incidental reveals. The screen-edge shortcut is now island-width. Explicit clicks toggle, keyboard links reveal immediately and touch retains the stationary 44 px tap target. Reduced motion and transparency are supported. No backend or API changes.
+
+**State:** first local frontend check passes (270 units, 43 tooling tests); 43 desktop/phone browser checks passed with nine input-specific skips. Fifteen timing tests pass. Final dock checks include active reduced-motion state and will be recorded in the PR. Collapsed/expanded desktop screenshots inspected. Synthetic data; no paid calls or production writes.
+
+**Next:** complete final checks, green PR CI, merge and deploy the tested current-main tree; verify health, backups, preserved settings/mounts and public assets. Physical trackpad/touch, Safari/Firefox and screen-reader acceptance remain unclaimed. Task-labelled decision/failure entries follow the existing pending allocation in #298/#321.
+
+**C-70 final local verification:** final frontend check passes (270 unit tests, 43 tooling tests, lint/format/types/build). Final dock suite: 18 passed, eight device-specific skips; pointer-transparency check: one passed, one phone skip; accessibility/theme suite: eight passed. Earlier broad chat/shell/motion/dock pass: 43 passed, nine device-specific skips. The active reduced-motion override is asserted after opening too. Explicitly clicking an already-hovered island retracts it and requires exit before rearming. No live data or model requests used.

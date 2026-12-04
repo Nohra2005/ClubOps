@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { NavLink, useNavigate } from 'react-router';
-import { ChevronUp, type LucideIcon } from 'lucide-react';
+import { ChevronUp, GripHorizontal, type LucideIcon } from 'lucide-react';
 import { animateChange } from './ui';
 import { useDockReveal } from './useDockReveal';
 import '../theme/dock-autohide.css';
 
 export type DockItem = { to: string; label: string; icon: LucideIcon };
 
-/** The main navigation. It stays out of the way until the mouse rests on the bottom edge, keyboard
- * focus enters it, or the Menu button is used (C-60). The links are always in the page and in the
+/** Main navigation reveals after settled hover on its island/edge, keyboard focus, or the explicit
+ * Menu fallback (C-60/C-70). The links are always in the page and in the
  * tab order; hiding only slides them below the window. */
 export function BottomDock({
   items,
@@ -52,17 +52,24 @@ export function BottomDock({
   };
 
   return (
-    <>
+    <div className="dock-island" data-open={open !== 'closed' || keyboard}>
       <button
         ref={toggle}
         type="button"
         className="dock-toggle"
+        aria-label="Menu"
         aria-controls="main-dock"
         aria-expanded={open !== 'closed' || keyboard}
         onClick={() => intent.toggle()}
       >
-        <ChevronUp size={14} aria-hidden="true" />
-        Menu
+        <span className="dock-touch-label">
+          <ChevronUp size={14} aria-hidden="true" /> Menu
+        </span>
+        <span className="dock-desktop-label" aria-hidden="true">
+          <GripHorizontal size={16} />
+          <span>Menu</span>
+          <ChevronUp size={12} />
+        </span>
       </button>
       <nav
         ref={nav}
@@ -102,6 +109,6 @@ export function BottomDock({
           );
         })}
       </nav>
-    </>
+    </div>
   );
 }
