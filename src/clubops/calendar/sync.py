@@ -280,3 +280,28 @@ class GoogleCalendarGateway:
 
     def delete(self, calendar_id: str, event_id: str, *, notify: bool = True) -> None:
         self._request("DELETE", calendar_id, event_id, None, notify)
+
+    def clubops_events(self, calendar_id: str, club_id: str) -> list[dict[str, str]]:
+        """Every event on the calendar that ClubOps made for this club (its private tag), as id + title.
+        An event a person made has no tag and is never listed."""
+        from urllib.parse import quote
+
+        url = f"https://www.googleapis.com/calendar/v3/calendars/{quote(calendar_id, safe='')}/events"
+        found: list[dict[str, str]] = []
+        token: str | None = None
+        with httpx.Client(transport=self.transport, timeout=15) as client:
+            for _ in range(40):  # a hard bound: 10,000 events
+                params = {"privateExtendedProperty": f"clubops_club_id={club_id}", "maxResults": "250"}
+                if token:
+                    params["pageToken"] = token
+                response = client.get(url, headers={"Authorization": f"Bearer {self.access_token}"}, params=params)
+                response.raise_for_status()
+                body = response.json()
+                for event in body.get("items", []):
+                    tag = (event.get("extendedProperties") or {}).get("private") or {}
+                    if tag.get("clubops_club_id") == club_id and event.get("status") != "cancelled":
+                        found.append({"id": str(event.get("id", "")), "summary": str(event.get("summary", ""))})
+                token = body.get("nextPageToken")
+                if not token:
+                    break
+        return found

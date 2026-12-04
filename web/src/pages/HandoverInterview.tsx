@@ -18,6 +18,7 @@ import {
   type InterviewDraft,
   type InterviewSubmission,
 } from '../handover/interview';
+import { openInvite } from '../handover/invites';
 
 function draftFromTab(key: string, record: HandoverInterview) {
   try {
@@ -281,13 +282,14 @@ function RoundForm({
   );
 }
 
-/** Hand over now: name the successor; the role changes hands at once (live app only). */
-function HandOverNow({ record }: { record: HandoverInterview }) {
-  const { api, me, refresh } = useApp();
+/** Hand over: invite the successor, wait for them to accept, then leave (live app only). */
+function HandOver({ record }: { record: HandoverInterview }) {
+  const { api, me } = useApp();
   const action = useAction();
+  const invites = useResource(() => api.handoverInvites(), [api.mode, record.id, record.revision]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [sure, setSure] = useState(false);
+  const [sentLink, setSentLink] = useState<string | null>(null);
   if (api.mode !== 'http') return null;
   const allowed = me.role === 'president' || record.outgoing.member_id === me.user.member_id;
   if (record.successor)
@@ -302,12 +304,78 @@ function HandOverNow({ record }: { record: HandoverInterview }) {
     );
   if (!allowed) return null;
   const own = record.outgoing.member_id === me.user.member_id;
+  const open = openInvite(invites.value ?? [], record.role);
+  if (open?.status === 'accepted')
+    return (
+      <section className="panel" aria-label="Leave" role="status">
+        <h2>{open.name} accepted</h2>
+        <p>
+          {open.name} ({open.email}) accepted to become {open.role_name}. You may leave now.
+          {own
+            ? ' Leaving gives them the role and signs you out.'
+            : ' Leaving gives them the role and signs the outgoing officer out.'}
+        </p>
+        <ErrorNotice message={action.error} />
+        <div className="form-actions">
+          <button
+            type="button"
+            className="button primary"
+            disabled={action.pending}
+            onClick={async () => {
+              const result = await action.run(() => api.leaveInvite(open.invite_id));
+              if (!result.ok) return;
+              if (result.value.sessionEnded) window.location.assign('/login');
+              else window.location.reload();
+            }}
+          >
+            {action.pending ? 'Leaving…' : own ? 'Leave' : `Hand over to ${open.name}`}
+          </button>
+        </div>
+      </section>
+    );
+  if (open?.status === 'pending')
+    return (
+      <section className="panel" aria-label="Invitation sent">
+        <h2>Invitation sent</h2>
+        <p>
+          Waiting for {open.name} ({open.email}) to accept. {roleLabels[record.role]} stays with{' '}
+          {own ? 'you' : record.outgoing.name} until they do. You will see a notice here when they
+          accept.
+        </p>
+        {sentLink && (
+          <p className="inline-note" role="status">
+            The e-mail could not be sent, so send it yourself. Send {open.name} this link:{' '}
+            <code>{sentLink}</code>
+          </p>
+        )}
+        <ErrorNotice message={action.error} />
+        <div className="form-actions">
+          <button type="button" className="button" onClick={invites.reload}>
+            Check again
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            disabled={action.pending}
+            onClick={async () => {
+              const result = await action.run(() => api.cancelInvite(open.invite_id));
+              if (result.ok) {
+                setSentLink(null);
+                invites.reload();
+              }
+            }}
+          >
+            Cancel invitation
+          </button>
+        </div>
+      </section>
+    );
   return (
-    <section className="panel" aria-label="Hand over now">
-      <h2>Hand over now</h2>
+    <section className="panel" aria-label="Hand over">
+      <h2>Hand over</h2>
       <p>
-        Name who takes over {roleLabels[record.role]}. The role changes hands immediately
-        {own ? ' and you lose access to the club.' : ' and the outgoing officer loses access.'}{' '}
+        Name who takes over {roleLabels[record.role]}. They get an e-mail invitation. Nothing
+        changes until they accept and you press Leave, so a mistyped address cannot take the role.
         Answers you already sent are kept; unanswered questions stay open for the next officer.
       </p>
       <div className="turnover-dates">
@@ -327,40 +395,21 @@ function HandOverNow({ record }: { record: HandoverInterview }) {
       </div>
       <ErrorNotice message={action.error} />
       <div className="form-actions">
-        {!sure ? (
-          <button
-            type="button"
-            className="button primary"
-            disabled={!name.trim() || !email.trim()}
-            onClick={() => setSure(true)}
-          >
-            Hand over now
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="button primary"
-              disabled={action.pending}
-              onClick={async () => {
-                const result = await action.run(() =>
-                  api.handOverNow(record.role, record.id, name.trim(), email.trim()),
-                );
-                if (!result.ok) return;
-                if (result.value.sessionEnded) window.location.assign('/login');
-                else {
-                  refresh();
-                  window.location.reload();
-                }
-              }}
-            >
-              {action.pending ? 'Handing over…' : `Confirm: hand over to ${name.trim()}`}
-            </button>
-            <button type="button" className="text-button" onClick={() => setSure(false)}>
-              Not yet
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          className="button primary"
+          disabled={!name.trim() || !email.trim() || action.pending}
+          onClick={async () => {
+            const result = await action.run(() =>
+              api.inviteSuccessor(record.role, record.id, name.trim(), email.trim()),
+            );
+            if (!result.ok) return;
+            setSentLink(result.value.link);
+            invites.reload();
+          }}
+        >
+          {action.pending ? 'Sending…' : `Invite ${name.trim() || 'successor'}`}
+        </button>
       </div>
     </section>
   );
@@ -475,7 +524,7 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
           />
         </>
       )}
-      <HandOverNow record={record} />
+      <HandOver record={record} />
     </div>
   );
 }

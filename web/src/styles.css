@@ -5152,3 +5152,23 @@ h1 {
   color: var(--red);
   font-size: 0.85rem;
 }
+
+.handover-notice {
+  padding: 10px 38px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 13px;
+}
+.handover-notice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .handover-notice {
+    padding-left: 25px;
+    padding-right: 25px;
+  }
+}

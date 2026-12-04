@@ -326,3 +326,10 @@ def test_re_approving_removes_what_the_new_plan_dropped_and_resends_nothing_unch
     again = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": after["revision"]}, headers=HEADERS)
     assert again.status_code == 200, again.text
     assert google.writes == []
+
+
+def test_the_president_can_clean_up_old_clubops_entries(client: TestClient) -> None:
+    sign_in(client)
+    reply = client.post("/api/calendar/clean-up", headers=HEADERS)
+    assert reply.status_code == 200
+    assert reply.json() == {"reminders": 0, "orphans": 0, "kept": 0}

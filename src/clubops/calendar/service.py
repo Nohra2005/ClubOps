@@ -23,7 +23,7 @@ from clubops.calendar.config import calendar_ids_from_json
 from clubops.calendar.connect import REVOKE_URL, ConnectionVault, authorization_url, scopes_ok, token_key
 from clubops.calendar.queue import SyncQueue
 from clubops.calendar.sharing import GoogleCalendarSharing, SharingError
-from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway
+from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway, google_id
 from clubops.contracts.calendar import CalendarItem, DeadlineTask, DeadlineTasksRequest
 from clubops.contracts.common import CABINET_ROLES, Role
 
@@ -347,6 +347,31 @@ class CalendarService:
         except ValueError:
             return "A calendar setting or a cabinet address is missing or invalid. Fix it, then retry."
         return None
+
+    def remove_stale_entries(self, club_id: str) -> dict[str, int]:
+        """Delete what ClubOps itself put on the club calendar and no longer wants: every "Reminder: ..." entry
+        (switched off, D-394, but ones written earlier stay in Google) and any ClubOps entry whose item is not an
+        open item here any more. Only events carrying ClubOps' private tag are listed, so an entry a person made
+        is never read or touched. Safe to repeat. Returns ``{"reminders": n, "orphans": n, "kept": n}``."""
+        if not self.has_calendar(club_id) or not (self.vault.has(club_id) or self.settings.has_key):
+            return {"reminders": 0, "orphans": 0, "kept": 0}
+        token = self._access_token(club_id)
+        calendar_id = self.settings.calendar_ids[club_id]
+        gateway = GoogleCalendarGateway(token, transport=self.transport)
+        wanted = {google_id(club_id, i.item_id) for i in self.queue.items(club_id) if i.status.value == "open"}
+        counts = {"reminders": 0, "orphans": 0, "kept": 0}
+        for event in gateway.clubops_events(calendar_id, club_id):
+            if event["summary"].startswith("Reminder: "):
+                kind = "reminders"
+            elif event["id"] not in wanted:
+                kind = "orphans"
+            else:
+                counts["kept"] += 1
+                continue
+            gateway.delete(calendar_id, event["id"], notify=False)
+            counts[kind] += 1
+        _log.info("calendar clean-up for %s: %s", club_id, counts)
+        return counts
 
     def status(self, club_id: str) -> dict[str, Any]:
         """Own-club status only: is it connected, how many items wait, and the last problem."""

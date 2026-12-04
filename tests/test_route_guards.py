@@ -8,6 +8,8 @@ OPEN = {
     ("POST", "/api/auth/google"),
     ("POST", "/api/auth/dev"),
     ("POST", "/api/auth/logout"),
+    ("GET", "/api/handover-invites/preview"),  # the invitee has no account yet; the secret token is the key
+    ("POST", "/api/handover-invites/accept"),  # proven by a Google token for the invited address
     ("POST", "/api/clubs/requests"),  # J-25: a stranger asks for a club; proven by Google, no session, no data
 }
 

@@ -1,6 +1,7 @@
 /** Published /api/me view validation; server cookies/roles remain the authorization boundary. */
 import { ApiError } from './errors';
 import { readClubLogo } from './branding';
+import { readInvites } from '../handover/invites';
 import { readMeTerm } from '../turnover/http';
 import { clubFeatures, roles, type ClubFeature, type Me, type Role } from './types';
 
@@ -80,5 +81,8 @@ export function readMe(value: unknown): Me {
     },
     ...(data.demo === undefined ? {} : { demo: flag(data.demo) }),
     ...(data.term === undefined ? {} : { term: readTerm(data.term) }),
+    ...(data.handover_accepted === undefined
+      ? {}
+      : { handover_accepted: readInvites(data.handover_accepted) }),
   };
 }
