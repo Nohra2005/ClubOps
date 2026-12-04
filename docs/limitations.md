@@ -311,3 +311,6 @@ for such addresses; everyone else signs in as before.
 Demo aliases (`CLUBOPS_DEMO_ALIASES`, J-41) let guest addresses sign in as one existing member's seat. Their actions
 appear under that member, not under their own name. It is a host setting for the demo; empty it afterwards.
 
+### Updating saved event dates
+
+A reschedule reuses the saved rule and habit choices. The plan flags overdue approvals and verdicts that explicitly cite a changed start or end. Free-text policy conditions can still need review if the saved verdict did not identify the date dependency. When the original habit is unavailable, its saved deadline moves by the event-day difference.

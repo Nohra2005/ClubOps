@@ -234,6 +234,45 @@ def test_plan_then_approve_sends_the_tasks_to_the_calendar(client: TestClient, s
     assert any(i["item_id"] == f"{event_id}/impact-form" for i in november)
 
 
+def test_renaming_and_rescheduling_an_approved_event_updates_the_existing_calendar(
+    client: TestClient, scripts: Scripts
+) -> None:
+    sign_in(client)
+    run_id = plan(client, scripts)
+    event_id = client.get(f"/api/runs/{run_id}").json()["event_id"]
+    url = f"/api/events/{event_id}"
+    detail = client.get(url).json()
+    before = client.post(f"{url}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS).json()
+
+    renamed = client.patch(url, json={"fields": {"title": "Evening Club Run"}}, headers=HEADERS).json()
+    assert renamed["status"] == "approved" and not renamed["plan_outdated"]
+    assert renamed["tasks"] == before["tasks"]
+    same = client.patch(url, json={"fields": {"title": " Evening Club Run "}}, headers=HEADERS).json()
+    assert same["revision"] == renamed["revision"]
+
+    for day in ("2026-11-18", "2026-11-19"):
+        moved = client.patch(url, json={"fields": {"date": day, "time": "17:00"}}, headers=HEADERS).json()
+        assert not moved["plan_outdated"] and moved["status"] == "approved"
+        assert moved["fields"]["date"] == day
+        assert {task["task_id"] for task in moved["tasks"]} == {task["task_id"] for task in before["tasks"]}
+        items = client.get("/api/calendar?month=2026-11").json()["items"]
+        [event_item] = [item for item in items if item["item_id"] == f"{event_id}/event"]
+        assert event_item["title"] == "Evening Club Run" and event_item["date"] == day
+    proposal = next(task for task in moved["tasks"] if task["requirement_id"] == "osa-proposal")
+    assert proposal["due"] == "2026-11-05"
+    assert client.get(f"/api/runs/{run_id}").json()["status"] == "done"
+
+
+def test_unnamed_event_gets_a_title_when_planning_finishes(client: TestClient, scripts: Scripts) -> None:
+    sign_in(client)
+    facts = FACTS.model_copy(update={"title": None})
+    run_id = plan(client, scripts, [step(Tool.UPDATE_EVENT, facts=facts), *PLAN[1:], step(Tool.FINISH)])
+    run = client.get(f"/api/runs/{run_id}").json()
+    assert run["status"] == "done"
+    detail = client.get(f"/api/events/{run['event_id']}").json()
+    assert detail["title"] == detail["fields"]["title"] == "Sport"
+
+
 def test_a_run_waits_for_an_answer_then_carries_on(client: TestClient, scripts: Scripts) -> None:
     sign_in(client)
     run_id = plan(client, scripts, [step(Tool.ASK_USER, question="Which day?")])

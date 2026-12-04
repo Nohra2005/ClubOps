@@ -1039,6 +1039,13 @@ Reference documents:
 - Needs: none
 - What: The course OpenRouter key stops on 5 December at 12:00 and the professor will review with their own key. A president pastes an OpenRouter key in Settings → AI provider key; it is checked with OpenRouter, stored encrypted and used by every AI call instead of the host key until removed. The host key is never changed.
 - Done when: a refused key is not saved, the key never reaches the browser or disk in plain text, an officer gets 403, removing it restores the host key, the professor guide says where to paste it, CI is green, merged and deployed.
+### J-42 Update saved events without rerunning the planner
+
+- Owner: joey
+- Status: done
+- Needs: J-02, J-32
+- Done when: renames and reschedules update the affected outputs without AI, and planning finishes with an editable title.
+
 ### J-01 Read the calendar contract and set up Google
 - Owner: joey
 - Status: doing

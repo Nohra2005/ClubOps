@@ -78,7 +78,7 @@ function EditEvent({
   event: EventData;
   /** An event saved without a plan: the six planning details are required before it can be rebuilt. */
   planless?: boolean;
-  /** Opened by Approve: every field is required, and saving rebuilds and approves (F-645). */
+  /** Opened by Approve: every field is required, and saving approves the resulting plan (F-645). */
   approve?: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -139,12 +139,16 @@ function EditEvent({
           }
           const result = await action.run(async () => {
             try {
-              await api.editEvent(event.event_id, fields);
+              const saved = await api.editEvent(event.event_id, fields);
+              if (!approve) return '';
+              if (!saved.plan_outdated) {
+                await api.approvePlan(event.event_id, saved.revision);
+                return '';
+              }
             } catch (error) {
               if (isUnconfirmedMutation(error)) setUnconfirmedSave(true);
               throw error;
             }
-            if (!approve) return '';
             storage.setItem(rebuildRecoveryKey, 'yes');
             try {
               const rebuilt = await api.rebuild(event.event_id);
@@ -159,7 +163,7 @@ function EditEvent({
             }
           });
           if (!result.ok) return;
-          // The new details need a rebuilt plan; the planning page approves it once it is ready.
+          // A stale plan goes to the planning page for approval after the rebuild.
           if (result.value)
             navigate(
               `/events/new?run=${encodeURIComponent(result.value)}&approve=${encodeURIComponent(event.event_id)}`,
@@ -169,10 +173,10 @@ function EditEvent({
       >
         <p>
           {approve
-            ? 'The OSA proposal needs every detail. Saving rebuilds the plan with them (one AI run, up to $0.05) and approves it as soon as it is ready.'
+            ? 'The OSA proposal needs every detail. If the details affect planning, saving rebuilds the plan (one AI run, up to $0.05) before approval.'
             : planless
               ? 'This event has no plan yet. Fill in the title, date, start and end time, place and audience; then you can rebuild the plan.'
-              : 'Changing details creates a new revision. Review a rebuilt plan before approving it again.'}
+              : 'Renaming or rescheduling updates the current plan and its approved Calendar entries. Other changes may require a plan review.'}
         </p>
         <ErrorNotice message={error} />
         <EventFieldsForm
