@@ -212,3 +212,8 @@ The audit predates several merged changes. Reconciled it against main in a separ
 ### C-71 Hover intent across input methods
 
 A desktop hover affordance must distinguish resting from moving through a region without becoming an invisible overlay. The controller now samples movement around a dwell anchor, keeps an exit grace corridor and suppresses reveal during other activity. One animated surface and fixed link geometry keep the target reachable while it expands; keyboard focus bypasses animation, and touch retains its explicit stationary target. Tests cover timing, crossing, dismissal/rearming, pointer transparency and both input modes. The timings remain heuristics, with physical-device acceptance still listed in limitations.md.
+
+
+### C-72 Operational metrics without misleading outcomes
+
+The old overview hid existing planner/model series and had no club/event inventory. A reporting-owned query-only adapter now counts roster clubs and event lifecycle metadata with fixed labels and bounded reads, tested against synthetic stores and the real HTTP event flow. A failed planner run is separate from an event's eventual outcome; completed plans, closed events and cancelled events retain their own definitions. Reporting scans are cached for 30 seconds to limit added VM work. Existing D/F ranges are exhausted, so entries follow the task-labelled pending allocation in #298/#321. Grafana-specific login slowness remains under investigation; the application login was responsive.

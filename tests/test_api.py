@@ -27,6 +27,7 @@ from clubops.contracts.event import Admission, AttendanceRange, Audience, EventT
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
+from clubops.reports.live_inventory import inventory_metrics
 from tests.factories import contact_fact, item, proposal, quoted, source
 
 NOW = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
@@ -1732,3 +1733,19 @@ def test_teaching_first_in_an_event_space_files_the_conversation_under_that_even
         assert [t["id"] for t in c.get(f"/api/chat/threads?event_id={event_id}").json()] == [taught["thread_id"]]
         assert c.get("/api/chat/threads").json() == []
         assert c.post("/api/chat/teach", json={"text": "x", "event_id": "nope"}, headers=HEADERS).status_code == 404
+
+
+def test_monitoring_inventory_matches_real_event_store(client: TestClient, data_dir: Path, scripts: Scripts) -> None:
+    # Exercise the existing public HTTP contract; the reporting adapter imports no backend stores.
+    sign_in(client)
+    event_id = plan(client, scripts)
+    sign_in(client, "op04@mail.aub.edu")
+    assert client.get("/api/events").status_code == 200
+    payload = inventory_metrics(data_dir, NOW)
+    assert "clubops_inventory_read_ok 1" in payload
+    assert "clubops_registered_clubs 2" in payload
+    assert "clubops_registered_members 4" in payload
+    assert "clubops_events_total 1" in payload
+    assert 'clubops_events{status="planned"} 1' in payload
+    assert 'clubops_event_planning{outcome="done"} 1' in payload
+    assert event_id not in payload and "running-club" not in payload
