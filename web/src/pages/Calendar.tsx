@@ -205,7 +205,7 @@ export default function Calendar() {
               <i className="legend-event" /> Events
             </span>
             <span>
-              <i className="legend-task" /> Tasks & reminders
+              <i className="legend-task" /> Tasks
             </span>
           </div>
           <span>Make changes in ClubOps. Google Calendar is a copy.</span>
@@ -217,7 +217,11 @@ export default function Calendar() {
           </p>
         )}
       </Resource>
-      <Modal open={!!selected} title={selected?.title ?? ''} onClose={() => setSelected(undefined)}>
+      <Modal
+        open={!!selected}
+        title={selected ? calendarTitle(selected) : ''}
+        onClose={() => setSelected(undefined)}
+      >
         {selected && (
           <>
             <div className="calendar-item-detail">

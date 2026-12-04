@@ -11,8 +11,6 @@ import {
 } from 'react-router';
 import {
   ArrowRight,
-  ArrowUpRight,
-  Bell,
   BookOpen,
   CalendarDays,
   CheckCheck,
@@ -164,19 +162,6 @@ function Shell() {
             />
           </form>
           <div className="topbar-actions">
-            <details className="popover">
-              <summary aria-label={`${me.counts.reminders} reminders due`} className="icon-button">
-                <Bell size={20} />
-                {me.counts.reminders > 0 && <span className="notification-dot" />}
-              </summary>
-              <div className="popover-panel">
-                <strong>{me.counts.reminders} reminders due</strong>
-                <p>Keep the next deadline in sight.</p>
-                <Link to="/calendar">
-                  Open Calendar <ArrowUpRight size={14} />
-                </Link>
-              </div>
-            </details>
             <span className="topbar-divider" />
             <details className="popover user-menu">
               <summary>

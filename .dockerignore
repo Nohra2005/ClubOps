@@ -19,6 +19,7 @@ data/rulebook/*
 !data/forms/
 data/forms/*
 !data/forms/osa_event_proposal_2026_2027.json
+!data/forms/expense-form-2026-2027.xlsx
 !web/
 web/*
 !web/package.json

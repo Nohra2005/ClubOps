@@ -118,7 +118,7 @@ def test_nothing_reaches_the_calendar_until_the_plan_is_approved(
     assert items(data_dir) == {} and google.writes == []
     approve(client, event_id)
     item = items(data_dir)[task["task_id"]]
-    assert item.title == f"Campus fun run [{event_id[-6:]}]: Collect the banner"
+    assert item.title == "Campus fun run: Collect the banner"
     assert item.owner_role == Role.SECRETARY and str(item.status) == "open"
     assert any(b.get("summary") == item.title for b in google.bodies)
 
@@ -136,7 +136,7 @@ def test_a_task_added_after_approval_is_synced_alone(
     after = items(data_dir)
     assert set(after) - set(before) == {task["task_id"]}
     assert {k: after[k] for k in before} == before
-    title = f"Campus fun run [{event_id[-6:]}]: Collect the banner"
+    title = "Campus fun run: Collect the banner"
     assert after[task["task_id"]].title == title
     assert any(b.get("summary") == title for b in google.bodies)
     assert all("Collect the banner" in str(b.get("summary")) for b in google.bodies)
