@@ -646,3 +646,17 @@ Other audit polish: unavailable historical approver names have an honest fallbac
 |---|---|---|---|
 | The approved bar stays stuck over the event page with no way to close it, hiding proposal rows and drafts | Announce with a notification that fades and closes; keep the record as plain text in the event facts | `web/e2e/planning.spec.ts` approval and reload | covered |
 | The announcement/reminder switch floats above its card and the cards beside it have different sizes | Put the switch inside the card, keep it mounted so focus stays, give side-by-side cards one height | `web/e2e/contracts.spec.ts` WhatsApp card toggle (F-711) | covered |
+
+### C-74 OSA extension (numbers pending allocation, #298/#321)
+
+| Failure | Response | Regression evidence | Status |
+|---|---|---|---|
+| Event changed after the popup list loaded | Read the current event again on Fill; show the revision used | `web/src/osa/transfer.test.ts` fresh snapshot; `web/e2e/osa-extension.spec.ts` fresh title | covered |
+| Wrong club, changed member, expired session or lost permission transfers a proposal | Exact origin, selected scope, current `/me` checks before/after reads, bounded payload validation | `web/src/osa/transfer.test.ts` session/scope/permission cases; actual extension app relay case | covered |
+| An extension fills a different form, sign-in page or changed question by numeric position | Exact form ID/path/origin; unique known heading matching; report unsupported controls | `web/e2e/osa-adapter.spec.ts` destination, sign-in and changed heading; `web/e2e/osa-extension.spec.ts` wrong form | covered |
+| Custom dates disappear or a duplicate SDG choice produces false success | Use accessible date cells or controlled-input events, validate date persistence, reject ambiguous choices | Adapter and actual extension date/duplicate cases | covered |
+| User answers are overwritten or old checkbox options remain checked | Replacement off by default; validate whole target choice set before replacement | Adapter and actual extension preserve/replace cases | covered |
+| A Yes branch reveals unanswered questions or saved fields stay hidden on the first pass | Run controllers first, retry saved fields, list extra questions without invented answers | Adapter and actual extension branch cases | covered |
+| Popup closure loses the fill or falsely encourages a duplicate run | Worker owns the operation; per-form lock and session-only completion report | Actual extension worker/report lifecycle cases | covered |
+| Prototype claims a store listing, stores proposal answers or downloads runtime code | Explicit preview UI until publication; deterministic production ZIP; narrow origins; no answer storage or remote code | `web/scripts/project-osa-extension.test.mjs`, HTTP setup test and actual extension storage assertions | covered |
+| Copy fallback includes question labels or copies selection guidance/files | Per-filled-answer copy of value only; row-local clipboard recovery | `web/e2e/osa-filler-http.spec.ts` desktop/phone copy and unavailable clipboard | covered |

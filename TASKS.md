@@ -1019,6 +1019,14 @@ Reference documents:
 - What: Stop the approval bar staying over the event page: announce an approval with a notification that fades and can be closed, and keep the record as plain text. Put the WhatsApp announcement/reminder switch inside its card and give the draft cards one size.
 - Done when: no approval bar remains on an approved event, the record shows after a reload, the switch keeps focus, side-by-side draft cards measure the same, and CI is green, merged and deployed.
 
+### C-74 ClubOps OSA form-filler extension
+
+- Owner: christophe
+- Status: doing
+- Needs: none
+- What: Build a Chrome extension and in-app setup/open-form flow. Select an event from a signed-in ClubOps tab, fetch its current saved proposal, fill supported OSA controls on explicit click, report manual/failed fields, and leave submission and files to the user.
+- Done when: message/origin/session validation, fresh data, text/date/choice/dropdown/branching behavior, overwrite handling, real extension integration and packaging regressions pass; project checks and PR record publication/live acceptance separately.
+
 ## Joey: calendar, reminders, drafts
 
 

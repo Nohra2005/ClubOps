@@ -27,6 +27,12 @@ web/*
 !web/index.html
 !web/tsconfig.json
 !web/vite.config.ts
+!web/tsconfig.extension.json
+!web/extension/
+!web/extension/**
+!web/scripts/
+web/scripts/*
+!web/scripts/build-osa-extension.mjs
 !web/src/
 !web/src/**
 !web/public/
