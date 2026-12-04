@@ -797,6 +797,26 @@ def test_when_the_audience_is_unknown_the_models_label_still_decides(store: Know
     assert scoped(store, tmp_path, "club", None).proposals[0].candidate.scope.value == "club"
 
 
+def test_a_setup_answer_labelled_aub_by_the_model_is_still_the_clubs_own_card(
+    store: KnowHowStore, tmp_path: Path
+) -> None:
+    """F-710: setup question 10 ended in a 503 when the model called the lesson "aub"."""
+    fact = {**LESSON, "about": "aub"}
+    [p] = capture(store, tmp_path, Provider({"facts": [fact]}), BLK, kind=SourceKind.INTERVIEW).proposals
+    assert p.candidate.scope.value == "club" and p.candidate.club_id == CLUB
+
+
+def test_an_interview_never_makes_an_aub_rule(store: KnowHowStore, tmp_path: Path) -> None:
+    rule_fact = {
+        **LESSON,
+        "kind": "rule",
+        "about": "aub",
+        "details": {"requirements": [], "applies_when": []},
+    }
+    result = capture(store, tmp_path, Provider({"facts": [rule_fact]}), BLK, kind=SourceKind.INTERVIEW)
+    assert not result.proposals
+
+
 def test_a_match_to_an_unrelated_fact_is_dropped_so_nothing_gets_replaced(known: KnowHowStore, tmp_path: Path) -> None:
     campus = {
         **LESSON,

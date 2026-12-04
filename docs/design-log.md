@@ -6,6 +6,7 @@ Status: **decided** · **proposed** (awaiting the owner's confirmation) · **sup
 
 | # | Date | Decision | Alternatives considered | Why | Status |
 |---|---|---|---|---|---|
+| D-390 | 2026-12-04 | Facts captured from an interview source (club setup, handover) are always the club's own, and never rules. The scope no longer comes from the model's "about" label. | Loosen the setup check to accept AUB proposals; drop AUB proposals silently in setup | The setup check was right: a president's answer must never reach every club. The cause was the model's label deciding scope; code now decides it from the source kind. | decided | Tatiana (4 Dec) |
 | D-01 | 2026-10-12 | One OpenAI-compatible model client over `httpx`, provider set by configuration | A provider SDK; a framework (LangChain etc.) | Minimal dependencies; switch provider without code changes | decided |
 | D-02 | 2026-10-12 | Model calls run in `replay` mode by default; `record` and `live` on request | Always live | Free, reproducible results without API keys (brief: reproducibility) | decided |
 | D-03 | 2026-10-12 | Free model tier for synthetic data; a cheap paid provider that does not train on inputs for real club data | One provider for everything | Cost limit set by the owner; real chats must not be used for training | decided |

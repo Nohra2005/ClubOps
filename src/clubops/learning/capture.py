@@ -824,8 +824,15 @@ class Learner:
         # AUB know-how goes to the layer every club reads (D-91). When the number of people an e-mail went to is
         # known, that number decides, not the model's label (D-126); a rule is AUB-scope by contract either way.
         about_aub = fact.about == "aub" if audience is None else audience >= WIDE_AUDIENCE
-        shared = is_rule or about_aub
         ref = src.source.source
+        if ref.kind is SourceKind.INTERVIEW:
+            # An interview (club setup, handover) is one person talking about their own club: its facts are that
+            # club's, whatever the model's "about" label says. A rule is AUB-wide and comes only from OSA documents,
+            # so an interview never makes one (F-710).
+            if is_rule:
+                return None
+            about_aub = False
+        shared = is_rule or about_aub
         details = _rule_fields(_grounded(fact.detail_dict(), src.text))
         if calendar_reminder:
             step = details["steps"][0]
