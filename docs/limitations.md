@@ -151,6 +151,8 @@ claimed fixed until it is merged and deployed.
 
 - Which drafts show is decided only from recorded facts (sponsors, funding, audience, organizer). A fact nobody recorded hides nothing, and a draft the cabinet needs that a fact hides (a poster for an outside race) is one click away under "Show" (F-390).
 - The expense sheet download fills only the club, event and date. Items, quantities, prices, retailers and sponsor names are not recorded anywhere, so the cabinet types them into the sheet (F-391).
+- A limit on events taught in chat ("no events on 5 Dec") is only applied to plans if the model records it as a rule when it reads the teaching (F-723, D-406). If it records a plain fact instead, the Review card says "fact", not "rule", and the president should reject it and teach it again. A club habit such as "remind the cabinet to bring speakers" is a habit the planner model matches to the event by its wording, so an event of another kind (a 5K charity run, not a weekly run) may not get it.
+
 
 ## Evaluation
 
@@ -186,6 +188,10 @@ claimed fixed until it is merged and deployed.
 15. **A planning run cut off by a restart is not resumed** (F-697, D-376). If the server restarts mid-plan, the run is shown as
     failed and the cabinet starts it again. This check assumes one API worker; with several workers a run being
     planned by another worker would look cut off.
+16. **A very slow answer or "Continue planning" is followed, not failed** (F-723, D-406). If the reply is lost (the
+    browser's 65 s wait, a proxy 504), the page polls the run for up to 3 minutes and shows no error while the
+    server plans on. After that it asks the person to check status. The proxy's own timeout is set on the host, not
+    in this repo.
 
 ## Hidden navigation
 
