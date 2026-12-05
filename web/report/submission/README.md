@@ -23,3 +23,5 @@ revision `f539a3873aa1dc05f3f2b09c240beced032b1998`.
 The AUB logo is extracted with its original transparency from slide 2 of the professor-supplied EECE503P grading slides. It identifies the university on the cover. No slide deck or private club data is included.
 
 The report describes published evidence at the pinned revision; it does not claim the unpublished held-out comparison is verified. Add the authorized final results and recompile when their owner publishes them.
+
+The live-screen appendix uses privacy-reviewed screenshot crops from [the dated evidence gallery](../../evidence/live-2026-12-05/README.md). Compilation must retain that relative directory layout. The originals remain outside Git.

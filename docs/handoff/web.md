@@ -1772,3 +1772,14 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Open questions:** AUB cover artwork was interpreted as the university logo, extracted with transparency from the supplied slides. User was offered clarification; no answer had arrived. No poster is invented. PR and CI state are recorded in the final handoff.
 
 **Publication:** PR #449 (https://github.com/Nohra2005/ClubOps/pull/449), unmerged; CI remains the merge gate. Connector write access returned 403, so authenticated CLI created it. T3 linking is unavailable. Report wording distinguishes missing extension acceptance evidence from a claim that deployment never happened.
+
+
+## 2026-12-05 - Christophe (C-30 dated live screenshot evidence)
+
+**Did:** Opened production in the existing president Chrome session. Captured overview, approved plan/tasks, saved proposal, key panel, knowledge/source and pending Review. Originals stay ignored in data/private/submission-evidence/2026-12-05. Five public crops omit account chrome, private club text, keys/identities and event-specific values. Manifest records hashes and transformations. Gallery and three selected report appendix figures describe exact observed scope. No approval, review decision, message, form submit or key change was requested.
+
+**State:** Deployment revision unverified; screenshot presence is not task-quality/provider/security enforcement evidence. LaTeX recompilation and image inspection are the acceptance gates for this documentation-only follow-up. No new product behavior or failure mode. Full root check already passed on the code baseline for #449; fresh document/task/link checks follow.
+
+**Next:** Use the gallery and key-panel screenshot in the final walkthrough; retain private originals outside Git and fill external video/contact placeholders.
+
+**Validation:** Report recompiles to 13 pages; the two new appendix pages were visually inspected. All five public images were inspected and their SHA-256 hashes match the manifest. Updated gallery/report/walkthrough links, Markdown formatting, task validation, failure/log checks and whitespace pass. This follow-up changes documentation/images only; it reuses the full 1,757-test passing code baseline of #449 and requires fresh CI on the pushed head. The originals remain ignored and are not staged.

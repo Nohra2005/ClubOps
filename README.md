@@ -14,6 +14,8 @@ Tatiana Nohra - Christophe El Chabab - Joey Saade
 
 Video URLs, contact details and the selected example events still need the team's final publication check in the [preparation checklist](web/WALKTHROUGH_PREP.md). The written route is available now. The ten-minute presentation has been delivered; the two-hour review is a separate activity.
 
+The [dated live screenshot gallery](web/evidence/live-2026-12-05/README.md) documents authenticated interface observations. Selected privacy-reviewed images are included in the report appendix.
+
 ## What problem it addresses
 
 Cabinet members prepare events from policies, past records and the experience of outgoing officers. ClubOps brings those sources into a shared workspace, prepares a plan and proposal answers, and retains reviewed knowledge for future cabinets. This workflow description comes from the team's experience; the repository does not establish a measured time saving or a completed real-event pilot.

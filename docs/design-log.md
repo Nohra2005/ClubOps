@@ -539,3 +539,6 @@ The current planner question is shown once, in the answer form; its step in "How
 
 
 **C-30/C-53 submission package (5 December; decision number pending the existing allocation request):** use three short checkpoint videos at the beginning, midpoint and end, retaining the written two-hour Running Club route and 18 minutes for free exploration. User chose fewer videos and lower-cost drafting agents. Add an all-LaTeX report with compiled PDF and AUB logo extracted from the supplied grading slides, pin published citations to f539a387 and refresh the README entry point. Alternative: nine feature videos and a Markdown-only report; rejected for recording effort and the requested submission format. The final held-out comparison stays explicitly unpublished/unverified. No product behavior or new failure mode changed.
+
+
+**C-30 live screenshots (5 December; number pending allocation):** keep unmodified authenticated captures in ignored private storage, publish only labelled crops/redactions and a transformation manifest, and append three selected figures to the LaTeX report. Alternative: commit whole browser captures or treat screenshots as evaluation results; rejected because they expose account/club records and cannot prove semantic quality or backend enforcement. No new application behavior or failure mode.

@@ -182,6 +182,31 @@ The project was built by Tatiana Nohra, Christophe El Chabab and Joey Saade. Wor
 \section{Conclusion}
 ClubOps demonstrates a bounded agentic workflow for club event operations: a model can choose planning steps, consult approved knowledge, ask questions and prepare a grounded plan, while deterministic code and people retain authority over state changes and external actions. The implementation includes useful connected workflows and has published practice, chatbot, recovery and security measurements. Those measurements are narrow and have different conditions; none should be collapsed into a single success claim. In particular, the final held-out comparison remains unpublished and its verification gate is blocked. The evidence supports continued evaluation of ClubOps as decision support, while leaving performance advantage, learning over time, officer acceptance and productivity impact open.
 
+\clearpage
+\appendix
+\section{Live interface evidence: 5 December 2026}
+The following figures were captured from the hosted application through an existing authenticated Running Club president session. They supplement the source and regression evidence with dated interface observations. The deployment revision was not independently verified. Browsing existing records does not establish a new end-to-end task, provider reliability, or planning correctness. No approval, fact decision, external submission or key change was made during the capture. Public figures are cropped and explicitly redacted; unmodified originals remain outside Git in the ignored private-data directory. A gallery and transformation manifest are provided at \href{https://github.com/Nohra2005/ClubOps/tree/docs/c30-submission-package/web/evidence/live-2026-12-05}{web/evidence/live-2026-12-05}.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.89\linewidth]{../../evidence/live-2026-12-05/source-provenance.png}
+\caption{Live knowledge detail displaying a source title and quotation. The image proves that this provenance view was accessible in the observed session; it does not validate the policy interpretation. Account/history regions are excluded.}
+\end{figure}
+
+\clearpage
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{../../evidence/live-2026-12-05/proposal-controls.png}
+\caption{Live proposal controls, including the displayed ``Extension connected'' status. Event-specific completion counts and answers are omitted. The external form was not opened, filled or submitted during capture.}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{../../evidence/live-2026-12-05/review-boundary.png}
+\caption{Pending Review with separate approval/edit/rejection controls. Club-specific fact and source text are visibly omitted. No review decision was made; backend protection is a separate test claim.}
+\end{figure}
+\clearpage
+
 \begin{thebibliography}{99}
 \bibitem{problem} ClubOps, ``G01: current-workflow evidence and open conditions,'' \repo{TASKS.md}.
 \bibitem{plan} ClubOps, ``Project plan and rubric coverage,'' \repo{docs/plan.md}.

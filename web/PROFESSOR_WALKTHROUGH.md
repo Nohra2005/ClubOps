@@ -98,3 +98,9 @@ Thank you for exploring ClubOps. Please tell us what felt useful, confusing or u
 
 - [Architecture](../docs/architecture.md), [API](../docs/api.md), [tool contracts](../docs/contracts.md) and [capabilities](../docs/capabilities.md)
 - [Design decisions](../docs/design-log.md), [Failure Matrix](../docs/failure-matrix.md) and [threat model](../docs/threat-model.md)
+
+## Dated live screenshots
+
+The [5 December live evidence gallery](evidence/live-2026-12-05/README.md) shows the provider-key panel, proposal controls, source detail, pending Review and task roles. Public crops omit private record content. These images document observed screens, not a new planning-quality evaluation.
+
+![Where to enter the OpenRouter key](evidence/live-2026-12-05/ai-key.png)

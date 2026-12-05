@@ -679,6 +679,7 @@ Reference documents:
 - Done when: Joey sets the project up from the README alone; report sections handed to Tatiana.
 
 ### C-30 Make the repo easy to grade (was T-34)
+- Progress (2026-12-05, live evidence): Captured existing authenticated production screens, retained originals privately and added five public privacy-reviewed crops with hashes/crop/redaction provenance. Selected source/proposal/Review figures are appended to the compiled 13-page LaTeX report. No action outcome, deployed revision or semantic quality is inferred from screenshots.
 - Owner: christophe
 - Status: doing
 - Progress (2026-12-05): Prepared the all-LaTeX submission report, compiled 11-page PDF with AUB cover logo, three beginning/middle/end checkpoint scripts, revised walkthrough and current README. Two lower-cost agents drafted report/scripts; parent integrated and inspected. Root gates pass (1,757 passed, one skipped, one xfailed; 94.43% coverage). Final comparison and external video/contact publication remain open. PR #397 closed per Christophe.
