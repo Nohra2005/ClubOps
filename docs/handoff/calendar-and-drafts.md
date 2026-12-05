@@ -764,3 +764,13 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 **Next:** Ask the authorized evaluation custodian for the sanitized input and original-attempt receipt described in the record.
 
 **Open questions / blockers:** Verify the original run configuration, earlier-event memory, exact 25-rule baseline and full attempt ledger. Preserve the frozen failures and identify post-fix reruns by revision.
+
+## 2026-12-05 - Joey G11 presentation check
+
+**Did:** Added [the run-of-show, fallbacks, Q&A and open conditions](g11-presentation.md), linked it from TASKS and the rubric map, added office-hours Q9 and the detector wording limit.
+
+**State:** Docs only. Synthetic and offline checks are listed on the page. No human rehearsal, production or provider check. G11 remains open.
+
+**Next:** Christophe: apply the corrections under "Do not say". Team: rehearse with a timer and fill the rehearsal record.
+
+**Open questions / blockers:** Written poster confirmation (Q9). The instruction detector misses the hostile sentence in the walkthrough (Tatiana).
