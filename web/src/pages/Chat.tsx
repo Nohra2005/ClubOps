@@ -199,6 +199,9 @@ function AddMenu({
     if (restoreFocus) trigger.current?.focus();
   }, []);
   usePopupDismiss(root, open, close);
+  useEffect(() => {
+    if (open) menu.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  }, [open]);
   function choose(action: () => void) {
     trigger.current?.focus();
     setOpen(false);
