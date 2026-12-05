@@ -75,6 +75,8 @@ def validate_observation(value: RunObservation) -> RunObservation:
             error = ErrorCode(call.error) if call.error is not None else None
             if (call.club_id, call.run_id) != (run.club_id, run.run_id) or trace.trace_id in seen:
                 raise ValueError
+            if trace.run_id not in (None, run.run_id):  # an older line has no run id
+                raise ValueError
             seen.add(trace.trace_id)
             window = windows[call.step_n]
             call_end = trace.started_at + timedelta(milliseconds=trace.latency_ms)

@@ -56,6 +56,16 @@ Frontend commands and the local API setup are in [web/README.md](web/README.md) 
 [container](.github/workflows/container.yml) checks are proposed in PR #44; their
 verified runs and remaining bonus work are tracked in [the engineering evidence](web/ENGINEERING_EVIDENCE.md).
 
+## Traces
+
+Each planner run's request, model calls, tool steps and final state share one `run_id` in the club's `reports/<club>/traces.jsonl` (metadata only, never text). Print one run's timeline:
+
+```sh
+uv run python scripts/show_run.py <trace.jsonl> [--run-id run-...]
+```
+
+Line shapes and a worked failure and retest: [docs/contracts.md](docs/contracts.md#7-trace-lines).
+
 ## Status
 
 Updated 6 November 2026. Deadline: 30 November 2026. Live task list: [`TASKS.md`](TASKS.md) (`make tasks`).
