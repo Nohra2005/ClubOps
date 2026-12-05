@@ -9,6 +9,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from clubops.contracts.agent import RunEvent
 from clubops.contracts.common import ErrorCode, Status, TraceMeta
 from clubops.reports.runs import _LOCK, BEIRUT, run_path
 
@@ -19,8 +20,16 @@ def trace_path(data_dir: Path, club_id: str) -> Path:
 
 def record_trace(data_dir: Path, club_id: str, trace: TraceMeta, status: Status, error: ErrorCode | None) -> None:
     """Backend features can use this sink when their club identity is known."""
-    path = trace_path(data_dir, club_id)
     value = trace.model_dump(mode="json") | {"status": status.value, "error": error.value if error else None}
+    _append(trace_path(data_dir, club_id), value)
+
+
+def record_event(data_dir: Path, club_id: str, event: RunEvent) -> None:
+    """A planner run's request, tool or final-state line, in the same file as its model calls (D-240)."""
+    _append(trace_path(data_dir, club_id), event.model_dump(mode="json"))
+
+
+def _append(path: Path, value: dict[str, object]) -> None:
     with _LOCK:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as output:
@@ -50,6 +59,8 @@ def summarize_traces(path: Path, month: str) -> list[dict[str, str | int | float
                 value = json.loads(line)
                 if not isinstance(value, dict):
                     raise ValueError("not metadata")
+                if "event" in value:  # a planner request, tool or run line, not a model call (F-482)
+                    continue
                 status = Status(value.pop("status"))
                 error = value.pop("error", None)
                 if error is not None:

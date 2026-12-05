@@ -59,7 +59,62 @@ The mapping is `ERROR_BEHAVIOR` in `contracts/common.py`; the runner applies it.
 
 ## 6. Versioning and change process
 
-- `SCHEMA_VERSION` (currently 0.16.1) covers all contracts; each capability also has its own version.
+- `SCHEMA_VERSION` (currently 0.16.2) covers all contracts; each capability also has its own version.
 - **Frozen** capabilities change only through a PR labelled `contract-change` that bumps the version, regenerates schemas (`make schemas`), updates tests, and is reviewed by the contracts owner. **Provisional** ones may change freely until their phase starts.
 - While on 0.x: a breaking change bumps the minor version; a compatible addition bumps the patch.
 - CI fails if `schemas/` or `capabilities.md` do not match the code.
+
+## 7. Trace lines
+
+A trace file is JSON lines, one club per file: `<data dir>/reports/<club>/traces.jsonl`. Calls made with no club bound (evaluation scripts) go to `CLUBOPS_TRACE_PATH`. One planner run is tied together by its `run_id` (D-240, 0.16.1). A line holds metadata only: names, counts, codes, times and costs, never a prompt, answer, query, question, fact value or step text (D-241).
+
+**Model call** (`TraceMeta` plus `status` and `error`; no `event` key). One per `ModelClient.complete`:
+
+| Field | Meaning |
+|---|---|
+| `trace_id`, `capability`, `capability_version`, `prompt_version`, `model` | which call |
+| `started_at`, `latency_ms`, `tokens_in`, `tokens_out`, `cost_usd`, `retries`, `replayed` | what it took |
+| `run_id` | the planner run it belongs to (planner and rule judge); `null` for chat, drafts, learning and setup; absent in lines written before 0.16.1 |
+| `status`, `error` | `ok`, or `failed` with an `ErrorCode` |
+
+**Planner lines** carry `event` (`contracts/agent.py`):
+
+| `event` | Written | Fields besides `event`, `run_id`, `at` |
+|---|---|---|
+| `request` (`RequestTrace`) | a person starts a run, answers it, or continues it | `kind` (`start`, `answer`, `continue`), `spec_revision`, `input_chars` |
+| `tool` (`ToolTrace`) | every planner step, including refused and failed ones | `step` (matches `AgentRun.steps[].n`), `tool`, `outcome` (`ok`, `question`, `held`, `refused`, `failed`), `reason` (fixed code of a refusal or held check), `error`, `args`, `result` (field names and counts only), `model_ms`, `tool_ms` |
+| `run` (`RunTrace`) | the planner stops; again by the API if saving changed the outcome | `status`, `reason` (`stopped-by-error`, `event-changed`), `spec_revision`, `plan_revision`, `steps`, `failed_steps`, `steps_used`, `tasks`, `rules_applying`, `rules_uncertain`, `cost_usd` (the run's total so far), `latency_ms` (this request's planning) |
+
+The last `run` line of a run is its final state. Readers skip lines with an `event` key when they count model calls, and accept model lines with or without `run_id`. Lines are in the order they were written; a model call's line is written when the call ends, before the step it led to.
+
+```sh
+python scripts/show_run.py <trace.jsonl>                    # the run written to last
+python scripts/show_run.py <trace.jsonl> --run-id run-abc   # one run
+python scripts/show_run.py <trace.jsonl> --list             # every run in the file
+```
+
+### Reading a failure, then retesting it
+
+This output is from a **synthetic** run (scripted provider, no network): the provider drops the connection on the second step, and the person presses Try again. Times and sizes are shortened.
+
+```text
+Run run-example
+request  start  event revision 1  66 characters of input
+  model    plan-event ... ok  900 in/100 out  $0.0014  -> chose update-event
+  step 1  update-event  OK
+  model    plan-event ... FAILED (upstream_error)  2 retries
+  step 2  reach-model  FAILED (upstream_error)
+state    FAILED  event revision 2, no plan  2 steps (1 failed)
+request  continue  event revision 2
+  model    plan-event ... ok  -> chose search-memory
+  step 3  search-memory  OK  result: found=False
+  model    plan-event ... ok  -> chose check-rules
+  model    apply-rules ... ok
+  step 4  check-rules  OK  result: rules=1 applying=0 uncertain=1
+  ...
+  step 8  finish  OK  result: tasks=3 feasible=True
+state    DONE  event revision 2, plan for revision 2  8 steps (1 failed)  3 tasks
+Final state: done. 2 request(s) closed, 9 model call(s), 1 failed, 8 step(s).
+```
+
+The fault is located by the first `FAILED` line (the provider, after the client's retries; step 1's facts were kept). The retest is the second request in the same run. `tests/test_run_traces.py` reproduces this, and a run stopped by repeated refusals, with `uv run pytest tests/test_run_traces.py`.

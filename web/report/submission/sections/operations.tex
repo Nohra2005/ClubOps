@@ -1,0 +1,23 @@
+﻿\section{Operating checklist and deployment decision}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}p{0.23\linewidth}Y}
+\toprule
+Before use & Check and act \\
+\midrule
+Access & Christophe confirms Dr. Mohanna's Gmail is already registered in Google test users and configured for the President/Admin chooser. Choose President for Running Club, or Admin for platform management; switching requires signing out and back in. This configuration is team-reported, not an independent login verification. Google sign-in is separate from Calendar and Inbox consent. Confirm account and role after sign-in; plan for Google consent renewal because Google cancels connected Calendar and Inbox credentials every seven days while the app is in Testing mode. \\
+Provider key & In Settings, enter an OpenRouter key only through the key control and use its save/check action. Never put the secret in a report, shell command, build argument, or screenshot. The saved key is encrypted server-side. A member key is server-wide and used for AI calls across clubs until removed; removal returns use to the host key. Saving checks the key once, not its future balance or availability. \\
+Persistence & For local rehearsal, run the documented Docker Compose development target with synthetic sign-in and its named data volume. Production uses its separate target and private runtime configuration. Use SQLite-aware backups and keep copies private. A persistent volume and a successful backup do not prove that restoration has been rehearsed. \\
+Google connections & Complete the relevant consent and callback setup separately for sign-in, Calendar, and operator Inbox. After a callback or timeout, read the current connection status before retrying. A displayed connection or successful sign-in does not prove event delivery, mailbox fetching, or form submission. \\
+Run and inspect & Start a plan only when needed. Review its questions, sources, assumptions, and current status. If a request times out or the page loses its response, read the run or connection status before repeating an action; a client-side guard is not proof of exactly-once external delivery. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Each plan has a configured \$0.05 spend cap and 60-step ceiling; hitting a limit stops the plan and requires a person to continue it. This is a per-plan control, not a guarantee of total provider billing or successful completion. November host metadata records nine planner runs, seven successful plans, two failed runs, and \$0.0206742 in recorded planner spend; coverage excludes unavailable chat, learning, and trace metrics. Missing token or latency records mean unavailable, not zero. The 52-widget C-72 acceptance confirms that its panel queries and selected health/access checks worked in one dated observation. It is not an uptime or latency service-level guarantee; intermittent dashboard delay remains documented \cite{hostusage,monitoring,limitations}.
+
+For current use, ClubOps is best treated as sourced preparation with human review: consult the checklist before a professor walkthrough or cabinet exercise, verify uncertain rules with their source or OSA, and keep approval and external submission with the person. This recommendation would change only after the final held-out evaluation is integrated and observed cabinet use establishes acceptance, review burden, and recovery behavior. Those results are not supplied here; Tatiana's evaluation integration remains pending \cite{ops,limitations}.
+
+
+
+For a routine event with complete inputs and stable requirements, a maintained deterministic checklist may be the lower-complexity choice. ClubOps is intended to help when preparation spans several sources, missing details, drafts and later handover. The practical comparison should therefore record both missed requirements and the officer's review/correction work, rather than assuming that more agent steps are valuable.

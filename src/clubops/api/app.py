@@ -46,6 +46,7 @@ from clubops.agent.planner import (
     earlier_habits,
     earlier_reading,
     planned_record,
+    run_line,
 )
 from clubops.agent.rules_judge import RuleJudge
 from clubops.agent.runs import RunStore
@@ -166,9 +167,9 @@ from clubops.learning.documents import MAX_PIECES, DocumentError, read_pdf, spli
 from clubops.learning.scope_labeller import ScopeLabeller
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
-from clubops.model.trace import trace_to
+from clubops.model.trace import trace_to, write_event
 from clubops.reports.runs import record_run
-from clubops.reports.traces import record_trace
+from clubops.reports.traces import record_event, record_trace
 from clubops.reports.usage import usage_details
 
 # ------------------------------------------------------------------ settings
@@ -604,7 +605,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
 
     def traced(club_id: str) -> AbstractContextManager[None]:
         """Model calls inside are traced to this club's file, the one its usage report reads (J-37)."""
-        return trace_to(partial(record_trace, config.data_dir, club_id))
+        return trace_to(
+            partial(record_trace, config.data_dir, club_id), partial(record_event, config.data_dir, club_id)
+        )
 
     @contextmanager
     def metered(club_id: str, feature: str, budget: Budget | None = None) -> Iterator[Budget]:
@@ -1094,6 +1097,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                 )
                 run = state.run.model_copy(update={"status": RunStatus.FAILED, "steps": [*state.run.steps[:-1], step]})
                 state = state.model_copy(update={"run": run})
+                # The planner traced "done"; the saved final state is not, so say so (F-485).
+                write_event(None, partial(run_line, state, reason="event-changed"))
         runs.save(state)
         api.record_usage(state.run.run_id, clock(), state.run.steps_used, state.run.cost_usd)
         record_run(config.data_dir, state.run.club_id, state.run, clock())

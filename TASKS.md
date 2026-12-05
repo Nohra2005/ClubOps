@@ -52,7 +52,10 @@ Anyone can take an open item. In the PR that delivers it, tick the box and appen
   - Public portion by @JS9872 · 2026-12-05 · [reproduction receipt](results/g09-public-reproduction.md). Open pending the G03 comparison and its independent reproduction.
 - [ ] **G10 · Publish the application report and reviewer entry point (criterion 13 and team review).** After G03–G09, update the README with a ten-minute route through one representative case, its baseline and one difficult case. Link the final report, architecture, API, setup, tests, failure matrix, threat model, traces, metrics, evidence ledger and limitations. Verify links and reconcile each headline number with its result file.
 - [ ] **G11 · Verify presentation deliverables (team review).** Resolve the written poster requirement against the recorded cancellation by linking instructor confirmation or delivering the poster. Rehearse a ten-minute demonstration and five-minute Q&A. Include a fresh case, a failure with recovery and a way to show the result if the live provider is unavailable.
-  - Prepared by @JS9872 · 2026-12-05 · [run-of-show, Q&A, fallbacks and open conditions](docs/handoff/g11-presentation.md). Open: written instructor confirmation or a poster, a timed human rehearsal of both parts, and a fresh case run on the planner.
+  - Prepared by @JS9872 · 2026-12-05 · [preparation, outcome and open conditions](docs/handoff/g11-presentation.md).
+  - Chat and test-log evidence of failures with recovery, questions and provider disconnects, with dates and quotes, is under "Records found in the team's chats and test logs" on that page. It is not a rehearsal record.
+  - **Outcome, confirmed by Joey on 2026-12-05:** the 10-minute presentation has been delivered, and the poster requirement is cancelled. G11 stays open.
+  - **Still missing:** (1) a linked, dated instructor confirmation of the poster cancellation or a delivered poster; (2) a record of a rehearsal of the ten-minute demonstration and of the five-minute Q&A; (3) a record that a fresh case was run; (4) a record that a failure with recovery was shown; (5) a record that a way to show the result without the live provider was included (routes are written and were checked on synthetic data only). A waiver of any of these needs who confirmed it and the dated decision, as this checklist requires.
 - [ ] **G12 · Practice each individual defense (10 points per person).** Each presenter demonstrates a contribution, defends one technical decision from a trace or result, explains a limitation and names an observation that would change the conclusion. Record completion once every presenter has answered a fresh follow-up within the session time.
 
 ## How the work connects
@@ -679,8 +682,15 @@ Reference documents:
 - Done when: Joey sets the project up from the README alone; report sections handed to Tatiana.
 
 ### C-30 Make the repo easy to grade (was T-34)
+- Progress (2026-12-05, design Q&A): Re-read and visually checked all 11 grading slides. Added HOW_IT_WORKS.md covering agentic design, RAG/checklist alternatives, actual usefulness, learning, human control, failure/fix/retest, constraints and evidence limits. Linked early orientation and video narration; final evaluation remains with Tatiana and raw-65 mapping with Joey. Corrected privacy note per Christophe's confirmed default-value behavior.
+- Progress (2026-12-05, verified demo route): Applied Christophe's revised opening and checked the named live demo event read-only. Guide now distinguishes Planned from approved, uses a verified task-to-source route, inspects actual reminders/open questions and generates missing message drafts only on the reviewer's new event. Removed the unavailable saved-event step-history instruction and approved-example fallback. Video URLs remain pending.
+- Progress (2026-12-05, video entry): README now opens with the welcome video and project description. The first script explicitly names web/PROFESSOR_WALKTHROUGH.md; that separate guide has timed bullets and agent challenges across 13 consecutive blocks totaling 120 minutes. Recording/media URLs remain pending.
+- Progress (2026-12-05, reviewer access): Christophe confirmed Ammar is already allowlisted and sees the President/Admin choice. Checked RoleChoice and Google sign-in landing flow; updated reviewer instructions, scripts and report. No independent Ammar login or chooser screenshot claimed.
+- Progress (2026-12-05, report development): Two lower-cost agents drafted the connected event story, agent-vs-checklist rationale, failure/fix/retest narrative, reviewed-knowledge adoption scenario and operating runbook. Product/engineering includes are separated from the evaluation include; Tatiana is completing final evaluation. Parent integrates, compiles and verifies the report without inventing final outcomes.
+- Progress (2026-12-05, live evidence): Captured existing authenticated production screens, retained originals privately and added five public privacy-reviewed crops with hashes/crop/redaction provenance. Selected source/proposal/Review figures are appended to the compiled 13-page LaTeX report. No action outcome, deployed revision or semantic quality is inferred from screenshots.
 - Owner: christophe
 - Status: doing
+- Progress (2026-12-05): Prepared the all-LaTeX submission report, compiled 11-page PDF with AUB cover logo, three beginning/middle/end checkpoint scripts, revised walkthrough and current README. Two lower-cost agents drafted report/scripts; parent integrated and inspected. Root gates pass (1,757 passed, one skipped, one xfailed; 94.43% coverage). Final comparison and external video/contact publication remain open. PR #397 closed per Christophe.
 - Progress (2026-12-01): Read all six pages of the supplied course brief and recorded a preliminary final-evidence audit at main 592fef2 in web/FINAL_EVIDENCE_AUDIT.md. Identified missing final results/trace samples, stale make eval references, unbounded safety wording and remaining real acceptance/report dependencies. No final grade or independent assessment is claimed; other owners' documents are unchanged.
 - Progress (2026-11-26): prepare owned web/GRADING_GUIDE.md against the course PDF's seven suggested rubric weights, with actual files, free reproduction commands and explicit missing acceptance/results. README/evidence/rubric edits remain with their owner; final evidence and a genuinely fresh review are still pending dependencies. No grade or independent-review completion is claimed.
 - Needs: T-27, C-22, C-29
@@ -1414,7 +1424,8 @@ Reference documents:
 - Needs: none
 - What: Budget 8h. J-13/J-12/J-17/J-26: 3h calendar lost-acknowledgement regression and any needed fix; 2h permission and trusted-input controls; 1h score chatbot and draft outcomes; 2h prepare poster, independently run Christophe's walkthrough and rehearse.
 - Acceptance test: In tests/test_calendar_sync.py use a synthetic provider that persists the write then loses its acknowledgement. Restart the queue, retry the same approved revision and query provider state. Require one external item per intended destination, correct payload, empty queue after success and a consistent user-visible status. Test a denied attempt followed by legitimate approval; compare before/after state and sanitized trace. Run uv run pytest tests/test_calendar_sync.py tests/security tests/test_eval_chat.py tests/test_eval_proposals.py.
-- Done when: Publish public counts from authorized fixtures: blocked protected actions, legitimate actions accepted and benign false alarms with denominators. Document the trusted-mail exception and residual risk. Independently mark required draft fields and edits on a fresh case, and distinguish correct citation, wrong answer, warranted abstention and coverage miss in the chatbot result. Send Tatiana sanitized summaries for results/. Put measured denominators, store condition and limits on the poster; record walkthrough discrepancies for Christophe.
+- Update (2026-12-05): the poster requirement is cancelled (confirmed by Joey on 2026-12-05), so this task's poster steps no longer apply. Its other conditions are unchanged.
+- Done when: Publish public counts from authorized fixtures: blocked protected actions, legitimate actions accepted and benign false alarms with denominators. Document the trusted-mail exception and residual risk. Independently mark required draft fields and edits on a fresh case, and distinguish correct citation, wrong answer, warranted abstention and coverage miss in the chatbot result. Send Tatiana sanitized summaries for results/. Put measured denominators, store condition and limits in `docs/evidence.md` (the evidence ledger), not on a poster; record walkthrough discrepancies for Christophe.
 
 ### J-29 Reuse the app Gmail connection in the inbox fetch script
 
@@ -1485,6 +1496,14 @@ Reference documents:
 - Needs: none
 - What: User authorized the cross-owner UI/backend fixes. Show own-club role names in task controls, expose restoration clearly, add persistent manual tasks before or after plan approval, and prefix calendar tasks with event context. No existing member assignment needs migration.
 - Done when: Manual tasks survive rebuild/retry and sync after current-plan approval; no pre-approval writes; dismissed tasks restore without losing state; dropdowns isolate club roles; calendar names distinguish simultaneous events; regression/browser checks, docs and handoffs updated.
+
+### J-46 Link each planner run's traces
+
+- Owner: joey
+- Status: review
+- Needs: J-37
+- What: Grading criterion 7. Give every model trace line of a planner run its `run_id`, write a line for each tool step (including refusals) and the final state to the same file, and print one run's timeline (`scripts/show_run.py`). Contract change 0.16.1, metadata only (D-240, D-241, F-482 to F-485). Cross-owner change in Tatiana's backend and Christophe's reports, requested by Joey.
+- Done when: run id, tool line, refusal, old-line, privacy and offline success and failure timeline tests pass; `make check` passes.
 
 ### J-37 Per-call model traces and cost per successful plan
 

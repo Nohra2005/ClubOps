@@ -836,3 +836,12 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evalu
 **Next:** Decide whether OSA-mail deadlines should also wait for a click (the forged-forward path still reaches the calendar for deadlines; see the threat model's residual risks).
 
 **Open questions / blockers:** The event revision is not bumped on task changes; the hash replaces that (D-234 says why). Store `auto_apply` has no caller now; it stays for its F-265 tests.
+## 2026-12-05 - Joey G11 outcome
+
+**Did:** Recorded, as confirmed by Joey on 2026-12-05, that the 10-minute presentation has been delivered and the poster requirement is cancelled: TASKS G11 and J-28, [the G11 page](g11-presentation.md) (now marked as preparation), office-hours Q9, the rubric map and the plan.
+
+**State:** Docs only. G11 stays unchecked. The rehearsal record was not filled in.
+
+**Next:** Whoever holds the evidence adds the items listed under G11 in TASKS, or records a dated waiver.
+
+**Open questions / blockers:** No instructor confirmation of the cancellation is linked; no rehearsal, fresh case, shown recovery or fallback is recorded. Christophe's files under `web/` and `docs/demo-script.md` still describe rehearsal, presentation or poster work as ahead; they were not edited.
