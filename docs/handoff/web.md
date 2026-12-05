@@ -1869,3 +1869,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Validation:** Read and visually inspected the source and all four output pages. Report rebuilt to 18 physical pages (cover plus 17 numbered pages); all pages inspected, including the new section. Two existing underfull warnings remain; no unresolved references/overfull content. Documentation link/task/log checks and formatting checked. No product code, real records, access settings or provider calls changed; the aggregate-only PDF is the supplied publication material. Additional app screenshots are optional; current gallery covers the main interface.
 
 **Next:** PR #449 was already merged on main when checked. These additions use a new follow-up PR. Need middle/end video URLs, Tatiana's final results ready-to-integrate signal and Joey's completed rubric PR/paths. C-30 stays doing until those are assembled.
+
+## 2026-12-05 - Christophe (C-30 middle video and local cleanup)
+
+**Did:** Linked the supplied middle video in the walkthrough and updated the remaining-media checklist. Playback is not independently verified. Audited tracked/untracked clutter: no tracked cache, temporary log or LaTeX intermediate was found. Deleted only the untracked 65.7 MB npm-cache after verifying its absolute workspace path, tracked-file absence and lack of reparse points. Moved c37/c39 visual checks and tmp preparation drafts into ignored output/submission-preparation-archive. Retained tmp/tectonic and left output/c53-clean-clone untouched. Added root ignore rules for those local artifact/cache directories.
+
+**State:** No source, tests, published results, required evidence, private runtime data or report artifacts removed. This is the first cleanup pass, not a claim that all historical documentation is obsolete. Root Git status should contain only this intentional follow-up.
+
+**Validation:** Markdown formatting, task/log checks, local targets and whitespace checked. Product behavior unchanged. Closing video and final evaluation/rubric integration remain open.

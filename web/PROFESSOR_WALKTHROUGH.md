@@ -102,7 +102,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 ### 01:04-01:05:30 - midpoint video (90 seconds)
 
-- **90 sec:** [watch the middle video](VIDEO_LINK_MIDDLE). Keep the unanswered Chat question ready.
+- **90 sec:** [watch the middle video](https://youtu.be/whx9ox0sCFk). Keep the unanswered Chat question ready.
 
 ### 01:05:30-01:18 - teach, review and ask again (12.5 minutes)
 

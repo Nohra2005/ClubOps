@@ -5,7 +5,8 @@ Task C-53 / C-30 submission follow-up. The professor-facing [walkthrough](PROFES
 ## Team checklist
 
 - [x] Beginning video supplied by Christophe and linked in README/walkthrough: https://youtu.be/mE82OYmt1oA. Playback/visibility has not been independently verified.
-- [ ] Add Tatiana's middle and Joey's closing video URLs, then check all three while logged out.
+- [x] Middle video supplied and linked: https://youtu.be/whx9ox0sCFk. Playback/visibility has not been independently verified.
+- [ ] Add Joey's closing video URL, then check all three while logged out.
 - [ ] Confirm the private contact method Dr. Mohanna will use if access fails; the guide asks him to contact the team without publishing personal contact details.
 - [x] Christophe confirmed Dr. Mohanna's Gmail is already in Google test users and has the President/Admin sign-in choice. Frontend chooser and landing behavior inspected; do not describe this as an independent live login as Dr. Mohanna.
 - [ ] Check the current provider-key instructions in the live Settings screen.
@@ -39,7 +40,7 @@ Put the beginning video first in the root README, followed by a direct link labe
 
 ## Ready-to-finalize inputs
 
-- Middle and closing video URLs when Tatiana and Joey finish uploading; confirm their order.
+- Closing video URL when Joey finishes uploading. Beginning and middle links are already in place.
 - Tatiana's final evaluation PR or results paths plus a clear ready-to-integrate signal.
 - Joey's completed rubric/optimization PR or paths so the final evidence links can be reconciled.
 - Confirm the private contact method Dr. Mohanna already has for access issues; no personal number needs publishing.
