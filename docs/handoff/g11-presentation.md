@@ -169,14 +169,16 @@ No record says the live app was ever switched to the offline routes below during
 **Questions asked and answered**
 
 - [Office hours](../office-hours.md): Q1 to Q9. Q3 (model and budget) has an answer, recorded by Tatiana on 2026-10-24: "any model we want, through an OpenRouter key he will give us." Q9 (poster) has no answer from the instructor.
-- No record of a grilling round or a mock Q&A was found in the project threads, the project chat or the repository. The short answers above in "Five minutes of questions" are written, not rehearsed.
+- **Mock Q&A with Claude, 5 Dec 2026, 10:44 to 11:14 Beirut (08:44 to 09:12 UTC), in the project chat.** Tatiana asked: "grilll me on the projct for hte presentation". Claude then asked three rounds, each question with a suggested answer: round 1 general, round 2 technical, round 3 architecture, then an eight-point order for the talk. Example questions: "Why is this an agent and not a form or a checklist?"; "What does the model decide, and what does code decide? Why split it that way?"; "Your finish loop failed 3 runs. What was the bug, and was fixing it after the freeze cheating?"; "Why one planner loop with tools instead of several agents?"; "Where are the trust boundaries? What can an attacker do with a malicious email?"; "If you rebuilt it, what would you change?". Follow-ups covered which rules Haiku considers, the step and cost caps, the scope labeller, capture, and rules versus tips.
+  **This was a rehearsal with Claude, by one person, in writing. It was not a timed run with the team, not out loud, and not with the instructor.** The messages record Claude's questions and suggested answers; they do not record how well Tatiana's own answers held up. The suggested answers were written from Claude's knowledge of the design and need checking against the code.
+- The short answers above in "Five minutes of questions" are written, not rehearsed by people.
 
 **Rehearsal and fresh case**
 
 - 3 Dec, project chat: the assistant suggested "Rehearse the live demo once with Christophe and Joey, including the failure cases: missing facts, a hidden instruction in a document, and a member without rights". It is a suggestion. No record says it happened.
 - The 3 Dec re-test events (W01, L08, O05, C05) were new made-up events typed in live on the deployed app with the real model. They show fresh cases are run in testing; they were not run in front of an audience.
 
-**Still missing:** who rehearsed and when; whether a fresh case was planned live during the presentation; whether a failure was shown and recovered in front of the audience; whether any fallback was used; the instructor's written answer on the poster.
+**Still missing:** a rehearsal of the Q&A with the team or the instructor, and of the ten-minute demonstration; whether a fresh case was planned live during the presentation; whether a failure was shown and recovered in front of the audience; whether any fallback was used; the instructor's written answer on the poster.
 
 ## Rehearsal record
 
