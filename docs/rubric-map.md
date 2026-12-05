@@ -6,7 +6,7 @@ Kept current in every PR that changes what a row points to. The plan for coverin
 | Brief requirement | Where | Status |
 |---|---|---|
 | **1. Idea, problem & agentic justification (20%)** | | |
-| Target user, current workflow, problem | [current-workflow.md](current-workflow.md); `docs/problem.md`, interview notes in `research/` | partial: the written workflow, form size and a few counts from club records. No event is traced, and frequency, time and rework are not measured (G01 open). `docs/problem.md` and the notes are planned (T-29) |
+| Target user, current workflow, problem | `docs/problem.md`, interview notes in `research/` | planned (Phase 1) |
 | Why agentic; what stays deterministic or human | [architecture.md](architecture.md) (three kinds of component), [capabilities.md](capabilities.md) | in place |
 | Agentic vs simpler baselines (ablation) | `eval/` ablation: checklist · single prompt · prompt + know-how · full system | planned (Phase 4) |
 | **2. Agent performance & evaluation (20%)** | | |

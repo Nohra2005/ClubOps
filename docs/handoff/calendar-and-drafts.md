@@ -767,10 +767,10 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 
 ## 2026-12-05 - Joey: G01 partial, current workflow (t3/document-officer-workflow)
 
-**Did:** Added `docs/current-workflow.md` from public repository files only: written workflow, form size, counts from real club records with denominators and sources, and what is not measured. Updated the evidence ledger (also its form field count, 33 to 52), rubric map, limitations, challenges and D-231. Docs only; no private file opened, nobody contacted, no paid run.
+**Did:** Recorded under [G01](../../TASKS.md#establish-the-comparison), from published files only, the unobserved workflow, the form's history and current split, counts from club records with their denominators, closure prerequisites and unsupported claims, plus D-231. After review, dropped the separate page and every edit to docs outside the shared logs. Docs only; no private file opened, nobody contacted, no paid run.
 
 **State:** In review. G01 stays unchecked.
 
-**Next:** Someone authorized to use a club's records traces one event and counts returns over a chosen period (steps at the end of the page).
+**Next:** Someone authorized to use a club's records follows the closure steps under G01.
 
-**Open questions / blockers:** The README, the professor walkthrough and the video script say submissions get sent back, with no record cited. Their owners decide whether to reword.
+**Open questions / blockers:** The claims listed under G01, including the stale 33-field count in the evidence ledger, are for their owners to correct.
