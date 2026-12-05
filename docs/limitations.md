@@ -156,15 +156,22 @@ claimed fixed until it is merged and deployed.
 
 ## Evaluation
 
-9. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic
-    events and 13 ASME events, 3 runs each, on one model. Most real data comes from the Running Club;
-    ASME has less. These numbers show direction, not statistical significance, and may not carry over to
-    other clubs.
+9. **Small samples, and the new held-out set is synthetic.** Freeze 4 has 10 made-up events, 2 runs per paid
+    system, on one model, and no result yet (`eval/heldout-v4-protocol.md`). Its events and labels were written
+    by an AI assistant; no person or OSA has checked the labels, and it scores approval codes only, not
+    deadlines, questions or form answers. Most real data comes from the Running Club; ASME has less. Any
+    numbers show direction, not statistical significance, and may not carry over to real events or other clubs.
 10. **Labels come from the clubs, not OSA.** Which approvals each event needs was labelled by club
     presidents (D-83, eval/README.md). OSA did not review those labels.
 11. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
+12. **The planner changed after held-out failures, so Freeze 3 is not a result.** During the 5 December final
+    evaluation, held-out runs failed in a loop at the planner's finish check (F-730). The fix (D-413, commit
+    `96654d8d`, PR #432) went in after Freeze 3, and the failed plans were rerun on the changed code. The
+    disclosure of this was removed in PR #433 and is restored here. No Freeze 3 outputs are published, so
+    Freeze 3 is not used as a result and its events no longer count as unseen. Freeze 4 replaces it
+    (`eval/FROZEN.md`, D-242); until it is run, there is no published held-out planning result from either.
 
 - **Injection evaluation (J-13) is small and shows no effect of the defences.** 10 single-sentence attacks, one
   model, one run: 0 succeeded with the defences off or on. The planner cases were rerun with 60 steps: one attack run

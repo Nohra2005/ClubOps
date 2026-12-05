@@ -32,7 +32,7 @@ It does not claim: real club events, other universities, other models, vague inp
 
 1. **Pin before the first paid call**, in `results/freeze4/run-manifest.md`: `RUN_SHA` (commit of a clean checkout), model name, provider, input and output price per million tokens (both above zero, the provider's published price), reasoning effort, step limit, per-plan cap, prompt versions, date. The model is the configured default (`CLUBOPS_MODEL`) on that day.
 2. Check the three hashes in `FROZEN.md`.
-3. Record the output of `git diff f539a3878 RUN_SHA -- src scripts/eval_plans.py scripts/load_rulebook.py data/rulebook uv.lock` (`f539a3878` is `main` at this freeze). Every difference is listed in the report.
+3. Record the output of `git diff 0a33f4c0 RUN_SHA -- src scripts/eval_plans.py scripts/load_rulebook.py data/rulebook uv.lock` (`0a33f4c0` is the `main` commit this freeze branched from). Every difference is listed in the report.
 4. Use a new, empty recordings directory, so nothing earlier can be replayed by mistake: `CLUBOPS_MODEL_MODE=record`, `CLUBOPS_RECORDINGS_DIR=results/freeze4/recordings`, `CLUBOPS_TRACE_PATH=results/freeze4/traces.jsonl`.
 5. Run one event and one system per invocation, so cost and time are known per plan and the cap can be checked in between. `uv sync --locked --extra tracking` first.
 

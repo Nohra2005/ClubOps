@@ -183,3 +183,13 @@ No entries yet — `capture`'s contract (`CaptureRequest`/`CaptureResult` in `sr
 **Next:** Review contract #326 with Tatiana and Christophe, then review the implementation and merge it into the contract branch first. Verify deployed upload/download, intended Gmail attachment backfill and logo selection after an explicitly approved deployment.
 
 **Open questions / blockers:** Existing discarded upload bytes cannot be recovered from extracted text; re-upload them. Attachments can be backfilled only while their checked email remains in Gmail. No OCR, malware certification, automatic retention purge or individual-file removal UI. Originals have no application-layer encryption. Store and back up the runtime directory privately. The selected logo is displayed in Settings and downloadable; OSA form submission remains manual.
+
+## 2026-12-05 — Joey (t3/preregister-freeze-4-evaluation)
+
+**Did:** pre-registered Freeze 4 (D-242): 10 public synthetic events, key with rationale, protocol and thresholds, hashes in `eval/FROZEN.md`; restored the Freeze 3 planner-change limitation.
+
+**State:** no paid system has been run; only the free `checklist`, as a format check after the files were committed. PR open, not merged.
+
+**Next:** have a person check the labels without opening the planner, then run protocol §4 once on one pinned commit and publish everything under `results/freeze4/`.
+
+**Open questions / blockers:** labels are by an AI labeller only. Any label change before the first run needs a dated amendment and new hashes. Do not use V01-V10 for planner work before the run.
