@@ -765,6 +765,18 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 
 **Open questions / blockers:** Verify the original run configuration, earlier-event memory, exact 25-rule baseline and full attempt ledger. Preserve the frozen failures and identify post-fix reruns by revision.
 
+## 2026-12-05 - Joey G07 recovery and security evidence
+
+**Did:** Verified the published recovery receipts, revision pairs and security denominators. Linked them in the [assessment](../../results/recovery-security-verification.md) and completed the G07 row.
+
+**State:** Rebuilt the 491-attempt summary in memory and ran four focused API regressions. Documentation ready for review.
+
+**Next:** Carry the operating conditions and incomplete-run counts into the G10 report.
+
+**Open questions / blockers:** Private security traces and live recovery cost were outside this verification.
+
+**Integration:** Synced PR #442 with main after #441, retaining the G02 no-go and G08 completion.
+
 ## 2026-12-05 - Joey G11 presentation check
 
 **Did:** Added [the run-of-show, fallbacks, Q&A and open conditions](g11-presentation.md), linked it from TASKS and the rubric map, added office-hours Q9 and the detector wording limit.
