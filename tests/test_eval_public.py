@@ -1,4 +1,4 @@
-"""``make eval`` runs offline and gives the numbers the README and eval/README.md quote."""
+"""``make eval`` runs offline and gives the numbers eval/README.md quotes."""
 
 from __future__ import annotations
 
@@ -15,8 +15,7 @@ def test_the_public_evaluation_gives_the_documented_results(tmp_path: Path, capf
     assert main(["--out", str(tmp_path)]) == 0
     assert CHECKLIST in (tmp_path / "plans.md").read_text(encoding="utf-8")
     assert LEARNED in capfd.readouterr().out
-    for page in ("README.md", "eval/README.md"):
-        assert "recall 0.96, precision 0.46" in Path(page).read_text(encoding="utf-8"), page
+    assert "recall 0.96, precision 0.46" in Path("eval/README.md").read_text(encoding="utf-8")
 
 
 def test_a_missing_recording_fails_the_public_evaluation(tmp_path: Path) -> None:

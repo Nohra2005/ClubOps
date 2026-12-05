@@ -1703,7 +1703,7 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 ## 2026-12-04 - Christophe (C-53 professor walkthrough)
 
-**Did:** read all eleven supplied grading slides and inspected their rendered layout. Added web/PROFESSOR_WALKTHROUGH.md: complete 120-minute review, first-ten-minute result/baseline/recovery, concrete synthetic app inputs/checkpoints, actual local replay commands, fresh-case time, two-minute welcome script, fifteen minutes of planned backup chapters, preparation priorities and separate ten-minute defense. Linked it from the owned grading guide and historical demo script.
+**Did:** Added web/PROFESSOR_WALKTHROUGH.md: complete 120-minute review, first-ten-minute result/baseline/recovery, concrete synthetic app inputs/checkpoints, actual local replay commands, fresh-case time, two-minute welcome script, fifteen minutes of planned backup chapters, preparation priorities and separate ten-minute defense. Linked it from the owned grading guide and historical demo script.
 
 **State:** documentation preparation only; release card, videos, final live rehearsal and owner-supplied final evaluation/trace evidence remain pending. No model calls, production changes or invented results. Validation is recorded in the PR. C-53 stays doing because its wider acceptance is unfinished.
 
@@ -1769,7 +1769,7 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Next:** Record/upload the three scripts and replace the final walkthrough placeholders. Tatiana must publish/verify the final comparison before replacing the report's evidence-status section; then recompile.
 
-**Open questions:** AUB cover artwork was interpreted as the university logo, extracted with transparency from the supplied slides. User was offered clarification; no answer had arrived. No poster is invented. PR and CI state are recorded in the final handoff.
+**Open questions:** The report cover uses the transparent AUB university logo. No poster is invented. PR and CI state are recorded in the final handoff.
 
 **Publication:** PR #449 (https://github.com/Nohra2005/ClubOps/pull/449), unmerged; CI remains the merge gate. Connector write access returned 403, so authenticated CLI created it. T3 linking is unavailable. Report wording distinguishes missing extension acceptance evidence from a claim that deployment never happened.
 
@@ -1854,10 +1854,73 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Validation:** Documentation formatting, task validation and whitespace checks pass. No new extension execution or production form-filling outcome claimed.
 
-## 2026-12-05 - Christophe (C-30 design Q&A and grading-slide review)
+## 2026-12-05 - Christophe (C-30 design Q&A)
 
-**Did:** Read all 11 slides and inspected their rendered contact sheet. Added evidence-linked HOW_IT_WORKS.md on usefulness, agentic justification, RAG/workflow alternatives, control, reviewed learning, failure/fix/retest and constraints. Added early orientation for the first-ten-minute requirement and brief video-one rationale. Kept Joey's raw-65 optimization mapping untouched and Tatiana's final evaluation pending. Corrected privacy wording to default demonstration values per Christophe's explicit live-behavior confirmation; prior manual-field observation came from repository inspection, not verification of that confirmed live path.
+**Did:** Added evidence-linked HOW_IT_WORKS.md on usefulness, agentic justification, RAG/workflow alternatives, control, reviewed learning, failure/fix/retest and constraints. Added early orientation for the first-ten-minute requirement and brief video-one rationale. Kept Joey's rubric mapping untouched and Tatiana's final evaluation pending. Corrected privacy wording to default demonstration values per Christophe's explicit live-behavior confirmation; prior manual-field observation came from repository inspection, not verification of that confirmed live path.
 
 **Validation:** Formatting, relative documentation targets, task/log validation and whitespace checked. No new model runs, production form filling, performance measurement or app changes. Previous manual-field handoff is superseded for the professor-facing review instructions.
 
 **Next:** Integrate final evaluation/traces and reconcile claims across report, Q&A and README; publish three video URLs. No grade promised.
+
+## 2026-12-05 - Christophe (C-30 welcome media and operations export)
+
+**Did:** Linked Christophe's supplied beginning video in README/guide (playback not independently verified). Reformatted the supplied oversized Grafana print into a four-page PDF: summary transcription plus unchanged vector crops of all six panel groups. Source stays ignored/private; public manifest records hashes, metadata and crop rectangles. Export metadata is 4 December 17:05:53 UTC; no verified global time window or deployed SHA. Added guide/Q&A links and a report operations subsection, preserving operational/evaluation distinctions. Existing user edits in the walkthrough retained, with spelling cleanup.
+
+**Validation:** Read and visually inspected the source and all four output pages. Report rebuilt to 18 physical pages (cover plus 17 numbered pages); all pages inspected, including the new section. Two existing underfull warnings remain; no unresolved references/overfull content. Documentation link/task/log checks and formatting checked. No product code, real records, access settings or provider calls changed; the aggregate-only PDF is the supplied publication material. Additional app screenshots are optional; current gallery covers the main interface.
+
+**Next:** PR #449 was already merged on main when checked. These additions use a new follow-up PR. Need middle/end video URLs, Tatiana's final results ready-to-integrate signal and Joey's completed rubric PR/paths. C-30 stays doing until those are assembled.
+
+## 2026-12-05 - Christophe (C-30 middle video and local cleanup)
+
+**Did:** Linked the supplied middle video in the walkthrough and updated the remaining-media checklist. Playback is not independently verified. Audited tracked/untracked clutter: no tracked cache, temporary log or LaTeX intermediate was found. Deleted only the untracked 65.7 MB npm-cache after verifying its absolute workspace path, tracked-file absence and lack of reparse points. Moved c37/c39 visual checks and tmp preparation drafts into ignored output/submission-preparation-archive. Retained tmp/tectonic and left output/c53-clean-clone untouched. Added root ignore rules for those local artifact/cache directories.
+
+**State:** No source, tests, published results, required evidence, private runtime data or report artifacts removed. This is the first cleanup pass, not a claim that all historical documentation is obsolete. Root Git status should contain only this intentional follow-up.
+
+**Validation:** Markdown formatting, task/log checks, local targets and whitespace checked. Product behavior unchanged. Closing video and final evaluation/rubric integration remain open.
+
+## 2026-12-05 - Christophe (C-30 corrected middle video and submission preflight)
+
+**Did:** Replaced the superseded middle URL with https://youtu.be/3cnNpuV11HU. Synced origin/main at 4f779df0 and resolved the README entry conflict by retaining the published welcome video. Updated report, README, Q&A and review guide to identify public synthetic Freeze 4 as current and Freeze 3 verification as historical. No final comparison table was published at the checked main revision. Rebuilt and inspected all 18 physical report pages. Preserved the source pin for historical evidence and explicitly pinned the new protocol separately.
+
+**Validation:** Local review links and all 13 contiguous timing blocks verified (7,200 seconds). Offline scripts/eval_public.py completed checklist scoring and both synthetic learning replays with zero model calls; this is reproduction, not final quality evidence. Ruff lint/format, mypy (119 files), schema/task checks and Bandit passed. Focused doc-fact, failure/log, public-evaluation and run-trace tests passed. A separate full-suite attempt did not yield a confirmed final result through the tool session; no fresh full-suite success is asserted. Fresh PR CI remains the merge gate. Two existing harmless underfull LaTeX warnings remain.
+
+**Next:** Closing video URL, completed Freeze 4 results/receipts and final reconciliation with Joey's pending work remain. C-30 stays doing. No existing live record, role, key or provider state changed.
+
+## 2026-12-05 - Christophe (C-30 closing video published)
+
+**Did:** Added the supplied closing video URL. README/guide now contain the beginning, corrected middle and closing links with no video placeholders. Updated team checklist; playback/visibility is not independently verified.
+
+**Validation:** Markdown formatting, task validation and whitespace pass. URL-only documentation change; no report or product behavior changed. Final evaluation integration remains open.
+
+
+## 2026-12-05 - Christophe (C-30 concise limitations Q&A)
+
+**Did:** Added five limitations to HOW_IT_WORKS.md: planner latency and the intended manual-work tradeoff, club learning/adaptation period, incomplete/stale sources, external-service dependence and limited long-term validation. No measured speed advantage or guaranteed learning timeline claimed.
+
+**Validation:** Markdown formatting and whitespace checked. Documentation-only; no product change or new failure mode. Concurrent edits in other files and existing Q&A/log edits are left unstaged.
+
+## 2026-12-05 - Christophe (C-30 README hosted-review focus)
+
+**Did:** Removed the Run locally section from the root README at Christophe's request. Hosted review links and separate reproducibility/check documentation remain.
+
+**Validation:** README formatting and whitespace checked. Wording-only change; unrelated working-tree edits left unstaged.
+
+## 2026-12-05 - Christophe (C-30 README live-app route only)
+
+**Did:** Removed offline reproduction examples, local check commands, trace CLI instructions and contributor workflow from the root README per Christophe. Retained the hosted review entry, project description and evidence links. Detailed engineering documentation remains in its existing files. Adjusted the README Make-target consistency test to validate any targets mentioned without requiring commands to be present.
+
+**Validation:** README formatting, the existing doc-fact tests and whitespace checked. No application behavior changed. Unrelated working-tree changes remain unstaged.
+
+## 2026-12-05 - Christophe (C-30 submission prose cleanup)
+
+**Did:** Simplified submission prose and removed the redundant review-mapping table from HOW_IT_WORKS.md. Updated preparation, report asset notes, task notes and related historical handoff wording. Preserved technical explanations, evidence links and the practical limitations section. Product behavior and measured results are unchanged; no new failure mode.
+
+**Validation:** Ran every Makefile check through the local virtual environment because make/uv are unavailable on PATH: Ruff lint/format, mypy (119 files), full pytest (1,810 passed, one skipped, one xfailed; 94.50% coverage), schema consistency, task validation and Bandit (zero issues). Full web check passed: lint/format, 317 unit tests, 44 tooling tests, rehearsal/reliability types, extension and production build. Changed Markdown relative links and whitespace passed. Non-failing warnings: Starlette/httpx deprecation, unwritable pytest cache, and the web bundle size.
+
+**Next:** Publish this documentation follow-up through PR #455. C-30 remains doing for final evaluation integration. CI remains a separate gate; no deployment or production action performed.
+
+## 2026-12-05 - Christophe (C-30 evaluation documentation test target)
+
+**Did:** Fixed the PR check that required offline evaluation results to remain in the root README after Christophe requested their removal. The existing public-evaluation test still runs and verifies its output against the dedicated eval/README.md; only the obsolete root-page expectation was removed.
+
+**Validation:** Both public-evaluation tests, Ruff lint/format and whitespace pass. No app logic or scoring expectations changed.

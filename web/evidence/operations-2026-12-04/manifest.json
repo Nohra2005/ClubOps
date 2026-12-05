@@ -1,0 +1,29 @@
+{
+  "source_sha256": "d52a805959355fcab317dc02bff0cb52a061cf1822d8592277de38accc33a482",
+  "source_pdf_metadata": {
+    "format": "PDF 1.4",
+    "title": "ClubOps ? Operations - ClubOps - Dashboards - Grafana",
+    "author": "",
+    "subject": "",
+    "keywords": "",
+    "creator": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "producer": "Skia/PDF m158",
+    "creationDate": "D:20261204170553+00'00'",
+    "modDate": "D:20261204170553+00'00'",
+    "trapped": "",
+    "encryption": null
+  },
+  "source_page": 1,
+  "crop_rectangles_pdf_points": [
+    [210, 68, 874, 451],
+    [210, 457, 874, 840],
+    [210, 846, 874, 1138],
+    [210, 1143, 874, 1528],
+    [210, 1532, 874, 1826],
+    [210, 1830, 874, 2032]
+  ],
+  "transformation": "Transcribed summary plus unchanged vector panel crops; sidebar, toolbar and empty canvas excluded; no panel values edited.",
+  "output_sha256": "e743dad2e1f0e48952328dfa948edf6137d8257c668162b9add66ecbe2056256",
+  "time_window": "Not legible; monthly headings shown for planning/model/cost sections.",
+  "privacy": "Retained sections contain aggregate operational metrics, no individual records or secrets."
+}

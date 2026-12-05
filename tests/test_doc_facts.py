@@ -34,4 +34,4 @@ def test_the_readme_names_only_make_targets_that_exist() -> None:
     readme = text("README.md")
     targets = set(re.findall(r"^([a-z-]+):", text("Makefile"), re.MULTILINE))
     named = set(re.findall(r"^make ([a-z-]+)", readme, re.MULTILINE))
-    assert named and named <= targets, f"README names make targets that do not exist: {named - targets}"
+    assert named <= targets, f"README names make targets that do not exist: {named - targets}"
