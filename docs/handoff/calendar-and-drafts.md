@@ -743,7 +743,7 @@ The Windows test harness uses Git Bash with LF shell scripts and keeps the real 
 
 ## 2026-12-05 - Shared grading plan
 
-Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluation dependency is verifying the freeze in G02. Completion evidence and contributor credit belong on each finished row.
+Added the unassigned G01â€“G12 checklist to TASKS.md for review. The first evaluation dependency is verifying the freeze in G02. Completion evidence and contributor credit belong on each finished row.
 
 ## 2026-12-05 - Joey G08 secondary capability evidence
 
@@ -786,6 +786,26 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 **Open questions / blockers:** Private security traces and live recovery cost were outside this verification.
 
 **Integration:** Synced PR #442 with main after #441, retaining the G02 no-go and G08 completion.
+
+## 2026-12-05 - Joey: G01 gap in limitations and challenges (t3/g01-limitation-record)
+
+**Did:** Added the open G01 evidence gap to `docs/limitations.md` and `docs/challenges.md`, with a link to the G01 row in `TASKS.md`. Docs only; G01 stays unchecked.
+
+**State:** Pushed to PR #446, open and not a draft. The PR awaits Tatiana's approval, since both files are hers. Merging it unblocks #444's limitations/challenges box.
+
+**Next:** Ask Tatiana to review and approve PR #446.
+
+**Open questions / blockers:** None for the change itself. The wording of the gap paragraphs is the only judgement call, so Tatiana should check it at approval.
+
+## 2026-12-05 - Joey: G01 partial, current workflow (t3/document-officer-workflow)
+
+**Did:** Recorded under [G01](../../TASKS.md#establish-the-comparison), from published files only, the unobserved workflow, the form's history and current split, counts from club records with their denominators, closure prerequisites and unsupported claims, plus D-231. After review, dropped the separate page and every edit to docs outside the shared logs. Docs only; no private file opened, nobody contacted, no paid run.
+
+**State:** In review. G01 stays unchecked.
+
+**Next:** Someone authorized to use a club's records follows the closure steps under G01.
+
+**Open questions / blockers:** The claims listed under G01, including the stale 33-field count in the evidence ledger, are for their owners to correct.
 
 ## 2026-12-05 - Joey G11 presentation check
 
