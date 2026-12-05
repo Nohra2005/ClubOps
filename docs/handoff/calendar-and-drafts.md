@@ -877,3 +877,9 @@ covers it. `docs/contracts.md` still states schema 0.14.1 while the code is 0.16
 **Validation:** Five previously failing desktop Review browser cases passed in 13.3 seconds. Full local make check omitted at the user's explicit request to avoid long tests before submission; full CI must pass before merge. Local shared node_modules produced Vite font allow-list warnings.
 
 **Next:** Inspect fresh CI and complete the existing recurring-event / approved-edit approval-boundary audit before merge. Runner thread linked in the handoff was unavailable on this machine; no duplicate runner branch or paid Freeze 4 run started. G02/G03 remain open; no new evaluation results claimed.
+
+## 2026-12-05 - J-44 CI reference repair
+
+**Did:** The fresh CI ran 1,820 passing tests at 94.50% coverage and failed only the strict failure-matrix reference check. Updated F-266 and F-316 to the replacement approval/Review tests and aligned F-316 wording with the required human decision. No runtime behavior changed.
+
+**Validation:** Focused failure-matrix check run locally; full suite left to CI per submission-time instruction.
