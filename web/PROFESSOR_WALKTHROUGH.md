@@ -144,7 +144,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 ### 01:58-02:00 - close and clean up (2 minutes)
 
-- **90 sec:** [watch the closing video](VIDEO_LINK_END).
+- **90 sec:** [watch the closing video](https://youtu.be/z_6Wg6FtEg0).
 - **30 sec:** note the IDs/titles of test records for cleanup and remove your provider key. If cleanup needs longer, use the remaining exploration time or send the record list to the team through the agreed private contact. Clean up only test records you created; do not delete existing club work.
 
 ## More detail

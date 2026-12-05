@@ -685,6 +685,7 @@ Reference documents:
 - Done when: Joey sets the project up from the README alone; report sections handed to Tatiana.
 
 ### C-30 Make the repo easy to grade (was T-34)
+- Progress (2026-12-05, all checkpoint media): Beginning, corrected middle and closing video URLs are now linked; no video placeholders remain in the professor route. Final evaluation integration remains pending.
 - Progress (2026-12-05, final preflight): Corrected the middle-video URL, synced main at 4f779df0 and resolved the README conflict. Updated report/README/Q&A for current Freeze 4 rather than superseded Freeze 3; rebuilt and inspected the 18-page PDF, verified 120-minute continuity/local links and exercised the key-free public evaluation. Final results and closing URL still pending.
 - Progress (2026-12-05, middle video/cleanup): Linked the supplied middle checkpoint. Removed 65.7 MB of untracked npm cache, archived old visual checks and preparation drafts under ignored output/, retained the report compiler and clean-clone repository, and ignored recurring local preparation folders. Closing video/final evaluation integration remain pending.
 - Progress (2026-12-05, publication): Linked Christophe's beginning video, reformatted the supplied Grafana export into a four-page operational-evidence PDF with unchanged panel crops and provenance manifest, and added report/guide links. Middle/end URLs and final evaluation integration remain pending.

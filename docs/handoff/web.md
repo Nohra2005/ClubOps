@@ -1885,3 +1885,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Validation:** Local review links and all 13 contiguous timing blocks verified (7,200 seconds). Offline scripts/eval_public.py completed checklist scoring and both synthetic learning replays with zero model calls; this is reproduction, not final quality evidence. Ruff lint/format, mypy (119 files), schema/task checks and Bandit passed. Focused doc-fact, failure/log, public-evaluation and run-trace tests passed. A separate full-suite attempt did not yield a confirmed final result through the tool session; no fresh full-suite success is asserted. Fresh PR CI remains the merge gate. Two existing harmless underfull LaTeX warnings remain.
 
 **Next:** Closing video URL, completed Freeze 4 results/receipts and final reconciliation with Joey's pending work remain. C-30 stays doing. No existing live record, role, key or provider state changed.
+
+## 2026-12-05 - Christophe (C-30 closing video published)
+
+**Did:** Added the supplied closing video URL. README/guide now contain the beginning, corrected middle and closing links with no video placeholders. Updated team checklist; playback/visibility is not independently verified.
+
+**Validation:** Markdown formatting, task validation and whitespace pass. URL-only documentation change; no report or product behavior changed. Final evaluation integration remains open.
