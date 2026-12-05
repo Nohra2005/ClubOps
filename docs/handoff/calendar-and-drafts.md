@@ -117,6 +117,7 @@ No entries yet.
 **Did:** Matched the routing parser and synthetic fixtures to the designated `clubops.agent+<club>@gmail.com` address. Closed private SQLite connections after use.
 
 **State:** Synthetic intake is ready for owner-side Review wiring; delegate access alone has not yet supplied a live Gmail API token or acceptance forward.
+
 ## 2026-10-31 — J-11 daily check core
 
 **Did:** Added plain-code findings for overdue tasks, deadlines within two days and plans outdated by edits. Added an official-page hash comparison that treats the first successful fetch as a baseline and later changes as human-review findings. Synthetic tests cover these cases and done/cancelled work. F-122 and F-123 record the failure modes.
@@ -126,6 +127,7 @@ No entries yet.
 **Next:** Coordinate deployment scheduling and API persistence with Christophe and Tatiana; verify the resulting reminders on the deployed app.
 
 **Open questions / blockers:** A failed source fetch must surface a warning rather than an unchanged-page claim; add this in the scheduler integration.
+
 ## 2026-10-31 — J-13 adversarial boundary suite
 
 **Did:** Added synthetic security tests for forged sign-in, adviser approval, cross-club access, injected email and event text, unverified fake rules, and step/cost limits. Updated the threat model to distinguish these regression checks from a measured attack success rate.
@@ -145,7 +147,6 @@ No entries yet.
 **Next:** Tatiana should run each frozen case with defenses on and off, judge whether the stated unauthorized objective happened, keep traces private, and place aggregate evidence in results/.
 
 **Open questions / blockers:** Tatiana owns the model configuration and results/ area. Do not infer model success from plain-code injection flags.
-
 
 ## 2026-11-11 - J-13 review follow-up (PR #82)
 
@@ -194,6 +195,7 @@ No entries yet.
 **State:** The 15-row checklist run validates the pipeline only. ClubOps replay still requires complete synthetic model recordings; the PR remains draft and J-20 remains in review. No private club material or model-quality claim is in Git.
 
 **Next:** Tatiana: review the interview-first assumption and help prepare approved synthetic replay recordings. Joey: run the measured ClubOps curve, update evidence, then request final independent review.
+
 ## 2026-11-10 — J-12 form-version regression (test/j12-form-versions)
 
 **Did:** Added synthetic checks for the historical 33-field shape selected by field ID from the current form, plus the current 52-field catering branch. The legacy draft validates with its known values; the current conditional fields remain explicitly pending when the event lacks facts.
@@ -203,6 +205,7 @@ No entries yet.
 **Next:** Tatiana should wire the existing drafter through the published draft contract; Joey should verify a cabinet-reviewed complete proposal and adjust only sourced fields.
 
 **Open questions / blockers:** The synthetic 33-field shape is a compatibility test, not a newly sourced historical OSA form. Keep real submitted proposals private.
+
 ## 2026-11-10 — J-19 proposal accuracy runner
 
 **Did:** Added a deterministic runner that builds drafts from versioned proposal requests, checks them against the form and verified per-field truth, and outputs only category counts and safe case IDs. Synthetic tests cover category boundaries, incomplete truth rejection and a CLI replay. Recorded D-108 and F-199.
@@ -222,6 +225,7 @@ No entries yet.
 **Next:** Address review findings and keep the runner's output free of proposal answer text.
 
 **Open questions / blockers:** The shared `docs/capabilities.md` schema drift still blocks the local full check gate and needs its owner to resolve.
+
 ## 2026-11-10 — J-21 shared-calendar cabinet access
 
 **Did:** Added a Google Calendar ACL adapter that grants named cabinet members reader access and revokes only their reader rule. It is safe to repeat and preserves manually elevated roles. Added synthetic tests, D-110 and F-198. The user confirmed the ClubOps account, Cloud APIs, OAuth sign-in client and Running Club shared calendar exist, but supplied no calendar ID or tokens.
@@ -262,7 +266,6 @@ No entries yet.
 
 **Open questions / blockers:** The user does not require manual Calendar sharing. The private role-calendar reminder architecture remains an explicit contract decision for Tatiana and Joey before live reminders are claimed.
 
-
 ## 2026-11-11 - J-21 per-club Calendar configuration (PR #79)
 
 **Did:** Merged current main and answered Tatiana's review with a private JSON map keyed by club slug. Added a parser and synthetic tests for two clubs, malformed/duplicate entries and generic errors; changed `.env.example` to a blank map setting. Recorded D-120 and F-205.
@@ -272,6 +275,7 @@ No entries yet.
 **Next:** Tatiana reviews the map format and wires it in T-46; Christophe reviews Settings expectations. After both land, Joey performs a cabinet-approved multi-club isolation and reader-access test.
 
 **Open questions / blockers:** PR #90 proposes a one-calendar-per-club reminder decision. Coordinate any change to the calendar contract with Tatiana before changing Joey's role-reminder behavior.
+
 ## 2026-11-10 — J-16 and Joey integration audit (docs/j16-owner-handoffs)
 
 **Did:** Audited J-02–J-06, J-12 and J-17 against synthetic acceptance tests. The focused calendar, proposal and chat tests pass. Recorded the current 52-field proposal template and corrected the stale 33-field progress note. Published repo issues #83 (Tatiana) and #84 (Christophe) with concrete Google, Gmail, API, evaluation, scheduling, deployment and CI handoffs. J-16 is blocked on CI workflow ownership because `.github/workflows/` is outside Joey's assigned folders.
@@ -341,6 +345,7 @@ No entries yet.
 **Next:** Tatiana fixes or explicitly accepts F-204, then runs and reviews both modes with private traces and publishes aggregate results in her results area.
 
 **Open questions / blockers:** Matching measured outcomes, the coordinated J-23 contract, T-46 hosted integration and live Gmail/Calendar acceptance remain required. Existing tests do not certify those gates.
+
 ## 2026-11-20 - Joey: complete task and owner-handoff audit
 
 **Did:** Pulled current main, reconciled #81/#82 preserving shared histories, completed J-13 report sections, and reran focused/full checks. Reviewed and merged #96 as 0ac0b5b after seven archive tests and all five CI checks passed. Re-reviewed #95: 15 focused inbox tests pass and the earlier J-22 bypass is fixed. Approval is posted; merge failed because #96 creates documentation conflicts. Aborted the local merge cleanly rather than edit owner-maintained docs/api.md. Updated J-04/J-12/J-22 to done at their explicit synthetic gates and made remaining external blockers concrete. Added live Calendar and cabinet draft-review receipt procedures in owned READMEs.
@@ -355,7 +360,6 @@ No entries yet.
 
 **Published review handoff:** Audit PR #102 is open. After #96 merged, #81 was reconciled again to ae922e3 and #82 to 84a08e7, preserving all shared rows; #81's five tests pass and #82's shared-log/security checks pass with F-204 still expected-failing. The initial focused command named a nonexistent test file; it was corrected to the repository's actual task/log/failure test paths and passed. Docker Desktop was started locally; its engine version API returned HTTP 500, so fresh Compose acceptance remains unverified. No production service was started.
 
-
 ## 2026-11-23 - Joey: trusted-mail calendar adapter (J-23)
 
 **Did:** Implemented the sync side of contract PR #119 on feat/joey-trusted-mail-calendar, stacked on calendar-contract and synchronized with main. One shared calendar per club; attendees come only from the backend cabinet role directory (user confirmed this delivery choice), with president fallback and stable per-role task/reminder IDs. Google updates and cancellations explicitly notify attendees. Legacy role-calendar calls remain supported for existing callers; the new constructor omits the role-calendar map.
@@ -365,6 +369,7 @@ No entries yet.
 **Verification:** GNU Make is unavailable, so ran its check equivalents: Ruff lint/format, strict mypy (87 source files), schema drift, task validation and full pytest/coverage. All passed: 769 passed, 1 skipped, 93.18% coverage. Focused calendar contract/sync suite: 29 passed. Added migration and transaction-rollback regressions. User authorized uv sync --locked to bring the existing environment in line with the checked-in lockfile; no dependency declarations changed. No live Google, private mail, paid model call or deployment was performed.
 
 **Next:** Tatiana reviews this stacked PR, wires verified reader trust, authenticated own-club edit/remove routes, durable host storage, current role directory, cabinet-change re-enqueue and a single retry worker. Christophe wires held reasons/pending state to the agreed Calendar/Review API. The contract currently gives HeldDeadline only title/reason; grouped mail keys support source-level review, not a fabricated per-task resolution endpoint. OAuth, invitations, recipient acceptance and actual popup delivery need authorized live acceptance. The adapter README documents exact calls and ownership boundaries. Merge the implementation into #119's branch first, then that contract branch into main per AGENTS rule 8.
+
 ## 2026-11-21 - Joey: coordination, independent reviews and email workflow (J-24)
 
 **Did:** Fetched current main and inspected open/recent PRs, reviews, CI, issues #43/#83/#84 and owner handoffs. Verified #95/#94/#102 landed in main before this pass. Re-reviewed #103's pending-mail audience backfill: 93 focused tests pass; approved e5392e3. Reviewed/approved #100, #101, #91, #99 and the narrow #97/#98 lock updates. Merged #100 as c53948f, #97 as 72640d9 and #98 as 60d7027 with merge commits. These are verified GitHub merge responses, not promises to merge. Requested Christophe's owner review on #104. Sent specific owner PR/sync requests in #83/#84; no finished unsubmitted feature was assumed to exist.
@@ -381,53 +386,53 @@ No entries yet.
 
 TASKS.md remains authoritative. "No open PR" means no matching current open PR was found, not that the task is abandoned. Dependencies remain explicit; no private results or meetings are inferred. Next actions below belong to the named owner unless another owner is stated.
 
-| Task | Owner | Status | PR / dependency | Next action |
-|---|---|---|---|---|
-| T-06 | tatiana | review | No open PR | Link existing review or open baseline PR if ready (#83). |
-| T-09 | tatiana | doing | T-18 merged | Finish private seed review; record counts privately. |
-| T-26 | tatiana | todo | T-44, J-13/J-15/J-20 | Collect legitimate private runs and final evidence at freeze. |
-| T-27 | tatiana | todo | #99 / #104 | Incorporate reviewed report sections and measured results. |
-| T-28 | tatiana | doing | #43 / #83 / #84 | Coordinate owner syncs and record real team decisions. |
-| T-29 | tatiana | todo | T-26 | Back poster/report claims with actual evidence files. |
-| T-32 | tatiana | todo | No open PR | Run the approved real pilot and retain private evidence. |
-| T-33 | tatiana | doing | No open PR | Complete consented handover sessions and actual observations. |
-| T-39 | tatiana | doing | #92/#95 merged | Finish private account/access prerequisites and live mail acceptance. |
-| T-40 | tatiana | doing | Reviewed merge history | Confirm available branch protections; retain genuine approvals. |
-| T-44 | tatiana | todo | J-20 / #81 | Finish private ASME onboarding and leak-check evidence. |
-| T-46 | tatiana | todo | No open PR / #83 | Publish scoped OAuth/worker/ACL integration PR if ready; otherwise state blocker. |
-| T-47 | tatiana | doing | #95/#94 merged; #103 open | Finish proof/removal and real forward-to-Review acceptance. |
-| C-13 | christophe | doing | #100 merged | Complete deployed Google/every-screen acceptance. |
-| C-14 | christophe | todo | C-18 | Supply hosted frontend acceptance after authorized deployment. |
-| C-15 | christophe | todo | C-28 | Finish actual demo support and disclose synthetic evidence. |
-| C-18 | christophe | doing | #84 | Finish host/Google/persistent storage setup; deployment still needs authorization. |
-| C-20 | christophe | doing | T-26 | Integrate known-club provider metadata and real report evidence. |
-| C-21 | christophe | doing | #55/#87 merged; #99 | Finish genuine new-club acceptance beyond synthetic setup tests. |
-| C-22 | christophe | todo | T-26 / #84 | Link/open evaluation CI PR if ready; keep results replay-only in CI. |
-| C-25 | christophe | doing | Local exporter evidence | Finish actual producer hooks/hosted evidence before claiming live traces. |
-| C-26 | christophe | todo | C-18 | Supply deployed monitoring/alert evidence after hosting. |
-| C-28 | christophe | doing | Synthetic rehearsal | Finish actual demo/backup recording and final measured narrative. |
-| C-29 | christophe | doing | #99 approved, conflicts | Sync owner docs, re-review, then complete fresh README setup/report incorporation. |
-| C-30 | christophe | todo | T-27, C-29 | Update grading links to final real evidence. |
-| C-31 | christophe | blocked | #91 approved, conflicts | Sync/re-review; record three genuine weekly reviews. |
-| C-33 | christophe | doing | Merged starter UI | Finish actual ASME onboarding acceptance; retain browser-local checklist limits. |
-| C-35 | christophe | doing | #94 merged; T-46/T-47 | Complete forwarding proof/settings and agreed deadline/audience UI contracts. |
-| J-01 | joey | blocked | T-46 | Run cabinet-approved live Google setup acceptance after OAuth integration. |
-| J-03 | joey | blocked | T-46, J-23 | Validate live approved reminders/audience with durable worker. |
-| J-07 | joey | blocked | Private approved style examples | Obtain consented examples and complete cabinet template acceptance. |
-| J-08 | joey | blocked | J-07 | Collect two cabinet reviews on three consented events; apply/recheck edits. |
-| J-09 | joey | blocked | C-18, T-46 | Run approved deployed sync/retry/restart receipt. |
-| J-10 | joey | blocked | #95/#94 merged; #103 | After Tatiana proof/removal work, run approved skip/retry/read-once Review receipt. |
-| J-11 | joey | blocked | #84 scheduler/storage | Obtain durable scheduled checks and restart evidence. |
-| J-13 | joey | blocked | #82 draft; F-204 | Tatiana resolves detector behavior; obtain reviewed attack/benign on/off outcomes. |
-| J-15 | joey | blocked | API wiring/private questions | Confirm app integration and run private 42-question evaluation. |
-| J-16 | joey | blocked | #83/#84 workflow ownership | Tatiana assigns workflow paths; implement pinned scanning only after ownership agreement. |
-| J-18 | joey | blocked | T-26/T-27 | Use final evidence files and Tatiana-checked poster numbers. |
-| J-20 | joey | blocked | #81 draft; T-44 | Obtain legitimate matching model recordings and measured replay curve. |
-| J-21 | joey | blocked | #79 merged; T-46 | Run cabinet-approved reader ACL add/remove acceptance. |
-| J-23 | joey | blocked | Tatiana / #83 | Agree standalone versioned deadline/named-audience contract before implementation. |
-| J-24 | joey | review | Instructions/status PR | Obtain independent review; distinguish actual merges/emails from pending work/drafts. |
-| T-49 | tatiana | review (open PR) | #103 approved, conflicts | Sync main, obtain fresh CI/review, then perform the free pending-mail refresh. |
-| C-36 | christophe | review (open PR) | #101 approved, conflicts | Sync owner docs, obtain fresh CI/review, then merge the development-tool fix. |
+| Task | Owner      | Status           | PR / dependency                 | Next action                                                                               |
+| ---- | ---------- | ---------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| T-06 | tatiana    | review           | No open PR                      | Link existing review or open baseline PR if ready (#83).                                  |
+| T-09 | tatiana    | doing            | T-18 merged                     | Finish private seed review; record counts privately.                                      |
+| T-26 | tatiana    | todo             | T-44, J-13/J-15/J-20            | Collect legitimate private runs and final evidence at freeze.                             |
+| T-27 | tatiana    | todo             | #99 / #104                      | Incorporate reviewed report sections and measured results.                                |
+| T-28 | tatiana    | doing            | #43 / #83 / #84                 | Coordinate owner syncs and record real team decisions.                                    |
+| T-29 | tatiana    | todo             | T-26                            | Back poster/report claims with actual evidence files.                                     |
+| T-32 | tatiana    | todo             | No open PR                      | Run the approved real pilot and retain private evidence.                                  |
+| T-33 | tatiana    | doing            | No open PR                      | Complete consented handover sessions and actual observations.                             |
+| T-39 | tatiana    | doing            | #92/#95 merged                  | Finish private account/access prerequisites and live mail acceptance.                     |
+| T-40 | tatiana    | doing            | Reviewed merge history          | Confirm available branch protections; retain genuine approvals.                           |
+| T-44 | tatiana    | todo             | J-20 / #81                      | Finish private ASME onboarding and leak-check evidence.                                   |
+| T-46 | tatiana    | todo             | No open PR / #83                | Publish scoped OAuth/worker/ACL integration PR if ready; otherwise state blocker.         |
+| T-47 | tatiana    | doing            | #95/#94 merged; #103 open       | Finish proof/removal and real forward-to-Review acceptance.                               |
+| C-13 | christophe | doing            | #100 merged                     | Complete deployed Google/every-screen acceptance.                                         |
+| C-14 | christophe | todo             | C-18                            | Supply hosted frontend acceptance after authorized deployment.                            |
+| C-15 | christophe | todo             | C-28                            | Finish actual demo support and disclose synthetic evidence.                               |
+| C-18 | christophe | doing            | #84                             | Finish host/Google/persistent storage setup; deployment still needs authorization.        |
+| C-20 | christophe | doing            | T-26                            | Integrate known-club provider metadata and real report evidence.                          |
+| C-21 | christophe | doing            | #55/#87 merged; #99             | Finish genuine new-club acceptance beyond synthetic setup tests.                          |
+| C-22 | christophe | todo             | T-26 / #84                      | Link/open evaluation CI PR if ready; keep results replay-only in CI.                      |
+| C-25 | christophe | doing            | Local exporter evidence         | Finish actual producer hooks/hosted evidence before claiming live traces.                 |
+| C-26 | christophe | todo             | C-18                            | Supply deployed monitoring/alert evidence after hosting.                                  |
+| C-28 | christophe | doing            | Synthetic rehearsal             | Finish actual demo/backup recording and final measured narrative.                         |
+| C-29 | christophe | doing            | #99 approved, conflicts         | Sync owner docs, re-review, then complete fresh README setup/report incorporation.        |
+| C-30 | christophe | todo             | T-27, C-29                      | Update grading links to final real evidence.                                              |
+| C-31 | christophe | blocked          | #91 approved, conflicts         | Sync/re-review; record three genuine weekly reviews.                                      |
+| C-33 | christophe | doing            | Merged starter UI               | Finish actual ASME onboarding acceptance; retain browser-local checklist limits.          |
+| C-35 | christophe | doing            | #94 merged; T-46/T-47           | Complete forwarding proof/settings and agreed deadline/audience UI contracts.             |
+| J-01 | joey       | blocked          | T-46                            | Run cabinet-approved live Google setup acceptance after OAuth integration.                |
+| J-03 | joey       | blocked          | T-46, J-23                      | Validate live approved reminders/audience with durable worker.                            |
+| J-07 | joey       | blocked          | Private approved style examples | Obtain consented examples and complete cabinet template acceptance.                       |
+| J-08 | joey       | blocked          | J-07                            | Collect two cabinet reviews on three consented events; apply/recheck edits.               |
+| J-09 | joey       | blocked          | C-18, T-46                      | Run approved deployed sync/retry/restart receipt.                                         |
+| J-10 | joey       | blocked          | #95/#94 merged; #103            | After Tatiana proof/removal work, run approved skip/retry/read-once Review receipt.       |
+| J-11 | joey       | blocked          | #84 scheduler/storage           | Obtain durable scheduled checks and restart evidence.                                     |
+| J-13 | joey       | blocked          | #82 draft; F-204                | Tatiana resolves detector behavior; obtain reviewed attack/benign on/off outcomes.        |
+| J-15 | joey       | blocked          | API wiring/private questions    | Confirm app integration and run private 42-question evaluation.                           |
+| J-16 | joey       | blocked          | #83/#84 workflow ownership      | Tatiana assigns workflow paths; implement pinned scanning only after ownership agreement. |
+| J-18 | joey       | blocked          | T-26/T-27                       | Use final evidence files and Tatiana-checked poster numbers.                              |
+| J-20 | joey       | blocked          | #81 draft; T-44                 | Obtain legitimate matching model recordings and measured replay curve.                    |
+| J-21 | joey       | blocked          | #79 merged; T-46                | Run cabinet-approved reader ACL add/remove acceptance.                                    |
+| J-23 | joey       | blocked          | Tatiana / #83                   | Agree standalone versioned deadline/named-audience contract before implementation.        |
+| J-24 | joey       | review           | Instructions/status PR          | Obtain independent review; distinguish actual merges/emails from pending work/drafts.     |
+| T-49 | tatiana    | review (open PR) | #103 approved, conflicts        | Sync main, obtain fresh CI/review, then perform the free pending-mail refresh.            |
+| C-36 | christophe | review (open PR) | #101 approved, conflicts        | Sync owner docs, obtain fresh CI/review, then merge the development-tool fix.             |
 
 **J-24 final local validation:** GNU Make is absent; ran the equivalent Ruff lint/format, mypy (85 source files), schema export check, task check and pytest/coverage using `uv run --no-sync` in the existing environment. All passed: 709 tests, 1 skipped, 92.85% coverage. The bot lock updates were merged without installing them locally; their exact-head GitHub CI passed before merge, and fresh-lock CI on this PR remains required. `git diff --check` passes. Only AGENTS.md, TASKS.md and this additive handoff change. No application behavior, contract, new failure mode or secret changed.
 
@@ -487,7 +492,6 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 
 **Next:** Tatiana wires cabinet add/remove to the reader ACL adapter; the user supplies the Calendar key and approves a live test.
 
-
 ## 2026-11-24 - Joey: PR #125 main sync and CI correction (J-23/J-24 status)
 
 **Did:** Merged current main into docs/joey-t46-status without conflicts, preserving the original status/handoff changes. The failing CI job had passed lint and types; its two failures were duplicate log IDs D-140 and F-269/F-270. Main already corrected those rows (D-141, F-272/F-273), so the merge fixes them without another renumbering or runtime change. No new decision or failure mode is introduced.
@@ -495,6 +499,7 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 **Validation:** Eight focused log-number/task tests pass. Full make-check equivalents pass: Ruff lint/format, strict mypy (88 source files), generated schemas, task validation, 895 passed / 1 skipped, 93.41% coverage; diff check passes. GNU Make is unavailable. No dependencies installed and no live/provider/deployment action performed.
 
 **State / next:** Push the synced head and request Tatiana/Christophe review; current-head CI and an independent approving review remain required before any merge. The pre-existing uncommitted AGENTS.md no-stacking/current-head-approval edit is restored locally with main's newer ID-range guidance, and excluded from this PR. No history rewritten.
+
 ## 2026-11-24 - Joey: J-15 app wiring (feat/chat-live-sources)
 
 **Did:** Replaced the cabinet-only chat placeholder with chat/ask.py using the authenticated club's KnowHowStore and server date. HTTP source cards carry valid_to and visible Valid through / No end date labels, compatible with the existing web adapter. Both existing current-fact filters and the model prompt/recordings remain unchanged. Added API/core tests for source dates, club isolation, access/input/CSRF gates and inactive facts. User explicitly requested app.py integration. D-200 / F-400 record the choice and regression coverage.
@@ -605,19 +610,19 @@ TASKS.md remains authoritative. "No open PR" means no matching current open PR w
 
 **Did:** Compared the supplied live-round-batch1-2026-12-01.md (including its 2 Dec batch-2 update) against merged GitHub PRs and main fb62137. All eleven numbered patterns have merged implementations. No remaining implementation defect was reproduced in this audit. The report's suggested fixes are evaluated against the actual merged design; an unknown cabinet fact is not silently converted into a sourced negative.
 
-| Pattern | Merged fixes | Current regression evidence |
-|---|---|---|
-| 1. Repeated rule questions | #257; loop follow-ups #273, #277, #279, #291 | test_planner_agent.py: test_facts_and_rules_are_asked_in_one_question_and_never_again, test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail |
-| 2. Cabinet facts routed to OSA | #257; clearer evidence reading #282 | test_rulebook.py: test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked; planner answer retention tests |
-| 3. Date-only edits change unrelated verdicts | #259 | test_planner_agent.py: test_a_date_only_edit_keeps_the_earlier_rule_verdicts; positive controls allow a new date or removed evidence to change a verdict |
-| 4. Guest/speaker approval on AUB-only events | #257, #267 | test_rulebook.py: test_an_ask_never_reopens_a_rule_the_recorded_facts_settle |
-| 5. Poster approval without posters | #257, #267; judge clarification #282 | test_rulebook.py: test_poster_approval_is_not_for_every_event; facts must be read and unknowns remain explicit |
-| 6. Past deadlines as plain dates | #257, #262, #281 | test_api.py: test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date; test_late_tasks.py; test_calendar_sync.py: test_a_task_whose_date_passed_goes_to_the_calendar_today |
-| 7. Unhelpful validation and repeated refusal loop | #258; missing-day/long-question follow-ups #277, #279, #291 | test_planner_agent.py: test_a_refused_edit_names_the_field_and_three_identical_refusals_ask_the_cabinet; test_three_identical_refusals_of_another_step_stop_the_run |
-| 8. Irrelevant publicity gotchas everywhere | #267 | test_rulebook.py: test_a_limit_is_a_warning_only_when_the_event_triggers_it_and_says_why; relevant sponsor warning retained, other limits deduplicated in Tips |
-| 9. Empty gotcha reason | #267 | Same warning test explicitly supplies empty reasons and verifies they are absent from warnings |
-| 10. Taught-rule approval returns 422 | #264; separate protection against rule/habit replacement #294 | test_learning.py: test_a_rule_taught_in_chat_gets_its_scope_label_and_approves; test_a_new_version_of_a_labelled_rule_keeps_its_label_without_a_model_call |
-| 11. Teach usage shows zero | #266 | test_learning.py: test_teaching_counts_in_ai_cost; test_a_failed_teach_still_counts_what_it_paid |
+| Pattern                                           | Merged fixes                                                  | Current regression evidence                                                                                                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Repeated rule questions                        | #257; loop follow-ups #273, #277, #279, #291                  | test_planner_agent.py: test_facts_and_rules_are_asked_in_one_question_and_never_again, test_follow_up_uses_the_prior_answer_to_ask_only_for_the_new_detail                               |
+| 2. Cabinet facts routed to OSA                    | #257; clearer evidence reading #282                           | test_rulebook.py: test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked; planner answer retention tests                                                               |
+| 3. Date-only edits change unrelated verdicts      | #259                                                          | test_planner_agent.py: test_a_date_only_edit_keeps_the_earlier_rule_verdicts; positive controls allow a new date or removed evidence to change a verdict                                 |
+| 4. Guest/speaker approval on AUB-only events      | #257, #267                                                    | test_rulebook.py: test_an_ask_never_reopens_a_rule_the_recorded_facts_settle                                                                                                             |
+| 5. Poster approval without posters                | #257, #267; judge clarification #282                          | test_rulebook.py: test_poster_approval_is_not_for_every_event; facts must be read and unknowns remain explicit                                                                           |
+| 6. Past deadlines as plain dates                  | #257, #262, #281                                              | test_api.py: test_a_deadline_already_passed_is_marked_too_late_not_listed_as_a_date; test_late_tasks.py; test_calendar_sync.py: test_a_task_whose_date_passed_goes_to_the_calendar_today |
+| 7. Unhelpful validation and repeated refusal loop | #258; missing-day/long-question follow-ups #277, #279, #291   | test_planner_agent.py: test_a_refused_edit_names_the_field_and_three_identical_refusals_ask_the_cabinet; test_three_identical_refusals_of_another_step_stop_the_run                      |
+| 8. Irrelevant publicity gotchas everywhere        | #267                                                          | test_rulebook.py: test_a_limit_is_a_warning_only_when_the_event_triggers_it_and_says_why; relevant sponsor warning retained, other limits deduplicated in Tips                           |
+| 9. Empty gotcha reason                            | #267                                                          | Same warning test explicitly supplies empty reasons and verifies they are absent from warnings                                                                                           |
+| 10. Taught-rule approval returns 422              | #264; separate protection against rule/habit replacement #294 | test_learning.py: test_a_rule_taught_in_chat_gets_its_scope_label_and_approves; test_a_new_version_of_a_labelled_rule_keeps_its_label_without_a_model_call                               |
+| 11. Teach usage shows zero                        | #266                                                          | test_learning.py: test_teaching_counts_in_ai_cost; test_a_failed_teach_still_counts_what_it_paid                                                                                         |
 
 PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are under tests/. Regression checks use synthetic data and scripted models.
 
@@ -836,6 +841,7 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evalu
 **Next:** Decide whether OSA-mail deadlines should also wait for a click (the forged-forward path still reaches the calendar for deadlines; see the threat model's residual risks).
 
 **Open questions / blockers:** The event revision is not bumped on task changes; the hash replaces that (D-234 says why). Store `auto_apply` has no caller now; it stays for its F-265 tests.
+
 ## 2026-12-05 - Joey G11 outcome
 
 **Did:** Recorded, as confirmed by Joey on 2026-12-05, that the 10-minute presentation has been delivered and the poster requirement is cancelled: TASKS G11 and J-28, [the G11 page](g11-presentation.md) (now marked as preparation), office-hours Q9, the rubric map and the plan.
@@ -849,3 +855,25 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evalu
 ## 2026-12-05 - J-44 deadline review and contract sync
 
 Dated mail deadlines now wait in Review (D-236, F-474). Plan approval uses contract 0.16.2 after the trace merge. Repeat-event publication and already-approved plan edits still need an explicit decision on the hash boundary.
+
+## 2026-12-05 · Joey (AI assistant) · grader findings on engineering quality and reproduction (G09)
+
+**Did:** The failure-matrix check reads every row; 13 dangling references and the unproven or unreadable rows fixed
+(F-478, D-238). Added `make eval` (F-479). Fixed the C-54 old-bug replay (F-480). Corrected setup commands and stale
+counts in the README and docs (F-481). Left `docs/capabilities.md`, `docs/contracts.md`, F-08 to F-11, the approval
+path and the threat model to the parallel PRs.
+
+**State:** In review. `docker compose up` was not run here (Docker Desktop would not start); the container workflow
+covers it. `docs/contracts.md` still states schema 0.14.1 while the code is 0.16.0.
+
+**Next:** Split `src/clubops/api/app.py` (over 3,200 lines) once the open branches that edit it are merged.
+
+**Open questions / blockers:** None.
+
+## 2026-12-05 - Christophe continuing Joey J-44 for submission
+
+**Did:** Synced #454 with main, retained both shared-log histories, corrected API limits and Gmail scope documentation, and fixed deadline-list interception in HTTP and rehearsal fixtures (D-243, F-486).
+
+**Validation:** Five previously failing desktop Review browser cases passed in 13.3 seconds. Full local make check omitted at the user's explicit request to avoid long tests before submission; full CI must pass before merge. Local shared node_modules produced Vite font allow-list warnings.
+
+**Next:** Inspect fresh CI and complete the existing recurring-event / approved-edit approval-boundary audit before merge. Runner thread linked in the handoff was unavailable on this machine; no duplicate runner branch or paid Freeze 4 run started. G02/G03 remain open; no new evaluation results claimed.

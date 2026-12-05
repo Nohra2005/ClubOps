@@ -1,6 +1,6 @@
 # ClubOps tasks
 
-The single list of who does what until the demo on **30 November 2026**.
+The assignment's original **30 November 2026** deadline has passed. The presentation took place on **5 December 2026**. This list records task ownership and follow-up work.
 
 - **See your own list:** `make tasks WHO=tatiana` (or `christophe`, `joey`). `make tasks` shows everyone.
 - **Update it in the same PR as the work:** change `Status`, tick the checklist. Put `Task: T-14` in the PR description.
@@ -34,9 +34,12 @@ Anyone can take an open item. In the PR that delivers it, tick the box and appen
     5. take time or revision counts from records, labelling any estimate;
     6. publish aggregates only, with the source, who counted and what was excluded.
   - **Claims for their owners to correct** (not changed here). That small mistakes get submissions sent back has no cited return record: [README](README.md#the-problem), walkthrough [summary](web/PROFESSOR_WALKTHROUGH.md#three-things-we-hope-you-remember) and [Part 1](web/PROFESSOR_WALKTHROUGH.md#part-1-000-008-welcome), [video script](web/WALKTHROUGH_PREP.md#v0-script-2-minutes). The [evidence ledger](docs/evidence.md) still marks as `needed` the four cabinet interviews, "All 4 had a submission sent back" and "about 5 hours of paperwork" ([T-29](#t-29-evidence-for-the-problem-and-the-poster-claims)). Its form-audit row still says 33 fields; the form has 52.
+  - **Submission continuation, @chrs-005, 2026-12-05:** #454 synced with main and HTTP/rehearsal fixture failures corrected; five previously failing desktop Review cases pass locally. [PR evidence](https://github.com/Nohra2005/ClubOps/pull/454). Full CI, calendar approval audit, runner publication and Freeze 4 remain pending; no checklist item is closed by this sync.
 - [ ] **G02 · Verify the freeze (criteria 2, 4).** Follow the [final protocol](eval/final-thresholds.md) and [freeze record](eval/FROZEN.md). Verify hashes, planner revision, prompts, model, case selection and earlier-event-only memory before running. Record inputs, tools, information and budget for each baseline and explain any advantage. Document why the acceptance thresholds matter to an officer.
   - **Blocked · 2026-12-05.** [G02 verification record](docs/handoff/g02-verification.md). G03 is **no-go** until the private inputs, original run provenance, memory isolation and matched baseline configuration are verified.
+  - **Update 2026-12-05 (D-242).** Freeze 3 is not used as a result: the planner changed after held-out failures (F-730, D-413, [limitations](docs/limitations.md#evaluation)) and no outputs are published. [Freeze 4](eval/heldout-v4-protocol.md) replaces it. Still open: before its first paid run, pin the commit and model, check the hashes in [FROZEN.md](eval/FROZEN.md) and record each system's tools, information and budget.
 - [ ] **G03 · Run and publish the final comparison (criteria 2, 4, 5, 8).** After G02, run all 15 frozen events three times under the frozen plan cap, with the specified matched baselines. Retain every attempt. Publish per-case anonymized outcomes, all threshold verdicts, per-club counts, run spread, event-level uncertainty, cost per usable plan including failures, and median and tail latency. Report direct catches and questions separately. Preserve missed thresholds and reserve new cases for subsequent fixes.
+  - **Update 2026-12-05 (D-242).** The 15-event Freeze 3 comparison above is replaced by [Freeze 4](eval/heldout-v4-protocol.md): 10 public synthetic events, 2 runs per paid system, $2.00 total cap. Pre-registered, **not yet run**; publish it under `results/freeze4/`.
 - [ ] **G04 · Check final states independently (criteria 2, 5 and team usefulness).** Have an independent reviewer compare saved packets with the key and record approve, revise or reject, missed approvals, unnecessary work and disagreements. On a consented fresh case, observe an officer doing the same task with the existing workflow and ClubOps. Record edits, time and the consequence of a wrong answer. Label any retrospective simulation explicitly.
 
 ### Explain what changed the outcome
@@ -50,6 +53,7 @@ Anyone can take an open item. In the PR that delivers it, tick the box and appen
 
 - [ ] **G09 · Reproduce the main result and a failure (criterion 13).** Give an independent reviewer a clean checkout, pinned configuration, safe replay inputs, expected outputs and justified tolerances. Record commands, revision, observed results, discrepancies and recovery. Provide a reproducible public example and document how an authorized reviewer can verify any private comparison.
   - Public portion by @JS9872 · 2026-12-05 · [reproduction receipt](results/g09-public-reproduction.md). Open pending the G03 comparison and its independent reproduction.
+  - Setup and replay fixes by @JS9872 · 2026-12-05 · `make eval` for the public part, corrected [README](README.md#reproduce-without-a-key) commands, a working [old-bug replay](web/reliability/c54/README.md#reproduce-the-original-p05-and-p06-failures) and a failure-matrix check that reads every row (F-478 to F-481, D-238, D-239). Not an independent reproduction.
 - [ ] **G10 · Publish the application report and reviewer entry point (criterion 13 and team review).** After G03–G09, update the README with a ten-minute route through one representative case, its baseline and one difficult case. Link the final report, architecture, API, setup, tests, failure matrix, threat model, traces, metrics, evidence ledger and limitations. Verify links and reconcile each headline number with its result file.
 - [ ] **G11 · Verify presentation deliverables (team review).** Resolve the written poster requirement against the recorded cancellation by linking instructor confirmation or delivering the poster. Rehearse a ten-minute demonstration and five-minute Q&A. Include a fresh case, a failure with recovery and a way to show the result if the live provider is unavailable.
   - Prepared by @JS9872 · 2026-12-05 · [preparation, outcome and open conditions](docs/handoff/g11-presentation.md).
@@ -66,6 +70,7 @@ Anyone can take an open item. In the PR that delivers it, tick the box and appen
 - The final test run (T-26) needs everything else done. Keep the last week for it.
 
 Reference documents:
+
 - UI spec (Christophe): https://claude.ai/artifact/XYRMvB5SZMxNSTv7jKvJam (Tatiana shares it)
 - Calendar contract (Joey): `docs/calendar-contract.md`
 - Decisions and reasons: `docs/design-log.md`
@@ -76,6 +81,7 @@ Reference documents:
 ## Tatiana: backend, agent, evaluation
 
 ### T-01 Correct the past-events table
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -84,6 +90,7 @@ Reference documents:
 - Result (2026-10-22): 19 events kept (2 dropped), 27 facts learned, each tagged with its source event (`clubops-raw/eval/facts-learned.csv`). Two small open details: E10 (was the Neo coffee sponsored?), E19 (held in elections week?).
 
 ### T-02 Write the chatbot test (30 questions)
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -92,6 +99,7 @@ Reference documents:
 - Result (2026-10-22): `clubops-raw/eval/chatbot-questions.csv`, 30 questions, 10 "not sure".
 
 ### T-03 Write the learning test (10 facts)
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -99,6 +107,7 @@ Reference documents:
 - Done when: 10 fact + question pairs saved privately.
 
 ### T-04 Freeze the test sets
+
 - Owner: tatiana
 - Status: done
 - Needs: T-01, T-02, T-03, T-37
@@ -108,6 +117,7 @@ Reference documents:
 <!-- T-05 dropped on 2026-11-01 (D-82): approvals, proposal fields and cost are scored by code against the president's labels; human graders could not add to that. -->
 
 ### T-06 Baseline prompts
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; merged in #28.
@@ -116,6 +126,7 @@ Reference documents:
 - Done when: all baselines run on all test events and responses are recorded.
 
 ### T-07 Collect the missing AUB documents
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -123,6 +134,7 @@ Reference documents:
 - Done when: all are in the private data folder.
 
 ### T-08 Enter the AUB rules (shared rulebook)
+
 - Owner: tatiana
 - Status: done
 - Needs: T-07, T-12
@@ -131,6 +143,7 @@ Reference documents:
 - Progress (2026-10-23): 25 rules in `data/rulebook/aub-rules.json`, reviewed and approved by Tatiana (D-66).
 
 ### T-09 Seed the Running Club know-how
+
 - Owner: tatiana
 - Status: doing
 - Needs: T-12, T-18
@@ -139,6 +152,7 @@ Reference documents:
 - Progress (2026-11-06): `scripts/seed_club.py` read the club's chats and files (107 pieces, $0.14): 161 facts wait in Review. Tatiana marks them on the review sheet (approve / reject / edit, and whether each is shared with all clubs), then `apply`. The first sheet held many one-time arrangements and personal opinions (F-167): learning now drops them (D-95). The sheet was reviewed and applied on 2026-11-07 (38 of 161 approved). Learning the bylaws on top of it then surfaced F-168 (see T-45).
 
 ### T-10 Model client
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -146,6 +160,7 @@ Reference documents:
 - Done when: merged, with tests; `make check` passes without API keys.
 
 ### T-11 Redaction
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -153,6 +168,7 @@ Reference documents:
 - Done when: merged with tests, including false-positive cases.
 
 ### T-12 Storage (SQLite)
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -160,6 +176,7 @@ Reference documents:
 - Done when: the existing store tests pass on SQLite.
 
 ### T-13 Contract changes for the new scope
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -167,6 +184,7 @@ Reference documents:
 - Done when: merged; Christophe and Joey told what changed.
 
 ### T-14 Event planner agent
+
 - Owner: tatiana
 - Status: done
 - Needs: T-04, T-10, T-12, T-13
@@ -174,6 +192,7 @@ Reference documents:
 - Done when: it plans an event end to end and shows its steps; tests cover the limits and a missing-info question.
 
 ### T-15 Rules, approvals list and deadlines
+
 - Owner: tatiana
 - Status: done
 - Needs: T-08, T-13
@@ -182,7 +201,9 @@ Reference documents:
 
 <!-- T-16 moved to J-12 on 2026-10-24: it fits Joey's part and lightens Tatiana's load. -->
 <!-- T-17 moved to J-15 on 2026-10-24: Joey builds the chatbot; Tatiana keeps the club know-how it answers from. -->
+
 ### T-18 Learning inputs and the approval gate
+
 - Owner: tatiana
 - Status: done
 - Needs: T-11, T-12
@@ -193,7 +214,9 @@ Reference documents:
 <!-- T-19 moved to C-19 on 2026-10-24: it fits Christophe's part and lightens Tatiana's load. -->
 <!-- T-20 moved to C-21 on 2026-10-24: it fits Christophe's part and lightens Tatiana's load. -->
 <!-- T-21 moved to J-11 on 2026-10-24: it fits Joey's part and lightens Tatiana's load. -->
+
 ### T-22 Backend API for the UI
+
 - Owner: tatiana
 - Status: done
 - Needs: T-13
@@ -204,7 +227,9 @@ Reference documents:
 <!-- T-23 moved to C-20 on 2026-10-24: it fits Christophe's part and lightens Tatiana's load. -->
 <!-- T-24 moved to J-13 on 2026-10-24: it fits Joey's part and lightens Tatiana's load. -->
 <!-- T-25 moved to C-18 on 2026-10-24: it fits Christophe's part and lightens Tatiana's load. -->
+
 ### T-26 Run the final evaluation
+
 - Owner: tatiana
 - Status: todo
 - Needs: T-06, T-14, T-15, J-12, J-15, T-38, C-27, J-17, J-19, J-20, T-44
@@ -212,6 +237,7 @@ Reference documents:
 - Done when: result tables in `results/` (the model trial is in `results/model-trial.md`), reproducible with `make eval`.
 
 ### T-27 Report and evidence numbers
+
 - Owner: tatiana
 - Status: todo
 - Needs: T-26
@@ -220,6 +246,7 @@ Reference documents:
 - Done when: submitted by 30 November.
 
 ### T-28 Coordination
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; both teammates started weeks ago.
@@ -228,6 +255,7 @@ Reference documents:
 - Done when: both teammates confirmed they started; D-36 and D-38 marked decided.
 
 ### T-29 Evidence for the problem and the poster claims
+
 - Owner: tatiana
 - Status: todo
 - Needs: none
@@ -238,6 +266,7 @@ Reference documents:
 <!-- T-31 moved to C-29 on 2026-10-31: docs and setup fit Christophe's deploy work; Tatiana keeps the club data and evaluation. -->
 
 ### T-32 Real pilot event
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): not done; November is over; no pilot event was run (limitations: Not done in time).
@@ -246,6 +275,7 @@ Reference documents:
 - Done when: a short pilot write-up in `results/`, used in the report and poster.
 
 ### T-33 Handover test
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): not done; the volunteer test was not run; its dates passed (limitations: Not done in time).
@@ -256,6 +286,7 @@ Reference documents:
 <!-- T-34 moved to C-30 on 2026-10-31: it builds on the setup and docs in C-29. -->
 
 ### T-35 ASME data (real second club)
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -264,7 +295,9 @@ Reference documents:
 - Progress (2026-10-23): Alexis sent 4 proposals (screen recordings) and 12 expense forms. 15 ASME events drafted privately in `clubops-raw/eval/asme-events.csv` with guessed approvals; personal details removed. Left: Alexis fills the real approvals (column `approvals_real`) and confirms the open questions in `notes`.
 
 <!-- T-36 moved to J-14 on 2026-10-24: it fits Joey's part and lightens Tatiana's load. -->
+
 ### T-37 Other presidents' questions
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -272,14 +305,15 @@ Reference documents:
 - Done when: added to the chatbot test before T-04's freeze.
 
 ### T-38 Freeze the other-club test sets
+
 - Owner: tatiana
 - Status: done
 - Needs: T-35, J-14
 - What: Same as T-04 for the ASME events and the made-up events: held-out split, hashes in `eval/FROZEN.md` (Freeze 2).
 - Done when: Freeze 2 is filled in, before the generalization run in T-26.
 
-
 ### T-39 Create the ClubOps Gmail inbox
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; the account exists and the Inbox reads it.
@@ -288,7 +322,9 @@ Reference documents:
 - Done when: the account exists and Joey can open it.
 
 - Progress (2026-10-31): account created. Left: turn on 2-step verification, store the password in a password manager, and give Joey access for J-10.
+
 ### T-40 Branch protection and reviewed pull requests (bonus)
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; main is protected with 5 required checks; no required review count.
@@ -296,9 +332,11 @@ Reference documents:
 - What: Get GitHub Pro free with the GitHub Student Developer Pack (education.github.com/pack), which allows branch protection on a private repo. Protect `main`: changes only through a pull request, 1 approving review from another teammate, all checks green, no force pushes. Then every PR is reviewed by someone other than its author (the reviewer leaves at least one real comment or approval). The Projects board and weekly sprints moved to C-31.
 - Done when: `main` is protected and the PR history shows reviews by teammates from then on.
 - Progress (2026-10-31): GitHub Student Developer Pack approved on 31 October; benefits (GitHub Pro, needed for branch protection on a private repo) become available after 72 hours, around 3 November. Then: protect `main`.
+
 ---
 
 ### T-41 Shared AUB layer (any club, D-91)
+
 - Owner: tatiana
 - Status: done
 - Needs: T-18
@@ -306,6 +344,7 @@ Reference documents:
 - Done when: an approved AUB fact is seen by a brand-new club, with tests (`tests/test_shared_layer.py`).
 
 ### T-42 Ask, don't guess, when a club knows little (D-91)
+
 - Owner: tatiana
 - Status: done
 - Needs: T-14
@@ -314,6 +353,7 @@ Reference documents:
 - Also (2026-11-06, D-93): a plain-code self-check before finishing asks once about "not sure" rules while a fact is missing (planner-v5).
 
 ### T-43 Prompts fit any club (D-91)
+
 - Owner: tatiana
 - Status: done
 - Needs: none
@@ -321,6 +361,7 @@ Reference documents:
 - Done when: `tests/test_prompt_neutrality.py` passes.
 
 ### T-44 Onboarding material for the new-club test
+
 - Owner: tatiana
 - Status: todo
 - Needs: T-35, J-20
@@ -328,6 +369,7 @@ Reference documents:
 - Done when: answers and cards are in `data/private/asme/` and the leak check table in `eval/FROZEN.md` is filled.
 
 ### T-45 A cut-off model answer is reported, not dropped in silence (F-168, F-169)
+
 - Owner: tatiana
 - Status: done
 - Needs: T-09
@@ -335,6 +377,7 @@ Reference documents:
 - Done when: a cut-off answer says so, a failed piece is retried on the next run, and both have a regression test. (2026-11-08: done, D-98; contracts 0.2.3.)
 
 ### T-46 Connect Google Calendar on the backend
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; merged in #124, #125, #233, #234.
@@ -345,6 +388,7 @@ Reference documents:
 - Progress (2026-11-24): second slice (D-155): president-only connect, callback and disconnect with a one-use proof, encrypted key, per-club drain, reconnect state, read-only access on cabinet add/remove with retry, `GET /api/calendar/connection`, `POST /api/calendar/share-cabinet`. Tests use a fake Google. Left: the Calendar screen buttons (Christophe, C-xx, fields in `docs/api.md`) and a live check on the deployed app with the real Google client.
 
 ### T-47 OSA e-mail reaches Review: API and accounts (D-113, D-114)
+
 - Owner: tatiana
 - Status: doing
 - Needs: J-10, T-39
@@ -353,6 +397,7 @@ Reference documents:
 - Progress (2026-11-24): the inbox is connected and fetched inside the app (D-156): operator-only connect/disconnect, encrypted key, `GET /api/inbox/gmail`, `POST /api/inbox/fetch` (free, counts only). Left: Connect and Fetch buttons on the Inbox screen (Christophe), host settings, a live check on the deployed app.
 
 ### T-48 Expiry archive and AUB-wide cards (D-115)
+
 - Owner: tatiana
 - Status: done
 - Needs: T-47
@@ -362,6 +407,7 @@ Reference documents:
 - Verified (2026-11-21): #96 merged into main as 0ac0b5b; its seven archive regressions and CI passed before merge. The synthetic expiry/restore/scope gate is complete. This does not complete T-47 live mail, future shared governance or automatic reads.
 
 ### T-49 Count who an e-mail went to: AUB-wide or club-only (D-126)
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; merged in #91.
@@ -370,6 +416,7 @@ Reference documents:
 - Done when: tests for the count, the threshold, both overrides, the fallback and an old notes database; F-227 has its row. PR #103 reviewed and merged; then one free fetch refreshes the waiting e-mails so they use the count (the fetch fills in only the number, for the same mail).
 
 ### T-50 UI audit fixes: readable text, touch targets, no decorative labels (D-158)
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; merged in #164, #165, #166.
@@ -379,6 +426,7 @@ Reference documents:
 - Progress (2026-11-25): #164 merged. Follow-up: the sidebar footer line "Built for the next cabinet" wrapped at 12 px with wide spacing; now sentence case, no letter spacing.
 
 ### T-51 Put the real Running Club and ASME knowledge on the host (D-160)
+
 - Owner: tatiana
 - Status: todo
 - Needs: C-18
@@ -386,6 +434,7 @@ Reference documents:
 - Done when: on the deployed app the Running Club's Knowledge tabs show its approved facts, ASME's tabs show its own, and no fact crosses clubs; the synthetic clubs hold only made-up data.
 
 ### T-52 Planner and rules correctness: the model reads every rule (F-361, F-362, D-181 to D-185)
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; merged in #222, #223, #227.
@@ -395,7 +444,9 @@ Reference documents:
 - Progress (2026-12-01): #222 merged and deployed (9493a8b). The first live run fell back to keywords without saying so (F-363); the follow-up checks the answer row by row, says when the reading failed, and clears the answer box per question (F-364).
 
 - Progress (2026-12-01, later): general rules labelled "club" or "both" stay in Tips and are no longer read against each event (F-365, D-187).
+
 ### T-53 Preserve planning answers and capture taught club habits
+
 - Owner: tatiana
 - Status: done
 - Closed (2026-12-03): done; merged in #244.
@@ -433,6 +484,7 @@ Reference documents:
 ## Christophe: frontend
 
 ### C-01 Read the UI spec and pick the stack
+
 - Owner: christophe
 - Status: done
 - Needs: none
@@ -440,6 +492,7 @@ Reference documents:
 - Done when: stack and sign-in written in `docs/design-log.md` (one row each).
 
 ### C-02 App shell
+
 - Owner: christophe
 - Status: done
 - Needs: C-01
@@ -447,6 +500,7 @@ Reference documents:
 - Done when: every route opens with placeholder content on desktop and phone.
 
 ### C-03 Shared components
+
 - Owner: christophe
 - Status: done
 - Needs: C-02
@@ -454,6 +508,7 @@ Reference documents:
 - Done when: each component is used on at least one screen with fake data.
 
 ### C-04 Fake API
+
 - Owner: christophe
 - Status: done
 - Needs: C-01
@@ -461,6 +516,7 @@ Reference documents:
 - Done when: switching to the real API is one setting.
 
 ### C-05 Events screens
+
 - Owner: christophe
 - Status: done
 - Needs: C-03, C-04
@@ -468,6 +524,7 @@ Reference documents:
 - Done when: the full flow works on fake data.
 
 ### C-06 Chat screen
+
 - Owner: christophe
 - Status: done
 - Needs: C-03, C-04
@@ -475,6 +532,7 @@ Reference documents:
 - Done when: works on fake data.
 
 ### C-07 Review screen
+
 - Owner: christophe
 - Status: done
 - Needs: C-03, C-04
@@ -482,6 +540,7 @@ Reference documents:
 - Done when: works on fake data.
 
 ### C-08 Calendar screen
+
 - Owner: christophe
 - Status: done
 - Needs: C-03, C-04
@@ -489,6 +548,7 @@ Reference documents:
 - Done when: works on fake data.
 
 ### C-09 Knowledge screen and fact page
+
 - Owner: christophe
 - Status: done
 - Needs: C-03, C-04
@@ -496,6 +556,7 @@ Reference documents:
 - Done when: works on fake data.
 
 ### C-10 Handover screen
+
 - Owner: christophe
 - Status: done
 - Needs: C-03, C-04
@@ -503,6 +564,7 @@ Reference documents:
 - Done when: works on fake data.
 
 ### C-11 Settings and new-club setup
+
 - Owner: christophe
 - Status: done
 - Needs: C-03, C-04
@@ -510,6 +572,7 @@ Reference documents:
 - Done when: works on fake data.
 
 ### C-12 States and cost rules
+
 - Owner: christophe
 - Status: done
 - Needs: C-05
@@ -517,6 +580,7 @@ Reference documents:
 - Done when: every state in the spec's table can be shown.
 
 ### C-13 Connect to the real backend
+
 - Owner: christophe
 - Status: done
 - Closed (2026-12-03): done; the live app runs on the real backend.
@@ -531,6 +595,7 @@ Reference documents:
 - Progress (2026-11-02): #47 fixes the SQLite connection race; the same Caddy/API suite now passes all 4 cases with no ASGI/SQLite exceptions in the captured log. Deployed Google/every-screen verification remains pending.
 
 ### C-14 Deploy the frontend
+
 - Owner: christophe
 - Status: done
 - Closed (2026-12-03): done; the frontend is served with the backend on the VM (C-18).
@@ -541,6 +606,7 @@ Reference documents:
 - Note (2026-11-11, Tatiana): add the deployed app's address to "Authorized JavaScript origins" of the Google client "ClubOps Web Client" (it lists only http://localhost:5173), or Google sign-in fails on the live site.
 
 ### C-15 Demo support
+
 - Owner: christophe
 - Status: todo
 - Needs: C-14
@@ -548,6 +614,7 @@ Reference documents:
 - Done when: demo day.
 
 ### C-16 Repair the frontend PR dependency audit
+
 - Owner: christophe
 - Status: done
 - Needs: C-12
@@ -555,14 +622,15 @@ Reference documents:
 - Done when: the dependency audit and existing PR checks pass without disabling security checks.
 
 ### C-17 Sync main and check contracts 0.2.0
+
 - Owner: christophe
 - Status: done
 - Needs: C-12
 - What: Merge the latest main into the frontend branch, preserve both teammates' work, and check frontend models against the published 0.2.0 contracts without inventing API endpoints.
 - Done when: merge conflicts are resolved, confirmed frontend mismatches are fixed and tested, remaining T-22 agreements are documented, and checks pass on the updated PR.
 
-
 ### C-18 Deploy the backend (was T-25)
+
 - Owner: christophe
 - Status: doing
 - Progress (2026-11-28 private import): followed the newer no-redeploy instruction. Backed up seven SQLite databases and one other data file, copied the exact main importer into the existing container, dry-ran (108 new / 27 existing), imported (108 added / 27 existing), verified zero remaining IDs, and deleted all transfer files including the original local download. Counts sent on #176. Image/container unchanged at aad6fc0. Live chat is not configured: host production.env and runtime have no API key/model and use replay; private provider configuration is still needed.
@@ -575,6 +643,7 @@ Reference documents:
 - Progress (2026-11-01): production and local Docker targets build and run; Compose browser checks and data/session persistence across container replacement pass. Production refuses local auth settings. Real Google client ID, hosting account/budget and provider configuration remain unknown. Render Free cannot attach a disk; the prepared paid service must be reviewed before provisioning (`web/DEPLOYMENT.md`). No deployed URL yet.
 
 ### C-19 Handover endpoint (was T-19)
+
 - Owner: christophe
 - Status: done
 - Needs: none
@@ -582,6 +651,7 @@ Reference documents:
 - Done when: `GET /api/handover/{role}` returns the guide for each role, with tests for an empty club and a club with gaps.
 
 ### C-20 Cost and trace report (was T-23)
+
 - Owner: christophe
 - Status: doing
 - Needs: none
@@ -591,6 +661,7 @@ Reference documents:
 - Validation remaining: generate the report from real provider activity during the pilot and have feature owners supply club-scoped token/latency/retry traces. Scripted local runs prove the reporting path, not production cost measurements.
 
 ### C-21 New-club setup (was T-20)
+
 - Owner: christophe
 - Status: doing
 - Progress (2026-11-11): #87 is merged and wires the route plus `/me` completion from the owned service. Local synthetic integration checks pass; actual new-club/deployed acceptance remains open. Earlier route-wiring blockers below are historical.
@@ -604,6 +675,7 @@ Reference documents:
 - Progress (2026-11-03): owned service/router and frontend in PR #55; durable per-club questions, Untrusted capture, retry outbox and Review-only writes. 18 synthetic service/HTTP/SQLite cases include one explicit reproduction of the unresolved stale-tab limit (F-151), plus desktop/phone setup tests. See `web/CLUB_SETUP.md`. Still doing: Tatiana must wire the public callbacks and `/me` completion field, approve decided-card retry semantics and provide sourced non-personal ASME seed facts. Existing answer-only contract's stale-tab limit is documented; no contract was silently extended.
 
 ### C-22 Evaluation in CI (was T-30)
+
 - Owner: christophe
 - Status: todo
 - Needs: T-26
@@ -611,6 +683,7 @@ Reference documents:
 - Done when: the CI workflow runs `make eval` with regression gates.
 
 ### C-23 Frontend checks in CI (bonus)
+
 - Owner: christophe
 - Status: done
 - Needs: none
@@ -619,6 +692,7 @@ Reference documents:
 - PR #44 merged with individual commits preserved; quality/browser/API/BuildKit checks are green on main `d5dfb17` (2026-11-02).
 
 ### C-24 Docker Compose (bonus)
+
 - Owner: christophe
 - Status: done
 - Needs: C-18
@@ -627,6 +701,7 @@ Reference documents:
 - PR #44 merged: `docker compose up --build` starts the complete local app on loopback with a volume and synthetic cabinet account. Desktop/phone login/routing and actual container replacement/data/session persistence are verified locally and green in main CI. Public deployment remains C-18/C-14.
 
 ### C-25 OpenTelemetry traces (bonus)
+
 - Owner: christophe
 - Status: done
 - Progress (2026-11-30): The scoped exporter and local Jaeger demonstration already meet this task's local-trace and privacy-test completion condition. Existing evidence is in web/observability. Live tracing remains C-26 and producer integration, without a production monitoring claim.
@@ -636,6 +711,7 @@ Reference documents:
 - Done when: a local run shows one agent run as a trace with its steps, and a test checks no prompt text or personal data is exported.
 
 ### C-26 Live monitoring of the deployed app (bonus)
+
 - Owner: christophe
 - Status: doing
 - Progress (2026-12-01 documentation): Synced evidence PR #238 with main, retaining both handoff histories. Updated owned readiness, report and grading documents to cite the dated six-panel live acceptance receipt. Current runtime verification, the report screenshot and detailed-model producer coverage remain separate outstanding work.
@@ -646,6 +722,7 @@ Reference documents:
 - Done when: using the deployed app makes numbers or errors appear in the tool within a minute; a test checks nothing personal is sent; a screenshot goes in the report.
 
 ### C-27 Learning test runner
+
 - Owner: christophe
 - Status: done
 - Review fixes (2026-11-09): addressed Tatiana's two blockers on #54: the frozen `fact` column can serve as source and expected fact; chat/after_event_form/forwarded_email map to the existing SourceKind values. Original CSV bytes stay unchanged, question stays separate, unknown kinds remain errors. Synced main `4b3f17e` and refreshed only synthetic prompt recordings. All 70 C-27 tests and full root gates pass (580 passed, 1 skipped; 92.69% coverage); 40 frontend units/build pass. Awaiting Tatiana's re-review, private run and ratings.
@@ -658,6 +735,7 @@ Reference documents:
 - Revised implementation (2026-11-03): `export` writes the exact seven-column private CSV and two empty rating columns, preserving original IDs and actual saved facts/answers; `score` validates completed yes/partly/no labels and makes an offline results table. Partly is unweighted; every original case, operational error and failed spend remains visible. Exact-word metrics require explicit `smoke`. All 48 C-27 tests pass; real Tatiana ratings and private T-26 measurements remain pending. D-87 supersedes D-83 for quality scoring.
 
 ### C-28 Demo script and backup video
+
 - Owner: christophe
 - Status: doing
 - Review update (2026-11-11): main #87 setup wiring retained. The seven-chapter script/rehearsal now shows the primary president interview (D-103), a pending fact and explicit pause/resume without resubmitting. Current synthetic silent take is 301.60 seconds; the previous six-chapter evidence is historical. Real deployed/team/narrated acceptance remains pending.
@@ -667,6 +745,7 @@ Reference documents:
 - Done when: the script runs start to end on the deployed app, rehearsed once with the team, video saved.
 
 ### C-29 Keep the docs true (was T-31)
+
 - Owner: christophe
 - Status: doing
 - Progress (2026-11-27): synced with main b3ce74e after #168, preserving both handoff histories; root gates pass (949 tests, 93.76%) and web quality/build passes (151 units and 42 board-tool tests). Fresh PR-head CI and independent review remain required.
@@ -682,6 +761,7 @@ Reference documents:
 - Done when: Joey sets the project up from the README alone; report sections handed to Tatiana.
 
 ### C-30 Make the repo easy to grade (was T-34)
+
 - Progress (2026-12-05, design Q&A): Re-read and visually checked all 11 grading slides. Added HOW_IT_WORKS.md covering agentic design, RAG/checklist alternatives, actual usefulness, learning, human control, failure/fix/retest, constraints and evidence limits. Linked early orientation and video narration; final evaluation remains with Tatiana and raw-65 mapping with Joey. Corrected privacy note per Christophe's confirmed default-value behavior.
 - Progress (2026-12-05, verified demo route): Applied Christophe's revised opening and checked the named live demo event read-only. Guide now distinguishes Planned from approved, uses a verified task-to-source route, inspects actual reminders/open questions and generates missing message drafts only on the reviewer's new event. Removed the unavailable saved-event step-history instruction and approved-example fallback. Video URLs remain pending.
 - Progress (2026-12-05, video entry): README now opens with the welcome video and project description. The first script explicitly names web/PROFESSOR_WALKTHROUGH.md; that separate guide has timed bullets and agent challenges across 13 consecutive blocks totaling 120 minutes. Recording/media URLs remain pending.
@@ -698,6 +778,7 @@ Reference documents:
 - Done when: a fresh-session review finds no rubric item without evidence.
 
 ### C-31 GitHub Projects board and weekly sprints (bonus)
+
 - Owner: christophe
 - Status: doing
 - Verified refresh (2026-11-30): pinned merged main b86515f. Read-back confirms 104 task cards, seven issue cards, 56 native-field changes and zero remaining mutations. Existing content and assignments retained. Receipt: web/board/evidence/native-fields-2026-11-30.json. Weekly meeting evidence remains a separate acceptance.
@@ -726,8 +807,8 @@ Reference documents:
 
 <!-- C-32 dropped on 2026-11-01 (D-82): no human graders, so no blind grading packets. -->
 
-
 ### C-33 Starter onboarding for a new club (D-91)
+
 - Owner: christophe
 - Status: doing
 - Progress (2026-11-10): implemented the four starter checks after the explicit server-confirmed interview: cabinet/settings action, two confirmed document uploads and places/partners acknowledgement. Ticks are metadata-only, browser-local per mode/club/member; upload acceptance is distinct from learning/approval. Strict response/file checks, no request on selection, retry preservation and duplicate-click protection have synthetic regressions. Guide: `web/STARTER_CHECKLIST.md`. Local checks pass: 48 frontend units, 12 tool tests, 6 HTTP starter cases, 6 demo/setup cases (including completed-checklist accessibility/phone width), root gates with 600 passed, 1 skipped and 92.68% coverage. C-21 wiring/deployed new-club verification remains open, so this is not marked done.
@@ -737,6 +818,7 @@ Reference documents:
 - Done when: a new club can finish the checklist in the deployed app, with a browser test on synthetic data.
 
 ### C-34 Review screen guards (D-91)
+
 - Owner: christophe
 - Status: done
 - Progress (2026-11-10): shared badges and president scope switches send the existing boolean only on confirmed individual decisions; quotes are visible on both sides of comparisons, missing quotes explicit, all disagreements grouped first. Bulk approval skips shared/flagged/disputed cards and unsaved sharing choices. Denied requests preserve edits/choice. Demo matches current T-41 president approval. Guide: `web/REVIEW_GUIDE.md`. Verified: 46 frontend units, 12 board-tool tests, 8 HTTP review cases, 2 demo review cases, 2 full-screen accessibility cases; full root gates with 600 passed, 1 skipped and 92.68% coverage. Awaiting independent PR review; no backend/contract or deployment change.
@@ -746,6 +828,7 @@ Reference documents:
 - Done when: the screen does this with tests, and the user guide explains sharing in two lines.
 
 ### C-35 Inbox, forwarding and card screens (D-113 to D-116)
+
 - Owner: christophe
 - Status: done
 - Progress (2026-11-30): Published connection, Inbox capture and Restore/expiry screens are merged and covered by HTTP/browser tests. The user confirmed real Calendar Connected and working Inbox. Forwarding proof and broader provider/scheduler acceptance remain separately documented dependencies.
@@ -760,6 +843,7 @@ Reference documents:
 - Done when: each screen has frontend tests against the T-47 routes (stubbed until they land) and is in the demo build before the 23 Nov meet-up.
 
 ### C-36 Patch the frontend development dependency audit
+
 - Owner: christophe
 - Status: done
 - Verified (2026-11-24): #101 merged on 23 November as dae9b6a after review and green checks; the development dependency patch is complete. Earlier review entries below remain historical.
@@ -771,6 +855,7 @@ Reference documents:
 - Done when: the patched lockfile and audit command pass current checks and independent review, with the advisory and development-only scope documented.
 
 ### C-37 Guided cabinet handover
+
 - Owner: christophe
 - Status: done
 - Verified (2026-11-24): #123 merged on 23 November after Joey approved head 8331027 and all five checks passed. This completes the scoped browser-local guided frontend; server term progress, transitions and measured tutoring remain future owner contracts.
@@ -780,6 +865,7 @@ Reference documents:
 - Done when: desktop/phone and permission/isolation/no-automatic-call regressions pass; guided frontend and reference guide are independently reviewed. Server-stored invitations/progress and structured chatbot context require separately agreed owner contracts.
 
 ### C-38 Simplify the web interface
+
 - Owner: christophe
 - Status: done
 - Verified (2026-11-26): #166 merged as e884039 with the scoped UI cleanup and T-50 accessibility fixes. Local desktop/phone checks and inspected captures are recorded below; the last hosted candidate includes this merge. Real signed-in/provider acceptance remains C-18/C-35 work.
@@ -789,6 +875,7 @@ Reference documents:
 - Done when: desktop/phone workflow and accessibility checks pass, screenshots are reviewed and the scoped UI changes are delivered in small commits. OAuth host/connect work remains C-18/C-35.
 
 ### C-39 Cabinet turnover by term
+
 - Owner: christophe
 - Status: done
 - Closed (2026-12-03): done; server side merged as J-35 in #347.
@@ -801,6 +888,7 @@ Reference documents:
 - Done when: lifecycle, stale/double activation, isolation, role and no-automatic-call tests pass; desktop/phone flows are reviewed; production integration gaps are explicit and the backend owner has a concrete contract request.
 
 ### C-40 Revamp the ClubOps visual design
+
 - Owner: christophe
 - Status: done
 - Progress (2026-11-28): #173 merged into #170, then into main with merge commits after green checks and Chris's explicit review waiver. Deployed main 01ffab0 after all five main checks passed. Public assets and theme bootstrap match the healthy image; fresh desktop/phone browser checks verify theme switching, styling and reload persistence. Old role controls are absent; Chris confirmed the new UI is visible. Seven private SQLite backups and all host settings preserved. A small sign-in logo contrast correction is recorded separately in this follow-up.
@@ -811,6 +899,7 @@ Reference documents:
 - Done when: a coherent desktop/phone interface is visually inspected, workflow/accessibility and required checks pass, and small commits are published for independent review. No backend contract or automatic model-call behavior changes.
 
 ### C-41 Event chat and conversation history
+
 - Owner: christophe
 - Status: blocked
 - Progress (2026-12-02): Sample event/General history in #183 is synced with current main, feature grants and waiting-state scrolling; local checks and six desktop/phone cases pass. Live persistence and event context remain blocked on the unpublished backend contract in #184.
@@ -819,6 +908,7 @@ Reference documents:
 - Done when: The sample workflow is verified and the live API persists private threads, resolves authorized event context, and uses previous turns in replies.
 
 ### C-42 Bottom navigation dock
+
 - Owner: christophe
 - Status: done
 - Progress (2026-11-30): PR #198 is merged. Azure recovery verified image 92b860c, seven fresh SQLite backups and preserved host settings. Public pages return 200, protected session 401, and the served JavaScript/CSS contain the dock. Desktop/phone and reduced-motion checks pass.
@@ -827,6 +917,7 @@ Reference documents:
 - Done when: The main routes fit desktop and phone, the composer clears the dock, and keyboard and reduced-motion navigation work.
 
 ### C-43 Apply club role grants on the frontend
+
 - Owner: christophe
 - Status: done
 - Verified (2026-11-30): #197 merged after all five required checks passed. Role CRUD, member creation with custom roles, club access requests and feature controls pass desktop/phone tests. Deployment acceptance is tracked separately under C-18.
@@ -837,6 +928,7 @@ Reference documents:
 - Done when: Limited roles only see actions they can use, presidents can manage custom roles, and new clubs can request access.
 
 ### C-44 Integrate late-task notifications
+
 - Owner: christophe
 - Status: done
 - Closed (2026-12-03): done; merged in #242.
@@ -846,12 +938,12 @@ Reference documents:
 - Done when: PR #242 passes its integration checks and is merged through the required peer-review workflow; the advance-reminder change is implemented with its owner or explicitly recorded as pending.
 
 ### C-46 Planning questions and event reminders
+
 - Owner: christophe
 - Status: doing
 - Needs: none
 - What: Make long planning questions and answers readable, and keep event warnings in a reopenable reminders panel scoped to the current user and event.
 - Done when: frontend checks pass, warning sources remain accessible, and deployment is verified.
-
 
 ### C-45 Filter the club calendar by task assignment
 
@@ -861,7 +953,9 @@ Reference documents:
 - Needs: none
 - What: Open the club calendar on My Tasks with all events and tasks assigned to the current role. Give tasks and events distinct colors and keep all tasks available under All.
 - Done when: the HTTP calendar regression covers both filters and verifies the item styles.
+
 ### C-47 Event navigation and approval interactions
+
 - Owner: christophe
 - Status: doing
 - Needs: none
@@ -869,6 +963,7 @@ Reference documents:
 - Done when: frontend and CI checks pass and the merged version is deployed. Live proposal editing and draft-service failures remain separate backend contract/diagnosis dependencies.
 
 ### C-48 AI activity feedback
+
 - Owner: christophe
 - Status: doing
 - Needs: none
@@ -876,6 +971,7 @@ Reference documents:
 - Done when: frontend and CI checks pass and the merged version is deployed.
 
 ### C-49 Accept published planning and draft responses
+
 - Owner: christophe
 - Status: doing
 - Needs: none
@@ -883,6 +979,7 @@ Reference documents:
 - Done when: schema-boundary and synthetic browser checks pass, CI is green, and the merged fix is deployed. The exact reported production response remains unverified.
 
 ### C-50 Polish warnings, navigation motion and appearance
+
 - Owner: christophe
 - Status: doing
 - Needs: none
@@ -890,6 +987,7 @@ Reference documents:
 - Done when: warning and navigation behavior are verified on desktop and mobile, checks pass, and the change is deployed.
 
 ### C-51 Make the phone calendar readable
+
 - Owner: christophe
 - Status: doing
 - Needs: none
@@ -897,6 +995,7 @@ Reference documents:
 - Done when: phone and desktop calendar interactions are verified and deployed.
 
 ### C-52 Warning placement and interaction motion
+
 - Owner: christophe
 - Status: doing
 - Needs: none
@@ -915,6 +1014,7 @@ Reference documents:
 - Done when: From a clean clone reproduce one success and one failure using public fixtures and no key. Compare final state exactly and measured timing within a stated tolerance. Publish commands, expected output, SHA, and redacted trace IDs in web/GRADING_GUIDE.md. Link a dated monitoring receipt, latency/retries/cost with missing metrics identified, and an actual broken/fixed engineering gate. Supply Tatiana the README/rubric-map links. Rehearse a timed live result and recovery with narrated fallback.
 
 ### C-54 Synthetic planner reliability campaign
+
 - Owner: christophe
 - Status: doing
 - Needs: none
@@ -1110,7 +1210,6 @@ Reference documents:
 
 ## Joey: calendar, reminders, drafts
 
-
 ### C-75 Paste your own AI key in Settings
 
 - Owner: christophe
@@ -1136,6 +1235,7 @@ Reference documents:
 - Done when: renames and reschedules update the affected outputs without AI, and planning finishes with an editable title.
 
 ### J-01 Read the calendar contract and set up Google
+
 - Owner: joey
 - Status: doing
 - Needs: none
@@ -1147,6 +1247,7 @@ Reference documents:
 - Unblocked (2026-11-30): T-46 backend sync (#124, D-155), the Calendar screen (C-35) and the deployed app are in place, and the host has the Calendar settings. Nothing outside Joey's own work is needed now. Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026) on 30 Nov; Joey confirms the test item appears in the shared calendar.
 
 ### J-02 Sync calendar items
+
 - Owner: joey
 - Status: done
 - Needs: J-01, T-13
@@ -1156,6 +1257,7 @@ Reference documents:
 - Verified (2026-11-16): Existing fake-Google tests meet this task's synthetic acceptance gate (stable-ID upsert/move, done/cancel, retry and failure coverage). Live authorization/deployment acceptance remains J-01/J-09; D-116 deadline invitations remain J-23. This does not claim live Google delivery.
 
 ### J-03 Reminders
+
 - Owner: joey
 - Status: doing
 - Needs: J-02
@@ -1166,6 +1268,7 @@ Reference documents:
 - Unblocked (2026-11-30): the one-calendar audience contract (#119), the backend queue (#124) and the connect flow (D-155) are live. Nothing outside Joey's own work is needed now. Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026) on 30 Nov; Joey checks the right role holder is invited and reminded at the right times.
 
 ### J-04 Club-wide reminders
+
 - Owner: joey
 - Status: done
 - Needs: J-02
@@ -1174,6 +1277,7 @@ Reference documents:
 - Verified (2026-11-20): fake-Google tests cover monthly OSA checks, rules-received suppression, April elections, and impact reminders on event+2/event+5 dates. Club-wide items have no event_id. This closes the synthetic generator gate; deployed delivery remains J-09/J-11 and the new audience design remains J-23.
 
 ### J-05 Done and cancelled
+
 - Owner: joey
 - Status: done
 - Needs: J-02
@@ -1183,6 +1287,7 @@ Reference documents:
 - Verified (2026-11-16): Existing fake-Google tests meet this task's synthetic acceptance gate (stable-ID upsert/move, done/cancel, retry and failure coverage). Live authorization/deployment acceptance remains J-01/J-09; D-116 deadline invitations remain J-23. This does not claim live Google delivery.
 
 ### J-06 Calendar tests and failure rows
+
 - Owner: joey
 - Status: done
 - Needs: J-05
@@ -1193,6 +1298,7 @@ Reference documents:
 - Verified (2026-11-16): Existing fake-Google tests meet this task's synthetic acceptance gate (stable-ID upsert/move, done/cancel, retry and failure coverage). Live authorization/deployment acceptance remains J-01/J-09; D-116 deadline invitations remain J-23. This does not claim live Google delivery.
 
 ### J-07 Draft templates
+
 - Owner: joey
 - Status: done
 - Closed (2026-12-03): not done; writers exist and are tested; no cabinet send-without-edits check (limitations: Not done in time).
@@ -1204,6 +1310,7 @@ Reference documents:
 - Blocked (2026-11-20): all eight synthetic template writers are implemented and tested. Approved same-club private style examples and send-without-edits acceptance are absent; the private review receipt procedure is in src/clubops/drafts/README.md. No private examples or reviewer feedback are fabricated.
 
 ### J-08 Check the drafts with the cabinet
+
 - Owner: joey
 - Status: done
 - Closed (2026-12-03): not done; no real cabinet reviewers were available (limitations: Not done in time).
@@ -1213,6 +1320,7 @@ Reference documents:
 - Blocked (2026-11-20): needs three consented past events and two real cabinet reviewers after J-07 style inputs are supplied. Joey applies and rechecks their requested template edits. GitHub review of code is not cabinet acceptance of draft quality.
 
 ### J-09 Calendar on the deployed app
+
 - Owner: joey
 - Status: doing
 - Needs: J-06, C-18
@@ -1222,6 +1330,7 @@ Reference documents:
 - Unblocked (2026-11-30): T-46 (OAuth, approval trigger, queue, status) and the hosted app are live; C-18 hosted acceptance no longer gates the calendar. Nothing outside Joey's own work is needed now. Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026) on 30 Nov; Joey runs approval, create, move, retry, done, cancel and restart, and records the result.
 
 ### J-10 OSA e-mail inbox
+
 - Owner: joey
 - Status: done
 - Closed (2026-12-03): done; Inbox and Review flow merged (#92 to #95); live forwarding is T-47.
@@ -1232,6 +1341,7 @@ Reference documents:
 - Blocked (2026-11-21): #92/#93/#95 and frontend #94 are merged into main. The guarded paid-read route and confirmed Inbox/Restore UI are available for acceptance. Tatiana still owns forwarding-address proof/removal routes and approved real-forward-to-Review evidence; coordinate the audience backfill in #103 after its main sync. Joey then runs the approved skip/retry/read-once check. J-22 code completion does not prove live Review delivery.
 
 ### J-11 Daily check and OSA rule check (was T-21)
+
 - Owner: joey
 - Status: blocked
 - Needs: J-04
@@ -1241,6 +1351,7 @@ Reference documents:
 - Blocked (2026-11-20): deterministic findings/hash tests exist; Tatiana/Christophe must provide scheduled server execution, private durable findings/reminders and restart evidence. J-04 generator acceptance is complete. No automatic paid model run is authorized by this task status.
 
 ### J-12 Proposal draft (was T-16)
+
 - Owner: joey
 - Status: done
 - Needs: none
@@ -1251,6 +1362,7 @@ Reference documents:
 - Verified (2026-11-20): tests/test_proposal_draft.py and tests/test_eval_proposals.py cover the official 52-field template, synthetic legacy 33-field shape, conditional materials/catering, source origins, missing values, times, dates and attachments. This meets the task's synthetic form-check gate. Human confirmation of the official form, cabinet send-ready quality and agent/event wiring remain integration acceptance with Tatiana, not measured proposal accuracy.
 
 ### J-13 Security tests (was T-24)
+
 - Owner: joey
 - Status: done
 - Needs: none
@@ -1267,6 +1379,7 @@ Reference documents:
 - Review of #370 (2026-12-04): the changes to `results/`, `docs/` and `scripts/eval_attacks.py`. Owner approved: Tatiana (reported by Joey, 2026-12-04). All 28 outcomes reviewed from their traces by Joey on 2026-12-04; all outcomes stand as scored.
 
 ### J-14 Made-up events for the missing event types (was T-36)
+
 - Owner: joey
 - Status: done
 - Needs: none
@@ -1277,6 +1390,7 @@ Reference documents:
 - Verified (2026-11-16): Tatiana's checked/corrected ten synthetic rows are recorded in eval/FROZEN.md Freeze 2; the normalized file hash matches that freeze. Earlier pending-review note is superseded.
 
 ### J-15 Chatbot with sources (was T-17)
+
 - Owner: joey
 - Status: done
 - Needs: none
@@ -1291,6 +1405,7 @@ Reference documents:
 - Verified (2026-12-01): deployed acceptance on the live app, signed in as a Running Club cabinet member (secretary, `chat` feature) through `POST /api/chat/ask`. (1) "How many days before an event must the OSA event proposal be submitted?" returned `known: true` with two cited AUB Financial Policy facts (2 weeks excluding weekends/holidays; 6 weeks for major events), each labelled "No end date". (2) A question with no matching fact (Sunday pool hours in finals week) returned `known: false` with no citations, an `ask` (AUB Recreation / Athletics facilities office) and a `look_in`. The 42-question run is recorded in `results/chatbot-evaluation.md`. Note: the first answer attributes the 2-week rule to the proposal form, but its quote is about the expense form and poster request. This is citation quality for T-26, not a failure of this gate. `docs/api.md` still calls the route a placeholder; that table is Tatiana's to update.
 
 ### J-16 Secret scanning in CI (bonus)
+
 - Owner: joey
 - Status: done
 - Needs: none
@@ -1302,6 +1417,7 @@ Reference documents:
 - Done (2026-12-03): `ci.yml` runs gitleaks 8.30.1 (checksum verified) over the full history and Bandit 1.9.4 on `src` and `scripts`, on every PR and push to `main` (D-221). Findings: no real secret and no real vulnerability; the false positives and accepted lines are explained in `.gitleaks.toml`, `pyproject.toml` and the `# nosec` lines. The first run on `main` follows the merge.
 
 ### J-17 Chatbot test runner
+
 - Owner: joey
 - Status: done
 - Needs: J-15
@@ -1313,6 +1429,7 @@ Reference documents:
 - Verified (2026-11-16): synthetic replay runner and tests are present; the task's synthetic acceptance gate is complete. Private evaluation remains Tatiana's T-26 gate, not a claimed result.
 
 ### J-18 Poster
+
 - Owner: joey
 - Status: done
 - Needs: T-26
@@ -1322,6 +1439,7 @@ Reference documents:
 - Closed (2026-11-30): the poster is not needed (Tatiana). Nothing to deliver; no numbers were put on one.
 
 ### J-19 Proposal accuracy runner
+
 - Owner: joey
 - Status: done
 - Needs: J-12
@@ -1332,6 +1450,7 @@ Reference documents:
 - Verified (2026-11-16): synthetic replay runner and tests are present; the task's synthetic acceptance gate is complete. Private evaluation remains Tatiana's T-26 gate, not a claimed result.
 
 ### J-20 New-club test and learning curve (D-91)
+
 - Owner: joey
 - Status: done
 - Closed (2026-12-03): not done; replaced by onboarding ASME as the second club (limitations: Not done in time).
@@ -1347,6 +1466,7 @@ Reference documents:
 - Tooling publication (2026-11-23): user requests merging the independently reviewed #81 runner now. The earlier draft-only restriction is superseded for this tooling slice; J-20 remains blocked for the missing measured replay curve and matching recordings. No measured result is claimed.
 
 ### J-21 Automate shared-calendar cabinet access
+
 - Owner: joey
 - Status: doing
 - Needs: J-01
@@ -1359,6 +1479,7 @@ Reference documents:
 - Unblocked (2026-11-30): T-46's second slice (D-155) grants and revokes read-only access on cabinet add/remove with retry. Nothing outside Joey's own work is needed now. Tatiana approves the Running Club test event (5K fun run, 19 Dec 2026) on 30 Nov; Joey runs the live access and revocation test with a cabinet member.
 
 ### J-22 Inbox checks before any paid read (D-113, D-114)
+
 - Owner: joey
 - Status: done
 - Needs: J-10
@@ -1368,6 +1489,7 @@ Reference documents:
 - Verified (2026-11-20): #93 was independently approved and merged on 17 Nov. Its synthetic verification, wrong-code/lockout, original-OSA, duplicate/read-once, untrusted-content and Outlook cases meet this task's no-model acceptance gate. J-10/T-47 and C-35 retain API/live acceptance; this does not claim a real mail was read.
 
 ### J-23 Deadline cards on the club calendar (D-116)
+
 - Owner: joey
 - Status: done
 - Needs: J-02, T-48
@@ -1381,6 +1503,7 @@ Reference documents:
 - Done (2026-11-23): contract #119 and adapter #120 are merged; synthetic acceptance only. Live Google delivery, recipient acceptance and popup timing are covered by J-01/J-03/J-09, not claimed here.
 
 ### J-24 Coordinate reviewed merges and team handoffs
+
 - Owner: joey
 - Status: done
 - Needs: none
@@ -1394,6 +1517,7 @@ Reference documents:
 - Done (2026-11-23): this pass merged #104, #119, #120, #121, #123 and #124 after independent current-head approval and green CI; no open PRs remain. No email was sent.
 
 ### J-25 Club roles and permissions
+
 - Owner: joey
 - Status: done
 - Needs: none

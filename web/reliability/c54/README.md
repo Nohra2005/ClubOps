@@ -1,6 +1,6 @@
 # Reproduce C-54 without a provider key
 
-Use a fresh checkout of the published campaign PR. Requirements: uv, Python 3.11
+Use a fresh checkout of `main`, cloned with full history. Requirements: uv, Python 3.11
 or 3.12, Node 22.12+, npm and Chromium. No private data, Google account, Docker or
 model key is required. Ports 5174, 5175 and 8001 must be free. The live config
 always creates its own temporary synthetic database and refuses server reuse.
@@ -30,9 +30,12 @@ $env:C54_REPORT='../output/c54/reproduced-live.json'
 node node_modules/@playwright/test/cli.js test --config playwright.c54.live.config.ts --output test-results/c54-reproduced-live
 ```
 
-Expected: **192 HTTP-fixture passes** (P01–P20 and R01–R12, three repeats, two
-screen sizes) and **48 real-local-API passes** (P21–P24 and V01–V04). Retries are
-zero. The lost-response cases intentionally cause an error then recover; the
+Expected: **204 HTTP-fixture passes** (P01–P20, R01–R12, I01 and I02, three
+repeats, two screen sizes) and **48 real-local-API passes** (P21–P24 and V01–V04).
+Retries are zero. On 5 December 2026 (Windows) the HTTP run gave 204 of 204; the
+live run gave 47 of 48, one P22 attempt exceeding a 5-second wait on a busy
+machine, and P22 then passed 6 of 6 alone. The committed campaign report below
+describes the earlier, smaller campaign. The lost-response cases intentionally cause an error then recover; the
 tests pass only when request counts and saved state meet the declared outcome.
 Receipts contain synthetic counters/statuses; elapsed times vary by machine.
 Do not override the reporter on these campaign commands: that suppresses JSON.
@@ -47,28 +50,55 @@ Expected: two passes, one per screen size. P01 confirms one start and a visible
 question. P23 is the paired denied stale approval and legitimate recovery through
 the actual local API; run `-g P23 --repeat-each 1` with the live config.
 
-To demonstrate the gate catches the original malformed-acknowledgement bug,
-use a disposable clone of this campaign branch with no valuable local edits:
+## Reproduce the original P05 and P06 failures
+
+P05 (a second paid start after an unconfirmed reply) and P06 (a malformed start
+reply with no visible error) were found in the app at `fb62137`. Commit
+`8a57b6d9` is that app together with the harness that found them, and it is in
+`main`'s history. Check out the whole commit in a separate folder. Do not copy
+its files into today's app: other files have since changed and it no longer
+loads.
+
+From the repository root (POSIX shell):
 
 ```sh
-git restore --source fb62137 -- web/src/api/client.ts web/src/api/contract-responses.ts web/src/pages/NewEvent.tsx web/src/pages/EventDetail.tsx web/src/components/AgentSteps.tsx web/src/AppContext.tsx
-cd web
-node node_modules/@playwright/test/cli.js test --config playwright.c54.http.config.ts -g P06 --repeat-each 1
+git worktree add --detach ../clubops-c54-before 8a57b6d9
+cd ../clubops-c54-before/web
+npm ci
+npx playwright install chromium
+PLAYWRIGHT_CHANNEL=bundled node node_modules/@playwright/test/cli.js test --config playwright.c54.http.config.ts -g "P05|P06" --repeat-each 1
 ```
 
-Expected: two failures because the old UI provides no visible malformed-start
-error. This is an intentional broken-interface check, not an ordinary suite to
-accept as green. Restore the current checkout before repeating:
+In PowerShell, replace the last line with:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL='bundled'
+node node_modules/@playwright/test/cli.js test --config playwright.c54.http.config.ts -g "P05|P06" --repeat-each 1
+```
+
+Expected: **4 failed**, which is the point.
+
+| Case | Failure message, desktop and phone                                                                        |
+| ---- | --------------------------------------------------------------------------------------------------------- |
+| P05  | `recovery must not submit another paid start`: expected 1, received 2                                     |
+| P06  | `getByRole('alert')` expected to contain `/incompatible\|confirm/i`: element not found (no visible error) |
+
+Then run the same two cases in today's checkout, from its `web` folder (set
+`PLAYWRIGHT_CHANNEL` as above):
 
 ```sh
-cd ..
-git restore --source HEAD -- web/src/api/client.ts web/src/api/contract-responses.ts web/src/pages/NewEvent.tsx web/src/pages/EventDetail.tsx web/src/components/AgentSteps.tsx web/src/AppContext.tsx
-cd web
-node node_modules/@playwright/test/cli.js test --config playwright.c54.http.config.ts -g P06 --repeat-each 1
+node node_modules/@playwright/test/cli.js test --config playwright.c54.http.config.ts -g "P05|P06" --repeat-each 1
 ```
 
-Expected: two passes. Do not perform the mutation check in a worktree with
-unsaved application edits. It invokes no production service or paid model.
+Expected: **4 passed**. Remove the old folder from the repository root when done:
+
+```sh
+git worktree remove --force ../clubops-c54-before
+```
+
+This shows the harness catching the bugs in the app that had them. It does not
+show that today's browser tests would catch a new regression of the same kind.
+It invokes no production service or paid model.
 
 From repository root, regenerate the historical tables from committed evidence:
 

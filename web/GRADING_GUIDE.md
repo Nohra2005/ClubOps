@@ -141,8 +141,8 @@ The last two columns must be blank. A human marks `learned` and `answer_ok` with
 yes/partly/no; [the score command](LEARNING_EVALUATION.md#3-build-the-results-table-offline)
 then counts ratings offline. Do not generate ratings to manufacture a passing
 evaluation. Real sheets, source text and model recordings remain private. The
-evaluation protocol's historical `make eval` references are not an implemented
-Makefile target; use each documented runner instead.
+`make eval` target runs only the public part (checklist on synthetic events and a
+synthetic learning replay); for private sets use each documented runner.
 
 ## Engineering bonus evidence
 

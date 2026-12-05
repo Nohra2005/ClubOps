@@ -133,3 +133,11 @@ describe('strict synthetic screenplay', () => {
     });
   });
 });
+
+// Review now loads mail deadlines separately from knowledge proposals.
+it('rehearsal explicitly serves the empty mail deadline queue', () => {
+  expect(new RehearsalScenario().respond('GET', '/review/deadlines')).toEqual({
+    status: 200,
+    json: [],
+  });
+});
