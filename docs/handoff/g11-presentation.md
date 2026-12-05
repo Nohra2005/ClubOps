@@ -142,6 +142,44 @@ Browser commands run from `web/`.
 Not checked: the deployed app, any model provider, Google, Microsoft, `docker compose up` (the Docker engine was
 not running), phone hardware, narration, and the walkthrough's other steps.
 
+## Records found in the team's chats and test logs (2026-12-05)
+
+Found by reading the project's working threads, the project chat and the committed docs. Dates are UTC. All events are
+made up (synthetic). **None of these is a rehearsal of the ten-minute demonstration or the five-minute Q&A, and none
+records the presentation itself.** They are evidence that failures, recoveries and questions were handled in testing.
+
+**Failures and their recovery (found in live tests, not shown in a demo)**
+
+| Date | Who | What happened | Quote | Fixed in |
+|---|---|---|---|---|
+| 3 Dec | Tatiana ran it by hand, Claude graded | W01 (a race run by another organization): the page stopped at the cut-off, then after the fix it finished | "The page was stuck on 'Sending your answer…' and the run stopped" then "The run finished and cost $0.005, so the cut-off fix works." | [#341](https://github.com/Nohra2005/ClubOps/pull/341) |
+| 3 Dec | same | O05 (day hike) and C05 (cafe sponsor): internal steps failed and the plan still finished | "two internal steps failed and recovered" (O05); "Three internal steps failed and recovered, cost $0.018" (C05). The O05 run log lists "one unreadable model answer; one ask-user refused as a repeat" | planner behaviour, no fix needed |
+| 4 Dec | Tatiana | A simple 5K plan showed "took too long" while the server was still planning; the edits stayed and Try again showed the plan | "the plan shouldn't crash. It should just never show such errors and repair alone" | [#414](https://github.com/Nohra2005/ClubOps/pull/414): "The browser gave up at 65 s while the server kept planning. Now the page keeps following the plan quietly" |
+| 5 Dec | final-evaluation run | Three plans looped on "finish" after the title or SDG was recorded | "The finish check sends the planner into a loop it can't leave." | PR 432 (F-730, D-413); failed plans rerun |
+
+**Provider and network problems (not a demo fallback)**
+
+| Date | What happened | Quote |
+|---|---|---|
+| 5 Dec, about 06:10 | The final-evaluation run hit two provider disconnects and was rerun, not scored as planner failures | "two 'could not reach the model provider' errors from the sleep (A15 run 1, E08 run 3). They will be rerun." |
+| 5 Dec, morning | The run stopped when the computer lost its internet; partial results were kept and the run resumed | recorded in the final-evaluation notes (resume list); the computer "is back and connected" |
+
+No record says the live app was ever switched to the offline routes below during a demo.
+
+**Questions asked and answered**
+
+- [Office hours](../office-hours.md): Q1 to Q9. Q3 (model and budget) has an answer, recorded by Tatiana on 2026-10-24: "any model we want, through an OpenRouter key he will give us." Q9 (poster) has no answer from the instructor.
+- **Mock Q&A with Claude, 5 Dec 2026, 10:44 to 11:14 Beirut (08:44 to 09:12 UTC), in the project chat.** Tatiana asked: "grilll me on the projct for hte presentation". Claude then asked three rounds, each question with a suggested answer: round 1 general, round 2 technical, round 3 architecture, then an eight-point order for the talk. Example questions: "Why is this an agent and not a form or a checklist?"; "What does the model decide, and what does code decide? Why split it that way?"; "Your finish loop failed 3 runs. What was the bug, and was fixing it after the freeze cheating?"; "Why one planner loop with tools instead of several agents?"; "Where are the trust boundaries? What can an attacker do with a malicious email?"; "If you rebuilt it, what would you change?". Follow-ups covered which rules Haiku considers, the step and cost caps, the scope labeller, capture, and rules versus tips.
+  **This was a rehearsal with Claude, by one person, in writing. It was not a timed run with the team, not out loud, and not with the instructor.** The messages record Claude's questions and suggested answers; they do not record how well Tatiana's own answers held up. The suggested answers were written from Claude's knowledge of the design and need checking against the code.
+- The short answers above in "Five minutes of questions" are written, not rehearsed by people.
+
+**Rehearsal and fresh case**
+
+- 3 Dec, project chat: the assistant suggested "Rehearse the live demo once with Christophe and Joey, including the failure cases: missing facts, a hidden instruction in a document, and a member without rights". It is a suggestion. No record says it happened.
+- The 3 Dec re-test events (W01, L08, O05, C05) were new made-up events typed in live on the deployed app with the real model. They show fresh cases are run in testing; they were not run in front of an audience.
+
+**Still missing:** a rehearsal of the Q&A with the team or the instructor, and of the ten-minute demonstration; whether a fresh case was planned live during the presentation; whether a failure was shown and recovered in front of the audience; whether any fallback was used; the instructor's written answer on the poster.
+
 ## Rehearsal record
 
 **Not filled in.** It is blank and has not been filled in. Fill it only with what people actually did.
