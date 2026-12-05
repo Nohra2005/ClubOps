@@ -7,7 +7,7 @@ What the backend gives the calendar part, and what the calendar part does with i
 ## Rules
 
 1. **ClubOps is the boss.** Google Calendar is a copy. Changes are made in ClubOps; an edit made in Google is overwritten at the next sync.
-2. **Only approved plans, or trusted mail.** Event items are sent after a member whose role may approve plans approves the plan, never before; the approval names the exact tasks it covers (`plan_sha256`, D-234). Deadline tasks from an OSA e-mail are added without a click, but only when the mail passed every check (D-138, below); the OSA sender is read from the forward's text and is not verified. Late-task notes (D-282) and a member's task on an already approved plan (J-32) are also added without an approval click.
+2. **Approval before publication.** Plan approval names the exact tasks it covers (`plan_sha256`, D-234). Dated mail deadlines wait in Review (D-236). Late-task notes (D-282) and a member's task on an already approved plan (J-32) are added without a separate approval click.
 3. **One ID, one item.** `item_id` never changes. Sending the same `item_id` again updates the item; it never makes a duplicate.
 4. **Reminders go to the role holder.** The person who holds `owner_role` gets the reminder; everyone sees the shared club calendar. `all_cabinet` means every cabinet member.
 5. **Approved cabinet-wide procedures.** A procedure step can explicitly request calendar delivery to the whole cabinet. The planner carries that request onto its task, and the approved calendar item uses `all_cabinet`. The plan keeps a lead responsible for completing the task.
@@ -88,7 +88,7 @@ Planning "Sprint Triathlon, 18 Oct" and approving the plan sends one event and i
 
 ## Deadlines from trusted OSA mail (contract 0.3.0, D-138)
 
-The reader finds a deadline in a verified OSA e-mail. It becomes calendar tasks with no approval click. A person can edit or remove each task afterwards. Owner of the code that reads the mail: Tatiana. Owner of the calendar side: Joey.
+The reader proposes role-specific calendar tasks from deadlines in checked OSA mail. A member with Review approval permission approves or rejects each task before any calendar write (D-236). A person can edit or remove each task afterwards. Owner of the code that reads the mail: Tatiana. Owner of the calendar side: Joey.
 
 **Who gets the task.** The cabinet role(s) named on the deadline, taken from the role descriptions. Each role gets its own task (`club/dl-<hash of source_ref>-<role>`) with that role's holder as owner. Nobody is added by name and nobody outside the cabinet is ever invited. If two roles need the same deadline, two tasks exist; nothing is shared. A role nobody holds follows the existing fallback (the president).
 
@@ -100,7 +100,7 @@ The reader finds a deadline in a verified OSA e-mail. It becomes calendar tasks 
 | `tasks[]` | `title`, `date`, `owner_roles` (1 to 4 cabinet roles, each once), `source_ref` (the fact id) |
 | `existing[]` | the club's mail items already on the calendar, so edited ones are recognised |
 
-**What comes out:** `items` (to sync like any other item) and `held` (not added; Review shows each with its reason).
+**What comes out:** `items` (proposed for Review) and `held` (excluded from Review and calendar writes).
 
 **Safeguards (each one has a Failure Matrix row)**
 
@@ -115,4 +115,4 @@ The reader finds a deadline in a verified OSA e-mail. It becomes calendar tasks 
 
 Reminders are the task default: 2 days before and 08:00 on the day. The model never sets them.
 
-**Not in this contract:** a list of invitees, an "add to calendar" tick, a second approval. Calendar scopes and the per-club calendar stay as in D-116.
+**Not in this contract:** a list of invitees or a second approval. Calendar scopes and the per-club calendar stay as in D-116.

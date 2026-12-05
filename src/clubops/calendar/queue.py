@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import sqlite3
 from collections.abc import Callable, Mapping
@@ -21,6 +22,11 @@ from clubops.contracts.calendar import (
 from clubops.contracts.common import Role
 
 _log = logging.getLogger(__name__)
+
+
+def proposal_version(item: CalendarItem, source_key: str) -> str:
+    """Bind a Review decision to the item and mail shown."""
+    return hashlib.sha256(f"{item.model_dump_json()}\n{source_key}".encode()).hexdigest()
 
 
 class SyncQueue:
@@ -122,7 +128,7 @@ class SyncQueue:
         waiting = [(CalendarItem.model_validate_json(raw), key) for raw, key in rows]
         return sorted(waiting, key=lambda pair: (pair[0].date, pair[0].item_id))
 
-    def decide_proposed(self, club_id: str, item_id: str, *, approve: bool) -> CalendarItem:
+    def decide_proposed(self, club_id: str, item_id: str, *, approve: bool, version: str | None = None) -> CalendarItem:
         """A person's decision on one waiting mail deadline. Approve puts exactly the proposed task on the calendar
         and queues it for Google; reject drops it. Either way it leaves Review. ``KeyError`` when nothing with this
         id waits for this club; ``ValueError`` when a person changed or removed that calendar task since, which
@@ -130,17 +136,19 @@ class SyncQueue:
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
-                "SELECT item_json FROM proposed_calendar WHERE club_id=? AND item_id=?", (club_id, item_id)
+                "SELECT item_json, source_key FROM proposed_calendar WHERE club_id=? AND item_id=?", (club_id, item_id)
             ).fetchone()
             if row is None:
                 raise KeyError(item_id)
-            db.execute("DELETE FROM proposed_calendar WHERE club_id=? AND item_id=?", (club_id, item_id))
             item = CalendarItem.model_validate_json(row[0])
+            if version is not None and proposal_version(item, row[1]) != version:
+                raise ValueError("The deadline changed after you opened it. Reload Review before deciding.")
+            db.execute("DELETE FROM proposed_calendar WHERE club_id=? AND item_id=?", (club_id, item_id))
             kept = any(old.item_id == item_id and old.edited_by_person for old in self._items(db, club_id))
             if approve and not kept:
                 self._save(db, item)
         if approve and kept:  # raised after the commit, so the proposal is dropped and the person's version stays
-            raise ValueError(f"a person changed calendar task {item_id} since; it is kept as they left it")
+            raise ValueError("Someone changed this calendar task by hand. Their version stays.")
         return item
 
     @staticmethod

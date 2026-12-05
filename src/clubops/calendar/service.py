@@ -174,11 +174,11 @@ class CalendarService:
         """The club's mail deadlines waiting in Review, each with the e-mail it came from."""
         return self.queue.proposed(club_id)
 
-    def decide_mail_deadline(self, club_id: str, item_id: str, *, approve: bool) -> CalendarItem:
+    def decide_mail_deadline(self, club_id: str, item_id: str, *, approve: bool, version: str) -> CalendarItem:
         """A person's decision on one waiting mail deadline (D-236): approved, it goes on the calendar exactly as it
         was shown and is queued for Google (the caller drains); rejected, it is dropped. ``KeyError``/``ValueError``
         as ``SyncQueue.decide_proposed``."""
-        return self.queue.decide_proposed(club_id, item_id, approve=approve)
+        return self.queue.decide_proposed(club_id, item_id, approve=approve, version=version)
 
     # ------------------------------------------------------------ the key
 

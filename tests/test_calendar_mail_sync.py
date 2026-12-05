@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from clubops.calendar.queue import SyncQueue
+from clubops.calendar.queue import SyncQueue, proposal_version
 from clubops.calendar.sync import CalendarSync, GoogleCalendarGateway, google_id
 from clubops.contracts.calendar import (
     CalendarItem,
@@ -294,8 +294,19 @@ def test_approving_a_mail_deadline_never_overwrites_a_persons_change_made_meanwh
     first, _ = approve_all(queue, request(), "mail-1").items
     moved = queue.propose_deadlines(request(day=date(2026, 12, 20)), source_key="mail-2").items[0]
     queue.change(first.model_copy(update={"title": "Our own deadline"}), approved=True)
-    with pytest.raises(ValueError, match="kept as they left it"):
+    with pytest.raises(ValueError, match="Their version stays"):
         queue.decide_proposed("math-club", moved.item_id, approve=True)
     kept = next(i for i in queue.items("math-club") if i.item_id == first.item_id)
     assert kept.title == "Our own deadline" and kept.date == first.date
     assert all(item.item_id != moved.item_id for item, _ in queue.proposed("math-club"))
+
+
+def test_replacing_a_proposed_deadline_invalidates_the_old_review_card(tmp_path: Path) -> None:
+    queue = SyncQueue(tmp_path / "calendar.db")
+    old = queue.propose_deadlines(request(), source_key="mail-1").items[0]
+    new = queue.propose_deadlines(request(day=date(2026, 12, 20)), source_key="mail-2").items[0]
+    assert new.item_id == old.item_id
+    with pytest.raises(ValueError, match="changed after you opened it"):
+        queue.decide_proposed("math-club", old.item_id, approve=True, version=proposal_version(old, "mail-1"))
+    assert queue.items("math-club") == queue.pending() == []
+    assert queue.decide_proposed("math-club", new.item_id, approve=True, version=proposal_version(new, "mail-2")) == new

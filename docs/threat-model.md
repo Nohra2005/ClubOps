@@ -19,7 +19,7 @@
 
 | ID | Threat | Mitigation | Evidence |
 |---|---|---|---|
-| T1 | Prompt injection through chats, emails or replies | Content arrives as `Untrusted`; only capture and intake read it. Every fact they find, including facts from OSA mail, is a proposal that waits in Review (D-235); flagged proposals need a written reason to accept. One exception: a dated deadline in an OSA e-mail that passed the inbox checks becomes a calendar task without a click (D-138, residual risk below) | F-12, F-13, F-472 |
+| T1 | Prompt injection through chats, emails or replies | Content arrives as `Untrusted`; only capture and intake read it. Every fact they find, including facts from OSA mail, is a proposal that waits in Review (D-235); flagged proposals need a written reason to accept. Dated deadlines from checked OSA mail also wait in Review (D-236). | F-12, F-13, F-472, F-474 |
 | T2 | Knowledge-base poisoning (fake rule or procedure) | Verified-only writes; AUB-wide rules need a president; contradictions go to a human; history kept | F-14, F-25 |
 | T3 | Unauthorized or tampered action | Authenticated actor, role check, same club, payload-hash binding, expiry. For plan approval this runs in the live route: `approve-plan` rebuilds the plan's `ApprovePlanPayload` (every task with its due date and owner) and calls `authorize_execution` with the hash the approver's screen sent; a different hash is refused with 409 and logged, and nothing reaches the calendar (D-234). The gate's unit tests cover the other action kinds, which have no executing route (residual risk below) | F-17 to F-19, F-21, F-470, F-471, F-473 |
 | T4 | Duplicate side effects on retry | Idempotency key per action | F-20 |
@@ -135,11 +135,9 @@ exactly those items (both tests above end that way, and `tests/test_api.py` appr
 **Residual risk (not fixed here).**
 
 - The OSA origin of a forward is not verified. The free checks read the forward's text, which a cabinet member (or
-  someone who can send mail as one) can type. Facts no longer apply from it, but a dated deadline in such a mail still
-  becomes a calendar task for the named roles without a click (D-138). It is marked as coming from mail, any cabinet
-  member can edit or remove it, and a removal is kept so the same mail cannot bring it back. Verifying the original
-  (for example DKIM on a forward-as-attachment) would need a new dependency and was not done.
-- Calendar writes without an approval click: late-task notes for an approved plan (D-282), the deadlines above, and a
+  someone who can send mail as one) can type. Both facts and dated deadlines wait in Review. Approval of a deadline
+  is tied to the card shown and writes only that task (D-236, F-474). The reviewer must judge the source.
+- Calendar writes without an approval click: late-task notes for an approved plan (D-282) and a
   member's own task added to an already approved plan (J-32, the member's own click). Marking a task done, changing
   its owner, or marking it not needed also updates the approved plan's calendar items.
 - The shortcuts "save details and approve" (Edit details) and "rebuild and approve" approve the plan the server

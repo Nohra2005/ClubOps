@@ -97,6 +97,7 @@ from clubops.api.setup import router as setup_router
 from clubops.api.store import ApiStore, PlannedEvent, UploadRecord
 from clubops.api.turnover import AccessChange, TurnoverError, TurnoverStore, turnover_router
 from clubops.calendar.items import cancel_items, event_items, impact_form_item
+from clubops.calendar.queue import proposal_version
 from clubops.calendar.service import (
     CalendarKeyError,
     CalendarService,
@@ -1864,13 +1865,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return card
 
     # Deadlines read from OSA mail wait here like facts (D-236): the mail's "From: OSA" line is typed text, so none
-    # reaches the calendar until a person approves it. The id is the calendar item id without "club/".
-    MAIL_DEADLINE_ID = re.compile(r"^dl-[0-9a-f]{8}-[a-z][a-z-]{1,40}$")
+    # reaches the calendar until a person approves it. The id also binds the item and source shown.
+    MAIL_DEADLINE_ID = re.compile(r"^dl-[0-9a-f]{8}-[a-z][a-z-]{1,40}-[0-9a-f]{64}$")
 
     def mail_deadline_view(item: CalendarItem, mail_id: str, mails: dict[str, CaptureRequest]) -> dict[str, Any]:
         mail = _summary(mail_id, mails[mail_id]) if mail_id in mails else {}
         return {
-            "id": item.item_id.removeprefix("club/"),
+            "id": f"{item.item_id.removeprefix('club/')}-{proposal_version(item, mail_id)}",
             "title": item.title,
             "date": item.date.isoformat(),
             "owner_role": item.owner_role,
@@ -1898,13 +1899,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(404, "No deadline with this id waits for your club.")
         approve = body.decision == "approve"
         try:
-            item = calendar_service.decide_mail_deadline(member.club_id, f"club/{deadline_id}", approve=approve)
+            item_id, version = deadline_id.rsplit("-", 1)
+            item = calendar_service.decide_mail_deadline(
+                member.club_id, f"club/{item_id}", approve=approve, version=version
+            )
         except KeyError:
             raise HTTPException(404, "No deadline with this id waits for your club.") from None
-        except ValueError:
-            raise HTTPException(
-                409, "Someone changed this calendar task by hand since, so their version stays. Nothing was added."
-            ) from None
+        except ValueError as err:
+            raise HTTPException(409, str(err)) from None
         logging.getLogger(__name__).info(
             "mail deadline %s: club=%s item=%s member=%s",
             "approved" if approve else "rejected",

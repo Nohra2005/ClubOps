@@ -845,3 +845,7 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evalu
 **Next:** Whoever holds the evidence adds the items listed under G11 in TASKS, or records a dated waiver.
 
 **Open questions / blockers:** No instructor confirmation of the cancellation is linked; no rehearsal, fresh case, shown recovery or fallback is recorded. Christophe's files under `web/` and `docs/demo-script.md` still describe rehearsal, presentation or poster work as ahead; they were not edited.
+
+## 2026-12-05 - J-44 deadline review and contract sync
+
+Dated mail deadlines now wait in Review (D-236, F-474). Plan approval uses contract 0.16.2 after the trace merge. Repeat-event publication and already-approved plan edits still need an explicit decision on the hash boundary.
