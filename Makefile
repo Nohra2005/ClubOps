@@ -1,4 +1,4 @@
-.PHONY: setup check lint fmt types test schemas tasks tasks-check security
+.PHONY: setup check lint fmt types test eval schemas tasks tasks-check security local
 
 setup:            ## install dependencies from the lockfile
 	uv sync --locked
@@ -18,6 +18,9 @@ types:
 
 test:
 	uv run pytest --cov --cov-report=term-missing
+
+eval:             ## public evaluation, offline: no key, no private data (eval/README.md)
+	uv run python scripts/eval_public.py
 
 schemas:          ## regenerate schemas/ and docs/capabilities.md after a contract change
 	uv run python scripts/export_schemas.py

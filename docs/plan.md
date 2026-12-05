@@ -1,6 +1,6 @@
 # ClubOps plan: the big picture and how we cover the rubric
 
-Read this first. It says what we are building, how the parts fit, and how each rubric item will be proven. Tasks with owners are in [`../TASKS.md`](../TASKS.md); decisions and reasons in [`design-log.md`](design-log.md). Deadline: **30 November 2026**.
+Read this first. It says what we are building, how the parts fit, and how each rubric item will be proven. Tasks with owners are in [`../TASKS.md`](../TASKS.md); decisions and reasons in [`design-log.md`](design-log.md). The original **30 November 2026** deadline has passed. The presentation took place on **5 December 2026**.
 
 ## What ClubOps is
 
@@ -9,7 +9,7 @@ A web app where an AUB club cabinet plans its events. An agent turns "5K run wit
 **Rules that never bend** (they are also what makes it safe and gradable):
 1. It never invents a rule. Every answer and form field cites its source; when it doesn't know, it says so and names who to ask.
 2. It never acts outside the app on its own. Emails, the OSA submission, saving facts to memory and calendar items need a cabinet member's approval.
-3. Inside the app the agent is free: it chooses its own steps, asks for missing information and stops at 8 steps or $0.05 per plan.
+3. Inside the app the agent is free: it chooses its own steps, asks for missing information and stops at $0.05 per plan (60 steps only as a safety ceiling, D-179).
 4. AI costs are kept low: AI runs on a click, results are stored, plain code where it is enough.
 
 ## The parts and who owns them
@@ -55,7 +55,7 @@ Owners as in `TASKS.md`. Blockers of the final evaluation are marked **(blocker)
 | 19 - 22 Nov | Open PRs reviewed; each owner finishes their part for the meet-up | all |
 | 23 Nov | **Full-day team meet-up (off campus: AUB is closed):** merge everything pending, deploy, freeze, then the final evaluation together, frozen, 3 runs per system, tracked in MLflow | all, T-26 |
 | 24 - 27 Nov | Report, ~~poster~~ (no longer current: cancelled 2026-12-05), demo, evidence | T-27, J-18, C-28, T-29 |
-| 28 - 30 Nov | Buffer and submission | all |
+| 28 - 30 Nov | Original buffer and submission window (past) | all |
 
 ## Rubric coverage (target 100/100 + bonus)
 
@@ -79,7 +79,7 @@ Each row says what the grader must find, where it will be, and which tasks produ
 | Honest variance | 3 runs per configuration, spread reported | T-26 |
 | Works for any club, not only the one we tuned on | Shared AUB layer, prompts free of club words (test), new-club test with a learning curve on ASME and 3 synthetic clubs starting empty (D-91) | T-41 to T-44, J-20, C-33, C-34 |
 | Failures become tests | `docs/failure-matrix.md` rows with regression tests | J-13, T-26, J-06 |
-| Reproducible numbers | `make eval` from recorded responses, no API keys | T-10, T-26 |
+| Reproducible numbers | `make eval` runs the public part with no API key (synthetic events and recordings); the held-out tables need the private data and recordings | T-10, T-26 |
 
 ### 3. AgentOps and observability (15)
 
