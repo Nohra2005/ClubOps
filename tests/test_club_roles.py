@@ -112,6 +112,7 @@ MUTATING: dict[tuple[str, str], str] = {
     ("POST", "/api/documents/{doc_id}/logo"): "president",
     ("POST", "/api/events/{event_id}/after-event"): perms.UPLOAD,
     ("POST", "/api/review/{proposal_id}"): perms.REVIEW_APPROVE,
+    ("POST", "/api/review/deadlines/{deadline_id}"): perms.REVIEW_APPROVE,
     ("POST", "/api/knowledge/{item_id}/edit"): perms.KNOWLEDGE_EDIT,
     ("POST", "/api/knowledge/{item_id}/retire"): perms.KNOWLEDGE_EDIT,
     ("POST", "/api/knowledge/{item_id}/undo"): perms.KNOWLEDGE_EDIT,

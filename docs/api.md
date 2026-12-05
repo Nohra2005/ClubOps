@@ -49,6 +49,7 @@ uv run python scripts/add_member.py running-club "Your Name" you@mail.aub.edu pr
 | Chat | `POST /api/chat/teach {text}` | live: returns `{kind: "learned", text, review_id}`; `review_id` is empty when no fact was found |
 | Review | `GET /api/review?filter=` | live; card types `fact`, `rule` and `merge` (same or newer version of a known fact), with `alternative` = the known fact; `updated: true` when approving replaces the known fact (a real conflict is an update; no `disagreement` type since F-589; the screen shows one list, `filter` stays for API callers); optional `warning` (the source had hidden instructions) and `outdated` |
 | Review | `POST /api/review/{id} {decision: approve|reject|edit|keep_a|keep_b|merge|both|keep_both, edited_text?, reason?, shared?, valid_to?, lead_time_days?}` | live. `keep_a` and `merge` = approve (the new version wins or is merged); `keep_b` = reject; `both` (reason required) and `keep_both` = add this fact next to the known one, which stays unchanged (`both` appends the reason as "Context: ..."). `edited_text` sent with `approve` counts as `edit`. `valid_to` sets the end date (`"YYYY-MM-DD"`), `""` clears it, absent keeps ClubOps' guess; a bad date is 422. `lead_time_days` (rules only; the card carries the current number) sets the longest notice period (F-309) |
+| Review | `GET /api/review/deadlines`, `POST /api/review/deadlines/{deadline_id} {decision: approve or reject}` | List the club's pending mail deadlines. A permitted member approves or rejects the version shown. Approval queues the task for Google. A stale card returns 409. |
 | Calendar | `GET /api/calendar?month=2026-11` | live; `connected` is false until Joey's Google sync is wired |
 | Calendar | `GET /api/calendar/sync` | live, cabinet only, own club: `{connected, waiting, problem}`. `waiting` = approved items not yet in Google; `problem` is a short plain sentence or null. Never returns the calendar id, key or an address. |
 | Calendar | `POST /api/calendar/sync` | live, cabinet only: retry now, same reply as above. It sends only what an approved plan queued; it cannot create anything. |
@@ -100,7 +101,7 @@ Every club has five base roles, created automatically and not editable: `preside
 | `drafts` | POST drafts | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `chat` | chat/ask, chat/teach | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `upload` | documents, after-event | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `review_approve` | POST /api/review/{id} | ✓ | ✓ | – | – | – |
+| `review_approve` | POST /api/review/{id}, POST /api/review/deadlines/{deadline_id} | ✓ | ✓ | – | – | – |
 | `knowledge_edit` | knowledge edit/retire/undo | ✓ | ✓ | – | – | – |
 | `inbox` | GET /api/inbox, /skipped, fetch, allow, capture; GET /api/inbox/gmail | ✓ | ✓ | – | ✓ | – |
 | `calendar_access` | reader access to the shared Google calendar; GET /api/calendar/connection (also president) | ✓ | ✓ | ✓ | ✓ | ✓ |
