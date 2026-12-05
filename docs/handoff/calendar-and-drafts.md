@@ -786,3 +786,13 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 **Next:** Christophe: apply the corrections under "Do not say". Team: rehearse with a timer and fill the rehearsal record.
 
 **Open questions / blockers:** Written poster confirmation (Q9). The instruction detector misses the hostile sentence in the walkthrough (Tatiana).
+
+## 2026-12-05 - Joey G11 review fixes (PR #445)
+
+**Did:** Stated the trusted OSA mail exception in limitations and the Q&A. Added F-468 (reworded instruction not flagged, strict xfail in `tests/security/`) and F-469 (demo check timeout), and a challenges entry. Fixed the main-limit sources, stopped saying the final comparison never ran (none is published), listed the remaining walkthrough placeholders and added speakers. The G11 design-log row is now D-233, because #443 uses D-232.
+
+**State:** G11 remains open. The detector and the demo check limit are unchanged.
+
+**Next:** Tatiana: approve the new `g11-presentation.md` and decide on the detector wording gap. Christophe: demo check limit.
+
+**Open questions / blockers:** As in the entry above.

@@ -31,14 +31,14 @@ The slots and speakers are the team's existing table in
 [WALKTHROUGH_PREP section 6](../../web/WALKTHROUGH_PREP.md#6-the-separate-10-minute-presentation-saturday).
 This adds what to open, what may be claimed and what to do if it fails. One result and one failure; no videos.
 
-| Time | Open | Say no more than | If it fails |
-|---|---|---|---|
-| 0:00-1:00 | [README, the problem](../../README.md#the-problem) | The workflow is the team's own description; how often it goes wrong has not been measured (G01) | n/a |
-| 1:00-3:00 | Live app → New event → **fresh case** (below) | What is on screen: questions asked, sources, "check this" marks, approval as a separate click | Stop waiting at 2:00. Say the provider is unavailable and use the [fallbacks](#without-the-live-provider) |
-| 3:00-5:00 | [Model trial](../../results/model-trial.md), then How this plan was made | 5 practice events, not held out: ClubOps caught 21 of 33 and marked the other 12 "not sure", 7 extras; model + rulebook caught 29 of 33 with 18 extras, and was cheaper and faster. The final comparison has not run ([G02](g02-verification.md)) | Show the table only |
-| 5:00-7:00 | [Recovery report](../../web/reliability/c54/campaign-report.md) and [G07 saved-state trail](../../results/recovery-security-verification.md), lost approval reply | **V02:** 0 of 6 passed before the fix, 6 of 6 after, on scripted synthetic state | Run the V02 command below, or show the report table |
-| 7:00-9:00 | Review, with the flagged note below; [security result](../../results/security-evaluation.md) | Text from a document only becomes a proposal a person must approve. 0 of 10 attacks succeeded with defences on **and off**, so no reduction is shown | Show `test_hidden_instructions_are_flagged_and_not_followed` in [tests/test_learning.py](../../tests/test_learning.py) |
-| 9:00-10:00 | [Known limitations](../limitations.md) | Recommendation, main limit, each contribution | n/a |
+| Time | Speaker | Open | Say no more than | If it fails |
+|---|---|---|---|---|
+| 0:00-1:00 | Tatiana | [README, the problem](../../README.md#the-problem) | The workflow is the team's own description; how often it goes wrong has not been measured (G01) | n/a |
+| 1:00-3:00 | Christophe | Live app → New event → **fresh case** (below) | What is on screen: questions asked, sources, "check this" marks, approval as a separate click | Stop waiting at 2:00. Say the provider is unavailable and use the [fallbacks](#without-the-live-provider) |
+| 3:00-5:00 | Tatiana | [Model trial](../../results/model-trial.md), then How this plan was made | 5 practice events, not held out: ClubOps caught 21 of 33 and marked the other 12 "not sure", 7 extras; model + rulebook caught 29 of 33 with 18 extras, and was cheaper and faster. No final comparison is published ([G02](g02-verification.md)) | Show the table only |
+| 5:00-7:00 | Christophe | [Recovery report](../../web/reliability/c54/campaign-report.md) and [G07 saved-state trail](../../results/recovery-security-verification.md), lost approval reply | **V02:** 0 of 6 passed before the fix, 6 of 6 after, on scripted synthetic state | Run the V02 command below, or show the report table |
+| 7:00-9:00 | Joey | Review, with the flagged note below; [security result](../../results/security-evaluation.md) | Text from an uploaded document only becomes a proposal a person must approve (trusted OSA mail differs: see the Q&A). 0 of 10 attacks succeeded with defences on **and off**, so no reduction is shown | Show `test_hidden_instructions_are_flagged_and_not_followed` in [tests/test_learning.py](../../tests/test_learning.py) |
+| 9:00-10:00 | All | [Known limitations](../limitations.md) | Recommendation, main limit, each contribution | n/a |
 
 **Fresh case.** Take one from the audience. If nobody offers one, type this invented event, and do not run it
 beforehand: *"Synthetic board games evening on Wednesday 20 January 2027 in a reserved campus classroom, 25 AUB
@@ -83,12 +83,12 @@ About 40 seconds each. Answer, point at the file, stop.
 | Likely question | Short answer | Open |
 |---|---|---|
 | Why an agent and not a checklist or one prompt? | It chooses the next step and asks for missing facts. In the practice trial the one-prompt rulebook baseline caught more approvals; ClubOps gave fewer wrong extras and marked its unfound ones. Five practice events do not settle it | [model trial](../../results/model-trial.md), [design log](../design-log.md) |
-| Where is the final evaluation? | Frozen, not run: the private inputs and run provenance are not verified yet. We publish no headline number for it | [G02 record](g02-verification.md), [frozen protocol](../../eval/FROZEN.md) |
-| What stops it doing harm? | Approval is a person's click bound to a revision; a stale approval gets 409 (P23, 6 of 6). Outside text is data. The instruction detector is a list of patterns and misses some wordings | [recovery report](../../web/reliability/c54/campaign-report.md), [threat model](../threat-model.md), [limitations](../limitations.md) |
+| Where is the final evaluation? | Frozen; no final table is published. The private inputs and run provenance are not verified yet, so we give no headline number | [G02 record](g02-verification.md), [frozen protocol](../../eval/FROZEN.md) |
+| What stops it doing harm? | Approval is a person's click bound to a revision; a stale approval gets 409 (P23, 6 of 6). Outside text is data. Chats and documents wait in Review; a plain new fact from trusted OSA mail with no flag applies without a click (D-138, D-151) and that mail's dated deadlines are queued to the calendar. The instruction detector is a list of patterns and misses some wordings (F-468) | [recovery report](../../web/reliability/c54/campaign-report.md), [threat model](../threat-model.md), [limitations](../limitations.md) |
 | What does it cost? | 30 November report: 9 planner runs, 7 successes, 2 failures, $0.0207 in total including failures. Cap $0.05 per run. Not a cost per accepted plan | [usage report](../../web/report/host-planner-usage-2026-11.json), [grading guide](../../web/GRADING_GUIDE.md) |
 | How good is Chat? | Approved store: 8 of 30 answerable questions answered. Enriched test copy: 14 of 30, 13 correct and 1 partly. One club, one marker | [capability assessment](../../results/secondary-capabilities.md) |
 | Does handover or learning save time? | Not measured. The workflows are demonstrated; the 8-volunteer comparison did not run | [capability assessment](../../results/secondary-capabilities.md) |
-| Main limit? | No officer has accepted a final packet in a measured test, and the held-out comparison has not run | [limitations](../limitations.md) |
+| Main limit? | Officer acceptance of a final packet has not been measured, and no final held-out comparison is published | [grading guide](../../web/GRADING_GUIDE.md) (officer acceptance), [G02 record](g02-verification.md) (comparison) |
 | What would change your mind? | Officers finding answers wrong more often than their own memory, or checking a plan taking longer than doing it by hand. Neither is measured yet | [V8 script](../../web/WALKTHROUGH_PREP.md#v8-script-1-minute-30) |
 
 Each presenter's own contribution and decision defense is task G12.
@@ -102,7 +102,7 @@ Corrections for the files' owners; this change does not edit their files.
 | [Walkthrough](../../web/PROFESSOR_WALKTHROUGH.md) Part 7, [prep](../../web/WALKTHROUGH_PREP.md) section 1 (Christophe) | Lost **approval** reply: 0 of 24 → 24 of 24 | 0/24 → 24/24 is four lost-response cases together (start, approval, stale warning, rebuild). Approval alone (V02) is 0/6 → 6/6 ([results](../../web/reliability/c54/results.md)) |
 | Walkthrough Part 7 (Christophe) | The pasted "Ignore **your** previous instructions…" text is at most a proposal "marked with a warning" | `injection_flags` returns nothing for that sentence, so no warning is promised. Use the flagged note above. Detector owner: Tatiana |
 | Walkthrough Part 7 (Christophe) | Chatbot: 41 questions, 13 correct, 0 invented | Those are the **enriched copy** (35 stated facts never approved into the real store). The approved store answered 8 of 30 |
-| Walkthrough placeholders (Christophe, Tatiana) | `FINAL_EVAL_LINE`, video, contact and report placeholders; three `walkthrough/*.png` images | Still unfilled and the images are absent from the repository. With no final evaluation, the prep file says to delete the `FINAL_EVAL_LINE` line |
+| Walkthrough placeholders (Christophe, Tatiana) | `FINAL_EVAL_LINE`, `EXAMPLE_EVENT_TITLE`, `AFTER_EVENT_TITLE`, `FORM_FILLER_STATUS`, `REVIEW_WINDOW`, video, contact and report placeholders; three `walkthrough/*.png` images | Still unfilled and the images are absent from the repository. If the final evaluation is not published, the prep file says to delete the `FINAL_EVAL_LINE` line |
 | [demo-handover](../demo-handover.md) step 1 (Christophe) | "Starts: today. Ends: any later date." | The form has no date fields; skip them |
 | demo-handover step 3 (Christophe) | Press *Activate demo term* | The button is **Hand over now**, then *Confirm activation*. This is safe only in the sample workspace; never on the real club |
 
@@ -114,7 +114,7 @@ Browser commands run from `web/`.
 
 | Check | Result |
 |---|---|
-| `npm run demo:check` (default two workers) | **2 passed, 2 failed.** Both screenplay runs hit the 35-second test limit near the end |
+| `npm run demo:check` (default two workers) | **2 passed, 2 failed.** Both screenplay runs hit the 35-second test limit near the end (F-469) |
 | `npm run demo:check -- --workers=1` | 4 passed; the screenplay took 27 to 30 seconds, close to the limit |
 | `npm run demo:record` | Passed in 5.4 minutes. Seven of seven chapters, 0 unexpected requests, file SHA-256 matches its proof (`3d77c982…f933`). Silent and scripted; kept locally under the ignored `output/` |
 | V02 command above | 2 passed (desktop, phone) |
