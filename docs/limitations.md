@@ -207,6 +207,10 @@ Quickstart and [eval/README.md](../eval/README.md)). The private Running Club an
 recordings are not in the repo, because they hold real club data; their file hashes are in
 `eval/FROZEN.md`, so a grader with access can check they were not changed.
 
+The public S02 checklist runs without a key. ClubOps replay for S02 requires matching recordings,
+which are absent from the checked-in inputs. The public API checks exercise the planner with
+scripted decisions. [G09 reproduction receipt](../results/g09-public-reproduction.md)
+
 ## Inbox fetch recovery
 
 The free fetch command uses the same Gmail service as the app. Run it with the same data directory, CLUBOPS_SESSION_SECRET and optional CLUBOPS_CALENDAR_TOKEN_KEY as the app so it can open the encrypted connection. A saved in-app key takes precedence over the legacy host refresh token. Once that key is revoked, an operator opens Inbox and chooses Reconnect Gmail inbox; the script never silently switches to the host key. If only an old pasted host key exists and it ends, the message also points to Reconnect, not to an `.env` edit (F-630). Temporary network failures return a retry message and retain the connection. Fetching queues mail; it does not run paid learning or prove notification delivery.
