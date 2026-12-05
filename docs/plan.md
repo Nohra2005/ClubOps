@@ -9,7 +9,7 @@ A web app where an AUB club cabinet plans its events. An agent turns "5K run wit
 **Rules that never bend** (they are also what makes it safe and gradable):
 1. It never invents a rule. Every answer and form field cites its source; when it doesn't know, it says so and names who to ask.
 2. It never acts outside the app on its own. Emails, the OSA submission, saving facts to memory and calendar items need a cabinet member's approval.
-3. Inside the app the agent is free: it chooses its own steps, asks for missing information and stops at 8 steps or $0.05 per plan.
+3. Inside the app the agent is free: it chooses its own steps, asks for missing information and stops at $0.05 per plan (60 steps only as a safety ceiling, D-179).
 4. AI costs are kept low: AI runs on a click, results are stored, plain code where it is enough.
 
 ## The parts and who owns them
@@ -79,7 +79,7 @@ Each row says what the grader must find, where it will be, and which tasks produ
 | Honest variance | 3 runs per configuration, spread reported | T-26 |
 | Works for any club, not only the one we tuned on | Shared AUB layer, prompts free of club words (test), new-club test with a learning curve on ASME and 3 synthetic clubs starting empty (D-91) | T-41 to T-44, J-20, C-33, C-34 |
 | Failures become tests | `docs/failure-matrix.md` rows with regression tests | J-13, T-26, J-06 |
-| Reproducible numbers | `make eval` from recorded responses, no API keys | T-10, T-26 |
+| Reproducible numbers | `make eval` runs the public part with no API key (synthetic events and recordings); the held-out tables need the private data and recordings | T-10, T-26 |
 
 ### 3. AgentOps and observability (15)
 

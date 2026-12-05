@@ -214,9 +214,13 @@ Quickstart and [eval/README.md](../eval/README.md)). The private Running Club an
 recordings are not in the repo, because they hold real club data; their file hashes are in
 `eval/FROZEN.md`, so a grader with access can check they were not changed.
 
-The public S02 checklist runs without a key. ClubOps replay for S02 requires matching recordings,
+`make eval` runs the checklist on all 10 synthetic events and a 2-case synthetic learning replay without a key;
+it does not run the planning agent. The public S02 checklist runs without a key. ClubOps replay for S02 requires matching recordings,
 which are absent from the checked-in inputs. The public API checks exercise the planner with
 scripted decisions. [G09 reproduction receipt](../results/g09-public-reproduction.md)
+
+The failure-matrix check proves that a named Python test exists, but a web row only has to name a real test file
+(and any title it quotes). It does not prove that a test exercises the failure its row describes.
 
 ## Inbox fetch recovery
 

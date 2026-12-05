@@ -20,6 +20,39 @@ AUB club cabinets are volunteers who change every year. How things actually get 
 
 Start with [docs/architecture.md](docs/architecture.md). Contracts: [docs/contracts.md](docs/contracts.md) and the generated [docs/capabilities.md](docs/capabilities.md).
 
+## For a reviewer: start here
+
+1. Read [docs/architecture.md](docs/architecture.md) (what the model decides, what code decides, what a person decides),
+   then [web/GRADING_GUIDE.md](web/GRADING_GUIDE.md), which maps the course rubric to evidence.
+2. Run `make setup`, `make eval` and `make check` (below). None needs an API key, a Google account or private data.
+3. Run the representative case.
+
+### Representative case: plan an event, then approve it
+
+```sh
+uv run pytest -q tests/test_api.py::test_plan_then_approve_sends_the_tasks_to_the_calendar
+```
+
+- **Input:** the request "Fun run on Green Field, open to friends" against the real API and a temporary SQLite
+  store, with the checked-in AUB rules, a fixed clock and a **scripted** sequence of planner decisions in place of
+  the model.
+- **Expected:** `1 passed`. The test asserts that the run ends `done`; the event is `planned` with OSA proposal and
+  Hostler booking tasks; the proposal task is due 2026-11-06 and cites rule `kh-aub-proposal`; approving a wrong
+  revision answers 409; approving the current one answers 200 and puts the event and its impact form in the
+  November calendar.
+- **What it does not show:** the model's own choices. Those need a provider key or recordings
+  ([eval/README.md](eval/README.md)).
+
+For a second case with a scored result, run the keyword checklist baseline on one synthetic event:
+
+```sh
+uv run python scripts/eval_plans.py --events eval/synthetic-events.csv --systems checklist --only S02
+```
+
+Input: event S02 (an invited-speaker conference) in [eval/synthetic-events.csv](eval/synthetic-events.csv).
+Expected: recall 1.00, precision 0.60, 0 missed, 4 false alarms, 0 model calls. This is the baseline ClubOps is
+compared against, not ClubOps itself.
+
 ## Quickstart
 
 ### Run the complete app locally
@@ -44,54 +77,65 @@ optional local CA configuration, checks and storage limits.
 
 ### Work without Docker
 
-Requires [uv](https://docs.astral.sh/uv/) for Python and Node 22.12+ for `web/`.
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.11+ if needed) and GNU Make. The web app also
+needs Node 22.12+.
 
-```bash
-make setup     # install from the lockfile
-make check     # lint, strict types, tests + coverage, contract drift
+```sh
+make setup     # install the Python dependencies from the lockfile
+make check     # the Python checks, below
+make eval      # public evaluation, offline
+make tasks     # open tasks; WHO=tatiana|christophe|joey for one person
 ```
 
-Frontend commands and the local API setup are in [web/README.md](web/README.md) and
-[docs/api.md](docs/api.md). New [web](.github/workflows/web.yml) and
-[container](.github/workflows/container.yml) checks are proposed in PR #44; their
-verified runs and remaining bonus work are tracked in [the engineering evidence](web/ENGINEERING_EVIDENCE.md).
+`make check` runs, in order:
+
+1. Ruff lint and format check (`src`, `tests`, `scripts`)
+2. mypy, strict
+3. pytest with a coverage gate of 85%
+4. contract drift: the generated `schemas/` and `docs/capabilities.md` match the code
+5. `TASKS.md` validation
+6. Bandit security lint
+
+It does **not** audit dependencies, scan for secrets or check the web app. CI does:
+[`ci.yml`](.github/workflows/ci.yml) adds gitleaks over the full history and `pip-audit`;
+[`web.yml`](.github/workflows/web.yml) and [`container.yml`](.github/workflows/container.yml) check the web app, the
+browser suites and the container.
+
+Expected on Linux (CI), 5 December 2026: TEST_COUNTS, coverage about 94%, in a few minutes. WINDOWS_NOTE
+
+`make eval` expected results: the checklist baseline on 10 synthetic events scores recall 0.96, precision 0.46
+(2 missed, 52 false alarms, no model calls), and the 2-case learning replay reports no errors. Details and limits:
+[eval/README.md](eval/README.md).
+
+Without Make, run the commands listed under each target in the [Makefile](Makefile).
+
+Web checks (lint, format, unit tests, types, production build):
+
+```sh
+cd web
+npm ci
+npm run check
+```
+
+Browser suites and the local API setup are in [web/README.md](web/README.md) and [docs/api.md](docs/api.md).
 
 ## Status
 
-Updated 6 November 2026. Deadline: 30 November 2026. Live task list: [`TASKS.md`](TASKS.md) (`make tasks`).
+Updated 5 December 2026. The live task list is [`TASKS.md`](TASKS.md); what does not work yet is in
+[docs/limitations.md](docs/limitations.md).
 
-**Built and tested** (`make check`: lint, strict types, 498 tests, contract drift, dependency audit)
+| Part | Where |
+|---|---|
+| Contracts (schema version 0.16.0) | `src/clubops/contracts/`, `schemas/` |
+| Planning agent: the model picks its next step from 6 tools; code refuses unsafe steps; $0.05 per plan, 60 steps as a safety ceiling | `src/clubops/agent/` |
+| Club memory, learning from chat, documents, after-event forms and OSA e-mail | `src/clubops/knowhow/`, `src/clubops/learning/`, `src/clubops/inbox/` |
+| AUB rulebook: 27 rules, each quoting its source | `data/rulebook/aub-rules.json` |
+| API, chat, calendar, drafts | `src/clubops/api/`, `src/clubops/chat/`, `src/clubops/calendar/`, `src/clubops/drafts/` |
+| Web app | `web/` |
+| Evaluation runners and published results | `src/clubops/evaluation/`, `scripts/`, `results/` |
 
-| Part | What works | Where |
-|---|---|---|
-| Contracts | Shared data shapes for every part, exported as JSON schemas (version 0.2.2) | `src/clubops/contracts/`, `schemas/` |
-| Model client | Any OpenAI-compatible provider (the course's OpenRouter key); replay, record and live modes; cost limit per plan | `src/clubops/model/` |
-| Privacy | Phone numbers, AUB IDs, e-mails and links hidden before any text reaches the model | `src/clubops/redaction.py` |
-| Club memory | Shared AUB layer + one file per club (SQLite, full-text search): facts true for every AUB club are shared once a president approves them, so a new club starts with what other clubs taught (D-91); every fact versioned, nothing saved without a cabinet member's approval | `src/clubops/knowhow/` |
-| AUB rulebook | 25 rules from the OSA and AUB documents, each quoting its source, reviewed by the Running Club president | `data/rulebook/aub-rules.json` |
-| Planning agent | The model picks its next step from 6 tools; code refuses unsafe steps; asks when facts are missing, with a self-check before finishing (D-93); stops at the $0.05 cost limit (a run that stops can be continued; 60 steps is only a safety ceiling) | `src/clubops/agent/` |
-| Rule check and deadlines | Plain code for the facts, one model call for what only the description says; deadlines in working days, moved off AUB holidays | `src/clubops/agent/`, `src/clubops/holidays.py` |
-| Learning | Chat teaching, the after-event form and uploaded documents become proposed facts in Review; invented quotes dropped; hidden instructions flagged; old documents flagged; expense forms become a price list | `src/clubops/learning/` |
-| Backend API | Google sign-in, events, agent runs, plan approval, tasks, calendar items, knowledge, review, cabinet, handover, usage | `src/clubops/api/`, [`docs/api.md`](docs/api.md) |
-| Web app | Every screen of the UI spec, connected to the API | `web/` |
-| Handover and cost report | Role guides from approved facts with gaps and who to ask; cost and trace report | `src/clubops/api/handover.py`, `src/clubops/reports/` |
-| Evaluation runner | Checklist, plain model, model + rulebook and ClubOps scored the same way (approvals caught, found or flagged, missed, false alarms, cost, model and tool time); ClubOps only sees facts from earlier events; a short-start setting where the agent must ask and a simulated president answers from the event's row (D-92) | `src/clubops/evaluation/`, `scripts/eval_plans.py` |
-| Calendar and drafts (first version) | Calendar items from an approved plan, Google sync with retries, WhatsApp drafts | `src/clubops/calendar/`, `src/clubops/drafts/` |
-
-**In progress**
-
-| Part | Owner | Task |
-|---|---|---|
-| Deployment (one free host for app and API) | Christophe | C-18, C-14 |
-| Google Calendar on the deployed app, reminders, draft templates | Joey | J-01 to J-09 |
-| Chatbot with sources | Joey | J-15 |
-| Proposal form draft | Joey | J-12 |
-| New-club setup, ASME as the second club; starter onboarding and review guards | Christophe | C-21, C-33, C-34 |
-| New-club test and learning curve (does it work for clubs we did not tune on?) | Joey | J-20 |
-| OSA e-mail inbox, daily checks, security tests | Joey | J-10, J-11, J-13 |
-| ASME test events (waiting for the real approvals) | Tatiana | T-35 |
-
-**Still to do:** review the Running Club's 161 learned facts (T-09); the new-club test (J-20, T-44); run the baselines once the course key and labels are in (T-06); the final evaluation on past Running Club and ASME events, with the course key (T-26); real pilot event (T-32); report (T-27), demo (C-28); test runners for the chatbot and learning tests (J-17, C-27).
+Evaluation results and their limits are in [`results/`](results/) and the [evidence ledger](docs/evidence.md). The
+held-out comparison uses private club data and cannot be rerun from this repository alone.
 
 ## Documentation
 
