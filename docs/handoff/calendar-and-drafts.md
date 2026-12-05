@@ -806,3 +806,23 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evalu
 **Next:** Someone authorized to use a club's records follows the closure steps under G01.
 
 **Open questions / blockers:** The claims listed under G01, including the stale 33-field count in the evidence ledger, are for their owners to correct.
+
+## 2026-12-05 - Joey G11 presentation check
+
+**Did:** Added [the run-of-show, fallbacks, Q&A and open conditions](g11-presentation.md), linked it from TASKS and the rubric map, added office-hours Q9 and the detector wording limit.
+
+**State:** Docs only. Synthetic and offline checks are listed on the page. No human rehearsal, production or provider check. G11 remains open.
+
+**Next:** Christophe: apply the corrections under "Do not say". Team: rehearse with a timer and fill the rehearsal record.
+
+**Open questions / blockers:** Written poster confirmation (Q9). The instruction detector misses the hostile sentence in the walkthrough (Tatiana).
+
+## 2026-12-05 - Joey G11 review fixes (PR #445)
+
+**Did:** Stated the trusted OSA mail exception in limitations and the Q&A. Added F-468 (reworded instruction not flagged, strict xfail in `tests/security/`) and F-469 (demo check timeout), and a challenges entry. Fixed the main-limit sources, stopped saying the final comparison never ran (none is published), listed the remaining walkthrough placeholders and added speakers. The G11 design-log row is now D-233, because #443 uses D-232.
+
+**State:** G11 remains open. The detector and the demo check limit are unchanged.
+
+**Next:** Tatiana: approve the new `g11-presentation.md` and decide on the detector wording gap. Christophe: demo check limit.
+
+**Open questions / blockers:** As in the entry above.

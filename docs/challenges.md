@@ -154,6 +154,14 @@ Picking "the next free number" for decisions and failures at the same time broke
 person now has a number range (AGENTS.md rule 7). One PR at a time, reviewed by someone else, keeps `main`
 green.
 
+## 9. The demo check is close to its time limit
+
+On 5 December the presentation check (G11) ran `npm run demo:check` on one Windows machine. With the default two
+workers, 2 of 4 tests failed: both screenplay runs hit the 35-second test limit near the end. With
+`--workers=1` all 4 passed, but the screenplay still took 27 to 30 seconds. Still open (F-469): the web owner
+has not changed the limit or the worker count, so run it with one worker before presenting
+([what was checked](handoff/g11-presentation.md#what-was-checked-on-2026-12-05)).
+
 ---
 
 ## Docs to keep up to date
