@@ -29,16 +29,21 @@ from clubops.config import load_settings
 from clubops.evaluation.plans import (
     PLAIN_VERSION,
     RULEBOOK_VERSION,
+    AnswerBank,
     Case,
     ClubOpsSystem,
     Score,
+    askable_points,
     checklist,
     codes_by_rule,
+    every_event_rules,
     facts_before,
     load_cases,
     model_baseline,
     rulebook_text,
     score,
+    summary,
+    summary_table,
     table,
 )
 from clubops.evaluation.tracking import Tracker, file_hash, tracker
@@ -49,8 +54,13 @@ from clubops.model.client import ModelClient
 SYSTEMS = ("checklist", "plain", "rulebook", "clubops")
 
 
-def clubops_system(
-    client: ModelClient, facts: Path | None, cases: list[Case], work: Path, run: int = 1
+def clubops_system(  # noqa: PLR0917  (a one-place script helper)
+    client: ModelClient,
+    facts: Path | None,
+    cases: list[Case],
+    work: Path,
+    run: int = 1,
+    bank: AnswerBank | None = None,
 ) -> ClubOpsSystem:
     rules = read_rulebook()
 
@@ -78,7 +88,7 @@ def clubops_system(
             rules=RuleJudge(client, variant=variant),
         )
 
-    return ClubOpsSystem(make, store_for, directory_for, codes_by_rule(rules))
+    return ClubOpsSystem(make, store_for, directory_for, codes_by_rule(rules), every_event_rules(rules), bank)
 
 
 VERSIONS = {"plain": PLAIN_VERSION, "rulebook": RULEBOOK_VERSION, "clubops": f"{PLANNER_VERSION}+{JUDGE_VERSION}"}
@@ -139,7 +149,21 @@ def main() -> None:
     parser.add_argument("--systems", nargs="+", choices=SYSTEMS, default=list(SYSTEMS))
     parser.add_argument("--runs", type=int, default=1, help="repeat model systems (each run is recorded separately)")
     parser.add_argument("--only", nargs="*", default=None, help="case ids to run (default: all)")
-    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--out", type=Path, default=None, help="counts-only result table (safe to publish)")
+    parser.add_argument(
+        "--rows", type=Path, default=None, help="per-event rows with a blank 'blocking' column (private)"
+    )
+    parser.add_argument(
+        "--answers",
+        type=Path,
+        default=None,
+        help="the president's answers per event and point (private JSON). A point with no answer stops that run "
+        "and is listed under _pending; without this flag the old row-based script answers",
+    )
+    parser.add_argument(
+        "--answers-template", action="store_true", help="write blank answers for every event and point, then stop"
+    )
+    parser.add_argument("--label-column", default="approvals_real (you fill)", help="the key's label column")
     parser.add_argument(
         "--short-start",
         action="store_true",
@@ -152,24 +176,52 @@ def main() -> None:
     tags = dict(t.split("=", 1) for t in args.tag)
 
     cases = [
-        c for c in load_cases(args.events, short_start=args.short_start) if not args.only or c.case_id in args.only
+        c
+        for c in load_cases(args.events, args.label_column, short_start=args.short_start)
+        if not args.only or c.case_id in args.only
     ]
+    bank = AnswerBank.load(args.answers) if args.answers else None
+    if bank is not None and args.answers_template:
+        bank.template(cases, askable_points(read_rulebook()))
+        bank.save()
+        print(f"Blank answers for {len(cases)} events written to {args.answers}")
+        return
     client = ModelClient(load_settings())
     results: dict[str, Score] = {}
+    by_system: dict[str, list[Score]] = {}
     with tempfile.TemporaryDirectory() as tmp:
         builders: dict[str, Callable[[int], Callable[[Case], object]]] = {
             "checklist": lambda run: checklist,
             "plain": lambda run: model_baseline(client, None, run),
             "rulebook": lambda run: model_baseline(client, rulebook_text(read_rulebook()), run),
-            "clubops": lambda run: clubops_system(client, args.facts, cases, Path(tmp), run),
+            "clubops": lambda run: clubops_system(client, args.facts, cases, Path(tmp), run, bank),
         }
         for name in args.systems:
             runs = 1 if name == "checklist" else args.runs
             for run in range(1, runs + 1):
                 label = name if runs == 1 else f"{name} (run {run})"
                 results[label] = score(cases, builders[name](run))  # type: ignore[arg-type]
+                by_system.setdefault(name, []).append(results[label])
                 log_run(track, label, name, run, args, cases, results[label], tags)
-    text = f"# Planning evaluation ({date.today()}, {len(cases)} events)\n\n" + table(results, len(cases)) + "\n"
+    summaries = [summary(name, runs, len(cases)) for name, runs in by_system.items()]
+    settings = load_settings()
+    text = (
+        f"# Planning evaluation ({date.today()}, {len(cases)} events)\n\n"
+        f"Model {settings.model or 'none'}, mode {settings.mode.value}, planner {VERSIONS['clubops']}, "
+        f"events file sha256 {file_hash(args.events)}.\n\n"
+        + summary_table(summaries, len(cases))
+        + "\n\n## Each run\n\n"
+        + table(results, len(cases))
+        + "\n"
+    )
+    if bank is not None:
+        bank.save()
+        waiting = {e: sorted(p) for e, p in bank.pending.items() if p}
+        if waiting:
+            print(f"Runs stopped for answers (not scored): {waiting}. Fill them in {args.answers} and run again.")
+    if args.rows:
+        args.rows.parent.mkdir(parents=True, exist_ok=True)
+        args.rows.write_text(json.dumps({k: v.rows for k, v in results.items()}, indent=1), encoding="utf-8")
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")

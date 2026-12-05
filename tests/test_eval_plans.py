@@ -14,33 +14,40 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
-from clubops.agent.planner import Planner
+from clubops.agent.planner import Planner, Tool
 from clubops.config import ModelMode, Settings
 from clubops.evaluation.plans import (
     PLAIN_VERSION,
     UNKNOWN_DATE,
+    AnswerBank,
     Case,
     ClubOpsSystem,
+    NeedsAnswer,
     Prediction,
+    askable_points,
     checklist,
     codes_by_rule,
     describe,
     event_date,
+    every_event_rules,
     facts_before,
     load_cases,
     model_baseline,
     rulebook_text,
     score,
     simulated_answer,
+    summary,
+    summary_table,
     table,
     truth_codes,
+    wilson,
 )
 from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient
 from tests.factories import rule, verified
-from tests.test_planner_agent import Script, full_plan
+from tests.test_planner_agent import Script, full_plan, step
 
 ROW = {
     "id": "S01",
@@ -243,12 +250,46 @@ def test_scores_count_misses_false_alarms_and_unsure_flags() -> None:
         "S02": Prediction(frozenset({"PROP"}), error="at_limit"),
     }
     s = score(cases, lambda c: answers[c.case_id])
-    assert (s.caught, s.missed, s.false_alarms, s.unsure_caught, s.errors, s.calls) == (2, 2, 1, 1, 1, 2)
-    assert s.recall == 0.5 and s.precision == pytest.approx(2 / 3) and s.f1 == pytest.approx(4 / 7)
-    assert s.rows[0]["missed"] == ["GUEST", "HOST"]
-    assert s.found_or_flagged == 0.75  # 2 caught + 1 missed but flagged, of 4
+    # S02 did not finish: it is counted, paid for, and not scored (its PROP is not credited)
+    assert (s.caught, s.missed, s.false_alarms, s.unsure_caught, s.errors, s.calls) == (1, 2, 1, 1, 1, 2)
+    assert s.recall == pytest.approx(1 / 3) and s.precision == 0.5 and s.scored == 1
+    assert s.rows[0]["missed"] == ["GUEST", "HOST"] and s.rows[1]["finished"] is False
+    assert s.found_or_flagged == pytest.approx(2 / 3) and s.silent_misses == 1
+    assert s.usable is None  # one-call answers make no plan rows
     out = table({"test": s}, 2)
-    assert "| test | 0.50 | 0.75 | 0.67 | 0.57 | 2 | 1 | 1 | 2 | 0.0100 | 0.0050 | 1 |" in out
+    assert "| test | 0.33 | 0.67 | 0.50 | 0.40 | 2 | 1 | 1 | 2 | 0.0100 | 0.0050 | 1 |" in out
+
+
+def test_a_usable_plan_needs_all_four_checks_and_an_unfinished_run_is_not_usable() -> None:
+    cases = [case(c, truth="PROP GUEST") for c in ("S01", "S02", "S03", "S04", "S05", "S06")]
+    sure, ask = frozenset({"PROP", "GUEST"}), frozenset({"GUEST"})
+    answers = {
+        "S01": Prediction(sure, unsourced=0),  # usable
+        "S02": Prediction(frozenset({"PROP"}), ask, unsourced=0),  # GUEST asked: caught as a question, usable
+        "S03": Prediction(frozenset({"PROP"}), unsourced=0),  # GUEST missed silently
+        "S04": Prediction(sure | {"FOOD", "FILM"}, unsourced=0),  # two extra rows
+        "S05": Prediction(sure, unsourced=1),  # a row with no quote or question
+        "S06": Prediction(sure, error="at_limit", unsourced=0),  # did not finish
+    }
+    s = score(cases, lambda c: answers[c.case_id])
+    assert [r["usable"] for r in s.rows] == [True, True, False, False, False, False]
+    assert s.usable == 2 and s.unfinished == 1 and s.scored == 5
+    row = summary("clubops", [s, s], 6)
+    assert row["usable_per_run"] == [2, 2] and row["usable_mean"] == 2 and row["plans"] == 12
+    assert row["silent_misses"] == 2 and row["unfinished"] == 2
+    assert "2.0 of 6; 2, 2" in summary_table([row], 6)
+
+
+def test_every_event_rules_back_their_row_without_a_quote() -> None:
+    always = verified(rule()).model_copy(
+        update={"details": rule().details.model_copy(update={"triggers": ["always"]})}  # type: ignore[union-attr]
+    )
+    assert every_event_rules([always, verified(rule())]) == {always.item_id}
+
+
+def test_the_wilson_interval_is_wide_for_small_samples() -> None:
+    lo, hi = wilson(12, 15)
+    assert 0.54 < lo < 0.56 and 0.92 < hi < 0.94
 
 
 def test_partial_or_missing_dates_still_load() -> None:
@@ -308,3 +349,48 @@ def test_in_short_start_the_agent_gets_its_answer_from_the_row(tmp_path: Path) -
     pred = system(c)
     assert pred.error is None and pred.codes == {"GUEST"}
     assert "A: Outside guests: yes, friends." in scripts[0].prompts[-1]  # the row's answer, nothing more
+
+
+# ------------------------------------------------------------------ the president's answers
+
+
+def test_the_answer_bank_answers_by_point_and_stops_on_a_point_it_lacks(tmp_path: Path) -> None:
+    bank = AnswerBank(tmp_path / "answers.json", {"S01": {"venue": "Green Field", "poster-approval": "No posters"}})
+    c = case()
+    assert bank(c, "Where is it, and any posters?", ["venue", "poster-approval"]) == "Green Field No posters"
+    with pytest.raises(NeedsAnswer):
+        bank(c, "Will there be food?", ["has_catering"])
+    with pytest.raises(NeedsAnswer):  # a question naming no point is kept by its words
+        bank(c, "Anything else?", [])
+    bank.save()
+    again = AnswerBank.load(tmp_path / "answers.json")
+    assert set(again.pending["S01"]) == {"has_catering", "q: anything else?"}
+    assert again.answers["S01"]["venue"] == "Green Field"
+
+
+def test_a_blank_answer_is_not_an_answer_and_the_template_lists_every_point(tmp_path: Path) -> None:
+    bank = AnswerBank(tmp_path / "a.json")
+    bank.template([case()], askable_points([verified(rule())]))
+    assert {"venue", "audience", "estimated_budget"} <= set(bank.answers["S01"])
+    with pytest.raises(NeedsAnswer):
+        bank(case(), "Where?", ["venue"])
+
+
+def test_a_run_waiting_for_an_answer_is_not_scored_and_an_answered_one_goes_on(tmp_path: Path) -> None:
+    asks = step(Tool.ASK_USER, question="Which day is the run?")
+
+    def system(bank: AnswerBank) -> ClubOpsSystem:
+        return ClubOpsSystem(
+            lambda store, directory, _: Planner(Script(asks, *full_plan()), store, directory),
+            lambda _: KnowHowStore(),
+            lambda c: Directory(tmp_path / f"{c.case_id}-{len(bank.answers)}", "eval-club"),
+            answer=bank,
+        )
+
+    empty = AnswerBank(tmp_path / "a.json")
+    pred = system(empty)(case(text="Fun run on Green Field"))
+    assert pred.error == "needs_answer" and pred.codes == frozenset() and not pred.finished
+    assert list(empty.pending["S01"]) == ["q: which day is the run?"]
+
+    filled = AnswerBank(tmp_path / "b.json", {"S01": {"q: which day is the run?": "Saturday 25 October, 7am"}})
+    assert system(filled)(case(text="Fun run on Green Field")).error is None
