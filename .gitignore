@@ -36,3 +36,9 @@ output/
 
 # Runtime databases (the app writes here)
 data/app/
+
+# Local preparation artifacts and package-manager cache
+/tmp/
+/npm-cache/
+/c37-visual/
+/c39-visual/

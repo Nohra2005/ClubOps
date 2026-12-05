@@ -197,3 +197,13 @@ No entries yet — `capture`'s contract (`CaptureRequest`/`CaptureResult` in `sr
 ## 2026-12-05 - Freeze 4 Codex label review
 
 Codex re-derived the policy triggers and compared all ten scenarios with the key. The scored codes stay at 86. The rationale records three more debatable pairs, removes two unsupported security pairs from sensitivity analysis, and distinguishes the fundraising clearance from collaboration paperwork. No human reviewed the labels. The new rationale and protocol are recorded in the freeze hashes.
+
+## 2026-12-05 — Tatiana, with Claude (t/secondary-evals-2026-12-05, T-26)
+
+**Did:** ran three small live checks on Haiku 5.5 from Tatiana's PC and published the counts in `results/secondary-evals-2026-12-05.md`. Short notes were added to `results/secondary-capabilities.md` and `results/chatbot-evaluation.md`. (1) Learning: 10 new cases, because the frozen L01-L10 file was not found: 8 of 10 saved and answered, 0 of 10 known before teaching, $0.0071. (2) Scope labeller, run on a store copy: 28 of 30 agreement with the president's labels, against 16 of 30 for all-"event", $0.0017. (3) Plain-Haiku no-memory baseline on the frozen chatbot questions: 0 of 29 correct, $0.0028.
+
+**State:** the learning ratings and the baseline marks were filled by Claude Opus 5.5 at Tatiana's request; the results file says so. Private sheets stay in `data/private/` on Tatiana's PC.
+
+**Next:** capture (D1) was not run because the d1 files were not on the PC. No ten-question handover set was ever selected. Proposal drafts were dropped. Inbox and calendar are Joey's.
+
+**Open questions / blockers:** in the learning run, the two after-event cases were sent as source kind `retrospective` rather than `form`.

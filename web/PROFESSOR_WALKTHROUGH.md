@@ -2,7 +2,7 @@
 
 Welcome. This guide is the starting point for exploring ClubOps with the real Running Club. Your arranged Google account can choose President or Admin after sign-in. Choose President first for the Running Club review. Follow the connected workflow below or change the input at any step. Three short videos mark the beginning, middle and end; they guide the review, but the live app is the main experience.
 
-**Beginning video (2 min):** [Start here](VIDEO_LINK_START) | [How it works and design Q&A](HOW_IT_WORKS.md)
+**Beginning video (2 min):** [Start here](https://youtu.be/mE82OYmt1oA) | [How it works and design Q&A](HOW_IT_WORKS.md)
 
 | Need        | Details                                                                                                                             |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -35,7 +35,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 ### 00:00-00:02 - welcome video (2 minutes)
 
-- **2 min:** [watch the beginning video](VIDEO_LINK_START). If you already watched it, continue directly; do not watch twice. This file is the action guide named in that video.
+- **2 min:** [watch the beginning video](https://youtu.be/mE82OYmt1oA). If you already watched it, continue directly; do not watch twice. This file is the action guide named in that video.
 
 ### 00:02-00:08 - enter the Running Club (6 minutes)
 
@@ -88,7 +88,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 - **2 min:** open Proposal. Compare an answer from event details, an answer needing human checking and an unresolved field.
 - **3 min:** on your new event, open **Drafts > Instagram caption** and choose **Write draft** if it is not written yet. Read the first version, then choose **Rewrite**. In **What should change?**, try: `Make this more energetic, add a few running emojis and 3-5 relevant hashtags. Keep the date, time, location and other event facts unchanged. Do not invent a confirmed cafe or sponsor.` Click **Rewrite** and compare the wording and event facts. You can change the request freely. These buttons use AI; nothing is posted to Instagram. If generation fails, continue with the actual outcome visible.
-- **4 min:** install and try the form-filling extension in desktop Chrome. If already installed, skip installation and go straight to the form:
+- **4 min:** install and try the form-filling extension in desktop Chrome.
   1. In **Proposal > Fill the OSA form**, expand **Set up the extension preview for testing**. Choose **[Download the extension preview](https://clubops-aub-chris.swedencentral.cloudapp.azure.com/osa-extension-preview.zip)** and extract the ZIP into a folder.
   2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. Keep that folder while using the extension.
   3. Return to ClubOps and choose **Check installation** / **Check connection**. Keep the signed-in ClubOps tab open. Choose **Open OSA form for this event** and complete AUB sign-in yourself if prompted.
@@ -102,7 +102,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 ### 01:04-01:05:30 - midpoint video (90 seconds)
 
-- **90 sec:** [watch the middle video](VIDEO_LINK_MIDDLE). Keep the unanswered Chat question ready.
+- **90 sec:** [watch the middle video](https://youtu.be/3cnNpuV11HU). Keep the unanswered Chat question ready.
 
 ### 01:05:30-01:18 - teach, review and ask again (12.5 minutes)
 
@@ -117,7 +117,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 - **4 min:** open **Cabinet turnover** and the **Role reference** for President. Browse approved knowledge and its source links; use **Download text** if you want a copy. Look at the unfinished work and open questions shown, if any. If the reference is sparse, that reflects the club's current stored knowledge.
 - **4 min:** inspect an existing interview for your own officer entry, or use **Start handover** on your own entry if available. Read the questions and their explanations. This prepares the knowledge-transfer interview; it is separate from transferring the role. You may answer a question with a genuine club detail and use **Send answers**, then inspect the resulting candidate in Review. If you have no genuine answer, leave it unanswered; do not invent one for the demonstration. Do not start or answer another officer's interview.
-- **2 min:** return to the role reference and see how the sources, answers and remaining gaps support an incoming officer. **Stop before any actual role transfer:** do not use **Hand over now**, invite a successor, accept a succession invitation, choose **Leave** or **Hand over to ?**, or replace cabinet members. Completing succession can remove the outgoing officer's access and sign them out. You keep your President role throughout this walkthrough.
+- **2 min:** return to the role reference and see how the sources, answers and remaining gaps support an incoming officer. **Stop before any actual role transfer:** do not use **Hand over now**, invite a successor, accept a succession invitation, choose **Leave** or **Hand over to ...**, or replace cabinet members. Completing succession can remove the outgoing officer's access and sign them out. You keep your President role throughout this walkthrough. The full process was demonstrated during Saturday's demo.
 
 **Notice:** preparing questions and capturing reviewed knowledge helps preserve context before the cabinet changes. The actual access transfer is deliberately not exercised on the real Running Club during your review. Automated turnover scenarios are available in the repository's [local API tests](e2e/turnover-live.spec.ts); these use test fixtures rather than replacing the live cabinet.
 
@@ -132,8 +132,8 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
   The published selector expects desktop/phone cases. It uses synthetic local data and a scripted model, not the real club or Google. Do not disconnect production to simulate this failure.
 
-- **3 min:** inspect one denied action and its legitimate counterpart in the [security/recovery evidence](../results/recovery-security-verification.md), then open [monitoring](https://clubops-aub-chris.swedencentral.cloudapp.azure.com/monitoring/d/clubops-production) if viewer access was supplied. Check metric definitions, missing values and cost scope.
-- **2 min:** read the report's current evaluation summary and [limitations](../docs/limitations.md). Tatiana is completing the final comparison. Keep practice, scripted recovery, approved-store Chat and enriched-copy Chat results separate.
+- **3 min:** inspect one denied action and its legitimate counterpart in the [security/recovery evidence](../results/recovery-security-verification.md), then open [monitoring](https://clubops-aub-chris.swedencentral.cloudapp.azure.com/monitoring/d/clubops-production) if viewer access was supplied. Check metric definitions, missing values and cost scope. The [readable Grafana snapshot](evidence/operations-2026-12-04/operations-snapshot.pdf) is available alongside the live dashboard.
+- **2 min:** read the report's current evaluation summary and [limitations](../docs/limitations.md). The [current Freeze 4 protocol](../eval/heldout-v4-protocol.md) replaces Freeze 3; completed final results are not published in this edition. Keep practice, scripted recovery, approved-store Chat and enriched-copy Chat results separate.
 
 **Notice:** the recovery evidence shows a specific interrupted action and how the app checks saved state afterward. The security examples and limitations show what we tested and where uncertainty remains; they do not establish protection against every possible failure or attack.
 
@@ -144,7 +144,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 ### 01:58-02:00 - close and clean up (2 minutes)
 
-- **90 sec:** [watch the closing video](VIDEO_LINK_END).
+- **90 sec:** [watch the closing video](https://youtu.be/z_6Wg6FtEg0).
 - **30 sec:** note the IDs/titles of test records for cleanup and remove your provider key. If cleanup needs longer, use the remaining exploration time or send the record list to the team through the agreed private contact. Clean up only test records you created; do not delete existing club work.
 
 ## More detail
