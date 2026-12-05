@@ -125,7 +125,7 @@ test('C-53 stale approval is blocked and the current revision can be reviewed an
     await page.getByRole('button', { name: 'Load latest revision' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: current.title, exact: true })).toBeVisible();
-    await expect(page.locator('.page-heading')).toContainText(current.venue);
+    await expect(page.locator('.event-facts')).toContainText(current.venue);
     await expect(page.locator('.page-heading')).not.toContainText(/Revision \d/);
     const accepted = page.waitForResponse(
       (response) =>
