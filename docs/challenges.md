@@ -240,4 +240,4 @@ Labels, counts and responsive wrapping can change the size or position of a sele
 
 ## Evidence for the current workflow (G01)
 
-Published files do not give us the evidence G01 asks for. The answer-key and labelled-set counts we can cite are from different populations, their event dates are not published, and none measures returns, time or rework. The G01 pass used published files only: nobody was observed or contacted, and no private input or permission record was opened. Open: trace one authorized event from request to handover and count over a stated period ([G01](../TASKS.md#establish-the-comparison)).
+The [five case records](problem.md) mix recorded follow-up, planned changes and items with uncertain submission dates. The case trace identifies the timing the chat can establish. The representative count still requires a submission register and matching OSA correspondence, and completing the trace requires a handover record ([G01](../TASKS.md#establish-the-comparison)).

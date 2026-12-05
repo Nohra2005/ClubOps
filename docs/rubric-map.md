@@ -6,7 +6,7 @@ Last checked against the repository on 2026-12-05 (main `4c629316`). Kept curren
 | Brief requirement | Where | Status |
 |---|---|---|
 | **1. Idea, problem & agentic justification (20%)** | | |
-| Target user, current workflow, problem | README [The problem](../README.md#the-problem); the partial published-records account under G01 in [TASKS.md](../TASKS.md). `docs/problem.md` and `research/` do not exist | partial: no observed workflow, no interview notes, no event traced (G01 open). The ledger still marks the interview claims `needed` ([evidence.md](evidence.md)) |
+| Target user, current workflow, problem | [Current workflow evidence](problem.md), [evidence ledger](evidence.md), [G01](../TASKS.md#establish-the-comparison) | partial. Five dated cabinet records show delays and follow-up, including 11 calendar days to submission and three post-submission items in the detailed case. Dated handover, confirmed returns and a representative filing-period denominator are outstanding. |
 | Why agentic; what stays deterministic or human | [architecture.md](architecture.md) (three kinds of component), [capabilities.md](capabilities.md) | in place |
 | Agentic vs simpler baselines (ablation) | `scripts/eval_plans.py` runs the `checklist`, `plain`, `rulebook` and `clubops` systems ([eval/final-thresholds.md](../eval/final-thresholds.md)) | partial: the final run was done on 2026-12-05, but no comparison is published in `results/` and G02 is blocked ([record](handoff/g02-verification.md)), G03 open. Do not cite final-evaluation numbers until they are published |
 | **2. Agent performance & evaluation (20%)** | | |

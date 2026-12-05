@@ -145,7 +145,7 @@ The brief asks for "evidence of use", not tool logos: a few practices done in de
 
 | The brief asks | Where we answer it |
 |---|---|
-| Problem before technology; real user; current workflow | `docs/problem.md`, interview notes (T-29) |
+| Problem before technology; real user; current workflow | [Current workflow evidence](problem.md), interview claims tracked in the [evidence ledger](evidence.md) (T-29) |
 | What stays deterministic or human-controlled | `docs/architecture.md`; approval gate; plain-code rule check and safety rules (C-29) |
 | At least one real-world constraint, evaluated | Cost (4-model trial, then cost per plan with the chosen model) and human approval (T-26) |
 | Tests beyond the happy path: invalid, ambiguous, tool failure, malformed, rate limit, malicious, unauthorized | `docs/failure-matrix.md` + tests; red-team set (J-13) |
