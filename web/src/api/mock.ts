@@ -685,8 +685,6 @@ export function createMockTransport(
       result = draft;
     } else if (/^\/events\/[^/]+\/after-event$/.test(path) && method === 'POST') {
       const event = findEvent(data, path.split('/')[2]);
-      if (event.fields.date > DEMO_TODAY)
-        throw new ApiError('The after-event form opens on the event date.', 409);
       const answers = body.answers as Record<string, string>;
       if (!answers || !/^\d+$/.test(answers.attendance ?? ''))
         throw new ApiError('Enter the number of people who attended.', 422);

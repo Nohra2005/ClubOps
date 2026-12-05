@@ -213,6 +213,13 @@ The free fetch command uses the same Gmail service as the app. Run it with the s
 
 Verifying each officer's forwarding address exists only in the demo (F-698). On the live app, OSA mail reaches ClubOps through the connected Gmail inbox or a pasted Manual email note; there is no per-officer forwarding check.
 
+### Inbox list (D-410)
+
+- New mail shows up within about 30 seconds only while someone has the Inbox page open (or after the daily 07:00 check). There is no Gmail push.
+- Mail sent to the ClubOps address without a club tag is counted by the fetch but never listed, so it does not appear as "Not club mail".
+- Order is by Gmail id (newest first), not by a stored time, because skipped mail has no stored time. Skipped mail shows no date.
+- The "new email read" notice appears only while the page is open; it is not sent by e-mail or push.
+
 ## Original files and club logos (J-31)
 
 New originals are retained privately in the club's library, up to 10 MB per file. Uploads made before this
@@ -250,6 +257,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 - A task holds a task label, not a role: two roles with the same label are one choice.
 - Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394; old ones are removed by the clean-up, D-400).
 - A task added after the event was closed with the after-event form stays in ClubOps only.
+- The after-event form and impact report are open before the event date (F-728). Sending the form closes the event, so send it only once the event has happened; until then, edit the impact report draft instead.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
 - Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
 - Marking a planner task not needed, restoring it or approving again rewrites the event's whole calendar, which also removes late-task notes already sent (found during J-32, unchanged by it).
@@ -322,3 +330,7 @@ appear under that member, not under their own name. It is a host setting for the
 ### Updating saved event dates
 
 A reschedule reuses the saved rule and habit choices. The plan flags overdue approvals and verdicts that explicitly cite a changed start or end. Free-text policy conditions can still need review if the saved verdict did not identify the date dependency. When the original habit is unavailable, its saved deadline moves by the event-day difference.
+
+## One e-mail, one club (D-412)
+
+An e-mail can be on only one club's cabinet list. Adding someone already on another club's list is refused with a clear message, so a person in two clubs needs a second e-mail. Dashboard spec: the admin should be able to see which club holds an e-mail and move or release it.

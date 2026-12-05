@@ -166,6 +166,7 @@ MUTATING: dict[tuple[str, str], str] = {
 READS = {
     ("GET", "/api/inbox"): perms.INBOX,
     ("GET", "/api/inbox/skipped"): perms.INBOX,
+    ("GET", "/api/inbox/read"): perms.INBOX,
     ("GET", "/api/chat/threads"): perms.CHAT,
     ("GET", "/api/chat/threads/{thread_id}"): perms.CHAT,
 }

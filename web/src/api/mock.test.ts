@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiClient } from './client';
 import { createMockTransport, type StorageLike } from './mock';
+import { DEMO_TODAY } from './fixtures';
 import { unfilledFields } from './types';
 
 let storage: StorageLike;
@@ -17,6 +18,13 @@ const client = (club = 'running-club', role = 'president' as const) =>
   new ApiClient(createMockTransport(storage, { club, role }, { delay: 0 }), 'demo');
 
 describe('synthetic API safety boundaries', () => {
+  it('F-728: the after-event form and impact report work before the event date', async () => {
+    const api = client();
+    const future = (await api.events()).find((e) => e.start.slice(0, 10) > DEMO_TODAY);
+    expect(future).toBeTruthy();
+    const result = await api.afterEvent(future!.event_id, { attendance: '12' });
+    expect(result.draft.type).toBe('impact_report');
+  });
   it('lists late tasks with owner, event and days late, most late first (D-282)', async () => {
     const late = await client().lateTasks();
     expect(late.length).toBeGreaterThan(0);
