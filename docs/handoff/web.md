@@ -1803,3 +1803,12 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** No login as Ammar, permission change or new screenshot claimed. Existing live screenshots remain useful. Chooser and admin overview are identified as optional additional capture targets from a legitimate dual-role session.
 
 **Next:** Complete external videos and integrate Tatiana's final evaluation.
+
+
+## 2026-12-05 - Christophe (C-30/C-53 welcome video and timed bullets)
+
+**Did:** Rewrote first video to explicitly direct Ammar to web/PROFESSOR_WALKTHROUGH.md. README starts with the video, links the guide and describes the project without duplicate login steps. Guide now allocates suggested time to each action, including an unknown-detail challenge, source checking, single-variable event revision, before/after learning, recovery/security evidence and 18 free minutes with optional Admin exploration. Midpoint remains at 64 minutes.
+
+**State:** 13 consecutive time blocks checked to total 120 minutes; links resolve except explicit unpublished video URLs. Formatting, whitespace and task/log checks pass. No application code or report PDF changed; full passing baseline checks remain applicable with fresh CI for the documentation head.
+
+**Next:** Record the updated first script, publish three video URLs, confirm example event/contact and integrate Tatiana's evaluation.

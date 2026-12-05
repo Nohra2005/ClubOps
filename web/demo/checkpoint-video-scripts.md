@@ -2,19 +2,21 @@
 
 The professor's live walkthrough has exactly three short videos: beginning, middle and end. These recordings guide the live review; they are not backups or substitutes for it. Narration below is word-for-word. Screen directions and speaker suggestions are not spoken.
 
-## Beginning — 2 minutes
+## Beginning - about 2 minutes
 
-**Screen:** Start on the walkthrough title, then show the live Running Club Events page. Keep the Settings key panel out of view. **Suggested speaker:** Christophe, who owns the web walkthrough.
+**Screen:** Start at the top of the repository README beside the welcome-video link. Open `web/PROFESSOR_WALKTHROUGH.md`, point to its timed bullets, then show the live Running Club Events page. Never show a key. **Suggested speaker:** Christophe.
 
-“Welcome to ClubOps. We built it for the practical work of an AUB student club: planning events, checking what the club already knows, and preparing the information people need for approvals and communication.
+"Hello Ammar, welcome to ClubOps. We built this around a problem we know from student-club work: preparing events means finding the right rules, chasing missing details, writing paperwork, and keeping the knowledge that would otherwise leave with the outgoing cabinet.
 
-Your Gmail is already arranged for access. After Google sign-in, choose President for the real Running Club workspace. Later you can sign out, sign in again and choose Admin to explore the platform-owner view. The guide below this video is your route through the next two hours. It begins with a finished event, follows one question through planning and paperwork, then returns to that question after you decide whether to teach the club something. You can change the example or your input at any step.
+ClubOps brings those pieces into one workspace. You will use the real Running Club, with the knowledge it has today. It is useful but incomplete, and you will see both what it can prepare and where a person still needs to check or contribute information.
 
-Before using Chat, planning or teaching, add your own OpenRouter key in Settings, using the short instructions in the guide. The session has three videos: this introduction, one checkpoint before the teaching step, and a short closing reflection. The rest is yours to explore in the live app.
+After this video, open the file called PROFESSOR_WALKTHROUGH.md inside the web folder. There is a direct link immediately below this video in the README. Keep that guide open beside the app. It tells you what to try, gives suggested minutes for each bullet, and explains what to inspect. The README itself describes the project; the separate guide is your route through the two hours.
 
-You can inspect and change the Running Club records. If you approve a plan, it can write tasks to the club’s shared calendar; the guide explains that choice. Please do not submit the real OSA form. You can inspect its populated fields and then close it.
+Your Gmail is already arranged for access. Sign in with Google and choose President first. The guide then explains where to put your OpenRouter key. Later, you can sign in again and choose Admin.
 
-Let’s start with a finished event and trace where its information came from.”
+Start with an existing event, ask Chat some questions, then plan your own event. Change our suggestions freely. Try the challenges: leave something unknown, change an important event detail, and check the agent's sources and saved result. Keep a question it could not answer for the learning exercise after video two.
+
+Please inspect the real OSA form without submitting it. Calendar changes are optional and explained in the guide. Let's begin."
 
 ## Middle — about 90 seconds
 

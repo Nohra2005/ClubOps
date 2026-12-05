@@ -679,6 +679,7 @@ Reference documents:
 - Done when: Joey sets the project up from the README alone; report sections handed to Tatiana.
 
 ### C-30 Make the repo easy to grade (was T-34)
+- Progress (2026-12-05, video entry): README now opens with the welcome video and project description. The first script explicitly names web/PROFESSOR_WALKTHROUGH.md; that separate guide has timed bullets and agent challenges across 13 consecutive blocks totaling 120 minutes. Recording/media URLs remain pending.
 - Progress (2026-12-05, reviewer access): Christophe confirmed Ammar is already allowlisted and sees the President/Admin choice. Checked RoleChoice and Google sign-in landing flow; updated reviewer instructions, scripts and report. No independent Ammar login or chooser screenshot claimed.
 - Progress (2026-12-05, report development): Two lower-cost agents drafted the connected event story, agent-vs-checklist rationale, failure/fix/retest narrative, reviewed-knowledge adoption scenario and operating runbook. Product/engineering includes are separated from the evaluation include; Tatiana is completing final evaluation. Parent integrates, compiles and verifies the report without inventing final outcomes.
 - Progress (2026-12-05, live evidence): Captured existing authenticated production screens, retained originals privately and added five public privacy-reviewed crops with hashes/crop/redaction provenance. Selected source/proposal/Review figures are appended to the compiled 13-page LaTeX report. No action outcome, deployed revision or semantic quality is inferred from screenshots.

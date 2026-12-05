@@ -19,3 +19,7 @@ The team's 10-minute course presentation is **completed**; it is not part of thi
 ## Additional screenshots worth collecting
 
 The current live gallery covers source provenance, Review, proposals, tasks and key setup. Two additional images would add value: the President/Admin sign-in chooser and the Admin overview. Capture them from a legitimately authenticated dual-role session and label the account/mode appropriately. Do not imitate Ammar, forge the chooser response, or publish personal/admin records. The chooser itself is implemented in `web/src/components/RoleChoice.tsx`, invoked by the Google sign-in callback through `signInAndLand`. A screenshot of those screens has not yet been captured in the production evidence set.
+
+## Publication layout
+
+Put the beginning video first in the root README, followed by a direct link labelled `web/PROFESSOR_WALKTHROUGH.md`. The README describes the project and links supporting materials; it does not duplicate sign-in or walkthrough steps. The separate guide contains every timed action, expected observation and agent challenge. Replace `VIDEO_LINK_START` in both README and guide with the same URL when published. The first script explicitly names that file.

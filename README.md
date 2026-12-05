@@ -1,20 +1,15 @@
 # ClubOps
 
+**[Watch the welcome video - about 2 minutes](VIDEO_LINK_START)**
+
+Then open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR_WALKTHROUGH.md)** beside the [live app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com). The guide contains all sign-in steps, suggested inputs, challenges and time allocations; this README describes the project.
+
+[Report PDF](web/report/submission/report.pdf) | [LaTeX and build instructions](web/report/submission/README.md) | [Evidence index](web/GRADING_GUIDE.md) | [Live screenshots](web/evidence/live-2026-12-05/README.md)
+
 **Sourced event preparation and reviewed club knowledge for student-club cabinets.**
 
 EECE 503P / 798S, Agentic Systems - American University of Beirut - Fall 2026
 Tatiana Nohra - Christophe El Chabab - Joey Saade
-
-## Start the review
-
-1. Open the [two-hour guided review](web/PROFESSOR_WALKTHROUGH.md). Three short videos introduce the beginning, midpoint and conclusion; the written checkpoints guide the app activities.
-2. Sign in to the [hosted ClubOps app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com) using the Google account arranged with the team. The review uses the **Running Club**. Ammar's Gmail is already on Google's test-user list and configured for both views. At **Test as president or as admin?**, choose **President** first. Choose **Admin** on a later sign-in to inspect platform management; switching requires signing out and back in.
-3. Before planning, Chat or learning, open **Settings - AI provider key**, paste your OpenRouter key and choose **Save and check key**. The course key was scheduled to stop on 5 December at noon. Never put a key in this repository. Remove your saved key after the review.
-4. Read the [submission report (PDF)](web/report/submission/report.pdf), its [LaTeX source and build instructions](web/report/submission/README.md), and the [evidence and reproduction index](web/GRADING_GUIDE.md).
-
-Video URLs, contact details and the selected example events still need the team's final publication check in the [preparation checklist](web/WALKTHROUGH_PREP.md). The written route is available now. The ten-minute presentation has been delivered; the two-hour review is a separate activity.
-
-The [dated live screenshot gallery](web/evidence/live-2026-12-05/README.md) documents authenticated interface observations. Selected privacy-reviewed images are included in the report appendix.
 
 ## What problem it addresses
 
