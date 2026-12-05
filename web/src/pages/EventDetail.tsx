@@ -11,7 +11,6 @@ import {
   Download,
   FileSpreadsheet,
   Edit3,
-  LockKeyhole,
   MapPin,
   MessageCircle,
   Plus,
@@ -45,7 +44,6 @@ import { Feedback } from '../components/Feedback';
 import {
   PageHeading,
   ApproveBar,
-  EmptyState,
   ErrorNotice,
   FilterTabs,
   Modal,
@@ -461,18 +459,6 @@ function AfterEvent({ event, onSaved }: { event: EventData; onSaved: () => void 
       remember: '',
     },
   );
-  if (event.fields.date > (api.mode === 'demo' ? DEMO_TODAY : todayInBeirut()))
-    return (
-      <EmptyState
-        title="The story isn't finished yet."
-        description={`The after-event form opens on ${formatDate(event.fields.date)}. Come back to keep the lessons once the event is over.`}
-        action={
-          <span className="locked-note">
-            <LockKeyhole size={14} /> Available after the event
-          </span>
-        }
-      />
-    );
   async function submit(e: FormEvent) {
     e.preventDefault();
     const result = await action.run(() => api.afterEvent(event.event_id, answers));

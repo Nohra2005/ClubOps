@@ -2467,13 +2467,6 @@ kbd {
 .impact-draft {
   margin-top: 35px;
 }
-.locked-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--muted);
-}
 .notice p {
   margin: 5px 0 12px;
 }

@@ -257,6 +257,7 @@ Weekly repeats remain independent events: edit/cancel each occurrence separately
 - A task holds a task label, not a role: two roles with the same label are one choice.
 - Changing a task's owner or ticking it done does not update a calendar entry already sent. Restoring a done task puts its entry back (reminder entries are switched off, D-394; old ones are removed by the clean-up, D-400).
 - A task added after the event was closed with the after-event form stays in ClubOps only.
+- The after-event form and impact report are open before the event date (F-728). Sending the form closes the event, so send it only once the event has happened; until then, edit the impact report draft instead.
 - Calendar entries sent before J-32 keep their old titles until the event's calendar is written again.
 - Weekly repeats (F-660) are chosen when approving: the later weeks are copies of the first run's approved plan, one week apart. Changing the first run afterwards does not change them, and a member's own tasks and the drafts stay with the first run. The demo workspace does not offer repeats.
 - Marking a planner task not needed, restoring it or approving again rewrites the event's whole calendar, which also removes late-task notes already sent (found during J-32, unchanged by it).
