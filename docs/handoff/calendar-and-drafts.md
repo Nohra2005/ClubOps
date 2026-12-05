@@ -744,3 +744,13 @@ The Windows test harness uses Git Bash with LF shell scripts and keeps the real 
 ## 2026-12-05 - Shared grading plan
 
 Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluation dependency is verifying the freeze in G02. Completion evidence and contributor credit belong on each finished row.
+
+## 2026-12-05 - G02 freeze preflight
+
+**Did:** Verified the public freeze hashes and case draw, reviewed runner inputs and limits, and published the [G02 verification record](g02-verification.md).
+
+**State:** G02 remains open and G03 is no-go. The public protocol checks passed. The local check found none of the named private inputs.
+
+**Next:** Ask the authorized evaluation custodian for the sanitized input and original-attempt receipt described in the record.
+
+**Open questions / blockers:** Verify the original run configuration, earlier-event memory, exact 25-rule baseline and full attempt ledger. Preserve the frozen failures and identify post-fix reruns by revision.
