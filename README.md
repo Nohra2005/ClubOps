@@ -8,7 +8,7 @@ Tatiana Nohra - Christophe El Chabab - Joey Saade
 ## Start the review
 
 1. Open the [two-hour guided review](web/PROFESSOR_WALKTHROUGH.md). Three short videos introduce the beginning, midpoint and conclusion; the written checkpoints guide the app activities.
-2. Sign in to the [hosted ClubOps app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com) using the Google account arranged with the team. The review uses the **Running Club**. If offered a platform/cabinet choice, choose the club workspace.
+2. Sign in to the [hosted ClubOps app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com) using the Google account arranged with the team. The review uses the **Running Club**. Ammar's Gmail is already on Google's test-user list and configured for both views. At **Test as president or as admin?**, choose **President** first. Choose **Admin** on a later sign-in to inspect platform management; switching requires signing out and back in.
 3. Before planning, Chat or learning, open **Settings - AI provider key**, paste your OpenRouter key and choose **Save and check key**. The course key was scheduled to stop on 5 December at noon. Never put a key in this repository. Remove your saved key after the review.
 4. Read the [submission report (PDF)](web/report/submission/report.pdf), its [LaTeX source and build instructions](web/report/submission/README.md), and the [evidence and reproduction index](web/GRADING_GUIDE.md).
 

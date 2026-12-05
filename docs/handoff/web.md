@@ -1794,3 +1794,12 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Next:** Tatiana integrates verified final results, then update the abstract, limitations, conclusion and README together. External video/contact/example publication is still pending.
 
 **Validation:** Integrated report compiles to 17 pages. All rendered pages were inspected; final adoption-table/Review placement was rechecked after removing an extra float page. No unresolved citations, missing includes or overfull lines; two harmless underfull table/paragraph warnings. Task validation, failure/log checks, formatting and diff whitespace pass. Product code is unchanged from the full 1,757-test passing baseline. PR #449 remains the submission-package PR and requires fresh head CI.
+
+
+## 2026-12-05 - Christophe (C-30 reviewer role choice)
+
+**Did:** Incorporated Christophe's confirmation that Ammar's Gmail is already a Google test user and has both President and Admin views. Checked RoleChoice.tsx, GoogleSignIn.tsx and signInAndLand: choose President for /events, Admin for /admin, switch through a new sign-in. Updated walkthrough, README, short script, preparation checklist and report access row. Admin exploration fits within the existing free-exploration budget.
+
+**State:** No login as Ammar, permission change or new screenshot claimed. Existing live screenshots remain useful. Chooser and admin overview are identified as optional additional capture targets from a legitimate dual-role session.
+
+**Next:** Complete external videos and integrate Tatiana's final evaluation.

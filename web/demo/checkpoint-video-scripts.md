@@ -8,7 +8,7 @@ The professor's live walkthrough has exactly three short videos: beginning, midd
 
 “Welcome to ClubOps. We built it for the practical work of an AUB student club: planning events, checking what the club already knows, and preparing the information people need for approvals and communication.
 
-You are using the real Running Club workspace as its president. The guide below this video is your route through the next two hours. It begins with a finished event, follows one question through planning and paperwork, then returns to that question after you decide whether to teach the club something. You can change the example or your input at any step.
+Your Gmail is already arranged for access. After Google sign-in, choose President for the real Running Club workspace. Later you can sign out, sign in again and choose Admin to explore the platform-owner view. The guide below this video is your route through the next two hours. It begins with a finished event, follows one question through planning and paperwork, then returns to that question after you decide whether to teach the club something. You can change the example or your input at any step.
 
 Before using Chat, planning or teaching, add your own OpenRouter key in Settings, using the short instructions in the guide. The session has three videos: this introduction, one checkpoint before the teaching step, and a short closing reflection. The rest is yours to explore in the live app.
 

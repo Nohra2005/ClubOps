@@ -1,16 +1,20 @@
 # ClubOps: two-hour professor walkthrough
 
-Welcome. This guide is the starting point for exploring ClubOps with the real Running Club. You are signed in as its president with access to its records. Follow the connected workflow below or change the input at any step. Three short videos mark the beginning, middle and end; they guide the review, but the live app is the main experience.
+Welcome. This guide is the starting point for exploring ClubOps with the real Running Club. Your arranged Google account can choose President or Admin after sign-in. Choose President first for the Running Club review. Follow the connected workflow below or change the input at any step. Three short videos mark the beginning, middle and end; they guide the review, but the live app is the main experience.
 
 **Beginning video (2 min):** [Start here](VIDEO_LINK_START)
 
-| Need        | Details                                                                                                                     |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| App         | https://clubops-aub-chris.swedencentral.cloudapp.azure.com                                                                  |
-| Sign in     | Continue with Google using the Gmail address you gave us; choose the Running Club.                                          |
-| AI provider | Before planning, open **Settings → AI provider key**, paste your own live OpenRouter key and choose **Save and check key**. |
-| Help        | CONTACT_NAME · CONTACT_PHONE · CONTACT_EMAIL · REVIEW_WINDOW                                                                |
-| Evidence    | [Grading guide](GRADING_GUIDE.md) · [Final report](report/submission/report.pdf) · [Repository](../README.md)               |
+| Need        | Details                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| App         | https://clubops-aub-chris.swedencentral.cloudapp.azure.com                                                                          |
+| Sign in     | Your Gmail is already registered with Google test users. Continue with Google, then choose **President** at the role-choice prompt. |
+| AI provider | Before planning, open **Settings → AI provider key**, paste your own live OpenRouter key and choose **Save and check key**.         |
+| Help        | CONTACT_NAME · CONTACT_PHONE · CONTACT_EMAIL · REVIEW_WINDOW                                                                        |
+| Evidence    | [Grading guide](GRADING_GUIDE.md) · [Final report](report/submission/report.pdf) · [Repository](../README.md)                       |
+
+## Your sign-in choice
+
+Ammar, your Gmail is already configured for this review. After Google sign-in, ClubOps asks **Test as president or as admin?** Choose **President** to enter the Running Club workspace and follow the route below. **Admin** opens the separate platform-management workspace. To switch later, sign out and sign in again; the chooser is part of sign-in, not a separate public page. No second account is needed. This setup is confirmed by the team; the instructions were checked against the frontend flow, not by signing in as you.
 
 ## Before you begin
 
@@ -88,7 +92,7 @@ For trust and evaluation details, use the linked evidence rather than relying on
 
 ### 6. Your time and close
 
-Use 18 minutes to try another event, ask a difficult question, inspect a source, or explore another workflow. The sample inputs are optional; you can change the content at every step. Before leaving, cancel or delete any test event you no longer want. If you approved a plan that wrote to the shared calendar, canceling the event removes its calendar entries.
+Use 18 minutes to try another event, ask a difficult question, inspect a source, or explore another workflow. You can use about five of these minutes to sign out, sign in again and choose **Admin**. Inspect Overview, Requests, Clubs, Platform and Activity to see the platform-owner side; sign out and choose **President** again to return to club work. The sample inputs are optional; you can change the content at every step. Before leaving, cancel or delete any test event you no longer want. If you approved a plan that wrote to the shared calendar, canceling the event removes its calendar entries.
 
 **End video (~90 sec):** [Close here](VIDEO_LINK_END)
 
