@@ -293,6 +293,9 @@ function HttpInbox() {
           </div>
         </Resource>
         <div className="mail-links">
+          <Link className="button" to="/settings#inbox">
+            Manual email notes
+          </Link>
           <Link className="button" to="/review">
             Open Review
           </Link>
