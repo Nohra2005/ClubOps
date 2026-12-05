@@ -743,7 +743,7 @@ The Windows test harness uses Git Bash with LF shell scripts and keeps the real 
 
 ## 2026-12-05 - Shared grading plan
 
-Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluation dependency is verifying the freeze in G02. Completion evidence and contributor credit belong on each finished row.
+Added the unassigned G01â€“G12 checklist to TASKS.md for review. The first evaluation dependency is verifying the freeze in G02. Completion evidence and contributor credit belong on each finished row.
 
 ## 2026-12-05 - Joey G08 secondary capability evidence
 
