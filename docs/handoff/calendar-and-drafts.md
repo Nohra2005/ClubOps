@@ -754,3 +754,14 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 **Next:** Use the claim limits when reconciling report headlines in G10.
 
 **Open questions / blockers:** None for G08. Outcome measurements absent from the repository are identified in the assessment.
+
+
+## 2026-12-05 - Joey G07 recovery and security evidence
+
+**Did:** Verified the published recovery receipts, revision pairs and security denominators. Linked them in the [assessment](../../results/recovery-security-verification.md) and completed the G07 row.
+
+**State:** Rebuilt the 491-attempt summary in memory and ran four focused API regressions. Documentation ready for review.
+
+**Next:** Carry the operating conditions and incomplete-run counts into the G10 report.
+
+**Open questions / blockers:** Private security traces and live recovery cost were outside this verification.
