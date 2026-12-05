@@ -190,6 +190,10 @@ class KnowHowStore:
     def auto_apply(self, proposal_id: str, club_id: ClubId, now: datetime) -> KnowHowItem | None:
         """Apply one queued proposal from trusted OSA mail without a click (D-138), or leave it for a person.
 
+        No route calls this since D-235: a forward's OSA sender is typed text nothing can verify, so every mail fact
+        waits in Review (F-472). It stays for a future source whose origin is proven, and its tests keep the rules
+        for facts code already added (F-265).
+
         Returns the committed fact, or ``None`` when the proposal is not eligible or no longer fits the store
         (it then stays in Review). The old version stays in history, so Undo can bring it back."""
         queued = self.backend.pending_all().get(proposal_id)

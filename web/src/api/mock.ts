@@ -651,7 +651,12 @@ export function createMockTransport(
       data.events = data.events.filter((e) => e.event_id !== event.event_id);
     } else if (/^\/events\/[^/]+\/approve-plan$/.test(path) && method === 'POST') {
       const event = findEvent(data, path.split('/')[2]);
-      if (event.plan_outdated || event.revision !== body.revision || event.status !== 'planned')
+      if (
+        event.plan_outdated ||
+        event.revision !== body.revision ||
+        event.status !== 'planned' ||
+        (event.plan_sha256 && body.plan_sha256 !== event.plan_sha256)
+      )
         throw new ApiError('This plan changed. Rebuild and review it before approving.', 409);
       if (unfilledFields(event.fields).length)
         throw new ApiError('Fill every event detail before approving.', 422);
@@ -952,6 +957,10 @@ export function createMockTransport(
       const store = loadThreads();
       const found = findThread(store, path.split('/')[3]);
       storage.setItem(threadsKey, JSON.stringify(store.filter((t) => t !== found)));
+    } else if (path === '/review/deadlines' && method === 'GET') {
+      result = []; // the demo reads no OSA mail, so no deadline waits (D-236)
+    } else if (/^\/review\/deadlines\/[^/]+$/.test(path) && method === 'POST') {
+      throw new ApiError('No deadline with this id waits for your club.', 404);
     } else if (path === '/review' && method === 'GET') {
       const filter = url.searchParams.get('filter');
       result =

@@ -50,7 +50,9 @@ def planned(c: TestClient, scripts: Scripts, *, approve: bool) -> str:
     event_id = str(c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"])
     if approve:
         revision = base.revision(c, event_id)
-        reply = c.post(f"/api/events/{event_id}/approve-plan", json={"revision": revision}, headers=HEADERS)
+        reply = c.post(
+            f"/api/events/{event_id}/approve-plan", json=base.approval(c, event_id, revision), headers=HEADERS
+        )
         assert reply.status_code == 200, reply.text
     return event_id
 

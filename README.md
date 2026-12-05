@@ -20,7 +20,7 @@ Cabinet members prepare events from policies, past records and the experience of
 The app combines:
 
 - **An event-planning agent:** selects tools, checks sourced requirements, asks questions and produces tasks and draft material.
-- **Human control:** people review and approve plans; content from ordinary teaching and document learning becomes proposals for Review. Trusted OSA-source handling has a separately documented exception.
+- **Human control:** approving a plan requires the `plan_sha256` of the tasks shown. Facts and dated deadlines from OSA mail wait for approval in Review, including mail read by the daily job. [Calendar updates and approval limits](docs/limitations.md#human-control).
 - **Club knowledge and Chat:** approved sources support club-specific answers; missing knowledge remains a limitation. Conversation and event-context replies have different evidence conditions from the older strict chatbot evaluation.
 - **Continuity:** role references, handover interviews, unfinished work and new-club setup.
 - **Operations:** local calendar/task state, configured Google integrations, usage reporting, monitoring and recovery controls.

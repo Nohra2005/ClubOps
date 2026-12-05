@@ -26,7 +26,8 @@ test('requires human detail confirmation and pauses for an agent question', asyn
   await page.getByPlaceholder('Your answer').fill('No');
   await page.getByRole('button', { name: 'Answer and continue' }).click();
   await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeVisible();
-  // F-645: a detail still open (sponsors) opens the box; one save rebuilds and approves.
+  // F-645: a detail still open (sponsors) opens the box; the save rebuilds the plan, which then opens for an
+  // ordinary Approve click: a rebuilt plan is never approved for the person (D-237).
   await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
   const box = page.getByRole('dialog', { name: 'Fill in every detail to approve' });
   await box.getByRole('button', { name: 'Save and approve', exact: true }).click();
@@ -36,9 +37,14 @@ test('requires human detail confirmation and pauses for an agent question', asyn
   );
   await box.getByRole('combobox', { name: /sponsors/ }).selectOption('no');
   await box.getByRole('button', { name: 'Save and approve', exact: true }).click();
-  await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible({
+  await expect(
+    page.getByText('Plan rebuilt with your details. Check it, then approve it.'),
+  ).toBeVisible({
     timeout: 15_000,
   });
+  await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
+  await expect(page.getByText('Approved by Alex Morgan', { exact: true })).toBeVisible();
   // C-73: the announcement fades away or closes; only a plain line in the event facts stays.
   await expect(page.locator('.approve-bar')).toHaveCount(0);
   await expect(page.locator('.toast')).toHaveCSS('animation-name', /toast-life|none/);

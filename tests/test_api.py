@@ -163,6 +163,17 @@ def revision(c: TestClient, event_id: str) -> int:
     return int(c.get(f"/api/events/{event_id}").json()["revision"])
 
 
+def approval(c: TestClient, event_id: str, revision: int | None = None, **extra: Any) -> dict[str, Any]:
+    """What the approver's screen sends: the revision (by default the current one) and the `plan_sha256` of the plan
+    as shown now (D-234). An outdated plan shows no hash; any well-formed one then gets the revision's 409."""
+    shown = c.get(f"/api/events/{event_id}").json()
+    return {
+        "revision": shown["revision"] if revision is None else revision,
+        "plan_sha256": shown.get("plan_sha256") or "0" * 64,
+        **extra,
+    }
+
+
 # -------------------------------------------------------------- sign-in
 
 
@@ -221,12 +232,15 @@ def test_plan_then_approve_sends_the_tasks_to_the_calendar(client: TestClient, s
     assert task["due"] == "2026-11-06" and task["source"]["item_id"] == "kh-aub-proposal"
 
     assert (
-        client.post(f"/api/events/{event_id}/approve-plan", json={"revision": 99}, headers=HEADERS).status_code == 409
+        client.post(
+            f"/api/events/{event_id}/approve-plan", json=approval(client, event_id, 99), headers=HEADERS
+        ).status_code
+        == 409
     )
     # F-592: a rule left open is a plan note, not a blocker; the old "Before you approve" box is gone
     assert detail["plan_notes"] and "before_approval" not in detail
     approved = client.post(
-        f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
+        f"/api/events/{event_id}/approve-plan", json=approval(client, event_id, detail["revision"]), headers=HEADERS
     )
     assert approved.status_code == 200 and approved.json()["status"] == "approved"
     november = client.get("/api/calendar?month=2026-11").json()["items"]
@@ -242,7 +256,9 @@ def test_renaming_and_rescheduling_an_approved_event_updates_the_existing_calend
     event_id = client.get(f"/api/runs/{run_id}").json()["event_id"]
     url = f"/api/events/{event_id}"
     detail = client.get(url).json()
-    before = client.post(f"{url}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS).json()
+    before = client.post(
+        f"{url}/approve-plan", json=approval(client, event_id, detail["revision"]), headers=HEADERS
+    ).json()
 
     renamed = client.patch(url, json={"fields": {"title": "Evening Club Run"}}, headers=HEADERS).json()
     assert renamed["status"] == "approved" and not renamed["plan_outdated"]
@@ -310,7 +326,9 @@ def test_editing_the_event_makes_the_plan_outdated(client: TestClient, scripts: 
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     edited = client.patch(f"/api/events/{event_id}", json={"fields": {"has_prizes": "yes"}}, headers=HEADERS).json()
     assert edited["plan_outdated"] and edited["fields"]["has_prizes"] == "yes"
-    r = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": edited["revision"]}, headers=HEADERS)
+    r = client.post(
+        f"/api/events/{event_id}/approve-plan", json=approval(client, event_id, edited["revision"]), headers=HEADERS
+    )
     assert r.status_code == 409  # the plan is for the old details
 
 
@@ -320,11 +338,12 @@ def test_approve_needs_every_edit_box_field_filled(client: TestClient, scripts: 
     sign_in(client)
     open_facts = FACTS.model_copy(update={"estimated_budget": None, "has_prizes": None})
     run = client.get(f"/api/runs/{plan(client, scripts, [step(Tool.UPDATE_EVENT, facts=open_facts), *PLAN[1:]])}")
-    url = f"/api/events/{run.json()['event_id']}"
+    event_id = run.json()["event_id"]
+    url = f"/api/events/{event_id}"
     detail = client.get(url).json()
     # no partner clubs recorded reads as none, as the rules read it: a default to check, never "Missing"
     assert detail["fields"]["partner_clubs"] == "None" and detail["origins"]["partner_clubs"]["origin"] == "default"
-    r = client.post(f"{url}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS)
+    r = client.post(f"{url}/approve-plan", json=approval(client, event_id, detail["revision"]), headers=HEADERS)
     assert r.status_code == 422 and r.json()["detail"].endswith("Still open: budget, prizes.")
     filled = {"budget": "0", "has_prizes": "no", "partner_clubs": "none"}
     edited = client.patch(url, json={"fields": filled}, headers=HEADERS).json()
@@ -333,7 +352,7 @@ def test_approve_needs_every_edit_box_field_filled(client: TestClient, scripts: 
     rebuilt = client.post(f"{url}/rebuild", headers=HEADERS).json()
     assert client.get(f"/api/runs/{rebuilt['run_id']}").json()["status"] == "done"
     revision = client.get(url).json()["revision"]
-    r = client.post(f"{url}/approve-plan", json={"revision": revision}, headers=HEADERS)
+    r = client.post(f"{url}/approve-plan", json=approval(client, event_id, revision), headers=HEADERS)
     assert r.status_code == 200 and r.json()["status"] == "approved"
 
 
@@ -382,7 +401,9 @@ def test_a_task_can_be_marked_done(client: TestClient, scripts: Scripts) -> None
     task_id = f"{event_id}/osa-proposal"
     assert (
         client.post(
-            f"/api/events/{event_id}/approve-plan", json={"revision": revision(client, event_id)}, headers=HEADERS
+            f"/api/events/{event_id}/approve-plan",
+            json=approval(client, event_id, revision(client, event_id)),
+            headers=HEADERS,
         ).status_code
         == 200
     )
@@ -978,7 +999,11 @@ def test_approving_shares_the_tasks_between_cabinet_members_and_keeps_them(data_
     # event, F-366)
     assert {"president", "secretary"} <= owners and len(owners) >= 3
 
-    client.post(f"/api/events/{event_id}/approve-plan", json={"revision": revision(client, event_id)}, headers=HEADERS)
+    client.post(
+        f"/api/events/{event_id}/approve-plan",
+        json=approval(client, event_id, revision(client, event_id)),
+        headers=HEADERS,
+    )
     after = client.get(f"/api/events/{event_id}").json()["tasks"]
     assert {t["task_id"]: t["owner_role"] for t in after} == {t["task_id"]: t["owner_role"] for t in before["tasks"]}
     items = client.get("/api/calendar?month=2026-11").json()["items"]
@@ -1017,7 +1042,7 @@ def test_a_rule_task_can_be_marked_not_needed_and_restored_from_the_task_list(
     assert [t["task_id"] for t in after["dismissed_tasks"]] == [task["task_id"]]
     assert after["task_count"] == detail["task_count"] - 1
     approved = client.post(
-        f"/api/events/{event_id}/approve-plan", json={"revision": after["revision"]}, headers=HEADERS
+        f"/api/events/{event_id}/approve-plan", json=approval(client, event_id, after["revision"]), headers=HEADERS
     ).json()
     assert all(t.get("requirement_id") != target for t in approved["tasks"])
 
@@ -1040,7 +1065,7 @@ def test_any_task_can_be_marked_not_needed_and_the_approved_calendar_follows(
     plain = next(t for t in detail["tasks"] if "requirement_id" not in t)
     url = f"/api/tasks/{plain['task_id']}"
     approved = client.post(
-        f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
+        f"/api/events/{event_id}/approve-plan", json=approval(client, event_id, detail["revision"]), headers=HEADERS
     )
     assert approved.status_code == 200
 
@@ -1074,7 +1099,9 @@ def test_a_dismissed_impact_report_drops_its_report_reminder(
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     detail = client.get(f"/api/events/{event_id}").json()
     assert client.patch(f"/api/tasks/{event_id}/impact-report", json={"needed": False}, headers=HEADERS).is_success
-    client.post(f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS)
+    client.post(
+        f"/api/events/{event_id}/approve-plan", json=approval(client, event_id, detail["revision"]), headers=HEADERS
+    )
     store = ApiStore(data_dir, "running-club")
     try:
         assert f"{event_id}/impact-form" not in {i.item_id for i in store.calendar()}
@@ -1443,7 +1470,7 @@ def test_approving_with_weekly_repeats_puts_each_week_on_the_calendar(client: Te
     sign_in(client)
     event_id = client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"]
     revision = client.get(f"/api/events/{event_id}").json()["revision"]
-    body = {"revision": revision, "repeat_weeks": 2}
+    body = approval(client, event_id, revision, repeat_weeks=2)
     assert client.post(f"/api/events/{event_id}/approve-plan", json=body, headers=HEADERS).status_code == 200
     assert client.post(f"/api/events/{event_id}/approve-plan", json=body, headers=HEADERS).status_code == 200
     events = {e["event_id"]: e for e in client.get("/api/events").json()}
@@ -1455,7 +1482,9 @@ def test_approving_with_weekly_repeats_puts_each_week_on_the_calendar(client: Te
     assert any(i["item_id"] == f"{event_id}-w2/event" for i in december)
     assert (
         client.post(
-            f"/api/events/{event_id}/approve-plan", json={"revision": revision, "repeat_weeks": 99}, headers=HEADERS
+            f"/api/events/{event_id}/approve-plan",
+            json=approval(client, event_id, revision, repeat_weeks=99),
+            headers=HEADERS,
         ).status_code
         == 422
     )
@@ -1549,7 +1578,7 @@ def test_audit_task_completion_updates_calendar_and_impact_alias(
     assert client.patch(f"/api/tasks/{task['task_id']}", json={"state": "done"}, headers=HEADERS).status_code == 409
     assert (
         client.post(
-            f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
+            f"/api/events/{event_id}/approve-plan", json=approval(client, event_id, detail["revision"]), headers=HEADERS
         ).status_code
         == 200
     )
@@ -1565,7 +1594,9 @@ def test_audit_task_completion_updates_calendar_and_impact_alias(
         # Re-approval must not bring back reminders for completed tasks.
         assert (
             client.post(
-                f"/api/events/{event_id}/approve-plan", json={"revision": detail["revision"]}, headers=HEADERS
+                f"/api/events/{event_id}/approve-plan",
+                json=approval(client, event_id, detail["revision"]),
+                headers=HEADERS,
             ).status_code
             == 200
         )

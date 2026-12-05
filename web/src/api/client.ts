@@ -39,6 +39,7 @@ import type {
   Me,
   Member,
   NewTask,
+  MailDeadline,
   ReviewCard,
   ReviewDecision,
   ReviewFilter,
@@ -419,9 +420,11 @@ export class ApiClient {
     const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/rebuild`);
     return this.mode === 'http' ? readRunStart(value) : (value as { run_id: string });
   }
-  approvePlan(id: string, revision: number, repeatWeeks = 0) {
+  /** `planSha256`: the `plan_sha256` of the plan as shown; the server refuses (409) if the plan changed since. */
+  approvePlan(id: string, revision: number, planSha256?: string | null, repeatWeeks = 0) {
     return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, {
       revision,
+      ...(planSha256 ? { plan_sha256: planSha256 } : {}),
       ...(repeatWeeks > 0 ? { repeat_weeks: repeatWeeks } : {}),
     });
   }
@@ -515,6 +518,17 @@ export class ApiClient {
   }
   decide(id: string, decision: ReviewDecision) {
     return this.post<ReviewCard>(`/review/${encodeURIComponent(id)}`, decision);
+  }
+  /** Calendar tasks proposed from OSA mail, waiting for a person (D-236). */
+  mailDeadlines() {
+    return this.request<MailDeadline[]>('/review/deadlines');
+  }
+  /** Approve puts exactly this task on the club calendar; reject drops it. */
+  decideMailDeadline(id: string, decision: 'approve' | 'reject') {
+    return this.postPlain<{ id: string; status: 'approved' | 'rejected' }>(
+      `/review/deadlines/${encodeURIComponent(id)}`,
+      { decision },
+    );
   }
   calendar(month: string) {
     return this.request<CalendarData>(`/calendar?month=${month}`);

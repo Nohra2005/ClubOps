@@ -156,7 +156,10 @@ def approve(c: TestClient, scripts: Scripts) -> None:
     event_id = str(c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"])
     revision = base.revision(c, event_id)
     assert (
-        c.post(f"/api/events/{event_id}/approve-plan", json={"revision": revision}, headers=HEADERS).status_code == 200
+        c.post(
+            f"/api/events/{event_id}/approve-plan", json=base.approval(c, event_id, revision), headers=HEADERS
+        ).status_code
+        == 200
     )
 
 

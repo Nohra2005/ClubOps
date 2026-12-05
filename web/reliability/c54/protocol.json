@@ -142,7 +142,7 @@
       "id": "P22",
       "name": "repeated_rebuild",
       "layer": "real_local_api",
-      "expected": "two sequential rebuilds finish with a current, unapproved plan and no calendar items"
+      "expected": "two sequential rebuilds (the second after a rule's notice period changed) finish with a current, unapproved plan; an approval of the pre-rebuild view is refused with 409 (D-234) and no calendar items exist"
     },
     {
       "id": "P23",

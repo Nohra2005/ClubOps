@@ -134,7 +134,7 @@ MAX_DAYS_AHEAD = 366
 
 
 def deadline_items(request: DeadlineTasksRequest) -> DeadlineItems:
-    """Calendar tasks for the deadlines in a trusted OSA e-mail, added without a click (D-138).
+    """Proposed calendar tasks for deadlines found in checked OSA mail (D-138, D-236).
 
     One task per role. The same fact always gets the same ids, so a later e-mail updates the task and never
     duplicates it. A task a person changed is never overwritten; odd dates and floods are held for a person."""

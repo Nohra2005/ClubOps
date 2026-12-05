@@ -14,6 +14,7 @@ from typing import Annotated, Literal, Self
 from pydantic import EmailStr, Field, model_validator
 
 from clubops.contracts.common import Actor, ClubId, Contract, EventId, MemberId, Role, Slug
+from clubops.contracts.planning import PlanTask
 
 
 class ActionKind(StrEnum):
@@ -23,6 +24,7 @@ class ActionKind(StrEnum):
     SHARE_REMINDER = "share_reminder"
     SIGN_OFF_HANDOVER = "sign_off_handover"
     TRANSFER_ROLE = "transfer_role"
+    APPROVE_PLAN = "approve_plan"
 
 
 class EmailPayload(Contract):
@@ -74,13 +76,28 @@ class TransferRolePayload(Contract):
     incoming: MemberId
 
 
+class ApprovePlanPayload(Contract):
+    """What a plan's approver saw: the event details that reach the calendar and every task that will, each with
+    the owner it will have. Approving puts exactly these on the club calendar (D-234); any change after the
+    approver looked (a member's task, a rebuild, a new due date or owner) changes the hash."""
+
+    kind: Literal[ActionKind.APPROVE_PLAN] = ActionKind.APPROVE_PLAN
+    event_id: EventId
+    spec_revision: int = Field(ge=1)
+    title: str = Field(max_length=200)
+    start: datetime
+    end: datetime
+    tasks: list[PlanTask]
+
+
 Payload = Annotated[
     EmailPayload
     | CalendarInvitePayload
     | SubmitProposalPayload
     | ShareReminderPayload
     | SignOffHandoverPayload
-    | TransferRolePayload,
+    | TransferRolePayload
+    | ApprovePlanPayload,
     Field(discriminator="kind"),
 ]
 

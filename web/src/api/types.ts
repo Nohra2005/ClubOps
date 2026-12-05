@@ -260,6 +260,9 @@ export interface Leader {
 }
 export interface EventDetail extends EventSummary {
   revision: number;
+  /** What Approve would put on the calendar, hashed; approve-plan sends it back (D-234). Null when the plan can't be
+   * approved as it is. Absent in the demo data. */
+  plan_sha256?: string | null;
   fields: EventFields;
   origins: Record<string, Provenance>;
   /** Open details left after planning, shown as notes; they do not block approval (F-592). Absent in the demo data. */
@@ -367,6 +370,18 @@ export interface ChatMessage {
   attachment?: { title: string; item_id?: string };
 }
 export type ReviewType = 'fact' | 'merge' | 'document' | 'plan' | 'rule';
+/** A calendar task proposed from a checked OSA e-mail, waiting in Review (D-236). Nothing reaches the club calendar
+ * until a person approves it: the mail's "From: OSA" line is text a forwarder can type. */
+export interface MailDeadline {
+  id: string;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  owner_role: string;
+  mail_id: string;
+  mail_subject: string;
+  forwarded_by: string;
+}
 /** The Review screen shows one list ('all'); the other filters stay for API callers. */
 export type ReviewFilter = 'all' | 'facts' | 'documents' | 'plans';
 export interface ReviewCard {

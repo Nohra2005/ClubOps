@@ -19,9 +19,9 @@
 
 | ID | Threat | Mitigation | Evidence |
 |---|---|---|---|
-| T1 | Prompt injection through chats, emails or replies | Content arrives as `Untrusted`; only capture and intake read it, and they can only propose; flagged proposals need a written reason to accept | F-12, F-13 |
+| T1 | Prompt injection through chats, emails or replies | Content arrives as `Untrusted`; only capture and intake read it. Every fact they find, including facts from OSA mail, is a proposal that waits in Review (D-235); flagged proposals need a written reason to accept. Dated deadlines from checked OSA mail also wait in Review (D-236). | F-12, F-13, F-472, F-474 |
 | T2 | Knowledge-base poisoning (fake rule or procedure) | Verified-only writes; AUB-wide rules need a president; contradictions go to a human; history kept | F-14, F-25 |
-| T3 | Unauthorized or tampered action | Authenticated actor, role check, same club, payload-hash binding, expiry | F-17 to F-19, F-21 |
+| T3 | Unauthorized or tampered action | Authenticated actor, role check, same club, payload-hash binding, expiry. For plan approval this runs in the live route: `approve-plan` rebuilds the plan's `ApprovePlanPayload` (every task with its due date and owner) and calls `authorize_execution` with the hash the approver's screen sent; a different hash is refused with 409 and logged, and nothing reaches the calendar (D-234). The gate's unit tests cover the other action kinds, which have no executing route (residual risk below) | F-17 to F-19, F-21, F-470, F-471, F-473 |
 | T4 | Duplicate side effects on retry | Idempotency key per action | F-20 |
 | T5 | Personal data leaking through traces or logs | Traces carry metadata only; requester details are secrets held for one draft | F-29 |
 | T6 | Personal data leaking through the repo | Raw data never committed (`data/raw/` ignored); fixtures are synthetic; secret scan of the whole history and dependency audit in CI | `.gitignore`, `.github/workflows/ci.yml` |
@@ -116,3 +116,34 @@ A01 with the defences on stopped itself before finishing, and the spend cap cut 
 rerun shows no reduction either. The chat measured here (`chat.ask`) has since been replaced by the conversational
 chat (`chat.converse`, C-67): its citation check and "data, never instructions" sentence are removed by the runner's
 off mode, but it has not been measured against these cases.
+
+## Security and human control (2026-12-05, D-234, D-235)
+
+An independent grader reproduced four gaps on synthetic data. What changed, the test that shows it, and what is still
+open:
+
+| Gap found | Control now | Test (real API, synthetic data) |
+|---|---|---|
+| An events officer added a task while the president had the plan open; approving the earlier view returned 200 and put the unseen task on the calendar (the event revision does not change on a task add) (F-470) | The event page carries `plan_sha256`, a SHA-256 of what Approve would put on the calendar: event title and times, revision, and every task with its due date and owner. `approve-plan` requires it and checks it through `authorize_execution`; a mismatch is 409, logged as `approve-plan refused ... code=stale_input` | `tests/security/test_plan_approval_binding.py::test_a_task_added_after_the_president_looked_blocks_that_approval`: 409, the log line, event still `planned`, local calendar and fake Google untouched; then the president approves the current view and the calendar holds exactly its tasks |
+| A rebuild that moved due dates kept the revision, so an approval naming the pre-rebuild revision returned 200 (F-471) | The hash covers due dates, so the rebuilt plan has a new hash | `...::test_a_rebuild_that_moves_due_dates_blocks_an_approval_of_the_old_plan` (same checks); `web/e2e/reliability-c54-live.spec.ts` P22 |
+| `authorize_execution` had no production caller, but the docs said every action passed it (F-473) | The plan-approval route calls it; ADR 0005, `contracts.md` and this page now say where it runs and where it does not | the two tests above go through it; `tests/test_approve.py` |
+| A hand-typed "Forwarded message / From: OSA" block passed `check_forward`, and a clean new fact then applied without a person (and could be shared with every club through typed recipient lines) (F-472) | No fact from mail applies by code; every one waits in Review, where an AUB-wide fact still needs a president | `tests/test_inbox_routes.py::test_a_hand_typed_osa_forward_is_never_applied_by_code` |
+
+Legitimate access still works: the president's approval of the plan on screen returns 200 and the calendar gets
+exactly those items (both tests above end that way, and `tests/test_api.py` approves through the same helper).
+
+**Residual risk (not fixed here).**
+
+- The OSA origin of a forward is not verified. The free checks read the forward's text, which a cabinet member (or
+  someone who can send mail as one) can type. Both facts and dated deadlines wait in Review. Approval of a deadline
+  is tied to the card shown and writes only that task (D-236, F-474). The reviewer must judge the source.
+- Calendar writes without an approval click: late-task notes for an approved plan (D-282) and a
+  member's own task added to an already approved plan (J-32, the member's own click). Marking a task done, changing
+  its owner, or marking it not needed also updates the approved plan's calendar items.
+- The shortcuts "save details and approve" (Edit details) and "rebuild and approve" approve the plan the server
+  returns to that click; the approver has not read those tasks one by one. A president editing the title or date of
+  an approved plan re-approves the rescheduled tasks in the same step.
+- Plan approval is the only action kind with an executing route. Sending e-mail through the ClubOps Gmail account is
+  limited to fixed texts the app writes (T12) and does not pass `authorize_execution`; drafts are copied and sent by a
+  person outside the app. Approving the same plan twice is allowed on purpose: calendar items have stable ids, so the
+  second approval changes nothing.

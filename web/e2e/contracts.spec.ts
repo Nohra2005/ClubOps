@@ -26,7 +26,8 @@ test('HTTP C-35 only lists documented metadata and keeps unpublished writes unav
       expect(route.request().method()).toBe('GET');
       return route.fulfill({ json: [] });
     }
-    if (path === '/api/knowledge' || path === '/api/review') return route.fulfill({ json: [] });
+    if (path === '/api/knowledge' || path === '/api/review' || path === '/api/review/deadlines')
+      return route.fulfill({ json: [] });
     unexpected.push(`${route.request().method()} ${path}`);
     return route.fulfill({ status: 501, json: { detail: 'Unpublished route' } });
   });
@@ -280,6 +281,8 @@ test('flagged learning proposals display warnings and stay out of batch approval
   const decisions: string[] = [];
   await page.route('**/api/review?*', (route) => route.fulfill({ json: cards }));
   await page.route('**/api/review/*', (route) => {
+    if (new URL(route.request().url()).pathname === '/api/review/deadlines')
+      return route.fulfill({ json: [] });
     const id = route.request().url().split('/').at(-1)!;
     decisions.push(id);
     cards = cards.filter((card) => card.id !== id);
@@ -1017,6 +1020,8 @@ test('shared review shows comparison quotes, puts updates first in one list and 
   const decisions: Record<string, unknown>[] = [];
   await page.route('**/api/review?*', (route) => route.fulfill({ json: cards }));
   await page.route('**/api/review/*', (route) => {
+    if (new URL(route.request().url()).pathname === '/api/review/deadlines')
+      return route.fulfill({ json: [] });
     const payload = route.request().postDataJSON();
     expect(route.request().headers()['x-requested-with']).toBe('ClubOps');
     decisions.push(payload);
@@ -1072,6 +1077,8 @@ test('a non-president cannot decide shared facts or change sharing and private d
   const requests: Record<string, unknown>[] = [];
   await page.route('**/api/review?*', (route) => route.fulfill({ json: cards }));
   await page.route('**/api/review/*', (route) => {
+    if (new URL(route.request().url()).pathname === '/api/review/deadlines')
+      return route.fulfill({ json: [] });
     requests.push(route.request().postDataJSON());
     cards = cards.filter((card) => card.id !== 'private-fact');
     return route.fulfill({ json: { ...example, status: 'approved' } });
@@ -1095,6 +1102,8 @@ test('a rejected sharing decision preserves edits and the choice until a deliber
     route.fulfill({ json: pending ? [{ ...example, id: 'retry-fact', shared: false }] : [] }),
   );
   await page.route('**/api/review/*', (route) => {
+    if (new URL(route.request().url()).pathname === '/api/review/deadlines')
+      return route.fulfill({ json: [] });
     requests.push(route.request().postDataJSON());
     if (requests.length === 1)
       return route.fulfill({ status: 403, json: { detail: 'Synthetic server refusal' } });
@@ -1346,6 +1355,8 @@ test('C-35 expiry drafts are excluded from batch approval and preserved on failu
   const writes: { id: string; body: Record<string, unknown> }[] = [];
   let fail = true;
   await page.route('**/api/review**', (route) => {
+    if (new URL(route.request().url()).pathname === '/api/review/deadlines')
+      return route.fulfill({ json: [] });
     if (!new URL(route.request().url()).pathname.startsWith('/api/')) return route.fallback();
     if (route.request().method() === 'GET') return route.fulfill({ json: cards });
     const id = new URL(route.request().url()).pathname.split('/').pop()!;
@@ -1463,6 +1474,8 @@ test('C-35 adviser can read expiry but cannot clear or approve it', async ({ pag
   };
   const writes: string[] = [];
   await page.route('**/api/review**', (route) => {
+    if (new URL(route.request().url()).pathname === '/api/review/deadlines')
+      return route.fulfill({ json: [] });
     if (!new URL(route.request().url()).pathname.startsWith('/api/')) return route.fallback();
     if (route.request().method() !== 'GET') writes.push(route.request().method());
     return route.fulfill({ json: [card] });

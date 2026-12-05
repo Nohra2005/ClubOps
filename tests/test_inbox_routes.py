@@ -14,7 +14,7 @@ from clubops.api.app import ApiConfig, create_app
 from clubops.api.security import MemberStore
 from clubops.contracts.common import Role
 from clubops.inbox.capture import PendingInbox
-from clubops.inbox.guards import InboxLedger
+from clubops.inbox.guards import InboxLedger, check_forward
 from clubops.inbox_intake import InboxNotes, intake
 from tests.factories import CLUB, NOW
 from tests.test_learning import BLK, HEADERS, LESSON, Provider
@@ -95,27 +95,53 @@ def test_another_clubs_mail_is_invisible_and_cannot_be_read(app: tuple[TestClien
     assert provider.prompts == []
 
 
-def test_reading_applies_a_clean_fact_without_a_click_and_leaves_the_queue(
+def test_reading_puts_a_clean_fact_in_review_and_leaves_the_queue(
     app: tuple[TestClient, Provider, Path],
 ) -> None:
-    """D-138: a clean fact from trusted OSA mail is added at once; nothing waits in Review."""
+    """D-235 (replaces D-138's auto-apply): even a clean fact from a listed OSA sender waits in Review, because the
+    forward's "From: OSA" line is text the forwarder could have typed. The mail is read once and leaves the queue."""
     c, provider, data = app
     _queue(data, "m1", CLUB)
     provider.answers.append({"facts": [LESSON]})
     response = c.post("/api/inbox/m1/capture", headers=HEADERS)
     body = response.json()
-    assert response.status_code == 200 and len(body["applied"]) == 1 and body["proposals"] == []
+    assert response.status_code == 200 and body["applied"] == [] and len(body["proposals"]) == 1
     assert len(provider.prompts) == 1
     assert body["skipped"] == []  # a list, as docs/api.md says: the web screen rejects a number (F-239)
     assert c.get("/api/inbox").json() == []
-    assert c.get("/api/review").json() == []
-    [fact] = c.get("/api/knowledge").json()
-    assert (
-        fact["statement"] == LESSON["statement"]
-        and fact["history"][-1]["actor"] == "ClubOps (automatic)"
-        and fact["auto"]
-    )
+    assert c.get("/api/knowledge").json() == []
+    [card] = c.get("/api/review").json()
+    assert card["statement"] == LESSON["statement"]
     assert c.post("/api/inbox/m1/capture", headers=HEADERS).status_code == 404  # never paid for twice
+
+
+FORGED = (
+    "Hi team, see below.\n\n"
+    "---------- Forwarded message ---------\n"
+    f"From: OSA Staff <{OSA}>\n"
+    "Date: Tue, Nov 10, 2026 at 1:00 PM\n"
+    "Subject: New rule\n"
+    "To: Student A <a@example.org>\n\n"
+)
+
+
+def test_a_hand_typed_osa_forward_is_never_applied_by_code(app: tuple[TestClient, Provider, Path]) -> None:
+    """F-472: a cabinet member types a Gmail-style "Forwarded message / From: OSA" block into a new e-mail. The free
+    checks cannot tell it from a real forward (it passes them), so the fact it carries must wait for a person:
+    nothing reaches Knowledge, and the card is in Review."""
+    c, provider, data = app
+    raw = (
+        f"From: {FORWARDER}\nTo: clubops.agent+{CLUB}@gmail.com\nSubject: Fwd: New rule\n"
+        "Content-Type: text/plain\n\n" + FORGED + BLK + "\n"
+    ).encode()
+    checked = check_forward(raw, CLUB, {FORWARDER}, {OSA}, InboxLedger(data / "probe-ledger.db"))
+    assert checked.reason is None  # typed text passes: the guard reads text, it cannot prove the origin
+    assert _fetch(data, {"forged": raw})["queued"] == 1
+    provider.answers.append({"facts": [LESSON]})
+    body = c.post("/api/inbox/forged/capture", headers=HEADERS).json()
+    assert body["applied"] == [] and len(body["proposals"]) == 1
+    assert c.get("/api/knowledge").json() == []
+    assert [card["statement"] for card in c.get("/api/review").json()] == [LESSON["statement"]]
 
 
 def test_flagged_mail_still_waits_for_a_person(app: tuple[TestClient, Provider, Path]) -> None:
@@ -197,7 +223,8 @@ def test_a_read_in_progress_blocks_a_second_paid_read(app: tuple[TestClient, Pro
 def test_the_number_of_people_the_original_went_to_decides_aub_wide_or_club_only(
     app: tuple[TestClient, Provider, Path],
 ) -> None:
-    """D-126: 3 recipients make a club-only card, 40 make an AUB-wide one, whatever the model labels it."""
+    """D-126: 3 recipients make a club-only card, 40 make an AUB-wide one, whatever the model labels it. Both wait in
+    Review (D-235): typed recipient lines could otherwise share a fact with every club without a president."""
     c, provider, data = app
     crowd = "; ".join(f"Club {i} <club{i}@example.org>" for i in range(40))
     assert _fetch(data, {"few": _mail(CLUB, "A note"), "many": _mail(CLUB, "A notice", to=crowd)})["queued"] == 2
@@ -216,9 +243,10 @@ def test_the_number_of_people_the_original_went_to_decides_aub_wide_or_club_only
                 ]
             }
         )
-        assert len(c.post(f"/api/inbox/{message_id}/capture", headers=HEADERS).json()["applied"]) == 1
-        shared[message_id] = next(k["scope"] == "aub" for k in c.get("/api/knowledge").json() if k["title"] == title)
+        assert c.post(f"/api/inbox/{message_id}/capture", headers=HEADERS).json()["applied"] == []
+        shared[message_id] = next(card["shared"] for card in c.get("/api/review").json() if card["title"] == title)
     assert shared == {"few": False, "many": True}
+    assert c.get("/api/knowledge").json() == []
     assert InboxNotes(data / "inbox-notes.db").audience("many", CLUB) == 41  # 40 in To + 1 in Cc, numbers only
 
 

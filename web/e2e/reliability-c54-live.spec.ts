@@ -80,7 +80,10 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
         await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toHaveCount(
           0,
         );
-        const denied = await json(`${path}/approve-plan`, 'POST', { revision: current.revision });
+        const denied = await json(`${path}/approve-plan`, 'POST', {
+          revision: current.revision,
+          plan_sha256: initial.plan_sha256,
+        });
         expect(denied.response.status()).toBe(409);
         expect(await read()).toEqual(current);
         expect(await calendar()).toEqual([]);
@@ -93,13 +96,34 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
       if (id === 'P22') {
         await rebuild();
         const once = await read();
+        // A rule's notice period changes, so the next rebuild moves a due date but keeps the revision (D-234).
+        const rule = (await json('/api/knowledge')).data.find(
+          (item: { item_id: string }) => item.item_id === 'kh-aub-proposal',
+        );
+        expect(
+          (
+            await json('/api/knowledge/kh-aub-proposal/edit', 'POST', {
+              text: rule.statement,
+              lead_time_days: (rule.lead_time_days ?? 10) + 7, // relative: both screen sizes share one store
+            })
+          ).response.ok(),
+        ).toBe(true);
         await rebuild();
         const twice = await read();
         expect(twice.status).toBe('planned');
         expect(twice.fields).toEqual(once.fields);
         expect(twice.plan_outdated).toBe(false);
         expect(twice.revision).toBeGreaterThanOrEqual(once.revision);
+        expect(twice.plan_sha256).not.toBe(initial.plan_sha256);
+        const stale = await json(`${path}/approve-plan`, 'POST', {
+          revision: initial.revision,
+          plan_sha256: initial.plan_sha256,
+        });
+        expect(stale.response.status()).toBe(409);
+        expect(await read()).toEqual(twice);
         expect(await calendar()).toEqual([]);
+        observations.stale_status = 409;
+        observations.revision_unchanged = twice.revision === initial.revision;
         await page.reload();
         await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeEnabled();
         observations.rebuilds = 2;
@@ -109,7 +133,7 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
         observations.fields_preserved = true;
       }
       if (id === 'P23') {
-        const other = await browser.newContext({ baseURL: 'http://127.0.0.1:5175' });
+        const other = await browser.newContext({ baseURL: page.url() });
         try {
           expect(
             (
@@ -165,7 +189,7 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
         }
       }
       if (id === 'P24') {
-        const foreign = await browser.newContext({ baseURL: 'http://127.0.0.1:5175' });
+        const foreign = await browser.newContext({ baseURL: page.url() });
         try {
           expect(
             (
@@ -183,7 +207,7 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
               await json(
                 `${path}/approve-plan`,
                 'POST',
-                { revision: initial.revision },
+                { revision: initial.revision, plan_sha256: initial.plan_sha256 },
                 foreign.request,
               )
             ).response.status(),
@@ -192,7 +216,10 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
           expect(await calendar()).toEqual([]);
           expect(
             (
-              await json(`${path}/approve-plan`, 'POST', { revision: initial.revision })
+              await json(`${path}/approve-plan`, 'POST', {
+                revision: initial.revision,
+                plan_sha256: initial.plan_sha256,
+              })
             ).response.ok(),
           ).toBe(true);
           await page.reload();

@@ -48,6 +48,30 @@ describe('real API boundary', () => {
       publicErrorDetail: 'plain',
     });
   });
+  it('approves only the plan it was shown: the revision and its plan_sha256 (D-234, F-470)', async () => {
+    const transport = vi.fn().mockResolvedValue({ event_id: 'ev-example' });
+    const hash = 'a'.repeat(64);
+    await new ApiClient(transport, 'http').approvePlan('ev-example', 3, hash, 2);
+    expect(transport).toHaveBeenCalledWith(
+      '/events/ev-example/approve-plan',
+      expect.objectContaining({
+        method: 'POST',
+        body: { revision: 3, plan_sha256: hash, repeat_weeks: 2 },
+      }),
+    );
+  });
+  it('lists mail deadlines waiting in Review and sends one decision for one (D-236)', async () => {
+    const transport = vi.fn().mockResolvedValue([]);
+    const client = new ApiClient(transport, 'http');
+    await client.mailDeadlines();
+    expect(transport).toHaveBeenCalledWith('/review/deadlines', undefined);
+    transport.mockResolvedValue({ id: 'dl-0123abcd-treasurer', status: 'approved' });
+    await client.decideMailDeadline('dl-0123abcd-treasurer', 'approve');
+    expect(transport).toHaveBeenLastCalledWith(
+      '/review/deadlines/dl-0123abcd-treasurer',
+      expect.objectContaining({ method: 'POST', body: { decision: 'approve' } }),
+    );
+  });
   it('saves a typed proposal answer on the server (F-608)', async () => {
     const transport = vi.fn().mockResolvedValue({ field_id: 'q18', value: 'Synthetic' });
     await new ApiClient(transport, 'http').saveProposal('ev-example', 'q18', 'Synthetic');

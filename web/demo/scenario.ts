@@ -280,6 +280,7 @@ export class RehearsalScenario {
         });
       if (name === '/calendar') return ok({ items: [], connected: false });
       if (name === '/knowledge') return ok(this.uploaded ? [this.document()] : []);
+      if (name === '/review/deadlines') return { status: 200, json: [] };
       if (name === '/review')
         return ok([
           ...(this.setupAnswered && !this.setupRejected ? [this.setupCard()] : []),

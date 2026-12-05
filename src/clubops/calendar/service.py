@@ -159,16 +159,26 @@ class CalendarService:
                 queued += 1
         return queued
 
-    def enqueue_mail_deadlines(self, club_id: str, tasks: list[DeadlineTask], today: date, source_key: str) -> int:
-        """Queue the deadlines of one clean trusted OSA e-mail, one task per role (D-138). The caller has already
-        checked the mail (listed sender, no hidden instructions, not outdated); odd dates are held by the queue.
-        Returns how many tasks were queued (F-316)."""
+    def propose_mail_deadlines(self, club_id: str, tasks: list[DeadlineTask], today: date, source_key: str) -> int:
+        """Put the deadlines of one checked OSA e-mail in Review, one task per role (D-138, D-236). The caller has
+        already checked the mail (listed sender, no hidden instructions, not outdated); odd dates are held. Nothing
+        reaches the calendar until a person approves each one (``decide_mail_deadline``). Returns how many wait."""
         if not tasks or not self.has_calendar(club_id):
             return 0
-        result = self.queue.enqueue_deadlines(
+        result = self.queue.propose_deadlines(
             DeadlineTasksRequest(club_id=club_id, today=today, trusted=True, tasks=tasks), source_key=source_key
         )
         return len(result.items)
+
+    def mail_deadlines(self, club_id: str) -> list[tuple[CalendarItem, str]]:
+        """The club's mail deadlines waiting in Review, each with the e-mail it came from."""
+        return self.queue.proposed(club_id)
+
+    def decide_mail_deadline(self, club_id: str, item_id: str, *, approve: bool, version: str) -> CalendarItem:
+        """A person's decision on one waiting mail deadline (D-236): approved, it goes on the calendar exactly as it
+        was shown and is queued for Google (the caller drains); rejected, it is dropped. ``KeyError``/``ValueError``
+        as ``SyncQueue.decide_proposed``."""
+        return self.queue.decide_proposed(club_id, item_id, approve=approve, version=version)
 
     # ------------------------------------------------------------ the key
 
