@@ -293,9 +293,24 @@ _KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
 ]
 
 
+_LABELS = re.compile(r"(?:^|\.\s+)(" + "|".join(re.escape(v) for v in DETAIL_FIELDS.values()) + r"):\s*", re.I)
+_NOTHING = re.compile(r"^\s*(no|none|n/a|not given|\?)\b", re.I)
+
+
+def _stated(description: str) -> str:
+    """The description's values only: field labels ("Sponsors or prizes:") and empty answers ("none", "no") are
+    dropped, so a keyword never matches a label or a "no" (F-735)."""
+    parts = _LABELS.split(description)
+    kept = [parts[0]]
+    for value in parts[2::2]:
+        if not _NOTHING.match(value):
+            kept.append(value)
+    return " ".join(kept)
+
+
 def checklist(case: Case) -> Prediction:
-    """Baseline 1: a plain OSA checklist ticked by keywords. No model, no cost."""
-    text = case.description.lower()
+    """Baseline 1: a plain OSA checklist ticked by keywords on what the description states. No model, no cost."""
+    text = _stated(case.description).lower()
     codes = {"PROP", "ADV", "IMPACT"}
     for pattern, ticks in _KEYWORDS:
         if re.search(pattern, text):

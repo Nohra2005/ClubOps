@@ -394,3 +394,12 @@ def test_a_run_waiting_for_an_answer_is_not_scored_and_an_answered_one_goes_on(t
 
     filled = AnswerBank(tmp_path / "b.json", {"S01": {"q: which day is the run?": "Saturday 25 October, 7am"}})
     assert system(filled)(case(text="Fun run on Green Field")).error is None
+
+
+def test_the_checklist_reads_values_not_field_labels_or_empty_answers() -> None:
+    text = describe({**ROW, "outside_guests": "no", "sponsors_prizes": "none", "money": "", "partners": "none"})
+    codes = checklist(Case("S01", date(2026, 3, 14), text, frozenset())).codes
+    assert not codes & {"SPON", "NOBAN", "PRIZE", "GUEST", "COLLAB"}
+    assert "HOST" in codes  # Green Field is a value
+    with_guests = checklist(Case("S01", date(2026, 3, 14), describe(ROW), frozenset())).codes
+    assert "GUEST" in with_guests and "SPON" not in with_guests
