@@ -1821,3 +1821,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** Wording-only correction; report rebuilt and affected page inspected. Formatting, whitespace and task validation checked. No application behavior changed.
 
 **Next:** Record the corrected welcome script and publish the media links.
+
+## 2026-12-05 - Christophe (C-30 verified demo event route)
+
+**Did:** Applied the user's revised opening and inspected the named 100 km run in production read-only. Verified Planned status, 26 tasks, Reminders, Plan notes, populated Proposal with missing/guessed fields, and Not written yet message drafts. Followed the adviser task's linked Knowledge record and verified its provenance quote and Current/No end date labels. No saved step-history control was visible. Guide preserves the original and performs generation/changes on the reviewer's new event; approval/calendar explanation now appears where approval is offered.
+
+**State:** No production changes, approvals, draft generation, provider calls or form submissions. This checks visible content and navigation, not original-demo integrity, Google delivery or future AI outputs. No product behavior/failure mode changed. Documentation follow-up reuses the previously passing full source baseline; formatting, task/log checks and whitespace are checked on this head.
+
+**Next:** Publish the three video links and integrate Tatiana's verified final evaluation before submission. PR #449 remains the unmerged submission-package PR.

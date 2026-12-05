@@ -8,44 +8,43 @@ Welcome. This guide is the starting point for exploring ClubOps with the real Ru
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | App         | https://clubops-aub-chris.swedencentral.cloudapp.azure.com                                                                          |
 | Sign in     | Your Gmail is already registered with Google test users. Continue with Google, then choose **President** at the role-choice prompt. |
-| AI provider | Before planning, open **Settings → AI provider key**, paste your own live OpenRouter key and choose **Save and check key**.         |
-| Help        | CONTACT_NAME · CONTACT_PHONE · CONTACT_EMAIL · REVIEW_WINDOW                                                                        |
+| AI provider | If the course key is inactive, open **Settings → AI provider key**, paste your OpenRouter key and choose **Save and check key**.    |
 | Evidence    | [Grading guide](GRADING_GUIDE.md) · [Final report](report/submission/report.pdf) · [Repository](../README.md)                       |
 
 ## Your sign-in choice
 
-Dr. Mohanna, your Gmail is already configured for this review. After Google sign-in, ClubOps asks **Test as president or as admin?** Choose **President** to enter the Running Club workspace and follow the route below. **Admin** opens the separate platform-management workspace. To switch later, sign out and sign in again; the chooser is part of sign-in, not a separate public page. No second account is needed. This setup is confirmed by the team; the instructions were checked against the frontend flow, not by signing in as you.
+Dr. Mohanna, your Gmail is already configured for this review. After Google sign-in, ClubOps asks **Test as president or as admin?** Choose **President** to enter the Running Club workspace and follow the route below. **Admin** opens the separate platform-management workspace. To switch later, sign out and sign in again.
 
 ## Before you begin
 
-The course OpenRouter key has expired. Add your own key in Settings before any AI-powered step. A few dollars of provider credit should be enough for this session; each plan has a $0.05 limit and can ask before continuing if it reaches that limit. The key is stored encrypted and the app shows only its final four characters. Remove it in Settings or at OpenRouter when you finish.
+If the course OpenRouter key is no longer active, add your own key in Settings before any AI-powered step. A few dollars of provider credit should be enough for this session; each plan has a $0.05 limit and can ask before continuing if it reaches that limit. The key is stored encrypted and the app shows only its final four characters. Remove it in Settings or at OpenRouter when you finish.
 
-You may explore and make changes in the Running Club workspace. The one boundary is the real OSA form: you may open it and inspect populated fields, but **do not press Submit**. Google Calendar writes are optional: approving a plan can add tasks to the club's shared calendar, visible to its readers. ClubOps does not write to your personal calendar. If you prefer not to make a shared-calendar change, stop before approving; inspect the already approved example event and its Calendar view instead.
+You may explore and make changes in the Running Club workspace. The one boundary is the real OSA form: you may open it and inspect populated fields, but **do not press Submit**. Preserve the original **100 km run** demo record while inspecting it; make changes on the new event you create below. Calendar behavior is explained at the approval step.
 
-## Follow these timed actions (120 minutes)
+## Follow this sample walkthrough (120 minutes)
 
 Keep this file beside the app. Times include reading, clicking and waiting; they are suggestions, not a countdown or a requirement to complete every action. Change any example or question. If a run takes longer, reduce optional form-filling or Admin browsing. Keep failed or incomplete outcomes visible rather than replacing them with a rehearsed success.
 
 ### 00:00-00:02 - welcome video (2 minutes)
 
-- **2 min:** watch the beginning video at the top of the README. If you already watched it, continue directly; do not watch twice. This file is the action guide named in that video.
+- **2 min:** [watch the beginning video](VIDEO_LINK_START). If you already watched it, continue directly; do not watch twice. This file is the action guide named in that video.
 
 ### 00:02-00:08 - enter the Running Club (6 minutes)
 
 - **2 min:** Continue with Google using your registered Gmail. At **Test as president or as admin?**, choose **President**. Confirm Running Club and the president role.
-- **2 min:** open **Settings > AI provider key**, paste your OpenRouter key and use **Save and check key**. Do not share or photograph the key. Return to Events.
+- **2 min:** open **Settings > AI provider key**. If the course key is no longer active, paste your OpenRouter key and use **Save and check key**. Do not share or photograph the key. Return to Events.
 - **2 min:** locate Menu, Events, Chat, Knowledge, Review and Calendar. No other Settings tour is needed.
 
-**Check:** you can access the intended club and the provider status is clear. If access fails, use the contact above; do not spend the session troubleshooting authentication.
+**Check:** you can access the intended club and the provider status is clear. If access fails, let us know so we can solve the access problem; do not spend the session troubleshooting authentication.
 
-### 00:08-00:18 - understand a finished result (10 minutes)
+### 00:08-00:18 - inspect the saved demo event (10 minutes)
 
-- **3 min:** open **TEAM: insert a verified finished Running Club event title**. Inspect its plan, status, tasks and proposal. This is an existing record, not an event you just executed.
-- **3 min:** follow one task or requirement into its supporting Knowledge record. Read **Where it came from**, its quote and current/expiry status. Decide whether the source actually supports the statement.
-- **2 min:** open **How this plan was made**, if available for this saved run. Find one actual question or tool choice. What information did it add? If steps are unavailable, record that limitation.
+- **3 min:** open **[100 km run](https://clubops-aub-chris.swedencentral.cloudapp.azure.com/events/ev-810ec6911f05)**, created during Saturday's live demo. Inspect its status, tasks and Proposal. When checked on 5 December, it was **Planned**, with **26 tasks** and unresolved event details. It is a saved planning result awaiting approval, not a completed or approved event. Leave this original record unchanged.
+- **3 min:** in Tasks, find **Adviser approves the proposal** and open its **OSA Event Proposal form 2026-2027 (Microsoft Form)** source link. The Knowledge record is titled **The adviser approves every proposal**. Read **Where it came from**, its quote and **Current / No end date** labels. Decide whether the source supports the requirement. Use Back to return.
+- **2 min:** read **Reminders** and **Plan notes**. This saved example flags the event-date cutoff and its proposed energy-drink sponsor, and leaves audience/attendance questions open. Open a reminder's source and judge the warning against it. A prepared plan can still describe an unsuitable event; these warnings need human resolution.
 - **2 min:** compare the output with the ordinary workflow: reading policies, finding past records and copying form answers manually. For a measured software baseline, open the [published practice comparison](../results/model-trial.md); its results are historical practice evidence, not this event's score. The [recovery evidence](reliability/c54/campaign-report.md) is available for the difficult case later.
 
-**Check:** identify one useful output, its supporting source and a decision still left to a person. A saved approval is not official OSA acceptance.
+**Check:** identify one useful output, its supporting source and a decision still left to a person. Its Proposal has populated answers plus missing/guessed fields. Its WhatsApp, sponsor-email and Instagram drafts were **Not written yet** when checked; do not expect saved message text. Task completion is disabled until approval. You will generate and revise material on your own event next.
 
 ### 00:18-00:26 - challenge Chat (8 minutes)
 
@@ -65,7 +64,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 - **8 min:** click **Plan it** once and answer questions in your own words. Leave an important unknown explicitly unknown, rather than supplying a made-up confirmed booking. Observe how the planner handles it. Do not repeat an uncertain request blindly.
 - **5 min:** inspect requirements, roles, due dates, assumptions and sources. Choose one requirement and check its applicability. The agent should ground it in actual policy or mark uncertainty; this guide does not invent which approvals must appear.
-- **4 min:** inspect the recorded steps and saved event. Identify one next step selected by the model and the resulting information or task. Note the event's state before approval. If the run stops, fails or remains unresolved, retain that outcome.
+- **4 min:** inspect the planner's **How this plan was made** section while it is available in this new run, then inspect the saved event. Identify one next step selected by the model and the resulting information or task. If no step history is shown, note that limitation; the saved demo event does not expose this section. Note the event's state before approval. If the run stops, fails or remains unresolved, retain that outcome.
 
 **Agent challenge:** can it turn an incomplete description into a reviewable result without hiding assumptions? A polished list alone is not enough.
 
@@ -73,16 +72,16 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 - **3 min:** change one meaningful detail using **Edit details**: for example remove the sponsor, or change outside guests to AUB students only. Keep the other details the same and rebuild through the supported action.
 - **3 min:** compare the new saved plan with the old one. Which tasks, questions, drafts or requirements changed, and what source explains the change? If nothing relevant changes, note that and inspect why; do not assume the agent passed.
-- **3 min:** review and approve the current plan only if suitable for this exercise. Reload and inspect the exact saved state and tasks. Approval can write to the club's shared calendar; it is optional. To avoid that write, inspect the already approved example instead.
+- **3 min:** review and approve your new event's current plan only if suitable for this exercise. Approval can sync tasks to the club's real shared Google Calendar. Signing in or creating an event does not by itself add events to your personal Google Calendar; whether you see the shared calendar in Google depends on its sharing/subscription. If you approve, reload and inspect saved status/tasks. If you prefer no calendar write, leave your plan unapproved and continue with its Proposal and Drafts; task completion will remain disabled.
 
 **Agent challenge:** this is a fresh counterfactual you chose, not a scripted benchmark. Record the changed input, expected effect and actual effect. A live result here is evidence of this one case.
 
 ### 00:54-01:04 - inspect the paperwork (10 minutes)
 
 - **4 min:** open Proposal. Compare an answer from event details, an answer needing human checking and an unresolved field. Copy one saved answer into a scratch editor and check its content without submitting anything.
-- **3 min:** inspect an available announcement, caption or sponsor draft. Check whether it still agrees with the revised event. Edit or discard unsuitable text; do not send it to real recipients as part of this exercise.
+- **3 min:** on your new event, open **Drafts** and choose **Write draft** for the WhatsApp announcement or Instagram caption if it says **Not written yet**. This is an AI-powered action. Inspect the resulting text if generation succeeds; check whether it agrees with the revised event. Edit or discard unsuitable text; do not send it to real recipients as part of this exercise. If generation fails, keep the actual outcome rather than expecting a prepared message.
 - **2 min, optional:** if the extension is already installed, inspect the real OSA form and field-filling flow. **Do not press Submit.** If setup would consume the slot, inspect the [live proposal controls](evidence/live-2026-12-05/README.md) and continue. A connected indicator alone does not establish successful form filling.
-- **1 min:** inspect the event's local Calendar/tasks after approval, or the prepared example if you chose not to approve. Distinguish local records from confirmed Google delivery.
+- **1 min:** if you approved your event, inspect its tasks in Calendar and compare with the saved plan. If you did not approve, inspect its task list instead. A local Calendar entry alone does not confirm successful Google synchronization.
 
 **Check:** you have a saved plan, reviewable proposal/drafts and explicit unresolved work. You can explain what the human must still do.
 

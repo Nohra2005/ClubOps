@@ -5,10 +5,10 @@ Task C-53 / C-30 submission follow-up. The professor-facing [walkthrough](PROFES
 ## Team checklist
 
 - [ ] Replace `VIDEO_LINK_START`, `VIDEO_LINK_MIDDLE` and `VIDEO_LINK_END` in the walkthrough with the three final media URLs. Check each from a logged-out browser.
-- [ ] Fill in the contact name, phone, email and review window, or replace them with the agreed contact method. Do not invent or publish a phone number.
+- [ ] Confirm the private contact method Dr. Mohanna will use if access fails; the guide asks him to contact the team without publishing personal contact details.
 - [x] Christophe confirmed Dr. Mohanna's Gmail is already in Google test users and has the President/Admin sign-in choice. Frontend chooser and landing behavior inspected; do not describe this as an independent live login as Dr. Mohanna.
 - [ ] Check the current provider-key instructions in the live Settings screen.
-- [ ] Replace `TEAM: insert a verified finished Running Club event title` only after verifying that event and its visible materials in the live workspace.
+- [x] Checked **100 km run** in production on 5 December: Planned, 26 tasks, source links, Reminders, Plan notes and populated Proposal. It is not approved; message drafts say Not written yet. The guide preserves that original and performs edits/generation on the reviewer's new event. No saved step-history control was visible on the demo event.
 - [ ] Verify the final report exists at `web/report/submission/report.pdf`; retain the relative link in the walkthrough.
 - [ ] Record at 1080p with browser zoom and cursor readable. Avoid exposing account menus, private email or secrets. Add captions and verify the exported videos before inserting links.
 - [ ] Keep the full session at 120 minutes, including the 18-minute free-exploration period and closing video. Do not add a Settings tour or extra checkpoints.
