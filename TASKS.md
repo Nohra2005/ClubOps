@@ -17,7 +17,7 @@ Anyone can take an open item. In the PR that delivers it, tick the box and appen
 ### Establish the comparison
 
 - [ ] **G01 · Document the current workflow (criterion 1).** Trace one authorized event from request through actual paperwork and handover. Use representative records to count how often the problem occurred over a stated period. Publish aggregate counts, time or rework, the denominator and the source.
-  - **Partial.** [Current workflow evidence](docs/problem.md) summarizes five selected cases from authorized cabinet records supplied by Tatiana. The detailed case took 11 calendar days to submission and had three post-submission follow-up items. The five selected records span 2025?2026 and include counts with the sample denominator.
+  - **Partial.** [Current workflow evidence](docs/problem.md) summarizes five selected cases from authorized cabinet records supplied by Tatiana. The detailed case took 11 calendar days to submission and had three post-submission follow-up items. The five selected records span 2025 to 2026 and include counts with the sample denominator.
   - **Form history.** The original template had 33 fields. [#40](https://github.com/Nohra2005/ClubOps/pull/40) (D-76 in the [design log](docs/design-log.md)) added 19 conditional questions (10 materials, 9 catering), giving 52 today.
   - **Today's split, a separate fact from that history.** The [form JSON](data/forms/osa_event_proposal_2026_2027.json) has 23 always required, 23 conditionally required and 6 optional fields; 5 of the 52 are uploads. A submission sees only the branches that apply.
   - **Counts from club records.** These are different populations, none measures returns, time or rework, and the event dates are not published.
