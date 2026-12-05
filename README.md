@@ -4,7 +4,7 @@
 
 **An AI agent that keeps a student club's know-how alive across cabinet handovers, and uses it to prepare the club's event paperwork.**
 
-EECE 503N / 798S Agentic Systems · American University of Beirut · Fall 2026
+EECE 503P : Agentic Systems · American University of Beirut · Fall 2026
 Tatiana Nohra · Christophe El Chabab · Joey Saade
 
 ## The problem
