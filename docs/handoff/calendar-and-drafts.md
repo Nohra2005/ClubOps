@@ -745,6 +745,16 @@ The Windows test harness uses Git Bash with LF shell scripts and keeps the real 
 
 Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluation dependency is verifying the freeze in G02. Completion evidence and contributor credit belong on each finished row.
 
+## 2026-12-05 - Joey G08 secondary capability evidence
+
+**Did:** Published the five-capability [assessment](../../results/secondary-capabilities.md), updated the evidence ledger and completed the G08 checklist row.
+
+**State:** Documentation ready for PR review. The assessment uses checked-in aggregates and synthetic evidence.
+
+**Next:** Use the claim limits when reconciling report headlines in G10.
+
+**Open questions / blockers:** None for G08. Outcome measurements absent from the repository are identified in the assessment.
+
 ## 2026-12-05 - G02 freeze preflight
 
 **Did:** Verified the public freeze hashes and case draw, reviewed runner inputs and limits, and published the [G02 verification record](g02-verification.md).
