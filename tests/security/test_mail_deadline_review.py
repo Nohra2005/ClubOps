@@ -10,14 +10,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-
-from clubops.inbox.guards import InboxLedger, check_forward
 from tests.factories import CLUB
 from tests.test_calendar_service import FakeGoogle
 from tests.test_inbox_routes import FORGED, FORWARDER, OSA, _fetch
 from tests.test_learning import HEADERS, Provider
 from tests.test_mail_deadlines import DEADLINE, LINE
 from tests.test_mail_deadlines import setup as setup  # noqa: PLC0414 (the fixture with a connected calendar)
+
+from clubops.inbox.guards import InboxLedger, check_forward
 
 
 def forged_forward() -> bytes:
