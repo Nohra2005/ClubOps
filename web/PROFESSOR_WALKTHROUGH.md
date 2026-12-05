@@ -78,9 +78,16 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 ### 00:54-01:04 - inspect the paperwork (10 minutes)
 
-- **4 min:** open Proposal. Compare an answer from event details, an answer needing human checking and an unresolved field.
-- **3 min:** on your new event, open **Drafts ? Instagram caption** and choose **Write draft** if it is not written yet. Read the first version, then choose **Rewrite**. In **What should change?**, try: `Make this more energetic, add a few running emojis and 3?5 relevant hashtags. Keep the date, time, location and other event facts unchanged. Do not invent a confirmed cafe or sponsor.` Click **Rewrite** and compare the wording and event facts. You can change the request freely. These buttons use AI; nothing is posted to Instagram. If generation fails, continue with the actual outcome visible.
-- **2 min, optional:** (add here tuto download extensions) if the extension is already installed, inspect the real OSA form and field-filling flow. **Do not press Submit.** If setup would consume the slot, inspect the [live proposal controls](evidence/live-2026-12-05/README.md) and continue. A connected indicator alone does not establish successful form filling.
+- **2 min:** open Proposal. Compare an answer from event details, an answer needing human checking and an unresolved field.
+- **3 min:** on your new event, open **Drafts > Instagram caption** and choose **Write draft** if it is not written yet. Read the first version, then choose **Rewrite**. In **What should change?**, try: `Make this more energetic, add a few running emojis and 3-5 relevant hashtags. Keep the date, time, location and other event facts unchanged. Do not invent a confirmed cafe or sponsor.` Click **Rewrite** and compare the wording and event facts. You can change the request freely. These buttons use AI; nothing is posted to Instagram. If generation fails, continue with the actual outcome visible.
+- **4 min:** install and try the form-filling extension in desktop Chrome. If already installed, skip installation and go straight to the form:
+  1. In **Proposal > Fill the OSA form**, expand **Set up the extension preview for testing**. Choose **[Download the extension preview](https://clubops-aub-chris.swedencentral.cloudapp.azure.com/osa-extension-preview.zip)** and extract the ZIP into a folder.
+  2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`. Keep that folder while using the extension.
+  3. Return to ClubOps and choose **Check installation** / **Check connection**. Keep the signed-in ClubOps tab open. Choose **Open OSA form for this event** and complete AUB sign-in yourself if prompted.
+  4. On the form tab, open Chrome's Extensions menu and choose **Fill OSA form with ClubOps**. Confirm your new event is selected, then choose **Fill OSA form**. Review the per-field results and populated form. **Do not press Submit.** See the [extension guide](extension/README.md) for more detail. If setup or AUB sign-in takes longer, continue with the proposal and the [live proposal controls](evidence/live-2026-12-05/README.md).
+
+  **Privacy note:** AUB ID and telephone fields are left for manual entry. ClubOps does not store or autofill those personal details; enter them directly in the real form only when needed. Files also remain manual.
+
 - **1 min:** open **Calendar** and find your approved event's tasks. Compare their dates with the saved plan, then return to the event.
 
 **Notice:** the same event details carry into the plan, proposal and generated messages, reducing repeated copying. Missing fields, guessed answers and review controls show where the officer still needs to contribute or approve.
