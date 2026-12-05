@@ -740,3 +740,7 @@ PR links use https://github.com/Nohra2005/ClubOps/pull/<number>. Test paths are 
 ## J-43 Windows VM deployment tests
 
 The Windows test harness uses Git Bash with LF shell scripts and keeps the real VM deploy script unchanged. All seven synthetic deployment cases passed on Windows. Git Bash is required for those cases on Windows.
+
+## 2026-12-05 - Shared grading plan
+
+Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluation dependency is verifying the freeze in G02. Completion evidence and contributor credit belong on each finished row.

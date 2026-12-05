@@ -10,6 +10,31 @@ The single list of who does what until the demo on **30 November 2026**.
 
 Status values: `todo` · `doing` · `blocked` · `review` (PR open) · `done`.
 
+## Shared full-credit checklist
+
+Anyone can take an open item. In the PR that delivers it, tick the box and append **Completed by @handle · date · evidence link**. Keep completed rows for the next reviewer. If a requirement is waived, record who confirmed it and link the dated decision. An unsuccessful experiment can close a measurement task when its result and limitations are published. This checklist tracks evidence for 55 application points, 35 team points and 10 individual points. The instructor awards the grades.
+
+### Establish the comparison
+
+- [ ] **G01 · Document the current workflow (criterion 1).** Trace one authorized event from request through actual paperwork and handover. Use representative records to count how often the problem occurred over a stated period. Publish aggregate counts, time or rework, the denominator and the source.
+- [ ] **G02 · Verify the freeze (criteria 2, 4).** Follow the [final protocol](eval/final-thresholds.md) and [freeze record](eval/FROZEN.md). Verify hashes, planner revision, prompts, model, case selection and earlier-event-only memory before running. Record inputs, tools, information and budget for each baseline and explain any advantage. Document why the acceptance thresholds matter to an officer.
+- [ ] **G03 · Run and publish the final comparison (criteria 2, 4, 5, 8).** After G02, run all 15 frozen events three times under the frozen plan cap, with the specified matched baselines. Retain every attempt. Publish per-case anonymized outcomes, all threshold verdicts, per-club counts, run spread, event-level uncertainty, cost per usable plan including failures, and median and tail latency. Report direct catches and questions separately. Preserve missed thresholds and reserve new cases for subsequent fixes.
+- [ ] **G04 · Check final states independently (criteria 2, 5 and team usefulness).** Have an independent reviewer compare saved packets with the key and record approve, revise or reject, missed approvals, unnecessary work and disagreements. On a consented fresh case, observe an officer doing the same task with the existing workflow and ClubOps. Record edits, time and the consequence of a wrong answer. Label any retrospective simulation explicitly.
+
+### Explain what changed the outcome
+
+- [ ] **G05 · Trace the agent decision (criteria 3, 7).** From G03, pair a baseline result with a planner result on the same event. Follow a model-selected question or tool through its response, deterministic checks, approval boundary and final rows. Include a counterexample where the simpler approach wins and state when each approach is preferable.
+- [ ] **G06 · Test the cause of a planning failure (criterion 11).** Group G03 errors by consequence and source. Select one consequential miss, test the suspected cause on additional practice cases, and publish before/after counts, the regression test and remaining failure frequency. Keep the frozen result intact.
+- [ ] **G07 · Verify recovery, security and engineering claims (criteria 6–12).** Reuse the [recovery campaign](web/reliability/c54/campaign-report.md) and [security evaluation](results/security-evaluation.md). Link a stale or lost-response trace to persisted state after retry, a blocked protected action to its legitimate counterpart, and a regression to failing and passing revisions. Report residual risks, incomplete attempts and the operating condition where the cost or reliability recommendation changes.
+- [ ] **G08 · Bound each secondary capability claim (team trust).** For chatbot, learning, handover, proposal drafts and new-club onboarding, link a user-visible outcome and its evaluation conditions. Distinguish approved-store chatbot coverage from enriched-store coverage. For each claimed benefit supply a measured denominator and limitations, or narrow the claim to demonstrated functionality.
+
+### Prepare the submission and defense
+
+- [ ] **G09 · Reproduce the main result and a failure (criterion 13).** Give an independent reviewer a clean checkout, pinned configuration, safe replay inputs, expected outputs and justified tolerances. Record commands, revision, observed results, discrepancies and recovery. Provide a reproducible public example and document how an authorized reviewer can verify any private comparison.
+- [ ] **G10 · Publish the application report and reviewer entry point (criterion 13 and team review).** After G03–G09, update the README with a ten-minute route through one representative case, its baseline and one difficult case. Link the final report, architecture, API, setup, tests, failure matrix, threat model, traces, metrics, evidence ledger and limitations. Verify links and reconcile each headline number with its result file.
+- [ ] **G11 · Verify presentation deliverables (team review).** Resolve the written poster requirement against the recorded cancellation by linking instructor confirmation or delivering the poster. Rehearse a ten-minute demonstration and five-minute Q&A. Include a fresh case, a failure with recovery and a way to show the result if the live provider is unavailable.
+- [ ] **G12 · Practice each individual defense (10 points per person).** Each presenter demonstrates a contribution, defends one technical decision from a trace or result, explains a limitation and names an observation that would change the conclusion. Record completion once every presenter has answered a fresh follow-up within the session time.
+
 ## How the work connects
 
 - Christophe builds every screen against the **fake API data** in the UI spec, so he never waits for the backend. He switches to the real backend at C-13.
