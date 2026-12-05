@@ -1759,3 +1759,14 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Made member and admin account menus and Chat attachments close on mouse leave, outside interaction, or Escape. Account menus close on route changes. React controls the open state so an immediate Escape works after reopening.
 
 **State:** Integration targets the C-78 UI changes. The release needs green CI and Azure verification.
+
+
+## 2026-12-05 - Christophe (C-29/C-30/C-53 submission package)
+
+**Did:** Closed #397 at the user's request. Two GPT-6 Luna agents drafted the LaTeX report and three short checkpoint scripts; parent verified citations, corrected formatting/wording, compiled and visually inspected the 11-page PDF with AUB cover logo. Reworked the Running Club walkthrough for beginning/midpoint/end videos and retained free exploration. Refreshed root README and grading entry links. No application code, provider calls or live club records changed.
+
+**State:** Root lint/format/types/schema/task/Bandit gates pass. Full coverage: 1,757 passed, one skipped, one xfailed, 94.43%. PDF compiles with no missing citations or overfull lines; one harmless underfull table warning. All report citation paths resolve. The three external media links, agreed contact and verified example event still need publication; the report explicitly preserves the G02/G03 evidence gap. Wider C-30 acceptance stays open.
+
+**Next:** Record/upload the three scripts and replace the final walkthrough placeholders. Tatiana must publish/verify the final comparison before replacing the report's evidence-status section; then recompile.
+
+**Open questions:** AUB cover artwork was interpreted as the university logo, extracted with transparency from the supplied slides. User was offered clarification; no answer had arrived. No poster is invented. PR and CI state are recorded in the final handoff.

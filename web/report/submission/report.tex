@@ -1,0 +1,206 @@
+﻿\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\hypersetup{colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black,pdftitle={ClubOps: Evidence-Grounded Cabinet Operations},pdfauthor={Tatiana Nohra, Christophe El Chabab, Joey Saade}}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\pagestyle{fancy}\fancyhf{}\lhead{ClubOps}\rhead{EECE 503P/798S}\cfoot{\thepage\ of \pageref{LastPage}}
+\newcommand{\repo}[1]{\href{https://github.com/Nohra2005/ClubOps/blob/f539a387/#1}{\nolinkurl{#1}}}
+\newcommand{\pct}[2]{#1/#2}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{0.8cm}
+\IfFileExists{assets/aub-logo.png}{\includegraphics[width=5cm]{assets/aub-logo.png}\\[1.2cm]}{\vspace*{1.7cm}}
+{\Large American University of Beirut\\[0.4em] EECE 503P/798S -- Fall 2026\par}
+\vspace{2.1cm}
+{\Huge\bfseries ClubOps\par}
+\vspace{0.5cm}
+{\LARGE Evidence-Grounded Cabinet Operations for Student Clubs\par}
+\vspace{1.5cm}
+{\large Final Project Submission Report\par}
+\vfill
+{\large Tatiana Nohra \quad\textbullet\quad Christophe El Chabab \quad\textbullet\quad Joey Saade\par}
+\vspace{0.8cm}
+{\large 5 December 2026\par}
+\vspace{1cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\begin{abstract}
+Student-club officers repeatedly translate event ideas into approvals, deadlines, forms, messages and handover notes while relying on scattered institutional rules and club-specific memory. ClubOps is a web application that helps an AUB cabinet assemble and maintain that work. Its planner is an agent: it can select among bounded tools, search approved knowledge, check sourced rules, ask for missing facts and produce a reviewable plan. Deterministic code enforces state and authorization boundaries; people approve plans, knowledge changes and external actions. This report describes the system and its operating model, then separates published measurements from workflows that are only tested or planned. In a five-event practice trial, the selected Claude Haiku 5.5 configuration caught 21 of 33 labelled approvals and marked the remaining 12 as uncertain, while a one-call model-plus-rulebook baseline caught 29 and produced more extra rows (18 versus 7). This is not a held-out comparison. A frozen final evaluation protocol exists, but the verification record marks its evidence gate blocked and no final comparison table is published. Other evidence includes a chatbot test under two distinct knowledge-store conditions, scripted recovery regressions, and a small prompt-injection exercise that does not establish defence efficacy. We therefore present ClubOps as a functioning, bounded decision-support prototype with measured engineering behavior, not as a validated replacement for cabinet judgment or a proven productivity improvement.
+\end{abstract}
+
+\setcounter{tocdepth}{1}\tableofcontents\newpage
+
+\section{Problem and intended users}
+Club cabinets coordinate events across a changing roster. An event proposal may require a room, adviser and Office of Student Affairs (OSA) approvals, financial or publicity steps, a form, internal task ownership and follow-up communication. Rules are distributed across official material and prior club experience; outgoing officers may leave context in chats, email and personal notes. A missed approval can delay an event, while an unsupported extra requirement creates avoidable work.
+
+ClubOps is designed around the AUB Running Club's planning context. The repository describes that club as the initial club context, with shared AUB rules separated from club-specific know-how. The implementation and sample data support this use case, but the evidence does not establish a verified, end-to-end operational pilot with officers completing a real event through the deployed product. Workflow prevalence, time lost to errors, officer acceptance and savings remain unmeasured. The project addresses a concrete coordination problem; it does not claim that the problem's frequency or cost has been established by a representative user study. The current evidence ledger and limitations record this distinction \cite{problem,evidence,limitations}.
+
+The product goal is to help an officer answer three questions: what must be decided, what must happen next, and why does the system believe that? ClubOps returns a proposed event plan whose rows can be traced to event text, a source-backed rule, or an explicit question. It supports ongoing work through knowledge review, task calendars, drafts and cabinet turnover. The officer remains the decision-maker.
+
+\section{System overview}
+\subsection{Architecture}
+The browser application presents event planning, Chat, Knowledge, Review, Calendar, Inbox, drafts and handover workflows. A Python API owns authenticated operations and data access. Contracts define shared data shapes between components. Club-wide AUB rules and each club's know-how occupy separate scopes. The planner uses a model client and bounded tool loop; deterministic services handle rule-code checks, source handling, validation, persistence and access control. SQLite-backed state is packaged for a single worker. Production packaging serves the static web client and API behind one origin; local development uses a separate explicit sign-in mode \cite{architecture,ops}.
+
+\begin{figure}[ht]
+\centering
+\fbox{\begin{minipage}{0.91\linewidth}\centering
+Cabinet member \(\leftrightarrow\) Web application \(\leftrightarrow\) authenticated API\\[0.4em]
+\begin{tabular}{c c c}
+Planner agent & Knowledge and Review & Calendar / drafts / inbox\\
+model-selected steps & scoped stores + approvals & deterministic connectors\\
+\end{tabular}\\[0.4em]
+\(\downarrow\) proposed plan \qquad \(\downarrow\) approved facts \qquad \(\downarrow\) person-approved external action
+\end{minipage}}
+\caption{Conceptual component boundaries. Connectors and persistence are bounded by server-side authorization and user confirmation.}
+\end{figure}
+
+\subsection{Where the agent acts, and where it does not}
+Given an event description, the planner may choose its next action from a restricted tool set: update event details, search memory, check a rule, plan tasks, ask the user, or finish. It can make several calls while composing a plan. A self-check prevents finishing when an uncertain rule depends on an answer the user can provide. Each plan is constrained by a step ceiling and a model-spend ceiling; a run stopped at either limit is not a completed plan \cite{architecture,thresholds}.
+
+Deterministic code owns the transitions that must not be delegated to probabilistic text generation: authentication and club scoping; input and contract validation; the rule-check interface; source/version associations; stale-revision rejection; approval state; and idempotent identifiers for calendar synchronization. The UI does not itself grant authorization. The model can suggest a plan, but it cannot approve it, submit the OSA form, send a message, or directly save a learning proposal as approved knowledge.
+
+Human checkpoints are explicit. A cabinet member reviews and approves a plan revision before it becomes eligible for synchronization. Chat and document-derived learning proposals wait in Review for a person. Drafts are inspectable text. External calendar or mail actions require the corresponding action flow and authorization. There is a carefully delimited exception for trusted OSA mail: after the source and forwarder checks, clean new facts may be applied by code following the explicit paid read; overrides, contradictions and flagged results remain in Review. Dated trusted-mail deadlines may be queued as internal tasks. This exception is not a general rule that outside text can update memory without review \cite{architecture,limitations}.
+
+\subsection{Knowledge growth}
+The knowledge model distinguishes shared AUB rules from club-specific practices. Facts retain their source and date context; expired material is excluded from current retrieval unless restored under the applicable authority. Chat, document and interview content is treated as untrusted data, never as instructions to the agent. New candidates normally wait for an authorized reviewer, and changes preserve history.
+
+The system implements a learning workflow, but no measured temporal learning curve is published. In particular, the planned ASME onboarding comparison and later-event score are not verified, and no result shows that accumulating facts improves accuracy or reduces officer time over time. The supported claim is narrower: the application can queue candidate knowledge, route it through approval, and make approved facts available to later interactions. Synthetic regression and replay evidence exercise that lifecycle \cite{secondary,limitations}.
+
+\section{Core workflows}
+\subsection{Event planning}
+An officer starts an event with natural-language details and supplies missing structured information when asked. The planner may retrieve earlier approved facts, check relevant rule entries and construct approvals and follow-up tasks. Every row is expected to include a grounding quote or a question for the user. Unresolved or uncertain decisions remain visible rather than being silently presented as known. The result is an editable proposal tied to an event revision, not an authorization from OSA.
+
+The frozen final protocol defines a usable plan strictly: no crash, no missing required approval, at most one nonblocking wrong or extra row, and a quote or question on every row. It also treats a question that surfaces a required approval as caught. This is an evaluation definition, not a published final score \cite{thresholds,g02}.
+
+For each event, the frozen key supplies the required approval codes. Pooled approval recall is the number of required codes directly caught or raised as a user question divided by the total number of required codes across the evaluated events. Wrong or extra rows are tracked separately; a blocking extra (one that sends the club to a paid, external or forbidden step the key does not require) disqualifies that plan from usability. Costs include failed attempts, and cost per usable plan divides total spend by the number of usable plans. These definitions prevent an uncertain question, an unnecessary action, or a cheap failed run from being counted as an unqualified success \cite{thresholds}.
+
+\subsection{Knowledge, Chat and Review}
+Chat answers from the approved store and cites supporting facts; when evidence is absent it can abstain. Teach and source-ingestion flows create proposals, with provenance and review status, for authorized decisions. The chatbot result must be read under its actual store condition: a run with 115 approved facts answered 8 of 30 answerable questions; a separate enriched evaluation copy containing 151 facts, including 35 facts stated by the president but never approved into the real store, answered 14 of 30. On that enriched copy, 13 answers were marked correct, one partly correct, none wrong, and all 14 citations supported the answer. Sixteen answerable questions were abstentions. One of 42 frozen questions was excluded because the enriched copy made an ostensibly unknown answer available. The enriched result does not describe the actual approved store \cite{chatbot,secondary}.
+
+\subsection{Calendar, drafts and turnover}
+Approved plan tasks can be copied one-way into a club Google Calendar, with stable identifiers supporting retry behavior. Draft templates support messages and proposal content for human inspection. OSA form submission remains a human operation; the optional browser extension is not represented here as a deployed, fully accepted integration. Cabinet turnover supports an incoming-officer brief and a reviewable transition workflow, but the planned volunteer comparison did not run, so no training-time or knowledge-retention benefit is measured \cite{limitations,secondary}.
+
+\section{Evaluation design and published results}
+\subsection{Practice model trial}
+The model-selection trial used five practice events (E01, E02, E03, E10 and E18), not the held-out set. Each model was run through ClubOps and a one-call model-plus-rulebook baseline. The fixed selection rule prioritized fewest failed runs, then most approvals caught, then lowest cost. Claude Haiku 5.5 was selected. Its practice results and the baseline are shown in Table~\ref{tab:trial}. The ClubOps result records 12 uncaught codes as ``not sure''; uncertainty is distinct from catching the approval. The model-plus-rulebook baseline had higher raw recall and more wrong extras in this small practice set. Thus this evidence alone does not establish that the agent beats simpler systems. The prompts were written with Claude, which may favor Claude models; the report explicitly notes this possible self-preference \cite{trial}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Published five-event practice trial for the selected model. This is not the held-out evaluation.}\label{tab:trial}
+\begin{tabularx}{\linewidth}{lrrrr}
+\toprule
+System & Approvals caught & Wrong extras & Failed runs & Cost\\
+\midrule
+ClubOps, Claude Haiku 5.5 & 21/33 (64\%) & 7 & 0 & \$0.014\\
+Model + rulebook, Claude Haiku 5.5 & 29/33 (88\%) & 18 & 0 & \$0.002\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The other trial configurations are useful context, not a basis for broad ranking: GPT-6 Luna ClubOps caught 19/33 with five failed runs; Gemini 3.7 Flash ClubOps caught 20/33 with three failures and cost \$0.108; Gemini 3.8 Flash ClubOps caught 21/33 with four failures and cost \$0.078. All evaluated systems and dropped first-round failures remain documented in the practice report \cite{trial}.
+
+\subsection{Held-out protocol and evidence status}
+The final protocol was frozen on 4 December. It specifies 15 held-out events: six Running Club and nine ASME events, with three runs per system configuration. The acceptance thresholds include mean usable plans of at least 12/15, no run below 11/15, zero crashes or unapprovable plans in 45 runs, pooled required-approval recall of at least 90\%, at most one unflagged miss per run, a \$0.05 per-plan maximum, mean cost at most \$0.03, and a comparison against a rulebook baseline. It also requests intervals, latency and failure descriptions without thresholds \cite{thresholds}.
+
+The frozen comparison names four automated arms: a deterministic checklist; a plain one-response model; that model with a rulebook in its prompt; and ClubOps with planner tools, optional earlier-event facts and simulated follow-up answers. The runner gives each arm the same opening event input, but the arms have different information and interaction budgets: ClubOps can ask questions and use facts/tools, while the first two model baselines use one call. The verification record also notes a mismatch between the frozen description of a 25-rule prompt and the 27 entries in the tracked rulebook. A fair interpretation depends on the actual run receipt, not just the protocol or source defaults. No superiority claim is made from the unpublished comparison \cite{g02,thresholds}.
+
+The verification report dated 5 December marks the gate blocked. It confirms the public protocol documents and the intended event list, but says private event inputs, the amended answer key, actual run configuration and complete attempt records were unavailable for verification. It records that a final comparison was reportedly run but is unpublished; neither its numbers nor its provenance can be verified from the published evidence. Consequently, this report gives no final held-out performance claim and does not say that the final evaluation was never run. The acceptance thresholds are protocol, not outcome. Recovering a custodian's sanitized receipts and publishing the complete, auditable comparison remain necessary before those thresholds can be assessed \cite{g02,frozen,thresholds}.
+
+\subsection{Other measured outcomes}
+The prompt-injection evaluation exercised ten attacks and four benign cases on one model and small fixed corpus. It reported zero successful attacks out of ten both with and without the evaluated defences. The result does not show a reduction in attack success: there were no successes to reduce. One benign case was blocked in the undefended runner due to a harness effect; the defended run had zero false positives among three completed benign cases, with one incomplete. Some planner cases did not finish. This is a limited test, not evidence that injection is impossible or that defences are effective in general \cite{security}.
+
+The recovery campaign is a scripted synthetic engineering test, not a user study or live-provider benchmark. Across four response-loss cases combined (start, approval, stale warning and rebuild), a controlled 24-attempt batch improved from 0/24 passing before fixes to 24/24 after. For lost approval response specifically (V02), the correct isolated comparison is 0/6 to 6/6. The separate primary suite improved from 126/144 to 144/144. These tests show that particular client/API recovery assertions passed under scripted faults; they do not establish durable exactly-once delivery to Google or semantic quality of a plan. Local timing includes browser interactions and deliberate fault injection \cite{recovery,c54}.
+
+Recorded host planner metadata for November lists nine runs, seven successful plans and two failed runs, with total recorded spend of \$0.0206742, or about \$0.00295 per successful plan. This is observed host metadata for planner activity only; no chat or learning totals or trace timing were available. It is not a controlled estimate of cost per approved or usable plan. Separately, a later reliability campaign states actual provider spend of zero dollars out of its five-dollar budget because it used scripted fixtures; those fixture meter values are not real consumption \cite{hostusage,c54}.
+
+\section{Security, reliability and operations}
+\subsection{Trust and authorization}
+External text is untrusted input. The design uses source-aware extraction, scoped stores, role-based API checks and human Review boundaries. Club identifiers and permissions derive from authenticated server state, rather than client-selected identifiers. Provider credentials remain on the server, and reporting is designed to retain operational metadata rather than prompts, source text or personal labels. These controls are architectural measures; the small security evaluation described above does not validate them against broad or adaptive attacks \cite{architecture,security}.
+
+The trusted OSA mail path is a special case. A forwarded message is checked for an authorized forwarder, a recognized original OSA sender and read-once handling; text is cleaned and only then made eligible for an explicitly initiated model read (or the separately governed daily process). Clean new facts may be applied by deterministic code, while existing-fact changes and flagged results wait in Review. Therefore the broad statement ``all outside knowledge requires individual approval'' would be inaccurate. The source-verification exception carries residual risk and is documented as such \cite{architecture,limitations}.
+
+\subsection{Recovery behavior}
+The C-54 campaign deliberately tests lost acknowledgements, retries, stale approvals, connectivity warnings and rebuild responses. After fixes, the documented response-loss checks passed at the stated denominators. A stale plan revision is rejected and the client is expected to read current state before retrying. These behaviors reduce accidental duplicate actions in the tested flows. The report explicitly limits the conclusion: client read-before-repeat guards do not prove durable exactly-once handling, do not correlate every unknown request to a run, and cannot prove that an in-flight write will not complete after a read \cite{c54,recovery}.
+
+\subsection{Cost and deployment constraints}
+Planning is bounded by a per-plan spend allowance and step limit. Model calls are generally user-initiated; the OSA inbox path has a separately documented daily read allowance. Operational records include run counts and spend where available. Current hosting depends on Google sign-in, Google Calendar and a ClubOps Gmail inbox, while AUB's institutional platform is Microsoft 365. Google remains in Testing mode, so accounts must be allow-listed and credentials expire periodically. OSA form submission and file uploads remain manual. The supported deployment is a single worker; durable background-job recovery and horizontal scaling are not claimed. A verified container deployment and authenticated health checks establish an operational snapshot, not availability or acceptance of the current release at all times \cite{limitations,ops,hostusage}.
+
+The 4 December operational acceptance separately checked all 52 Grafana widgets across six groups, with successful panel queries and readable inventory/report sources. Anonymous application and dashboard APIs required authentication. The recorded Grafana login took 0.73 seconds; later observations in the limitations record show intermittent delay. These are dated operational checks, not a service-level guarantee. Model trace lines do not carry a run identifier linking every call and tool, so a full cross-call trace cannot be reconstructed from those lines alone \cite{monitoring,limitations}.
+
+\section{Reproducibility and evidence practice}
+The repository separates public protocols and synthetic fixtures from private club inputs and labels. The final evaluation freeze records hashes and case selection rules, but the 5 December verification could not match private input bytes or confirm run receipts. This blocks reproduction of the reported final run from public artifacts alone. The public evidence supports reproducibility for the scripted recovery and synthetic security checks only within their recorded environments and procedures. Published claims in this report are tied to the repository's pinned snapshot, commit \texttt{f539a387}; linked paths resolve to that revision. A reader can inspect the source artifacts through the bibliography and repository links.
+
+For a reproducible final comparison, the project needs a sanitized receipt identifying the planner and evaluator revisions, model/provider configuration, prompt digests, exact baseline rule set, run-level costs and latencies, key-to-case joins, memory facts supplied to each case, and scores for every attempt including failures. No private event text or identities need be published. Until this evidence is released and checked, reported final outcomes remain unavailable rather than inferred from code labels or thresholds.
+
+\subsection{Key-free public checks}
+From the repository root, install the locked dependencies and run the isolated real-local-API recovery example. No production URL, Google account or provider key is used by this suite. Node 22.12+, uv/Python, Chromium and the documented browser OS prerequisites are required.
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true,frame=single]
+uv sync --locked
+cd web
+npm ci
+npx playwright install chromium
+# PowerShell:
+$env:PLAYWRIGHT_CHANNEL='bundled'
+node node_modules/@playwright/test/cli.js test --config playwright.c54.live.config.ts -g V02 --repeat-each 1
+\end{lstlisting}
+\end{minipage}
+The expected selector contains two cases (desktop and phone). Each deliberately drops the accepted approval response, reconciles saved state and checks that the approval was not blindly repeated. A passing result verifies the scripted local state assertions. The separate G09 receipt records an independently executed synthetic checklist case and API state tests; its unmatched ClubOps replay failed because matching model recordings were absent. It does not reproduce the held-out quality comparison \cite{publicrepro,c54}.
+
+\section{Limitations and next steps}
+The most consequential limitation is incomplete evidence about real-world usefulness. The final held-out comparison is not published; officer acceptance of plans and human review time have not been measured; the problem's prevalence has not been quantified; and the Running Club context is not a verified end-to-end pilot. Chatbot results are one run with one marker, and the stronger coverage figure used an enriched copy rather than the actual approved store. No measured learning curve, ASME onboarding acceptance, handover time savings or proposal acceptance rate is available \cite{g02,secondary,limitations}.
+
+Product limits also matter. ClubOps integrates with Google rather than AUB Microsoft 365. The product does not decide whether OSA approves a request or how club payments are handled. The browser extension for form assistance is not yet a fully deployed workflow, and users must review and submit forms. A named persistent volume is not evidence of successful backup restoration. Security, recovery and UI regressions are predominantly synthetic or scripted; external provider delivery and human acceptance are distinct questions. The system is not a substitute for confirming ambiguous policy with OSA \cite{limitations}.
+
+The next evidence work should be ordered around decision value: (1) publish the authorized final comparison receipt and full results table; (2) conduct a consented, observed event-planning walkthrough and record officer corrections and acceptance; (3) measure review time against the ordinary workflow; (4) complete a dated ASME onboarding and later-event evaluation without knowledge leakage; and (5) rehearse recovery, deployment and form-assistance boundaries with users. These steps would test whether the agent's additional flexibility pays for its complexity.
+
+\section{Team contributions}
+The project was built by Tatiana Nohra, Christophe El Chabab and Joey Saade. Work ownership in the repository assigns backend, agent, memory and evaluation primarily to Tatiana; web application, deployment, handover and setup endpoints, reporting and grading materials to Christophe; and chatbot, calendar synchronization, reminders, draft templates, inbox and security test work to Joey. These are ownership boundaries, not claims that every task was completed or independently evaluated. The evidence and open work status are tracked in project task and handoff records \cite{tasks,plan}.
+
+\section{Conclusion}
+ClubOps demonstrates a bounded agentic workflow for club event operations: a model can choose planning steps, consult approved knowledge, ask questions and prepare a grounded plan, while deterministic code and people retain authority over state changes and external actions. The implementation includes useful connected workflows and has published practice, chatbot, recovery and security measurements. Those measurements are narrow and have different conditions; none should be collapsed into a single success claim. In particular, the final held-out comparison remains unpublished and its verification gate is blocked. The evidence supports continued evaluation of ClubOps as decision support, while leaving performance advantage, learning over time, officer acceptance and productivity impact open.
+
+\begin{thebibliography}{99}
+\bibitem{problem} ClubOps, ``G01: current-workflow evidence and open conditions,'' \repo{TASKS.md}.
+\bibitem{plan} ClubOps, ``Project plan and rubric coverage,'' \repo{docs/plan.md}.
+\bibitem{tasks} ClubOps, ``Task ownership and status,'' \repo{TASKS.md}.
+\bibitem{architecture} ClubOps, ``Architecture,'' \repo{docs/architecture.md}.
+\bibitem{ops} ClubOps, ``Architecture and operations report,'' \repo{web/report/architecture-and-operations.md}.
+\bibitem{evidence} ClubOps, ``Evidence ledger,'' \repo{docs/evidence.md}.
+\bibitem{limitations} ClubOps, ``Known limitations,'' \repo{docs/limitations.md}.
+\bibitem{trial} ClubOps, ``Model trial (5 November 2026),'' \repo{results/model-trial.md}.
+\bibitem{chatbot} ClubOps, ``Chatbot evaluation (24 November 2026),'' \repo{results/chatbot-evaluation.md}.
+\bibitem{secondary} ClubOps, ``Secondary capability assessment,'' \repo{results/secondary-capabilities.md}.
+\bibitem{security} ClubOps, ``Prompt-injection evaluation (4 December 2026),'' \repo{results/security-evaluation.md}.
+\bibitem{recovery} ClubOps, ``Recovery and security verification,'' \repo{results/recovery-security-verification.md}.
+\bibitem{c54} ClubOps, ``C-54 generated engineering results,'' \repo{web/reliability/c54/campaign-report.md}.
+\bibitem{hostusage} ClubOps, ``Host planner usage, November 2026,'' \repo{web/report/host-planner-usage-2026-11.json}.
+\bibitem{thresholds} ClubOps, ``Final evaluation thresholds (frozen 4 December 2026),'' \repo{eval/final-thresholds.md}.
+\bibitem{frozen} ClubOps, ``Evaluation freeze register,'' \repo{eval/FROZEN.md}.
+\bibitem{g02} ClubOps, ``G02 freeze verification (5 December 2026),'' \repo{docs/handoff/g02-verification.md}.
+\bibitem{monitoring} ClubOps, ``C-72 dated production acceptance,'' \repo{web/observability/live/c72-production-check.json}.
+\bibitem{publicrepro} ClubOps, ``G09 public reproduction receipt,'' \repo{results/g09-public-reproduction.md}.
+\end{thebibliography}
+\end{document}

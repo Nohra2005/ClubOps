@@ -1,0 +1,25 @@
+﻿# ClubOps submission report
+
+The report source is [`report.tex`](report.tex). It uses the AUB logo image in
+`assets/aub-logo.png` when present and falls back to a logo-free cover if the
+asset is unavailable.
+
+From this directory, build the PDF with either:
+
+```sh
+tectonic report.tex
+```
+
+or:
+
+```sh
+latexmk -pdf report.tex
+```
+
+The source uses standard LaTeX packages. Its bibliography is written directly
+in the LaTeX file, and every repository citation links to the pinned source
+revision `f539a3873aa1dc05f3f2b09c240beced032b1998`.
+
+The AUB logo is extracted with its original transparency from slide 2 of the professor-supplied EECE503P grading slides. It identifies the university on the cover. No slide deck or private club data is included.
+
+The report describes published evidence at the pinned revision; it does not claim the unpublished held-out comparison is verified. Add the authorized final results and recompile when their owner publishes them.

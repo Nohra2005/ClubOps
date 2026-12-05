@@ -681,6 +681,7 @@ Reference documents:
 ### C-30 Make the repo easy to grade (was T-34)
 - Owner: christophe
 - Status: doing
+- Progress (2026-12-05): Prepared the all-LaTeX submission report, compiled 11-page PDF with AUB cover logo, three beginning/middle/end checkpoint scripts, revised walkthrough and current README. Two lower-cost agents drafted report/scripts; parent integrated and inspected. Root gates pass (1,757 passed, one skipped, one xfailed; 94.43% coverage). Final comparison and external video/contact publication remain open. PR #397 closed per Christophe.
 - Progress (2026-12-01): Read all six pages of the supplied course brief and recorded a preliminary final-evidence audit at main 592fef2 in web/FINAL_EVIDENCE_AUDIT.md. Identified missing final results/trace samples, stale make eval references, unbounded safety wording and remaining real acceptance/report dependencies. No final grade or independent assessment is claimed; other owners' documents are unchanged.
 - Progress (2026-11-26): prepare owned web/GRADING_GUIDE.md against the course PDF's seven suggested rubric weights, with actual files, free reproduction commands and explicit missing acceptance/results. README/evidence/rubric edits remain with their owner; final evidence and a genuinely fresh review are still pending dependencies. No grade or independent-review completion is claimed.
 - Needs: T-27, C-22, C-29
