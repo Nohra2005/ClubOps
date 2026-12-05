@@ -1,6 +1,6 @@
 # ClubOps plan: the big picture and how we cover the rubric
 
-Read this first. It says what we are building, how the parts fit, and how each rubric item will be proven. Tasks with owners are in [`../TASKS.md`](../TASKS.md); decisions and reasons in [`design-log.md`](design-log.md). Deadline: **30 November 2026**.
+Read this first. It says what we are building, how the parts fit, and how each rubric item will be proven. Tasks with owners are in [`../TASKS.md`](../TASKS.md); decisions and reasons in [`design-log.md`](design-log.md). The original **30 November 2026** deadline has passed. The presentation took place on **5 December 2026**.
 
 ## What ClubOps is
 
@@ -9,7 +9,7 @@ A web app where an AUB club cabinet plans its events. An agent turns "5K run wit
 **Rules that never bend** (they are also what makes it safe and gradable):
 1. It never invents a rule. Every answer and form field cites its source; when it doesn't know, it says so and names who to ask.
 2. It never acts outside the app on its own. Emails, the OSA submission, saving facts to memory and calendar items need a cabinet member's approval.
-3. Inside the app the agent is free: it chooses its own steps, asks for missing information and stops at 8 steps or $0.05 per plan.
+3. Inside the app the agent is free: it chooses its own steps, asks for missing information and stops at $0.05 per plan (60 steps only as a safety ceiling, D-179).
 4. AI costs are kept low: AI runs on a click, results are stored, plain code where it is enough.
 
 ## The parts and who owns them
@@ -38,7 +38,7 @@ Cabinet ──> Web app (Christophe) ──API──> Backend (Tatiana)
 1. **Before building the agent:** test data written and frozen (T-01 to T-04). Christophe and Joey start in parallel against fake data and the calendar contract.
 2. **Core:** model client, redaction, storage, contracts (T-10 to T-13), then planner, rules, proposal, chatbot, learning (T-14 to T-18).
 3. **Complete the loop:** handover (C-19), new-club setup (C-21), daily check (J-11), API (T-22), deploy (C-18); frontend connects (C-13, C-14); calendar on the server (J-09).
-4. **Prove it:** pilot event (T-32), final evaluation (T-26), evaluation in CI (C-22), docs, poster, demo, grader check (T-27, C-29, C-30, J-18, C-28).
+4. **Prove it:** pilot event (T-32), final evaluation (T-26), evaluation in CI (C-22), docs, ~~poster~~ (no longer current: cancelled, confirmed by Joey on 2026-12-05), demo, grader check (T-27, C-29, C-30, J-18, C-28).
 
 ## Schedule to the deadline (set 6 November)
 
@@ -54,8 +54,8 @@ Owners as in `TASKS.md`. Blockers of the final evaluation are marked **(blocker)
 | 12 - 18 Nov | Handover sessions with 8 volunteers | T-33 |
 | 19 - 22 Nov | Open PRs reviewed; each owner finishes their part for the meet-up | all |
 | 23 Nov | **Full-day team meet-up (off campus: AUB is closed):** merge everything pending, deploy, freeze, then the final evaluation together, frozen, 3 runs per system, tracked in MLflow | all, T-26 |
-| 24 - 27 Nov | Report, poster, demo, evidence | T-27, J-18, C-28, T-29 |
-| 28 - 30 Nov | Buffer and submission | all |
+| 24 - 27 Nov | Report, ~~poster~~ (no longer current: cancelled 2026-12-05), demo, evidence | T-27, J-18, C-28, T-29 |
+| 28 - 30 Nov | Original buffer and submission window (past) | all |
 
 ## Rubric coverage (target 100/100 + bonus)
 
@@ -79,7 +79,7 @@ Each row says what the grader must find, where it will be, and which tasks produ
 | Honest variance | 3 runs per configuration, spread reported | T-26 |
 | Works for any club, not only the one we tuned on | Shared AUB layer, prompts free of club words (test), new-club test with a learning curve on ASME and 3 synthetic clubs starting empty (D-91) | T-41 to T-44, J-20, C-33, C-34 |
 | Failures become tests | `docs/failure-matrix.md` rows with regression tests | J-13, T-26, J-06 |
-| Reproducible numbers | `make eval` from recorded responses, no API keys | T-10, T-26 |
+| Reproducible numbers | `make eval` runs the public part with no API key (synthetic events and recordings); the held-out tables need the private data and recordings | T-10, T-26 |
 
 ### 3. AgentOps and observability (15)
 
@@ -109,9 +109,13 @@ Each row says what the grader must find, where it will be, and which tasks produ
 
 ### 6. Poster and demo (10)
 
+Update, confirmed by Joey on 2026-12-05: the poster requirement is cancelled and the 10-minute presentation has been
+delivered. [G11](../TASKS.md#shared-full-credit-checklist) stays open ([record](handoff/g11-presentation.md)). The
+poster row below is kept as the earlier plan.
+
 | Grader looks for | Evidence | Tasks |
 |---|---|---|
-| Every poster number backed | `docs/evidence.md`, each claim linked to a result | T-27, T-29 |
+| ~~Every poster number backed~~ (no longer current: poster cancelled 2026-12-05) | `docs/evidence.md`, each claim linked to a result | T-27, T-29 |
 | Demo shows edge cases live | `docs/demo-script.md`: missing information, a too-late date, a "not sure" answer, an injected email ignored | T-27 |
 
 ### 7. Documentation and reproducibility (10)
@@ -141,13 +145,13 @@ The brief asks for "evidence of use", not tool logos: a few practices done in de
 
 | The brief asks | Where we answer it |
 |---|---|
-| Problem before technology; real user; current workflow | `docs/problem.md`, interview notes (T-29) |
+| Problem before technology; real user; current workflow | [Current workflow evidence](problem.md), interview claims tracked in the [evidence ledger](evidence.md) (T-29) |
 | What stays deterministic or human-controlled | `docs/architecture.md`; approval gate; plain-code rule check and safety rules (C-29) |
 | At least one real-world constraint, evaluated | Cost (4-model trial, then cost per plan with the chosen model) and human approval (T-26) |
 | Tests beyond the happy path: invalid, ambiguous, tool failure, malformed, rate limit, malicious, unauthorized | `docs/failure-matrix.md` + tests; red-team set (J-13) |
 | Memory: scope, lifetime, retrieval, privacy | `docs/knowledge-base.md` (C-29) |
 | UI designed around the user, not chat by default | Events, Review, Calendar, Knowledge, Handover screens (done) |
-| Final submission: demo + poster, repo, evaluation, traces and metrics, failure and threat analysis, architecture/API docs, technical report | T-26, T-27, C-29, C-30, J-18; `traces/samples/`; `docs/api.md` |
+| Final submission: demo (poster cancelled, section 6), repo, evaluation, traces and metrics, failure and threat analysis, architecture/API docs, technical report | T-26, T-27, C-29, C-30, J-18; `traces/samples/`; `docs/api.md` |
 | Demo shows edge cases, failures, invalid input and security challenges | `docs/demo-script.md` (C-28) |
 | "Not the most features": strong idea, justified choices, credible evidence, known limits | Limitations section in the report and README (T-27) |
 
@@ -157,5 +161,5 @@ The brief asks for "evidence of use", not tool logos: a few practices done in de
 |---|---|
 | Too much scope for 5½ weeks | Deep and measured: planner approvals, chatbot, learning. Everything else simple but working |
 | Teammates go quiet | Their parts have clear contracts; if a task stalls for 3 days, Tatiana takes it or cuts it, and records the cut in the design log |
-| Results look worse than the poster | The poster is updated to the new numbers; honest results score better than unproven ones |
+| ~~Results look worse than the poster~~ (no longer current: poster cancelled 2026-12-05) | ~~The poster is updated to the new numbers;~~ honest results score better than unproven ones |
 | AI costs | Replay mode in tests and CI; limits per plan; cost shown in Settings |
