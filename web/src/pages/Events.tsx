@@ -1,9 +1,10 @@
+import SectionTabs from '../components/SectionTabs';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, CalendarDays, Check, Flag, MapPin, Plus } from 'lucide-react';
 import { useApp } from '../AppContext';
 import { roleLabels, type EventSummary, type LateTask } from '../api/types';
-import { PageHeading, EmptyState, FilterTabs, Resource, StatusBadge } from '../components/ui';
+import { PageHeading, EmptyState, Resource, StatusBadge } from '../components/ui';
 import { useResource } from '../hooks';
 import { formatDate, formatTime } from '../lib';
 import TermArrival from '../turnover/TermArrival';
@@ -45,18 +46,18 @@ function EventCard({ event }: { event: EventSummary }) {
       className={`event-card${event.status === 'closed' ? ' event-past' : ''}`}
     >
       <div className="event-card-main">
-        <div className="event-date">
+        <div className="event-date" aria-hidden="true">
           <span>{month}</span>
           <strong>{day}</strong>
         </div>
         <div>
           <h3>{event.title}</h3>
           <p>
-            <MapPin size={11} />
-            {event.venue}
+            <MapPin size={14} aria-hidden="true" />
+            {event.venue || 'Venue not set'}
           </p>
           <p>
-            <CalendarDays size={11} />
+            <CalendarDays size={14} aria-hidden="true" />
             {event.start
               ? `${formatDate(event.start)} · ${formatTime(event.start)}`
               : 'Day not set'}
@@ -81,7 +82,7 @@ function EventCard({ event }: { event: EventSummary }) {
             {event.overdue_tasks} overdue
           </span>
         )}
-        <ArrowUpRight size={17} />
+        <ArrowUpRight size={17} aria-hidden="true" />
       </div>
     </Link>
   );
@@ -97,9 +98,11 @@ function LateTasks({ tasks }: { tasks: LateTask[] }) {
         {tasks.map((t) => (
           <li key={t.task_id}>
             <Link to={`/events/${encodeURIComponent(t.event_id)}`}>
-              <strong>{t.title}</strong>
-              <span>
-                {roleLabels[t.owner_role] ?? t.owner_role} · {t.event}
+              <span className="late-task-details">
+                <strong>{t.title}</strong>
+                <span>
+                  {roleLabels[t.owner_role] ?? t.owner_role} · {t.event}
+                </span>
               </span>
               <span className="overdue-note">
                 <i />
@@ -107,6 +110,7 @@ function LateTasks({ tasks }: { tasks: LateTask[] }) {
                   ? 'Too late: ask OSA for an exception'
                   : `${t.days_late} day${t.days_late === 1 ? '' : 's'} late`}
               </span>
+              <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -145,6 +149,9 @@ export default function Events() {
       events: list.filter((e) => e.status === 'cancelled'),
     },
   ];
+  const visibleGroups = groups.filter((group) =>
+    filter === 'all' ? group.events.length > 0 : group.value === filter,
+  );
   return (
     <>
       <PageHeading
@@ -159,9 +166,8 @@ export default function Events() {
       />
       {canEdit && activePlan.run && (
         <div className="notice" role="status">
-          <div>
+          <div className="active-plan-notice">
             <strong>A plan is in progress.</strong>
-            <p>It keeps running while you are elsewhere. Pick it up where you left it.</p>
             <Link
               to={`/events/new?run=${encodeURIComponent(activePlan.run)}${activePlan.approve ? `&approve=${encodeURIComponent(activePlan.approve)}` : ''}`}
               className="button small"
@@ -186,20 +192,17 @@ export default function Events() {
             <Flag size={17} />
           </span>
           <strong>{list.filter((e) => e.overdue_tasks > 0).length}</strong>
-          <span>need your attention</span>
+          <span>with overdue tasks</span>
         </div>
-        <Link to="/review">
-          <span className="overview-icon">
-            <Check size={17} />
-          </span>
-          <strong>{me.counts.review}</strong>
-          <span>waiting in Review</span>
-          <ArrowUpRight size={14} />
+        <Link to="/review" className="button events-review-link">
+          <Check size={17} aria-hidden="true" />
+          Review ({me.counts.review})
+          <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </div>
       <LateTasks tasks={late.value ?? []} />
       <div className="events-list-toolbar">
-        <FilterTabs
+        <SectionTabs
           value={filter}
           label="Filter events"
           onChange={setFilter}
@@ -217,7 +220,7 @@ export default function Events() {
         {list.length === 0 ? (
           <EmptyState
             title="No events yet."
-            description="Create an event to start planning."
+            description={canEdit ? undefined : 'Planned events will appear here.'}
             action={
               canEdit && (
                 <Link to="/events/new" className="button primary">
@@ -227,27 +230,25 @@ export default function Events() {
             }
           />
         ) : (
-          groups
-            .filter((g) => filter === 'all' || g.value === filter)
-            .map((group) => (
-              <section className="event-group" key={group.value}>
-                <div className="group-heading">
-                  <h2>
-                    {group.label}
-                    <span>{group.events.length}</span>
-                  </h2>
+          visibleGroups.map((group) => (
+            <section className="event-group" key={group.value}>
+              <div className="group-heading">
+                <h2>
+                  {group.label}
+                  <span>{group.events.length}</span>
+                </h2>
+              </div>
+              {group.events.length ? (
+                <div className="event-grid">
+                  {group.events.map((event) => (
+                    <EventCard key={event.event_id} event={event} />
+                  ))}
                 </div>
-                {group.events.length ? (
-                  <div className="event-grid">
-                    {group.events.map((event) => (
-                      <EventCard key={event.event_id} event={event} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="inline-note">Nothing here right now.</p>
-                )}
-              </section>
-            ))
+              ) : (
+                <EmptyState title="No events in this view." />
+              )}
+            </section>
+          ))
         )}
       </Resource>
     </>

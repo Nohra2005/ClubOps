@@ -7,6 +7,28 @@
   min-width: 0;
 }
 
+.app-shell.app-shell--dock .top-search input {
+  min-width: 0;
+  padding-inline: 9px 0;
+}
+
+.app-shell.app-shell--dock .top-search button {
+  display: grid;
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.app-shell.app-shell--dock .top-search button:hover {
+  background: var(--control-hover);
+}
+
+.app-shell.app-shell--dock .top-search .top-search-trigger {
+  display: none;
+}
+
 /* Search: the key hint is gone and the field gives up width before the actions do.
    Only from 501px: below that the older mobile rules collapse search to an icon and
    expand it as an overlay, and these sizes would push the account menu off screen. */
@@ -17,6 +39,9 @@
     min-width: 140px;
     max-width: 300px;
     margin-left: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--control);
   }
 }
 
@@ -134,6 +159,20 @@
 }
 
 @media (max-width: 500px) {
+  .app-shell.app-shell--dock .top-search:not(.expanded) {
+    flex: 0 0 44px;
+    width: 44px;
+    max-width: 44px;
+  }
+
+  .app-shell.app-shell--dock .top-search:not(.expanded) .top-search-trigger {
+    display: grid;
+  }
+
+  .app-shell.app-shell--dock .top-search:not(.expanded) .top-search-submit {
+    display: none;
+  }
+
   .app-shell.app-shell--dock .topbar-actions {
     gap: 6px;
   }

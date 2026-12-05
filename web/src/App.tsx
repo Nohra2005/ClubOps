@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   BrowserRouter,
   Link,
@@ -67,6 +67,8 @@ function Shell() {
   const [query, setQuery] = useState('');
   const inInterview = location.pathname.startsWith('/handover/interview/');
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
   const title =
     navigation.find((n) => location.pathname.startsWith(n.to))?.label ??
     (location.pathname === '/handover'
@@ -77,6 +79,9 @@ function Shell() {
   useEffect(() => {
     document.title = `${title} · ClubOps`;
   }, [title]);
+  useEffect(() => {
+    if (searchOpen) searchInput.current?.focus();
+  }, [searchOpen]);
   if (signedOut) return <Navigate to="/login" replace />;
   if (
     !me.club.setup_complete &&
@@ -151,20 +156,45 @@ function Shell() {
               )}
             </div>
           </div>
-          <form className={`top-search${searchOpen ? ' expanded' : ''}`} onSubmit={search}>
+          <form
+            className={`top-search${searchOpen ? ' expanded' : ''}`}
+            role="search"
+            aria-label="Club knowledge"
+            onSubmit={search}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && searchOpen) {
+                event.stopPropagation();
+                setSearchOpen(false);
+                requestAnimationFrame(() => searchTrigger.current?.focus());
+              }
+            }}
+          >
             <button
+              ref={searchTrigger}
+              className="top-search-trigger"
               type="button"
               aria-label="Open Knowledge search"
-              onClick={() => setSearchOpen(!searchOpen)}
+              aria-expanded={searchOpen}
+              aria-controls="top-search-input"
+              onClick={() => setSearchOpen(true)}
             >
-              <Search size={18} />
+              <Search size={18} aria-hidden="true" />
             </button>
             <input
+              ref={searchInput}
+              id="top-search-input"
               aria-label="Search Knowledge"
-              placeholder="Search your club's knowledge"
+              placeholder="Search Knowledge"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
+            <button
+              className="top-search-submit"
+              type="submit"
+              aria-label="Submit Knowledge search"
+            >
+              <Search size={18} aria-hidden="true" />
+            </button>
           </form>
           <div className="topbar-actions">
             <span className="topbar-divider" />
@@ -189,7 +219,14 @@ function Shell() {
                 <p>
                   {me.role_name ?? roleLabels[me.role]} · {me.club.name}
                 </p>
-                <Link to="/settings">{isPresident ? 'Settings' : 'View club settings'}</Link>
+                <Link
+                  to="/settings"
+                  onClick={(event) =>
+                    event.currentTarget.closest('details')?.removeAttribute('open')
+                  }
+                >
+                  {isPresident ? 'Settings' : 'View club settings'}
+                </Link>
                 {api.mode === 'demo' && (
                   <label className="field">
                     <span>Preview as</span>
@@ -209,7 +246,7 @@ function Shell() {
                     </select>
                   </label>
                 )}
-                <button className="text-button" onClick={signOut} disabled={signingOut}>
+                <button className="button" onClick={signOut} disabled={signingOut}>
                   <LogOut size={15} /> {signingOut ? 'Signing out…' : 'Sign out'}
                 </button>
               </div>

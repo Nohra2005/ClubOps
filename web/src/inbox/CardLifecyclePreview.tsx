@@ -1,6 +1,7 @@
+import SectionTabs from '../components/SectionTabs';
 import { useState } from 'react';
 import { useApp } from '../AppContext';
-import { ErrorNotice, FilterTabs } from '../components/ui';
+import { ErrorNotice } from '../components/ui';
 import { PREVIEW_TODAY, type PreviewCard } from './preview';
 import { PreviewNotice } from './ForwardingPanel';
 import { useInboxPreview } from './useInboxPreview';
@@ -129,7 +130,7 @@ function DemoLifecycle() {
         Expiry/archive and new shared-publication policy await T-48; the current server approval
         rules are unchanged.
       </p>
-      <FilterTabs
+      <SectionTabs
         value={view}
         label="Sample card views"
         onChange={setView}

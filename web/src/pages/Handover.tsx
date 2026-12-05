@@ -67,9 +67,12 @@ export default function Handover() {
   };
   return (
     <>
-      <Link className="back-link" to={me.role === 'president' ? '/settings/turnover' : '/events'}>
+      <Link
+        className="back-link"
+        to={me.role === 'president' ? '/settings/turnover' : '/knowledge'}
+      >
         <ArrowLeft size={14} />
-        {me.role === 'president' ? 'Cabinet turnover' : 'Workspace'}
+        {me.role === 'president' ? 'Cabinet turnover' : 'Knowledge'}
       </Link>
       <PageHeading title="Role reference" />
       <section className="handover-reference" aria-label="Role reference sources">
@@ -77,9 +80,21 @@ export default function Handover() {
           <ClubMark club={me.club} large />
           <strong>{me.club.name}</strong>
         </div>
-        <header className="page-heading">
-          <div>
-            <h2>Approved knowledge</h2>
+        <h2>Approved knowledge</h2>
+        <div className="handover-reference-controls">
+          <div className="turnover-reference-role">
+            <label className="field">
+              <span>Guide for</span>
+              <select value={role} onChange={(e) => setSearch({ role: e.target.value })}>
+                {roles
+                  .filter((r) => r !== 'adviser')
+                  .map((role) => (
+                    <option key={role} value={role}>
+                      {role === me.role ? (me.role_name ?? roleLabels[role]) : roleLabels[role]}
+                    </option>
+                  ))}
+              </select>
+            </label>
           </div>
           <div className="compact-actions">
             <button
@@ -93,30 +108,15 @@ export default function Handover() {
               <Printer size={13} /> Print / save PDF
             </button>
           </div>
-        </header>
-        <div className="turnover-reference-role">
-          <label className="field">
-            <span>Guide for</span>
-            <select value={role} onChange={(e) => setSearch({ role: e.target.value })}>
-              {roles
-                .filter((r) => r !== 'adviser')
-                .map((role) => (
-                  <option key={role} value={role}>
-                    {role === me.role ? (me.role_name ?? roleLabels[role]) : roleLabels[role]}
-                  </option>
-                ))}
-            </select>
-          </label>
         </div>
         <Resource loading={guide.loading} error={guide.error} retry={guide.reload}>
           {guide.value && (
             <>
               <div className="handover-guide handover-guide--reference">
                 <div>
-                  {guide.value.sections.map((section, i) => (
+                  {guide.value.sections.map((section) => (
                     <section className="panel guide-section" key={section.title}>
                       <div className="guide-section-heading">
-                        <span>{String(i + 1).padStart(2, '0')}</span>
                         <h2>{section.title}</h2>
                       </div>
                       {section.entries.length ? (

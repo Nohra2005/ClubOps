@@ -69,8 +69,8 @@ test('F-514: the bottom dock follows navigation and leaves the composer reachabl
   await expect(events).toHaveAttribute('aria-current', 'page');
 });
 
-test('the top bar fits narrow phones without sideways scroll (421-500px)', async ({ page }) => {
-  for (const width of [430, 480]) {
+test('the top bar fits narrow phones without sideways scroll', async ({ page }) => {
+  for (const width of [320, 430, 480]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/events');
     await expect(page.locator('.user-menu summary')).toBeInViewport();
@@ -78,4 +78,34 @@ test('the top bar fits narrow phones without sideways scroll (421-500px)', async
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
   }
+});
+
+test('workspace search submits from the toolbar and restores phone focus on Escape', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/events');
+  const search = page.getByRole('search', { name: 'Club knowledge' });
+  const input = search.getByRole('textbox', { name: 'Search Knowledge' });
+  if (testInfo.project.name === 'phone') {
+    const trigger = search.getByRole('button', { name: 'Open Knowledge search' });
+    await trigger.click();
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+    await expect(input).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+  }
+  await input.fill('room booking');
+  await search.getByRole('button', { name: 'Submit Knowledge search' }).click();
+  await expect(page).toHaveURL(/\/knowledge\?q=room%20booking$/);
+  await expect(page.getByRole('heading', { name: 'Knowledge', exact: true })).toBeVisible();
+});
+
+test('the demo login reopens the workspace after sign-out', async ({ page }) => {
+  await page.goto('/events');
+  await page.locator('.user-menu > summary').click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'ClubOps demo' })).toBeVisible();
+  await page.getByRole('link', { name: 'Explore the demo' }).click();
+  await expect(page).toHaveURL(/\/events$/);
 });

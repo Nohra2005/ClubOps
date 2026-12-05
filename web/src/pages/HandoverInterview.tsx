@@ -142,7 +142,7 @@ function RoundForm({
             <>
               <button
                 type="button"
-                className="text-button"
+                className="button"
                 disabled={action.pending || answered > 0 || Boolean(draft.pending)}
                 onClick={async () => {
                   setBusy('prepare');
@@ -357,7 +357,7 @@ function HandOver({ record }: { record: HandoverInterview }) {
           </button>
           <button
             type="button"
-            className="text-button"
+            className="button"
             disabled={action.pending}
             onClick={async () => {
               const result = await action.run(() => api.cancelInvite(open.invite_id));
@@ -452,7 +452,7 @@ function InterviewFlow({ initial }: { initial: HandoverInterview }) {
         {record.status !== 'done' && (
           <p>
             {canAnswer
-              ? 'Please answer the questions below to the best of your ability to help the next cabinet.'
+              ? 'Share what the next cabinet needs to know.'
               : `Only ${record.outgoing.name} can answer these questions.`}
           </p>
         )}

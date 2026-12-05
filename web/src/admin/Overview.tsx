@@ -11,10 +11,7 @@ export default function AdminOverview() {
   const counts = overview.value?.counts;
   return (
     <>
-      <PageHeading
-        title="Overview"
-        description="Every club on ClubOps, the requests waiting for you, and what was done lately."
-      />
+      <PageHeading title="Overview" />
       <Resource loading={overview.loading} error={overview.error} retry={overview.reload}>
         {counts && (
           <>
@@ -31,8 +28,8 @@ export default function AdminOverview() {
             <section className="panel">
               <div className="panel-header">
                 <h2>Recent activity</h2>
-                <Link className="text-button" to="/admin/activity">
-                  All activity <ArrowRight size={14} />
+                <Link className="button" to="/admin/activity">
+                  All activity <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </div>
               {overview.value?.recent.length ? (

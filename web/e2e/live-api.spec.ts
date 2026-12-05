@@ -125,7 +125,7 @@ test('C-53 stale approval is blocked and the current revision can be reviewed an
     await page.getByRole('button', { name: 'Load latest revision' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: current.title, exact: true })).toBeVisible();
-    await expect(page.locator('.page-heading')).toContainText(current.venue);
+    await expect(page.locator('.event-facts')).toContainText(current.venue);
     await expect(page.locator('.page-heading')).not.toContainText(/Revision \d/);
     const accepted = page.waitForResponse(
       (response) =>
@@ -192,7 +192,7 @@ test('live Settings shows no demo-only forwarding panel, and the inbox link open
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Forwarding setup' })).toHaveCount(0);
   await expect(page.getByText('not available on this server')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'OSA email inbox' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Manual email notes' })).toHaveAttribute(
     'href',
     '#inbox',
   );

@@ -138,14 +138,11 @@ export function AgentSteps({
               {unconfirmedAction === 'continue'
                 ? 'The continuation may have reached the server. Check the plan status before requesting another allowance.'
                 : 'Your answer may have reached the server. Check the plan status before sending it again.'}{' '}
-              <button
-                className="text-button"
-                type="button"
-                disabled={pending}
-                onClick={onCheckStatus}
-              >
-                Check plan status
-              </button>
+              <div className="form-actions">
+                <button className="button" type="button" disabled={pending} onClick={onCheckStatus}>
+                  Check plan status
+                </button>
+              </div>
             </div>
           )}
           {run.status === 'limit_reached' && (

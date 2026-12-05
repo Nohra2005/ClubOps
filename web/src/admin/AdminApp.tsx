@@ -185,7 +185,7 @@ function AdminShell() {
               <div className="popover-panel">
                 <strong>{me.user.email}</strong>
                 <p>ClubOps admin · manages every club</p>
-                <button className="text-button" onClick={signOut} disabled={signingOut}>
+                <button className="button" onClick={signOut} disabled={signingOut}>
                   <LogOut size={15} /> {signingOut ? 'Signing out…' : 'Sign out'}
                 </button>
               </div>

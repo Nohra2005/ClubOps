@@ -23,7 +23,7 @@ export default function AdminClubDetailPage() {
   return (
     <>
       <Link
-        className="text-button admin-back"
+        className="button admin-back"
         to={value?.status === 'archived' ? '/admin/clubs?status=archived' : '/admin/clubs'}
       >
         <ArrowLeft size={15} /> All clubs
