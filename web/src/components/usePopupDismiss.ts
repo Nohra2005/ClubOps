@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useLayoutEffect, type RefObject } from 'react';
 
 /** How long the mouse may be outside an open menu (crossing a gap, overshooting) before it closes. */
 export const LEAVE_GRACE_MS = 300;
@@ -6,7 +6,7 @@ export const LEAVE_GRACE_MS = 300;
 export type ClosePopup = (options: { restoreFocus: boolean }) => void;
 
 /**
- * Closes an open floating menu the way people expect (C-80, F-730): when the mouse leaves it,
+ * Closes an open floating menu the way people expect (C-80): when the mouse leaves it,
  * on a click or tap outside, on Escape (focus returns to the trigger) and when keyboard focus
  * moves out of it.
  */
@@ -15,7 +15,7 @@ export function usePopupDismiss(
   open: boolean,
   close: ClosePopup,
 ) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = root.current;
     if (!open || !node) return;
     let timer: number | undefined;

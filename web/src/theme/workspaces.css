@@ -100,6 +100,7 @@
   padding: 0 0 24px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 25px;
+  gap: 12px;
 }
 .events-overview strong {
   font-size: 28px;
@@ -111,6 +112,87 @@
 }
 .overview-icon.amber {
   color: var(--amber);
+}
+.events-overview .events-review-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: center;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.events-overview .events-review-link:hover {
+  border-color: var(--green);
+}
+.active-plan-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.late-tasks a {
+  min-height: 44px;
+  border: 1px solid var(--line);
+}
+.late-tasks a:hover {
+  background: var(--control-hover);
+  border-color: var(--green);
+}
+.late-tasks a > .late-task-details {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.late-task-details strong {
+  color: var(--ink);
+}
+.event-card-main > div:not(.event-date),
+.event-facts > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.event-card-main p svg,
+.event-facts > span > svg {
+  flex-shrink: 0;
+}
+.event-facts {
+  gap: 10px 20px;
+  padding: 14px 16px;
+}
+.not-needed summary.button,
+.inbox-waiting summary.button {
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+  list-style: none;
+}
+.not-needed summary::-webkit-details-marker,
+.inbox-waiting summary::-webkit-details-marker {
+  display: none;
+}
+.not-needed[open] summary > svg {
+  transform: rotate(180deg);
+}
+.not-needed[open] > summary {
+  margin-bottom: 12px;
+}
+.hidden-draft-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.hidden-draft-row p {
+  flex: 1 1 240px;
+  margin: 0;
 }
 .group-heading h2 {
   font-size: 17px;
@@ -166,6 +248,64 @@
   border: 1px solid var(--glass-edge);
   border-radius: 11px;
 }
+.knowledge-row {
+  grid-template-columns: 35px minmax(0, 1fr) minmax(96px, 130px);
+}
+.knowledge-main h3 a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 0.2em;
+}
+.knowledge-main h3 a:hover {
+  color: var(--green);
+  text-decoration-color: currentColor;
+}
+.knowledge-main h3 svg {
+  vertical-align: middle;
+  color: var(--muted);
+}
+.knowledge-main,
+.knowledge-panel .panel-header > span {
+  overflow-wrap: anywhere;
+}
+.knowledge-search form {
+  min-width: 0;
+}
+.knowledge-search input {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 14px;
+}
+.review-group .group-heading,
+.knowledge-panel .panel-header,
+.run-planner .panel-header {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.handover-reference-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-block: 12px 20px;
+}
+.handover-reference-controls .turnover-reference-role,
+.handover-reference-controls .field {
+  margin: 0;
+}
+.handover-reference-controls .turnover-reference-role {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.handover-reference-controls select {
+  min-height: 44px;
+}
+.handover-reference .guide-entry,
+.handover-reference .handover-open {
+  overflow-wrap: anywhere;
+}
 .calendar-weekdays,
 .calendar-day.outside {
   background: var(--surface-soft);
@@ -215,11 +355,10 @@
   }
   .events-overview {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
-  .events-overview > div,
-  .events-overview > a {
+  .events-overview > div {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -227,8 +366,36 @@
     gap: 5px;
     line-height: 1.4;
   }
-  .events-overview > a > svg {
-    display: none;
+  .events-overview > div:nth-child(2) {
+    border-right: 0;
+  }
+  .events-overview .events-review-link {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .late-tasks a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .late-tasks a > svg {
+    grid-area: 1 / 2;
+  }
+  .late-tasks a > .overdue-note {
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
+  .event-facts .event-facts-right {
+    margin-left: 0;
+  }
+  .knowledge-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+  .knowledge-main h3 {
+    font-size: 15px;
+  }
+  .knowledge-main p {
+    font-size: 13px;
   }
   .events-overview strong {
     font-size: 25px;

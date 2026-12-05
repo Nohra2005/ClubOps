@@ -189,7 +189,11 @@ function Shell() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <button className="top-search-submit" type="submit" aria-label="Search">
+            <button
+              className="top-search-submit"
+              type="submit"
+              aria-label="Submit Knowledge search"
+            >
               <Search size={18} aria-hidden="true" />
             </button>
           </form>

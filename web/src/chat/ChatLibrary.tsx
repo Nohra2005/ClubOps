@@ -1,6 +1,13 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { CalendarDays, ChevronDown, MessageCircle, SquarePen, Trash2 } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChevronDown,
+  MessageCircle,
+  SquarePen,
+  Trash2,
+} from 'lucide-react';
 import { useApp } from '../AppContext';
 import type { ChatMessage, ChatThreadSummary, EventSummary } from '../api/types';
 import { ErrorNotice, Modal, PageHeading, Resource } from '../components/ui';
@@ -38,7 +45,7 @@ export function ChatLibrary({ panel: Panel }: { panel: ComponentType<ChatPanelPr
           </Link>
         ))}
       </Resource>
-      <Link className="text-button chat-event-link" to="/events">
+      <Link className="button chat-event-link" to="/events">
         Manage events
       </Link>
     </nav>
@@ -51,9 +58,12 @@ export function ChatLibrary({ panel: Panel }: { panel: ComponentType<ChatPanelPr
         <div className="chat-library">
           <aside className="chat-library-nav">{spaces}</aside>
           <Resource loading={events.loading} error={events.error} retry={events.reload}>
-            <p>
-              This event is unavailable. <Link to="/chat">Go to General</Link>
-            </p>
+            <div>
+              <p>This event is unavailable.</p>
+              <Link className="button" to="/chat">
+                Go to General
+              </Link>
+            </div>
           </Resource>
         </div>
       ) : (
@@ -111,6 +121,8 @@ function ChatScope({
   const open = useAction();
   const remove = useAction();
   const historyId = useId();
+  const historyToggle = useRef<HTMLButtonElement>(null);
+  const conversationHeading = useRef<HTMLHeadingElement>(null);
 
   // A conversation just moved here from General (or linked directly) opens straight away (C-69).
   const linked = useRef(search.get('thread'));
@@ -142,6 +154,9 @@ function ChatScope({
     setActiveId(id);
     setInitial(result.value.messages);
     setPanelKey(`thread-${id}-${crypto.randomUUID()}`);
+    if (expanded && historyToggle.current?.getClientRects().length) {
+      conversationHeading.current?.focus({ preventScroll: true });
+    }
     setExpanded(false);
   }
   async function confirmRemove() {
@@ -157,6 +172,7 @@ function ChatScope({
     <div className="chat-library">
       <aside className="chat-library-nav" data-expanded={expanded}>
         <button
+          ref={historyToggle}
           type="button"
           className="chat-library-toggle"
           aria-expanded={expanded}
@@ -171,12 +187,12 @@ function ChatScope({
             <h2>Conversations</h2>
             {threadsLoading && <p>Loading conversations…</p>}
             {threadsError && !threadsLoading && (
-              <p>
-                Conversations could not load.{' '}
-                <button type="button" className="text-button" onClick={reloadThreads}>
+              <div className="chat-history-error">
+                <p>Conversations could not load.</p>
+                <button type="button" className="button small" onClick={reloadThreads}>
                   Try again
                 </button>
-              </p>
+              </div>
             )}
             {!threadsLoading && !threadsError && threads.length === 0 && (
               <p>No conversations yet</p>
@@ -213,15 +229,25 @@ function ChatScope({
       </aside>
       <div className="chat-library-main">
         <header className="chat-scope-heading">
-          <div>
-            <h2>{event?.title ?? 'General'}</h2>
-            {event && <Link to={`/events/${encodeURIComponent(event.event_id)}`}>View event</Link>}
+          <h2 ref={conversationHeading} tabIndex={-1}>
+            {event?.title ?? 'General'}
+          </h2>
+          <div className="chat-scope-actions">
+            {event && (
+              <Link className="button" to={`/events/${encodeURIComponent(event.event_id)}`}>
+                View event <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            )}
+            {canEdit && (
+              <button
+                className="button primary"
+                disabled={pending || open.pending}
+                onClick={startNew}
+              >
+                <SquarePen size={16} /> New chat
+              </button>
+            )}
           </div>
-          {canEdit && (
-            <button className="chat-new" disabled={pending} onClick={startNew}>
-              <SquarePen size={16} /> New chat
-            </button>
-          )}
         </header>
         <ErrorNotice message={open.error} />
         <ErrorNotice message={move.error} />
@@ -253,7 +279,7 @@ function ChatScope({
         </p>
         <ErrorNotice message={remove.error} />
         <div className="form-actions">
-          <button className="button primary" disabled={remove.pending} onClick={confirmRemove}>
+          <button className="button danger" disabled={remove.pending} onClick={confirmRemove}>
             Delete conversation
           </button>
           <button className="button" onClick={() => setRemoving(null)}>

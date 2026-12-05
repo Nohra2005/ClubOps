@@ -14,22 +14,25 @@ export function MenuPopover({
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
+  const { key } = useLocation();
   const close = useCallback<ClosePopup>(({ restoreFocus }) => {
     const details = ref.current;
     if (!details?.open) return;
-    details.open = false;
+    setOpen(false);
     if (restoreFocus) details.querySelector('summary')?.focus();
   }, []);
-  useEffect(() => close({ restoreFocus: false }), [pathname, close]);
+  useEffect(() => close({ restoreFocus: false }), [key, close]);
   usePopupDismiss(ref, open, close);
   return (
-    <details
-      ref={ref}
-      className={`popover${className ? ` ${className}` : ''}`}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary>{summary}</summary>
+    <details ref={ref} className={`popover${className ? ` ${className}` : ''}`} open={open}>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          setOpen((previous) => !previous);
+        }}
+      >
+        {summary}
+      </summary>
       {children}
     </details>
   );

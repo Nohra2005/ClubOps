@@ -229,10 +229,6 @@ export default function NewEvent() {
       )}
       {!runId ? (
         <section className="panel describe-panel">
-          <p>
-            A date, a place, a rough head count. Share what you know; ClubOps will ask about the
-            rest.
-          </p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -240,7 +236,10 @@ export default function NewEvent() {
             }}
           >
             <label className="field">
-              <span className="sr-only">Describe your event</span>
+              <span>Describe your event</span>
+              <small className="inline-note">
+                Include the date, venue and estimated attendance if you know them.
+              </small>
               <LimitedTextarea
                 rows={7}
                 required
@@ -257,8 +256,6 @@ export default function NewEvent() {
             </label>
             <div className="describe-bottom">
               <span>
-                One click starts one run.
-                <br />
                 <strong>Up to $0.05 per run</strong>
               </span>
               <button
@@ -285,11 +282,7 @@ export default function NewEvent() {
                     <Link to="/events" className="button" onClick={refresh}>
                       Check saved events
                     </Link>
-                    <button
-                      type="button"
-                      className="text-button"
-                      onClick={() => setSeparateRun(true)}
-                    >
+                    <button type="button" className="button" onClick={() => setSeparateRun(true)}>
                       Start a separate run
                     </button>
                   </div>

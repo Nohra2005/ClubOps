@@ -79,6 +79,9 @@
   font-size: 13px;
   margin: 6px 10px;
 }
+.chat-history-error > .button {
+  margin: 4px 10px;
+}
 
 /* ---------- Slim header above the conversation ---------- */
 .app-shell .chat-scope-heading {
@@ -87,10 +90,11 @@
   padding: 0 4px 0 8px;
   flex: 0 0 auto;
 }
-.app-shell .chat-scope-heading > div {
+.app-shell .chat-scope-heading > .chat-scope-actions {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
 }
 .app-shell .chat-scope-heading h2 {
@@ -100,28 +104,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.chat-new {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--control);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 550;
-  cursor: pointer;
-}
-.chat-new:hover:not(:disabled) {
-  background: var(--control-hover);
-}
-.chat-new:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 /* ---------- Conversation surface ---------- */
@@ -548,6 +530,7 @@
   align-items: flex-start;
   gap: 12px;
   width: 100%;
+  min-height: 44px;
   padding: 10px 12px;
   border: 0;
   border-radius: 11px;
@@ -646,17 +629,22 @@
     padding: 0 9px;
     font-size: 13px;
   }
-  .app-shell .compose-note {
-    display: none;
-  }
   .app-shell .suggestions {
     padding: 0 14px;
   }
   .app-shell .suggestions button {
     font-size: 13px;
   }
-  .chat-new {
-    padding: 0 12px;
+  .app-shell .chat-scope-heading {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 0 0 4px;
+  }
+  .app-shell .chat-scope-heading h2 {
+    min-width: 0;
+  }
+  .app-shell .chat-scope-heading > .chat-scope-actions {
+    margin-inline-start: auto;
   }
 }
 @media (max-width: 420px) {
@@ -671,8 +659,13 @@
     height: 44px;
   }
   .composer-modes button,
-  .chat-new {
+  .app-shell .chat-scope,
+  .chat-thread-delete,
+  .chat-library-toggle {
     min-height: 44px;
+  }
+  .chat-thread-delete {
+    min-width: 44px;
   }
 }
 @media print {

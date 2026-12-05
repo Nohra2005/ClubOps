@@ -11,10 +11,7 @@ const states = {
   connected: 'Connected',
   reconnect: 'Reconnect needed',
 };
-export default function GoogleConnectionPanel(props: {
-  service: GoogleService;
-  onFetched?: () => void;
-}) {
+export default function GoogleConnectionPanel(props: { service: GoogleService }) {
   const { api, hasFeature, isPresident } = useApp();
   const allowed =
     props.service === 'calendar'
@@ -22,7 +19,7 @@ export default function GoogleConnectionPanel(props: {
       : hasFeature('inbox');
   return api.mode === 'http' && allowed ? <Connection {...props} /> : null;
 }
-function Connection({ service, onFetched }: { service: GoogleService; onFetched?: () => void }) {
+function Connection({ service }: { service: GoogleService }) {
   const { api, isPresident } = useApp();
   const connection = useResource(() => api.googleConnection(service), [api, service]);
   const action = useAction();
@@ -54,18 +51,6 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
       setReceipt('Disconnect request completed.');
     }
     connection.reload();
-  }
-  async function fetchMail() {
-    setReceipt('');
-    const result = await action.run(() => api.fetchInbox());
-    if (!alive.current) return;
-    connection.reload();
-    if (result.ok) {
-      setReceipt(
-        `Fetched: ${result.value.queued} queued, ${result.value.skipped} skipped, ${result.value.not_for_a_club} without a club.`,
-      );
-      onFetched?.();
-    }
   }
   return (
     <section className="panel" aria-label={`${name} connection`}>
@@ -147,22 +132,7 @@ function Connection({ service, onFetched }: { service: GoogleService; onFetched?
                   Disconnect {name}
                 </button>
               )}
-              {service === 'gmail' && (
-                <button
-                  className="button primary"
-                  disabled={action.pending || status.state !== 'connected'}
-                  onClick={fetchMail}
-                >
-                  {action.pending ? 'Working\u2026' : 'Fetch email'}
-                </button>
-              )}
             </div>
-            {service === 'gmail' && (
-              <p className="inline-note">
-                Fetching saves checked attachments in Documents. AI reading needs a separate
-                confirmation.
-              </p>
-            )}
           </>
         )}
       </Resource>

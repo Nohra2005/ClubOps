@@ -36,7 +36,7 @@ test('switching clubs clears the visible workspace identity', async ({ page }) =
   await expect(page.locator('.user-menu .popover-panel')).toContainText('ASME');
 });
 
-test('F-730: the account menu closes on mouse leave, outside click, Escape and navigation', async ({
+test('C-80: the account menu closes on mouse leave, outside click, Escape and navigation', async ({
   page,
 }, testInfo) => {
   await page.goto('/events');
@@ -133,7 +133,7 @@ test('workspace search submits from the toolbar and restores phone focus on Esca
     await trigger.click();
   }
   await input.fill('room booking');
-  await search.getByRole('button', { name: 'Search', exact: true }).click();
+  await search.getByRole('button', { name: 'Submit Knowledge search' }).click();
   await expect(page).toHaveURL(/\/knowledge\?q=room%20booking$/);
   await expect(page.getByRole('heading', { name: 'Knowledge', exact: true })).toBeVisible();
 });

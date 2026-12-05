@@ -1751,3 +1751,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** Synthetic desktop and phone cases exercise tab sizing, motion, URL history, spacing, search, sign-out and setup. Release requires green checks and the normal Azure VM update and smoke checks.
 
 **Next:** Review the integrated UI changes and verify the merged image in Azure.
+
+**Integration:** Recovered the workspace audit commit. Events, Chat, Knowledge, Review and Handover use clearer actions, shorter copy and more room on phones. Inbox polish follows the current single-list workflow and retains the distinction between free checking and paid reads.
+
+## 2026-12-05 - Christophe (C-80 menu dismissal)
+
+**Did:** Made member and admin account menus and Chat attachments close on mouse leave, outside interaction, or Escape. Account menus close on route changes. React controls the open state so an immediate Escape works after reopening.
+
+**State:** Integration targets the C-78 UI changes. The release needs green CI and Azure verification.

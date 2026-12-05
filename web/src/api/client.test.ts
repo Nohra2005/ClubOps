@@ -35,6 +35,19 @@ describe('real API boundary', () => {
       ).rejects.toMatchObject({ status, message: reason });
     }
   });
+  it("shows the server's own words when adding a cabinet member is refused (F-729)", async () => {
+    const transport = vi.fn().mockResolvedValue({ member_id: 'm-example' });
+    await new ApiClient(transport, 'http').addMember({
+      name: 'Synthetic',
+      email: 'a@example.com',
+      role_key: 'vp',
+    });
+    expect(transport).toHaveBeenCalledWith('/cabinet', {
+      method: 'POST',
+      body: { name: 'Synthetic', email: 'a@example.com', role_key: 'vp' },
+      publicErrorDetail: 'plain',
+    });
+  });
   it('saves a typed proposal answer on the server (F-608)', async () => {
     const transport = vi.fn().mockResolvedValue({ field_id: 'q18', value: 'Synthetic' });
     await new ApiClient(transport, 'http').saveProposal('ev-example', 'q18', 'Synthetic');
