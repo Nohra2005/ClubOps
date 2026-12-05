@@ -12,7 +12,7 @@ Task C-53 / C-30 submission follow-up. The professor-facing [walkthrough](PROFES
 - [ ] Verify the final report exists at `web/report/submission/report.pdf`; retain the relative link in the walkthrough.
 - [ ] Record at 1080p with browser zoom and cursor readable. Avoid exposing account menus, private email or secrets. Add captions and verify the exported videos before inserting links.
 - [ ] Keep the full session at 120 minutes, including the 18-minute free-exploration period and closing video. Do not add a Settings tour or extra checkpoints.
-- [ ] After the session, clean up test events, shared-calendar entries the professor wants removed, and any inaccurate facts they proposed.
+- [ ] After the session, clean up test events and any inaccurate facts they proposed.
 
 The team's 10-minute course presentation is **completed**; it is not part of this submission walkthrough. The word-for-word narration and shot directions for the three submission videos are in [checkpoint-video-scripts.md](demo/checkpoint-video-scripts.md).
 

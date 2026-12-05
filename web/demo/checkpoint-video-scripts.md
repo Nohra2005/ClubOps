@@ -16,7 +16,7 @@ Your Gmail is already arranged for access. Sign in with Google and choose Presid
 
 Start with an existing event, ask Chat some questions, then plan your own event. Change our suggestions freely. Try the challenges: leave something unknown, change an important event detail, and check the agent's sources and saved result. Keep a question it could not answer for the learning exercise after video two.
 
-Please inspect the real OSA form without submitting it. Calendar changes are optional and explained in the guide. Let's begin."
+Please inspect the real OSA form without submitting it. Let's begin."
 
 ## Middle — about 90 seconds
 

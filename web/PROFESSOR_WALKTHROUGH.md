@@ -19,7 +19,7 @@ Dr. Mohanna, your Gmail is already configured for this review. After Google sign
 
 If the course OpenRouter key is no longer active, add your own key in Settings before any AI-powered step. A few dollars of provider credit should be enough for this session; each plan has a $0.05 limit and can ask before continuing if it reaches that limit. The key is stored encrypted and the app shows only its final four characters. Remove it in Settings or at OpenRouter when you finish.
 
-You may explore and make changes in the Running Club workspace. The one boundary is the real OSA form: you may open it and inspect populated fields, but **do not press Submit**. Preserve the original **100 km run** demo record while inspecting it; make changes on the new event you create below. Calendar behavior is explained at the approval step.
+You may explore and make changes in the Running Club workspace. The one boundary is the real OSA form: you may open it and inspect populated fields, but **do not press Submit**. Preserve the original **100 km run** demo record while inspecting it; make changes on the new event you create below.
 
 ## Follow this sample walkthrough (120 minutes)
 
@@ -72,16 +72,16 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 - **3 min:** change one meaningful detail using **Edit details**: for example remove the sponsor, or change outside guests to AUB students only. Keep the other details the same and rebuild through the supported action.
 - **3 min:** compare the new saved plan with the old one. Which tasks, questions, drafts or requirements changed, and what source explains the change? If nothing relevant changes, note that and inspect why; do not assume the agent passed.
-- **3 min:** review and approve your new event's current plan only if suitable for this exercise. Approval can sync tasks to the club's real shared Google Calendar. Signing in or creating an event does not by itself add events to your personal Google Calendar; whether you see the shared calendar in Google depends on its sharing/subscription. If you approve, reload and inspect saved status/tasks. If you prefer no calendar write, leave your plan unapproved and continue with its Proposal and Drafts; task completion will remain disabled.
+- **3 min:** review your new event's current plan, click **Approve plan**, and answer any remaining required questions. Reload the event to see its saved approval status and task list.
 
 **Notice:** changing one detail lets you see whether the plan responds to your event rather than repeating a fixed checklist. Compare the relevant requirements before and after your change. If something does not update as expected, that is a limitation worth discussing with us.
 
 ### 00:54-01:04 - inspect the paperwork (10 minutes)
 
-- **4 min:** open Proposal. Compare an answer from event details, an answer needing human checking and an unresolved field. Copy one saved answer into a scratch editor and check its content without submitting anything.
+- **4 min:** open Proposal. Compare an answer from event details, an answer needing human checking and an unresolved field.
 - **3 min:** on your new event, open **Drafts ? Instagram caption** and choose **Write draft** if it is not written yet. Read the first version, then choose **Rewrite**. In **What should change?**, try: `Make this more energetic, add a few running emojis and 3?5 relevant hashtags. Keep the date, time, location and other event facts unchanged. Do not invent a confirmed cafe or sponsor.` Click **Rewrite** and compare the wording and event facts. You can change the request freely. These buttons use AI; nothing is posted to Instagram. If generation fails, continue with the actual outcome visible.
-- **2 min, optional:** if the extension is already installed, inspect the real OSA form and field-filling flow. **Do not press Submit.** If setup would consume the slot, inspect the [live proposal controls](evidence/live-2026-12-05/README.md) and continue. A connected indicator alone does not establish successful form filling.
-- **1 min:** if you approved your event, inspect its tasks in Calendar and compare with the saved plan. If you did not approve, inspect its task list instead. A local Calendar entry alone does not confirm successful Google synchronization.
+- **2 min, optional:** (add here tuto download extensions) if the extension is already installed, inspect the real OSA form and field-filling flow. **Do not press Submit.** If setup would consume the slot, inspect the [live proposal controls](evidence/live-2026-12-05/README.md) and continue. A connected indicator alone does not establish successful form filling.
+- **1 min:** open **Calendar** and find your approved event's tasks. Compare their dates with the saved plan, then return to the event.
 
 **Notice:** the same event details carry into the plan, proposal and generated messages, reducing repeated copying. Missing fields, guessed answers and review controls show where the officer still needs to contribute or approve.
 
@@ -130,7 +130,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 ### 01:58-02:00 - close and clean up (2 minutes)
 
 - **90 sec:** [watch the closing video](VIDEO_LINK_END).
-- **30 sec:** note the IDs/titles of test records for cleanup and remove your provider key. If cleanup needs longer, use the remaining exploration time or send the record list to the team through the agreed private contact. Cancel only test events you created and want removed from the shared calendar; do not delete existing club work.
+- **30 sec:** note the IDs/titles of test records for cleanup and remove your provider key. If cleanup needs longer, use the remaining exploration time or send the record list to the team through the agreed private contact. Clean up only test records you created; do not delete existing club work.
 
 ## More detail
 

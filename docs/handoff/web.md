@@ -1841,3 +1841,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Added explicit Instagram generation and Rewrite prompt for emojis/hashtags with unchanged event facts. Checked DraftCard controls and handover frontend flows. Replaced ambiguous handover exercise with own-officer interview preparation/capture and a firm stop before invitations, acceptance, leaving, role transfer or cabinet replacement. Linked local turnover tests as fixture-based evidence, without claiming they were run in this follow-up.
 
 **Validation:** Documentation-only; formatting, task and whitespace checks pass. No new production actions, AI calls or access changes. The live walkthrough keeps the reviewer's President role.
+
+## 2026-12-05 - Christophe (C-30 direct approval route)
+
+**Did:** Per Christophe's explicit instruction, made Approve plan the normal walkthrough step and removed Google Calendar discussion and optional-approval detours from the guide and narration. Retained the in-app Calendar task view. No new integration behavior or delivery claim is asserted.
+
+**Validation:** Documentation formatting, task validation and whitespace checks pass. No application changes or production actions.
