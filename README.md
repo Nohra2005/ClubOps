@@ -42,4 +42,10 @@ The current final protocol is Freeze 4: ten public synthetic held-out events, wi
 
 The app prepares OSA answers; official approval and external form submission remain the person's responsibility. Follow the walkthrough's instructions before changing the real club cabinet. Google Testing-mode access and connection expiry can require operator assistance.
 
-For key-free offline reproduction, run `make eval` (see [the public evaluation instructions](eval/README.md)). The deterministic checklist reports recall 0.96, precision 0.46 on its public synthetic set; these are baseline results, separate from the final evaluation.
+For key-free offline reproduction (see [the public evaluation instructions](eval/README.md)):
+
+```sh
+make eval
+```
+
+The deterministic checklist reports recall 0.96, precision 0.46 on its public synthetic set; these are baseline results, separate from the final evaluation.
