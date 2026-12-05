@@ -295,6 +295,10 @@ These tasks were closed without being done. They needed real people or dates we 
 - **Drafts not checked by the cabinet (J-07, J-08).** All eight draft writers are tested on synthetic data, but no cabinet member confirmed a draft could be sent without edits.
 - **No measured new-club learning curve (J-20).** The staged runner exists; onboarding ASME as the second club takes its place.
 
+## Current officer workflow not measured (G01)
+
+- No real event is traced from request to handover, and no record read so far counts returned submissions, rework or paperwork time. [current-workflow.md](current-workflow.md) lists what the public records do show and what would close the gap. Do not state how often the problem occurs.
+
 ## Model call traces and cost per successful plan (J-37)
 
 - Traces start when J-37 is deployed. Earlier calls cannot be recovered, and no measured live figures are published yet.

@@ -154,6 +154,12 @@ Picking "the next free number" for decisions and failures at the same time broke
 person now has a number range (AGENTS.md rule 7). One PR at a time, reviewed by someone else, keeps `main`
 green.
 
+## Showing how officers work today
+
+The records that describe real events are private, and the public files keep labels and a few aggregates, not
+dates, replies or revisions. They cannot say how often a submission comes back or what it costs, so that part is
+reported as not measured ([current-workflow.md](current-workflow.md), G01 open).
+
 ---
 
 ## Docs to keep up to date
