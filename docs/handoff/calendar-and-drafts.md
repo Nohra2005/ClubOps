@@ -754,3 +754,13 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 **Next:** Use the claim limits when reconciling report headlines in G10.
 
 **Open questions / blockers:** None for G08. Outcome measurements absent from the repository are identified in the assessment.
+
+## 2026-12-05 - Joey G09 public planner reproduction
+
+**Did:** Reproduced the S02 checklist, missing-recording behavior and two scripted planner API cases from clean main. Recorded the [commands and results](../../results/g09-public-reproduction.md), including stale-rebuild recovery and the authorized verification route.
+
+**State:** Public documentation ready for review. G09 remains open.
+
+**Next:** Once G02 clears and G03 publishes, verify the retained comparison in authorized private storage.
+
+**Open questions / blockers:** G03 remains at no-go. Matching S02 planner recordings are unavailable in the checkout.

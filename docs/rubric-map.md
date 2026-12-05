@@ -28,7 +28,7 @@ Kept current in every PR that changes what a row points to. The plan for coverin
 | **6. Poster & demo (10%)** | `docs/demo-script.md` (edge cases shown live) | planned (Phase 4) |
 | **7. Documentation & reproducibility (10%)** | | |
 | Setup, one-command checks | [README](../README.md), `make check` | in place |
-| Reproduce results without API keys | recorded model responses replayed in `make eval` | planned (Phase 2) |
+| Reproduce results without API keys | [G09 public reproduction receipt](../results/g09-public-reproduction.md) | Synthetic checklist, scripted HTTP planning and stale-rebuild recovery verified. Held-out comparison reproduction remains open. |
 | Architecture and API documentation | [architecture.md](architecture.md), [contracts.md](contracts.md), [capabilities.md](capabilities.md), `schemas/` | in place |
 | Data provenance | [data-provenance.md](data-provenance.md) | in place |
 | **Bonus: professional practices (up to +10%)** | | |
