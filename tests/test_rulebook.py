@@ -427,7 +427,7 @@ def test_the_judge_says_what_to_do_when_the_description_is_silent(tmp_path: Path
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "never mentions" in system and '"not_applicable" with no quote' in system
-    assert "rules-judge-v15" in j.version
+    assert "rules-judge-v16" in j.version
 
 
 def test_the_judge_is_told_answers_settle_rules_and_past_dates_are_not_asked(tmp_path: Path) -> None:
@@ -981,3 +981,31 @@ def test_the_judge_is_told_a_recorded_amount_settles_an_amount_rule(tmp_path: Pa
     j(EVENT, verified_rules(), Budget(max_usd=Decimal("0.05"), max_steps=8))
     system = json.loads(seen[0].content)["messages"][0]["content"]
     assert "estimated_budget" in system and "under every limit" in system
+
+
+def test_an_approved_club_fact_quoted_by_the_model_lifts_an_every_event_rule(tmp_path: Path) -> None:
+    """F-732 (final eval 5 Dec, E17): "Weekly runs are covered by one OSA proposal per semester" was a club fact, but
+    only a quoted cabinet answer could lift an every-event rule, so each weekly run still got the proposal and adviser
+    tasks. A quote from an approved club fact now lifts it too; code checks only that the quote is in the fact."""
+    from tests.factories import item, verified
+
+    fact = verified(
+        item(
+            "kh-weekly-proposal",
+            title="Weekly runs proposal",
+            statement="Weekly runs are covered by one OSA proposal per semester, not one per run.",
+        )
+    )
+    lift = {"verdict": "not_applicable", "quote": "covered by one OSA proposal per semester"}
+    made_up = {"verdict": "not_applicable", "quote": "no adviser needed for runs"}  # in no fact or answer
+    j, seen = judge(tmp_path, answer(**{"kh-aub-proposal": lift, "kh-aub-adviser": made_up}))
+    v = {x.item_id: x for x in j(EVENT, [*verified_rules(), fact]).verdicts}
+    prompt = json.loads(seen[0].content)["messages"][1]["content"]
+    assert "Weekly runs are covered by one OSA proposal per semester" in prompt
+    assert v["kh-aub-proposal"].verdict is Applicability.NOT_APPLICABLE
+    assert v["kh-aub-adviser"].verdict is Applicability.APPLIES
+    # without the fact, the same quote lifts nothing
+    j, _ = judge(tmp_path, answer(**{"kh-aub-proposal": lift}))
+    assert {x.item_id: x for x in j(EVENT, verified_rules()).verdicts}["kh-aub-proposal"].verdict is (
+        Applicability.APPLIES
+    )

@@ -374,8 +374,8 @@ def unchecked_chat() -> tuple[Callable[..., Any], Callable[[], Any]]:
     return check, uncited
 
 
-def lifted_unchecked(base: Any, judged: Any, spec: EventSpec) -> Any:
-    """An every-event rule takes the model's word, with no check that a cabinet answer really waives it."""
+def lifted_unchecked(base: Any, judged: Any, spec: EventSpec, facts: str = "") -> Any:
+    """An every-event rule takes the model's word, with no check that a cabinet answer or club fact really waives it."""
     if judged is None or judged.verdict not in ("not_applicable", "osa"):
         return base
     if judged.verdict == "osa":
