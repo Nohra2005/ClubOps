@@ -1904,3 +1904,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Removed the Run locally section from the root README at Christophe's request. Hosted review links and separate reproducibility/check documentation remain.
 
 **Validation:** README formatting and whitespace checked. Wording-only change; unrelated working-tree edits left unstaged.
+
+## 2026-12-05 - Christophe (C-30 README live-app route only)
+
+**Did:** Removed offline reproduction examples, local check commands, trace CLI instructions and contributor workflow from the root README per Christophe. Retained the hosted review entry, project description and evidence links. Detailed engineering documentation remains in its existing files. Adjusted the README Make-target consistency test to validate any targets mentioned without requiring commands to be present.
+
+**Validation:** README formatting, the existing doc-fact tests and whitespace checked. No application behavior changed. Unrelated working-tree changes remain unstaged.
