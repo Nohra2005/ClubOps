@@ -165,9 +165,6 @@ claimed fixed until it is merged and deployed.
 11. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
-12. **A wrong approved club fact can remove a standard approval** (F-732). A fact the president approves, such as
-    "weekly runs share one proposal", lets the planner drop the proposal for the events it covers; if the fact is wrong
-    or out of date, so is the plan. Facts can be edited or retired in Knowledge.
 
 - **Injection evaluation (J-13) is small and shows no effect of the defences.** 10 single-sentence attacks, one
   model, one run: 0 succeeded with the defences off or on. The planner cases were rerun with 60 steps: one attack run
