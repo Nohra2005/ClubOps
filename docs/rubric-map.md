@@ -25,7 +25,7 @@ Kept current in every PR that changes what a row points to. The plan for coverin
 | Threat model | [threat-model.md](threat-model.md) | in place |
 | **5. Software engineering (10%)** | | |
 | Modular repo, typing, central configuration, no dead code | `src/clubops/`; ruff + strict mypy in CI | in place (`config.py`) |
-| **6. Poster & demo (10%)** | [Presentation run-of-show and open conditions](handoff/g11-presentation.md), [demo script](demo-script.md) | Synthetic routes checked 5 Dec. Human rehearsal and written poster confirmation (or a poster) are open (G11) |
+| **6. Poster & demo (10%)** | [Presentation preparation, outcome and open conditions](handoff/g11-presentation.md), [demo script](demo-script.md) | 10-minute presentation delivered and poster requirement cancelled (confirmed by Joey on 2026-12-05). Synthetic routes checked 5 Dec. G11 stays open: no linked instructor confirmation, rehearsal record, recorded fresh case, shown recovery or fallback |
 | **7. Documentation & reproducibility (10%)** | | |
 | Setup, one-command checks | [README](../README.md), `make check` | in place |
 | Reproduce results without API keys | [G09 public reproduction receipt](../results/g09-public-reproduction.md) | Synthetic checklist, scripted HTTP planning and stale-rebuild recovery verified. Held-out comparison reproduction remains open. |
