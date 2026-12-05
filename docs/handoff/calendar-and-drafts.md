@@ -755,6 +755,15 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 
 **Open questions / blockers:** None for G08. Outcome measurements absent from the repository are identified in the assessment.
 
+## 2026-12-05 - G02 freeze preflight
+
+**Did:** Verified the public freeze hashes and case draw, reviewed runner inputs and limits, and published the [G02 verification record](g02-verification.md).
+
+**State:** G02 remains open and G03 is no-go. The public protocol checks passed. The local check found none of the named private inputs.
+
+**Next:** Ask the authorized evaluation custodian for the sanitized input and original-attempt receipt described in the record.
+
+**Open questions / blockers:** Verify the original run configuration, earlier-event memory, exact 25-rule baseline and full attempt ledger. Preserve the frozen failures and identify post-fix reruns by revision.
 
 ## 2026-12-05 - Joey G07 recovery and security evidence
 
@@ -765,3 +774,5 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 **Next:** Carry the operating conditions and incomplete-run counts into the G10 report.
 
 **Open questions / blockers:** Private security traces and live recovery cost were outside this verification.
+
+**Integration:** Synced PR #442 with main after #441, retaining the G02 no-go and G08 completion.
