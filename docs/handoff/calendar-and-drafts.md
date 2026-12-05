@@ -776,3 +776,7 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 **Open questions / blockers:** Private security traces and live recovery cost were outside this verification.
 
 **Integration:** Synced PR #442 with main after #441, retaining the G02 no-go and G08 completion.
+
+## 2026-12-05 - Joey: G01 gap in limitations and challenges (t3/g01-limitation-record)
+
+Added the open G01 evidence gap to `docs/limitations.md` and `docs/challenges.md` (Tatiana's files, her approval needed before merge); docs only, G01 stays unchecked.
