@@ -1891,3 +1891,10 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Added the supplied closing video URL. README/guide now contain the beginning, corrected middle and closing links with no video placeholders. Updated team checklist; playback/visibility is not independently verified.
 
 **Validation:** Markdown formatting, task validation and whitespace pass. URL-only documentation change; no report or product behavior changed. Final evaluation integration remains open.
+
+
+## 2026-12-05 - Christophe (C-30 concise limitations Q&A)
+
+**Did:** Added five limitations to HOW_IT_WORKS.md: planner latency and the intended manual-work tradeoff, club learning/adaptation period, incomplete/stale sources, external-service dependence and limited long-term validation. No measured speed advantage or guaranteed learning timeline claimed.
+
+**Validation:** Markdown formatting and whitespace checked. Documentation-only; no product change or new failure mode. Concurrent edits in other files and existing Q&A/log edits are left unstaged.

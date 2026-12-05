@@ -65,3 +65,13 @@ Each plan has a $0.05 spend limit and can stop for continuation. The [dated host
 | Usefulness, failure-to-fix depth and a fresh case (9)              | Connected live workflow, V02 retest and free exploration with editable inputs             |
 
 Joey is handling the raw-65-point optimization/rubric mapping. This file addresses the design questions and the professor's review route; it does not assign or promise a grade.
+
+## What are the main limitations?
+
+1. **Planner latency.** Planning can take time because the agent makes several model/tool calls and may ask follow-up questions. That wait can be reasonable compared with manually finding policies, assembling tasks and preparing paperwork. We have not measured total officer time saved, so this is the intended tradeoff rather than a proven speed advantage.
+2. **A learning and adaptation period for each club.** A new club starts with limited club-specific context. Officers need to contribute useful documents, correct information and review proposed knowledge; they also need to learn the workflow. The Running Club you see is partway through that process. Improvement depends on relevant, accurate contributions, not simply on weeks passing.
+3. **Incomplete or outdated knowledge.** Missing facts, ambiguous policies or stale sources can lead to questions, omissions or unsuitable suggestions. Source links and visible uncertainty help officers review the result, but important requirements still need checking with the source or OSA.
+4. **External-service dependence.** AI features need an available provider and credit; Google test-user access and AUB form/sign-in requirements can affect the experience. Changes to the official form can require extension updates. The app cannot decide official OSA acceptance.
+5. **Limited validation of long-term benefits.** Existing evidence covers specific practice cases, interface workflows and controlled recovery/security tests. It does not yet establish reliable performance across every club, sustained time savings or better cabinet handovers. Final evaluation and observed club use are needed to test those broader benefits.
+
+See the [recorded limitations](../docs/limitations.md) and [report](report/submission/report.pdf) for scope and evidence.
