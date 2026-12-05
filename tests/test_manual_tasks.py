@@ -62,7 +62,9 @@ def add(c: TestClient, event_id: str, payload: dict[str, Any]) -> Any:
 
 def approve(c: TestClient, event_id: str) -> None:
     reply = c.post(
-        f"/api/events/{event_id}/approve-plan", json={"revision": base.revision(c, event_id)}, headers=HEADERS
+        f"/api/events/{event_id}/approve-plan",
+        json=base.approval(c, event_id, base.revision(c, event_id)),
+        headers=HEADERS,
     )
     assert reply.status_code == 200, reply.text
 

@@ -7,7 +7,7 @@ What the backend gives the calendar part, and what the calendar part does with i
 ## Rules
 
 1. **ClubOps is the boss.** Google Calendar is a copy. Changes are made in ClubOps; an edit made in Google is overwritten at the next sync.
-2. **Only approved plans, or trusted mail.** Event items are sent after a cabinet member approves the plan, never before. Deadline tasks from an OSA e-mail are added without a click, but only when the mail passed every check (D-138, below).
+2. **Only approved plans, or trusted mail.** Event items are sent after a member whose role may approve plans approves the plan, never before; the approval names the exact tasks it covers (`plan_sha256`, D-234). Deadline tasks from an OSA e-mail are added without a click, but only when the mail passed every check (D-138, below); the OSA sender is read from the forward's text and is not verified. Late-task notes (D-282) and a member's task on an already approved plan (J-32) are also added without an approval click.
 3. **One ID, one item.** `item_id` never changes. Sending the same `item_id` again updates the item; it never makes a duplicate.
 4. **Reminders go to the role holder.** The person who holds `owner_role` gets the reminder; everyone sees the shared club calendar. `all_cabinet` means every cabinet member.
 5. **Approved cabinet-wide procedures.** A procedure step can explicitly request calendar delivery to the whole cabinet. The planner carries that request onto its task, and the approved calendar item uses `all_cabinet`. The plan keeps a lead responsible for completing the task.

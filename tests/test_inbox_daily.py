@@ -94,8 +94,8 @@ def test_one_bad_read_does_not_stop_the_others_and_the_daily_limit_holds(
 def test_the_app_reads_waiting_mail_daily_with_the_review_rules(
     app: tuple[TestClient, Provider, Path],
 ) -> None:
-    """Same read as a click: a clean fact applies, flagged mail waits in Review (D-138, D-151). No Gmail is set
-    up here, so the fetch problem is reported and the inbox state shows it."""
+    """Same read as a click: the clean fact and the flagged one both wait in Review (D-235). No Gmail is set up
+    here, so the fetch problem is reported and the inbox state shows it."""
     c, provider, data = app
     routes._queue(data, "m1", CLUB)
     routes._queue(
@@ -106,7 +106,8 @@ def test_the_app_reads_waiting_mail_daily_with_the_review_rules(
     assert report["read"] == 2 and report["failed"] == 0
     assert report["problems"][0].startswith("Fetching the inbox failed")
     assert c.get("/api/inbox").json() == []
-    assert len(c.get("/api/knowledge").json()) == 1 and len(c.get("/api/review").json()) == 1
+    # both mails carry the same fact, so Review holds one card for it; nothing reached Knowledge
+    assert c.get("/api/knowledge").json() == [] and len(c.get("/api/review").json()) == 1
     assert c.post("/api/inbox/m1/capture", headers=HEADERS).status_code == 404  # never paid for twice
 
 

@@ -419,9 +419,11 @@ export class ApiClient {
     const value = await this.post<unknown>(`/events/${encodeURIComponent(id)}/rebuild`);
     return this.mode === 'http' ? readRunStart(value) : (value as { run_id: string });
   }
-  approvePlan(id: string, revision: number, repeatWeeks = 0) {
+  /** `planSha256`: the `plan_sha256` of the plan as shown; the server refuses (409) if the plan changed since. */
+  approvePlan(id: string, revision: number, planSha256?: string | null, repeatWeeks = 0) {
     return this.post<EventDetail>(`/events/${encodeURIComponent(id)}/approve-plan`, {
       revision,
+      ...(planSha256 ? { plan_sha256: planSha256 } : {}),
       ...(repeatWeeks > 0 ? { repeat_weeks: repeatWeeks } : {}),
     });
   }

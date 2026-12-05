@@ -651,7 +651,12 @@ export function createMockTransport(
       data.events = data.events.filter((e) => e.event_id !== event.event_id);
     } else if (/^\/events\/[^/]+\/approve-plan$/.test(path) && method === 'POST') {
       const event = findEvent(data, path.split('/')[2]);
-      if (event.plan_outdated || event.revision !== body.revision || event.status !== 'planned')
+      if (
+        event.plan_outdated ||
+        event.revision !== body.revision ||
+        event.status !== 'planned' ||
+        (event.plan_sha256 && body.plan_sha256 !== event.plan_sha256)
+      )
         throw new ApiError('This plan changed. Rebuild and review it before approving.', 409);
       if (unfilledFields(event.fields).length)
         throw new ApiError('Fill every event detail before approving.', 422);

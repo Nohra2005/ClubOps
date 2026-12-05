@@ -246,7 +246,7 @@ PAST_THE_CHECK = frozenset({200, 201, 202, 204, 400, 404, 409, 422, 501, 503})
 
 FEATURE_PROBE: dict[str, tuple[str, str, dict[str, Any] | None]] = {
     perms.PLAN_EVENTS: ("PATCH", "/api/events/ev-missing", {"fields": {}}),
-    perms.APPROVE_PLANS: ("POST", "/api/events/ev-missing/approve-plan", {"revision": 1}),
+    perms.APPROVE_PLANS: ("POST", "/api/events/ev-missing/approve-plan", {"revision": 1, "plan_sha256": "0" * 64}),
     perms.TASKS: ("PATCH", "/api/tasks/ev-missing/osa", {"state": "done"}),
     perms.DRAFTS: ("POST", "/api/events/ev-missing/drafts/proposal", {}),
     perms.CHAT: ("POST", "/api/chat/ask", {"text": ""}),

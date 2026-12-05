@@ -103,14 +103,23 @@ from clubops.calendar.service import (
     ConnectError,
     settings_from_env,
 )
+from clubops.capabilities.approve import authorize_execution
 from clubops.capabilities.runner import CapabilityError, explain
 from clubops.chat.converse import candidates_for, chat_turn, converse, missing_fact
 from clubops.chat.threads import ChatThreads
 from clubops.config import Settings, _read_dotenv, load_settings
 from clubops.contracts.agent import AgentRun, PlanEventRequest, RunStatus, StepState
+from clubops.contracts.approvals import (
+    ApprovalDecision,
+    ApprovePlanPayload,
+    Decision,
+    ProposedAction,
+    Risk,
+    payload_sha256,
+)
 from clubops.contracts.calendar import CalendarItem
 from clubops.contracts.calendar import ItemStatus as CalendarStatus
-from clubops.contracts.common import Actor, ErrorCode, Role, SourceKind, SourceRef, Untrusted
+from clubops.contracts.common import Actor, Error, ErrorCode, Role, SourceKind, SourceRef, Untrusted
 from clubops.contracts.drafts import Draft, DraftRequest, DraftType, Tone
 from clubops.contracts.event import (
     AttendanceRange,
@@ -326,6 +335,8 @@ class InterviewSubmission(BaseModel):
 
 class ApproveBody(BaseModel):
     revision: int = Field(ge=1)
+    # the plan the approver saw: `plan_sha256` of the event as it was shown (D-234); any change since gives 409
+    plan_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     repeat_weeks: int = Field(default=0, ge=0, le=MAX_REPEATS, description="also approve this many weekly repeats")
 
 
@@ -999,6 +1010,9 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                         rule = rules.get(verdict.item_id)
                         name = rule.title if rule else verdict.item_id
                         detail["plan_notes"].append(f"Review {name}: its rule check used the previous date or time.")
+            # what Approve would put on the calendar, as shown; approve-plan sends it back (D-234)
+            payload = plan_payload(club_id, event, api)
+            detail["plan_sha256"] = payload_sha256(payload) if payload is not None else None
             return detail
 
     @app.get("/api/events/{event_id}")
@@ -1227,29 +1241,57 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
                     put_on_calendar(member.club_id, event, api, background)
         return event_detail(member.club_id, event_id, member.member_id)
 
-    def put_on_calendar(club_id: str, event: PlannedEvent, api: ApiStore, background: BackgroundTasks) -> None:
-        """The calendar items of an approved plan, without the tasks marked not needed; whatever the plan no longer
-        has is removed. Run on approval and whenever a task of the approved plan is marked not needed or restored,
-        so the calendar never reminds of a dismissed task (F-528, F-652)."""
-        spec, plan, event_id = event.spec, event.plan, event.spec.event_id
-        assert plan is not None and spec.start and spec.end  # noqa: S101 (checked by the caller)
+    def calendar_tasks(club_id: str, event: PlannedEvent, api: ApiStore) -> list[PlanTask]:
+        """The tasks an approval puts on the calendar, each with the owner it gets there: every task of the plan and
+        every member's task, without those marked not needed; a task whose owner was changed keeps that owner.
+        The approver's ``plan_sha256`` covers exactly this list (D-234)."""
+        event_id = event.spec.event_id
         owners, changes = owners_of(club_id, event), api.task_changes()
         statuses = api.approval_statuses(event_id)
-        plan = plan.model_copy(
-            update={"tasks": [t for t in event.tasks if statuses.get(views.dismiss_key(t)) != "not_needed"]}
-        )
-        for t in plan.tasks:  # approval fixes the owners: a later change of cabinet does not move them
+        out = []
+        for t in event.tasks:
+            if statuses.get(views.dismiss_key(t)) == "not_needed":
+                continue
             taken = changes.get(f"{event_id}/{t.task_id}", (None, None))[1]
-            if taken is None:
-                api.change_task(f"{event_id}/{t.task_id}", None, owners[t.task_id].value)
-            else:
-                owners[t.task_id] = Role(taken)
-        owned = plan.model_copy(
-            update={"tasks": [t.model_copy(update={"owner_role": owners[t.task_id]}) for t in plan.tasks]}
+            out.append(t.model_copy(update={"owner_role": owners[t.task_id] if taken is None else Role(taken)}))
+        return out
+
+    def plan_payload(club_id: str, event: PlannedEvent, api: ApiStore) -> ApprovePlanPayload | None:
+        """What approving this plan now would put on the calendar, or None when it can't be approved as it is."""
+        spec = event.spec
+        if event.plan_outdated or not (spec.title and spec.start and spec.end):
+            return None
+        return ApprovePlanPayload(
+            event_id=spec.event_id,
+            spec_revision=spec.revision,
+            title=spec.title,
+            start=spec.start,
+            end=spec.end,
+            tasks=calendar_tasks(club_id, event, api),
         )
+
+    def put_on_calendar(
+        club_id: str,
+        event: PlannedEvent,
+        api: ApiStore,
+        background: BackgroundTasks,
+        tasks: list[PlanTask] | None = None,
+    ) -> None:
+        """The calendar items of an approved plan, without the tasks marked not needed; whatever the plan no longer
+        has is removed. Run on approval and whenever a task of the approved plan is marked not needed or restored,
+        so the calendar never reminds of a dismissed task (F-528, F-652). ``tasks``: the exact tasks an approver
+        approved (D-234); by default the plan's current ones."""
+        spec, plan, event_id = event.spec, event.plan, event.spec.event_id
+        assert plan is not None and spec.start and spec.end  # noqa: S101 (checked by the caller)
+        statuses = api.approval_statuses(event_id)
+        owned = calendar_tasks(club_id, event, api) if tasks is None else tasks
+        changes = api.task_changes()
+        for t in owned:  # approval fixes the owners: a later change of cabinet does not move them
+            if changes.get(f"{event_id}/{t.task_id}", (None, None))[1] is None:
+                api.change_task(f"{event_id}/{t.task_id}", None, (t.owner_role or Role.PRESIDENT).value)
         # the impact report keeps its own calendar item, reminded until done; the plan's task only names its owner
-        report = owners.get("impact-report", Role.PRESIDENT)
-        calendar_plan = owned.model_copy(update={"tasks": [t for t in owned.tasks if t.task_id != "impact-report"]})
+        report = next((t.owner_role for t in owned if t.task_id == "impact-report" and t.owner_role), Role.PRESIDENT)
+        calendar_plan = plan.model_copy(update={"tasks": [t for t in owned if t.task_id != "impact-report"]})
         items = event_items(spec, calendar_plan, approved=True, today=today())
         if statuses.get("impact-report") != "not_needed":  # marked not needed: no report reminders either (F-652)
             items.append(impact_form_item(spec.club_id, event_id, spec.end, report, event_title=spec.title))
@@ -1308,6 +1350,42 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             items = cancel_items(items)
         send_to_calendar(items, api, background)
 
+    def authorize_plan(member: Member, payload: ApprovePlanPayload, seen_sha256: str) -> Error | None:
+        """The approval gate (ADR 0005) for a plan: an authenticated member of the club whose role may approve plans
+        approved exactly this content (D-234). None when it may go on the calendar."""
+        now = clock()
+        digest = payload_sha256(payload)
+        club_role = roles.role_of(member)
+        approvers = frozenset(r.task_label for r in roles.of_club(member.club_id) if perms.APPROVE_PLANS in r.features)
+        action = ProposedAction(
+            action_id=f"plan-{digest[:32]}",
+            club_id=member.club_id,
+            payload=payload,
+            payload_sha256=digest,
+            preview=f"Put the plan for {payload.title} on the club calendar: {len(payload.tasks)} tasks.",
+            risk=Risk.MEDIUM,
+            proposed_by="plan-event",
+            approver_roles=approvers or frozenset({Role.PRESIDENT}),
+            idempotency_key=f"plan-{digest[:32]}",
+            created_at=now,
+            expires_at=now + timedelta(minutes=5),
+        )
+        actor = Actor(
+            member_id=member.member_id,
+            club_id=member.club_id,
+            roles=frozenset({club_role.task_label}) if club_role is not None else frozenset(),
+            verified=True,
+        )
+        decision = ApprovalDecision(
+            action_id=action.action_id,
+            payload_sha256=seen_sha256,
+            decision=Decision.APPROVE,
+            actor=actor,
+            decided_at=now,
+        )
+        # Approving the same content twice is allowed: calendar items have stable ids, so it updates, never doubles
+        return authorize_execution(action, decision, now, executed_keys=set())
+
     @app.post("/api/events/{event_id}/approve-plan")
     def approve_plan(
         event_id: str,
@@ -1331,7 +1409,21 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             if missing := views.unfilled(spec):  # the proposal needs every detail (F-645)
                 names = ", ".join(k.removeprefix("has_").replace("_", " ") for k in missing)
                 raise HTTPException(422, f"Fill every event detail before approving. Still open: {names}.")
-            put_on_calendar(member.club_id, event, api, background)
+            payload = plan_payload(member.club_id, event, api)
+            assert payload is not None  # noqa: S101 (title, start and end checked above)
+            refused = authorize_plan(member, payload, body.plan_sha256)
+            if refused is not None:
+                logging.getLogger(__name__).warning(
+                    "approve-plan refused: club=%s event=%s member=%s code=%s",
+                    member.club_id,
+                    event_id,
+                    member.member_id,
+                    refused.code.value,
+                )
+                if refused.code is ErrorCode.STALE_INPUT:
+                    raise HTTPException(409, "This plan changed after you opened it. Reload it before approving.")
+                raise HTTPException(403, "Your role can't approve this plan.")
+            put_on_calendar(member.club_id, event, api, background, tasks=payload.tasks)
             event.approved_by, event.approved_at = member.member_id, clock().isoformat()
             event.approved_revision = spec.revision
             api.save_event(event)
@@ -3001,8 +3093,8 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return out
 
     def read_mail(club_id: str, message_id: str) -> tuple[dict[str, Any], bool]:
-        """One paid model read of one waiting e-mail. Proposals go to Review; the e-mail leaves the queue
-        only when the read worked, so a failed read can be retried (F-214). Nothing is approved here (D-41).
+        """One paid model read of one waiting e-mail. Proposals go to Review, all of them (D-235); the e-mail leaves
+        the queue only when the read worked, so a failed read can be retried (F-214). Nothing is approved here (D-41).
         Also says whether deadlines were queued for the calendar, so the caller sends them."""
         waiting = dict(inbox.pending(club_id))
         request = waiting.get(message_id)
@@ -3033,13 +3125,13 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         inbox.mark_processed(message_id, club_id)
         # Dated deadlines in clean OSA mail become calendar tasks per role, without a click (D-138, F-316)
         deadlines = calendar_service.enqueue_mail_deadlines(club_id, result.deadlines, today(), message_id)
-        # Clean facts from trusted OSA mail apply at once; anything odd waits in Review (D-138)
-        with club(club_id) as (store, _, _, _):
-            applied = [p.proposal_id for p in result.proposals if store.auto_apply(p.proposal_id, club_id, clock())]
+        # Every fact from mail waits in Review (D-235, F-472): the forward's "From: OSA" line is text the forwarder can
+        # type by hand, and nothing proves the original came from OSA, so code never applies it. `applied` stays in
+        # the reply, always empty, for clients that read it.
         # `skipped` is a list of plain reasons, as docs/api.md says; the web screen rejects a number (F-239)
         return {
-            "proposals": [p.proposal_id for p in result.proposals if p.proposal_id not in applied],
-            "applied": applied,
+            "proposals": [p.proposal_id for p in result.proposals],
+            "applied": [],
             "skipped": ["A fact in this content was set aside: a one-off, an opinion, or not quoted exactly."]
             * result.sources_skipped,  # counts facts, not sources (F-315)
         }, bool(deadlines)

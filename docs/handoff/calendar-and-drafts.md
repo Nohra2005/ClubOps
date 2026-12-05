@@ -826,3 +826,13 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evalu
 **Next:** Tatiana: approve the new `g11-presentation.md` and decide on the detector wording gap. Christophe: demo check limit.
 
 **Open questions / blockers:** As in the entry above.
+
+## 2026-12-05 - Joey J-44 approval bound to the plan shown (t3/bind-approval-to-plan-content)
+
+**Did:** `approve-plan` now needs `plan_sha256` (returned by `GET /api/events/{id}`) and checks it through `authorize_execution` with a new `ApprovePlanPayload` (contracts 0.16.1); a changed plan gets 409 and a log line, and the calendar receives exactly the hashed tasks. Mail facts never apply by code any more; they wait in Review. Web client, mock and C-54 P21/P22/P24 send the hash. Docs say what still reaches the calendar without approval. D-234, D-235, F-470 to F-473.
+
+**State:** PR open, not merged. Contract change (payload kind added, patch bump).
+
+**Next:** Decide whether OSA-mail deadlines should also wait for a click (the forged-forward path still reaches the calendar for deadlines; see the threat model's residual risks).
+
+**Open questions / blockers:** The event revision is not bumped on task changes; the hash replaces that (D-234 says why). Store `auto_apply` has no caller now; it stays for its F-265 tests.

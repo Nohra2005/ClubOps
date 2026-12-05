@@ -31,7 +31,7 @@ Expected failures never cross a capability boundary as exceptions.
 - The runner refuses a request if any `club_id` in it, at any depth (e.g. `spec.club_id`), differs from the actor's club. A test requires every request type to name its club; `verify` is the one exception, and the store checks the club itself.
 - Capabilities marked *cabinet only* refuse unauthenticated users and ordinary members.
 - AUB-wide rules can only be verified by a club president.
-- Executing an action requires an approval from an authenticated member of the same club holding one of the action's approver roles, for the exact payload, before it expires, once.
+- Executing an action requires an approval from an authenticated member of the same club holding one of the action's approver roles, for the exact payload, before it expires, once (`capabilities/approve.py::authorize_execution`). The one route that executes an action today is plan approval: `approve-plan` sends the `plan_sha256` the page showed, and the gate refuses a plan that changed since (D-234). Approving the same plan twice is allowed (stable calendar ids).
 
 ## 4. Error behavior
 
@@ -59,7 +59,7 @@ The mapping is `ERROR_BEHAVIOR` in `contracts/common.py`; the runner applies it.
 
 ## 6. Versioning and change process
 
-- `SCHEMA_VERSION` (currently 0.14.1) covers all contracts; each capability also has its own version.
+- `SCHEMA_VERSION` (currently 0.16.1) covers all contracts; each capability also has its own version.
 - **Frozen** capabilities change only through a PR labelled `contract-change` that bumps the version, regenerates schemas (`make schemas`), updates tests, and is reviewed by the contracts owner. **Provisional** ones may change freely until their phase starts.
 - While on 0.x: a breaking change bumps the minor version; a compatible addition bumps the patch.
 - CI fails if `schemas/` or `capabilities.md` do not match the code.

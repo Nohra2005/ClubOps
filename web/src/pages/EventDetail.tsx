@@ -140,7 +140,7 @@ function EditEvent({
               const saved = await api.editEvent(event.event_id, fields);
               if (!approve) return '';
               if (!saved.plan_outdated) {
-                await api.approvePlan(event.event_id, saved.revision);
+                await api.approvePlan(event.event_id, saved.revision, saved.plan_sha256);
                 return '';
               }
             } catch (error) {
@@ -1360,7 +1360,12 @@ export default function EventDetail() {
                   }
                   const result = await action.run(async () => {
                     try {
-                      return await api.approvePlan(id, data.revision, repeatWeeks);
+                      return await api.approvePlan(
+                        id,
+                        data.revision,
+                        data.plan_sha256,
+                        repeatWeeks,
+                      );
                     } catch (error) {
                       if (error instanceof ApiError && error.status === 409) setStaleApproval(true);
                       else if (isUnconfirmedMutation(error)) setUnconfirmedApproval(true);

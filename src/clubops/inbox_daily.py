@@ -1,8 +1,8 @@
 """The daily OSA inbox read (D-272, carries out D-138): fetch, then read each waiting e-mail once, without a click.
 
 Once a day, from ``HOUR`` (Beirut) on, the app fetches the Gmail inbox (free) and then does the one paid model read
-of every e-mail waiting for a club, through the same function a person's click uses, so every D-138/D-151 rule
-holds: a plain new fact applies, an update, a contradiction or a flagged e-mail waits in Review.
+of every e-mail waiting for a club, through the same function a person's click uses: every fact it finds waits
+in Review for a person (D-235), and dated deadlines of a mail that passed every check go to the calendar (D-138).
 
 Cost: each read has the normal per-read cap (``CLUBOPS_BUDGET_USD_PER_PACKET``), and at most ``max_reads`` e-mails
 are read per day; the rest wait for the next day or a click. A day is marked done even when something failed, so

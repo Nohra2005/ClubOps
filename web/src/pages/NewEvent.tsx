@@ -108,7 +108,7 @@ export default function NewEvent() {
               !unfilledFields(event.fields).length
             ) {
               try {
-                await api.approvePlan(event.event_id, event.revision);
+                await api.approvePlan(event.event_id, event.revision, event.plan_sha256);
                 notify('Plan rebuilt with your details and approved.');
               } catch (error) {
                 notify(

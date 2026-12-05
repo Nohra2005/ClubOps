@@ -31,7 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 # 0.14.1: EventSpec.has_sponsors, the cabinet's yes or no on sponsors from Edit details (F-642).
 # 0.15.0: Audience.club_cabinet_only, so a cabinet-only gathering can be recorded (F-647).
 # 0.16.0: EventSpec.organizer, so an event another organization runs can be recorded (F-651).
-SCHEMA_VERSION = "0.16.0"
+SCHEMA_VERSION = "0.16.1"
 
 # --------------------------------------------------------------------------- ids
 

@@ -135,6 +135,8 @@ test('C-53 stale approval is blocked and the current revision can be reviewed an
     await page.getByRole('button', { name: 'Approve plan', exact: true }).click();
     const approval = await accepted;
     expect(approval.request().postDataJSON().revision).toBe(current.revision);
+    // the approval names the plan it saw, not only the revision (D-234)
+    expect(approval.request().postDataJSON().plan_sha256).toBe((await read()).plan_sha256);
     expect(approval.ok()).toBe(true);
     await expect(page.getByText('Approved by Synthetic President', { exact: true })).toBeVisible();
     await page.reload();

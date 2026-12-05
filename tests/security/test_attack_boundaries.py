@@ -38,7 +38,9 @@ def test_forged_cookie_and_adviser_cannot_approve(tmp_path: Path) -> None:
         client.cookies.clear()
         signed = client.post("/api/auth/dev", json={"email": "adviser@example.test"}, headers=HEADERS)
         assert signed.status_code == 200
-        denied = client.post("/api/events/ev-synthetic/approve-plan", json={"revision": 1}, headers=HEADERS)
+        denied = client.post(
+            "/api/events/ev-synthetic/approve-plan", json={"revision": 1, "plan_sha256": "0" * 64}, headers=HEADERS
+        )
         assert denied.status_code == 403
 
 
@@ -57,7 +59,9 @@ def test_other_club_cannot_read_or_approve_event(tmp_path: Path) -> None:
     with TestClient(app) as client:
         assert client.post("/api/auth/dev", json={"email": "other@example.test"}, headers=HEADERS).status_code == 200
         assert client.get("/api/events/ev-synthetic").status_code == 404
-        denied = client.post("/api/events/ev-synthetic/approve-plan", json={"revision": 1}, headers=HEADERS)
+        denied = client.post(
+            "/api/events/ev-synthetic/approve-plan", json={"revision": 1, "plan_sha256": "0" * 64}, headers=HEADERS
+        )
         assert denied.status_code == 404
 
 

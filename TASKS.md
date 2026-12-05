@@ -1519,3 +1519,11 @@ Reference documents:
 - Needs: none
 - What: Run the synthetic VM deployment tests through Git Bash on Windows (D-228, F-467).
 - Done when: all seven deployment cases pass from the Windows checkout and in Linux CI.
+
+### J-44 Bind plan approval to the plan shown and correct the human-control claims
+
+- Owner: joey
+- Status: review
+- Needs: none
+- What: Criterion 10 gaps found by an independent grader: approve-plan checks a SHA-256 of the shown plan through `authorize_execution`; mail facts never apply by code; the docs list what reaches the calendar without approval (D-234, D-235, F-470 to F-473).
+- Done when: the regression tests in `tests/security/test_plan_approval_binding.py` and `tests/test_inbox_routes.py` pass, the web client sends `plan_sha256`, and `make check` passes.

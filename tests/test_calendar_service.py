@@ -85,7 +85,7 @@ def approve(c: TestClient, scripts: Scripts) -> str:
     sign_in(c)
     event_id = str(c.get(f"/api/runs/{plan(c, scripts)}").json()["event_id"])
     revision = base.revision(c, event_id)
-    reply = c.post(f"/api/events/{event_id}/approve-plan", json={"revision": revision}, headers=HEADERS)
+    reply = c.post(f"/api/events/{event_id}/approve-plan", json=base.approval(c, event_id, revision), headers=HEADERS)
     assert reply.status_code == 200, reply.text
     return event_id
 
@@ -162,7 +162,9 @@ def test_an_unapproved_or_stale_plan_never_reaches_google(
 ) -> None:
     sign_in(client)
     event_id = str(client.get(f"/api/runs/{plan(client, scripts)}").json()["event_id"])
-    stale = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": 99}, headers=HEADERS)
+    stale = client.post(
+        f"/api/events/{event_id}/approve-plan", json=base.approval(client, event_id, 99), headers=HEADERS
+    )
     assert stale.status_code == 409
     assert client.post("/api/calendar/sync", headers=HEADERS).json()["waiting"] == 0
     assert google.writes == []  # a plan that was only drafted, or whose revision is old, is never sent
@@ -280,7 +282,9 @@ def test_cancelling_an_approved_event_removes_it_from_google_and_stops_its_tasks
     assert cancelled.status_code == 200 and cancelled.json()["status"] == "cancelled"
     assert any(method == "DELETE" for method, _ in google.writes)
     assert client.get("/api/calendar/sync").json()["waiting"] == 0
-    stale = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": 1}, headers=HEADERS)
+    stale = client.post(
+        f"/api/events/{event_id}/approve-plan", json=base.approval(client, event_id, 1), headers=HEADERS
+    )
     assert stale.status_code == 409
     assert client.delete(f"/api/events/{event_id}", headers=HEADERS).status_code == 204
     assert client.get("/api/events").json() == []
@@ -323,7 +327,9 @@ def test_re_approving_removes_what_the_new_plan_dropped_and_resends_nothing_unch
     assert all(m == "DELETE" for m, _ in google.writes)  # unchanged items are not written (or e-mailed) again
     after = client.get(f"/api/events/{event_id}").json()
     google.writes.clear()
-    again = client.post(f"/api/events/{event_id}/approve-plan", json={"revision": after["revision"]}, headers=HEADERS)
+    again = client.post(
+        f"/api/events/{event_id}/approve-plan", json=base.approval(client, event_id, after["revision"]), headers=HEADERS
+    )
     assert again.status_code == 200, again.text
     assert google.writes == []
 

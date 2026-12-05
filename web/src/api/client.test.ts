@@ -48,6 +48,18 @@ describe('real API boundary', () => {
       publicErrorDetail: 'plain',
     });
   });
+  it('approves only the plan it was shown: the revision and its plan_sha256 (D-234, F-470)', async () => {
+    const transport = vi.fn().mockResolvedValue({ event_id: 'ev-example' });
+    const hash = 'a'.repeat(64);
+    await new ApiClient(transport, 'http').approvePlan('ev-example', 3, hash, 2);
+    expect(transport).toHaveBeenCalledWith(
+      '/events/ev-example/approve-plan',
+      expect.objectContaining({
+        method: 'POST',
+        body: { revision: 3, plan_sha256: hash, repeat_weeks: 2 },
+      }),
+    );
+  });
   it('saves a typed proposal answer on the server (F-608)', async () => {
     const transport = vi.fn().mockResolvedValue({ field_id: 'q18', value: 'Synthetic' });
     await new ApiClient(transport, 'http').saveProposal('ev-example', 'q18', 'Synthetic');

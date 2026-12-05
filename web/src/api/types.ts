@@ -260,6 +260,9 @@ export interface Leader {
 }
 export interface EventDetail extends EventSummary {
   revision: number;
+  /** What Approve would put on the calendar, hashed; approve-plan sends it back (D-234). Null when the plan can't be
+   * approved as it is. Absent in the demo data. */
+  plan_sha256?: string | null;
   fields: EventFields;
   origins: Record<string, Provenance>;
   /** Open details left after planning, shown as notes; they do not block approval (F-592). Absent in the demo data. */

@@ -16,7 +16,7 @@ AUB club cabinets are volunteers who change every year. How things actually get 
 - **Captures know-how** from the club's chats, handover material, retrospectives and OSA emails. The model proposes; a cabinet member verifies. Nothing is learned silently.
 - **Builds handover packs** per role, every line citing its source, after interviewing the outgoing officer about the gaps it finds.
 - **Prepares event packets**: works out which AUB rules apply, drafts the proposal form, plans deadlines backward from the event date, and surfaces the club's own lessons at the moment they matter.
-- **Never acts alone.** Every email, submission and invite waits for an approval bound to its exact content.
+- **Asks before it acts.** It never e-mails a sponsor or OSA, and never submits a form: a person copies and sends the drafts. A plan reaches the club calendar only when a member whose role may approve plans approves it, and the approval is bound to a SHA-256 of the exact tasks on their screen: if anything changed since they looked, the approval is refused (D-234). Three calendar writes need no approval click, and [limitations](docs/limitations.md#human-control) lists them: notes on an approved plan's late tasks, dated deadlines from OSA mail that passed the inbox checks, and a member's own task added to an already approved plan. Facts from OSA mail wait in Review like every other fact (D-235).
 
 Start with [docs/architecture.md](docs/architecture.md). Contracts: [docs/contracts.md](docs/contracts.md) and the generated [docs/capabilities.md](docs/capabilities.md).
 
