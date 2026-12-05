@@ -158,8 +158,10 @@ the last metric is null, not zero. Recorded metrics use Asia/Beirut months. A
 
 Every model call writes one metadata-only line (`TraceMeta` plus `status` and `error`) to
 `<data-dir>/reports/<club>/traces.jsonl` (J-37, D-222): capability and version, prompt
-version, model, start time, latency, tokens, cost, retries and `replayed`; never request
-or answer text. `trace_metrics` groups the month's lines by capability (`plan-event`,
+version, model, start time, latency, tokens, cost, retries, `replayed` and, for a planner
+run's calls, `run_id`; never request or answer text. The planner also writes its request,
+step and final-state lines there, marked with `event`; `trace_metrics` counts model calls
+only. Line shapes and `scripts/show_run.py`: [contracts.md](contracts.md#7-trace-lines). `trace_metrics` groups the month's lines by capability (`plan-event`,
 `apply-rules`, `ask`, `capture`, `draft`); `latency_ms` is a sum. Calls made with no club
 (evaluation scripts) go to `CLUBOPS_TRACE_PATH`, which reports never read. No trace rows,
 or a damaged file (`metrics_note` says so), means `trace_metrics_available: false`.
