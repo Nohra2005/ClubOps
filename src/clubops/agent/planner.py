@@ -673,6 +673,24 @@ def _day_not_given(state: RunState) -> bool:
     return state.spec.start is None and "start" in asked(state.spec)
 
 
+# Fields that name or describe the event for the form but feed no rule and no task: changing them must not make the
+# rule check and the plan stale. Recording a title or SDG at the finish self-check made them stale, finish was
+# refused, and the run failed after 3 identical refusals (E17, E19 in the final eval, F-730).
+LABEL_ONLY = frozenset({"title", "sdgs"})
+
+
+def _keep_checked_work(state: RunState, new: EventSpec, changes: dict[str, Any]) -> RunState:
+    """The new spec; a rule check and plan made for the previous revision move with it when only labels changed."""
+    update: dict[str, Any] = {"spec": new}
+    if set(changes) - {"assumed"} <= LABEL_ONLY and new.assumed == state.spec.assumed:
+        old = state.spec.revision
+        if state.rules is not None and state.rules.spec_revision == old:
+            update["rules"] = state.rules.model_copy(update={"spec_revision": new.revision})
+        if state.plan is not None and state.plan.spec_revision == old:
+            update["plan"] = state.plan.model_copy(update={"spec_revision": new.revision})
+    return state.model_copy(update=update)
+
+
 def _plan_is_current(state: RunState) -> bool:
     return state.plan is not None and state.plan.spec_revision == state.spec.revision
 
@@ -1115,7 +1133,7 @@ class Planner:
             # Name the field and the reason: "1 validation error for EventSpec" left the model retrying blind (F-597).
             raise Refused(f"Those facts don't fit together: {explain(err)}") from None
         note = _update_note(changes, new, pinned, unquoted)
-        return state.model_copy(update={"spec": new}), note
+        return _keep_checked_work(state, new, changes), note
 
     def _plan_tasks(self, state: RunState, step: NextStep) -> tuple[RunState, str]:
         spec = state.spec
@@ -1227,7 +1245,10 @@ class Planner:
     def _finish(self, state: RunState) -> tuple[RunState, str]:
         spec = state.spec
         if not _plan_is_current(state) or spec.start is None:
-            raise Refused("Can't finish yet: no plan for the latest event details")
+            raise Refused(
+                "Can't finish yet: no plan for the latest event details. "
+                "The details changed after the plan: check-rules, then plan-tasks, then finish"
+            )
         # Self-check, plain code (D-276, F-592): missing proposal facts and open rules are asked in the planner
         # chat, twice at most per run, within the question limit, so a model that won't ask can't loop. Whatever
         # is still open is shown with the plan as a note and never blocks approval.
