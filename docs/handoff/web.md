@@ -1877,3 +1877,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** No source, tests, published results, required evidence, private runtime data or report artifacts removed. This is the first cleanup pass, not a claim that all historical documentation is obsolete. Root Git status should contain only this intentional follow-up.
 
 **Validation:** Markdown formatting, task/log checks, local targets and whitespace checked. Product behavior unchanged. Closing video and final evaluation/rubric integration remain open.
+
+## 2026-12-05 - Christophe (C-30 corrected middle video and submission preflight)
+
+**Did:** Replaced the superseded middle URL with https://youtu.be/3cnNpuV11HU. Synced origin/main at 4f779df0 and resolved the README entry conflict by retaining the published welcome video. Updated report, README, Q&A and review guide to identify public synthetic Freeze 4 as current and Freeze 3 verification as historical. No final comparison table was published at the checked main revision. Rebuilt and inspected all 18 physical report pages. Preserved the source pin for historical evidence and explicitly pinned the new protocol separately.
+
+**Validation:** Local review links and all 13 contiguous timing blocks verified (7,200 seconds). Offline scripts/eval_public.py completed checklist scoring and both synthetic learning replays with zero model calls; this is reproduction, not final quality evidence. Ruff lint/format, mypy (119 files), schema/task checks and Bandit passed. Focused doc-fact, failure/log, public-evaluation and run-trace tests passed. A separate full-suite attempt did not yield a confirmed final result through the tool session; no fresh full-suite success is asserted. Fresh PR CI remains the merge gate. Two existing harmless underfull LaTeX warnings remain.
+
+**Next:** Closing video URL, completed Freeze 4 results/receipts and final reconciliation with Joey's pending work remain. C-30 stays doing. No existing live record, role, key or provider state changed.

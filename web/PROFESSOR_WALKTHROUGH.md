@@ -102,7 +102,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 ### 01:04-01:05:30 - midpoint video (90 seconds)
 
-- **90 sec:** [watch the middle video](https://youtu.be/whx9ox0sCFk). Keep the unanswered Chat question ready.
+- **90 sec:** [watch the middle video](https://youtu.be/3cnNpuV11HU). Keep the unanswered Chat question ready.
 
 ### 01:05:30-01:18 - teach, review and ask again (12.5 minutes)
 
@@ -133,7 +133,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
   The published selector expects desktop/phone cases. It uses synthetic local data and a scripted model, not the real club or Google. Do not disconnect production to simulate this failure.
 
 - **3 min:** inspect one denied action and its legitimate counterpart in the [security/recovery evidence](../results/recovery-security-verification.md), then open [monitoring](https://clubops-aub-chris.swedencentral.cloudapp.azure.com/monitoring/d/clubops-production) if viewer access was supplied. Check metric definitions, missing values and cost scope. The [readable Grafana snapshot](evidence/operations-2026-12-04/operations-snapshot.pdf) is available alongside the live dashboard.
-- **2 min:** read the report's current evaluation summary and [limitations](../docs/limitations.md). Tatiana is completing the final comparison. Keep practice, scripted recovery, approved-store Chat and enriched-copy Chat results separate.
+- **2 min:** read the report's current evaluation summary and [limitations](../docs/limitations.md). The [current Freeze 4 protocol](../eval/heldout-v4-protocol.md) replaces Freeze 3; completed final results are not published in this edition. Keep practice, scripted recovery, approved-store Chat and enriched-copy Chat results separate.
 
 **Notice:** the recovery evidence shows a specific interrupted action and how the app checks saved state afterward. The security examples and limitations show what we tested and where uncertainty remains; they do not establish protection against every possible failure or attack.
 

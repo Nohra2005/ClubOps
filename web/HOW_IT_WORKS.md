@@ -12,7 +12,7 @@ The ordinary baseline is an officer finding those sources and moving information
 
 It implements useful parts of that workflow: saved event preparation, source access, proposal and draft controls, Review and role references. The walkthrough lets you exercise them with your own inputs. The [dated live gallery](evidence/live-2026-12-05/README.md) documents observed interfaces; screenshots alone do not establish answer quality.
 
-The broader claim needs more evidence. Real officer time saved, accepted event packets and longer-term cabinet continuity are not established by having a working interface or passing synthetic tests. The report separates those intended benefits from published results. Tatiana's final evaluation is being assembled; current practice results are not its substitute. See [limitations](../docs/limitations.md) and the [report](report/submission/report.pdf).
+The broader claim needs more evidence. Real officer time saved, accepted event packets and longer-term cabinet continuity are not established by having a working interface or passing synthetic tests. The report separates those intended benefits from published results. The current [Freeze 4 protocol](../eval/heldout-v4-protocol.md) replaces Freeze 3 with ten public synthetic held-out events. Its labels are AI-generated and reviewed by other AI sessions, without a human label check. No completed final results table is published in this checkout; current practice results are not its substitute. See [limitations](../docs/limitations.md) and the [report](report/submission/report.pdf).
 
 ## What makes it agentic?
 
