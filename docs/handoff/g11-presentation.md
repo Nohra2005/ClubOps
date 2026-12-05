@@ -1,6 +1,6 @@
 # G11: presentation preparation, outcome and open conditions
 
-Prepared by Joey's assistant on 2026-12-05 on `main` at `467cb367`, before the presentation; the outcome below
+Prepared by Joey's assistant on 2026-12-05 on `main` at `467cb367` as preparation, written without a record of the presentation; the outcome below
 was added later the same day. **G11 stays open.**
 
 ## Outcome
@@ -13,15 +13,15 @@ Confirmed by Joey on 2026-12-05:
 Nothing else about the presentation is recorded here: not what was shown or asked, and not how it went. No
 written instructor record of the cancellation is in the repository.
 
-Apart from this section and the state of the open conditions, this page is the **preparation** written beforehand.
-It is not an account of what was said or done. Everything marked "checked" is an automated or offline run on
+Apart from the title, this introduction, the rehearsal-record note, the Outcome section and the open conditions, which
+were updated afterwards, this page is the **preparation**. It is not an account of what was said or done. Everything marked "checked" is an automated or offline run on
 synthetic data, **not a human rehearsal**. No production page, provider or private data was used.
 
 ## Open conditions
 
 | G11 asks for | State | What closes it |
 |---|---|---|
-| Poster requirement resolved | **Open as G11 words it.** Cancelled, confirmed by Joey on 2026-12-05; the team had also recorded it earlier ([TASKS J-18](../../TASKS.md), "not needed (Tatiana)"; [PR #207](https://github.com/Nohra2005/ClubOps/pull/207); the [30 November log](calendar-and-drafts.md)). No instructor confirmation is linked. | Link the instructor's written confirmation (dated). [Office-hours Q9](../office-hours.md) |
+| Poster requirement resolved | **Open as G11 words it.** Cancelled, confirmed by Joey on 2026-12-05; the team had also recorded it earlier ([TASKS J-18](../../TASKS.md), "not needed (Tatiana)"; [PR #207](https://github.com/Nohra2005/ClubOps/pull/207); the [30 November log](calendar-and-drafts.md)). No instructor confirmation is linked. | Link the instructor's written confirmation (dated), or deliver the poster. [Office-hours Q9](../office-hours.md) |
 | Ten-minute demo and five-minute Q&A rehearsed | **Open.** No rehearsal of either is recorded. The presentation was delivered, which is not a rehearsal record, and nothing is recorded about the Q&A. The [11 November take](../../web/demo/evidence/local-proof.json) is a silent, scripted five-minute recording. | A record of what people actually rehearsed, in the [rehearsal record](#rehearsal-record) |
 | Fresh case | **Open.** No record that a fresh case was run on the planner. | A record of the case and what happened |
 | Failure with recovery | **Open.** Route checked on synthetic data (below). No record that a person showed it. | A record of the failure shown and its recovery |
@@ -144,8 +144,7 @@ not running), phone hardware, narration, and the walkthrough's other steps.
 
 ## Rehearsal record
 
-**Not filled in.** It was left blank before the presentation and nothing has been added since. Fill it only with
-what people actually did.
+**Not filled in.** It is blank and has not been filled in. Fill it only with what people actually did.
 
 | Field | Ten-minute demo | Five-minute Q&A |
 |---|---|---|

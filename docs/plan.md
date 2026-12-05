@@ -38,7 +38,7 @@ Cabinet ──> Web app (Christophe) ──API──> Backend (Tatiana)
 1. **Before building the agent:** test data written and frozen (T-01 to T-04). Christophe and Joey start in parallel against fake data and the calendar contract.
 2. **Core:** model client, redaction, storage, contracts (T-10 to T-13), then planner, rules, proposal, chatbot, learning (T-14 to T-18).
 3. **Complete the loop:** handover (C-19), new-club setup (C-21), daily check (J-11), API (T-22), deploy (C-18); frontend connects (C-13, C-14); calendar on the server (J-09).
-4. **Prove it:** pilot event (T-32), final evaluation (T-26), evaluation in CI (C-22), docs, poster, demo, grader check (T-27, C-29, C-30, J-18, C-28).
+4. **Prove it:** pilot event (T-32), final evaluation (T-26), evaluation in CI (C-22), docs, ~~poster~~ (no longer current: cancelled, confirmed by Joey on 2026-12-05), demo, grader check (T-27, C-29, C-30, J-18, C-28).
 
 ## Schedule to the deadline (set 6 November)
 
@@ -54,7 +54,7 @@ Owners as in `TASKS.md`. Blockers of the final evaluation are marked **(blocker)
 | 12 - 18 Nov | Handover sessions with 8 volunteers | T-33 |
 | 19 - 22 Nov | Open PRs reviewed; each owner finishes their part for the meet-up | all |
 | 23 Nov | **Full-day team meet-up (off campus: AUB is closed):** merge everything pending, deploy, freeze, then the final evaluation together, frozen, 3 runs per system, tracked in MLflow | all, T-26 |
-| 24 - 27 Nov | Report, poster, demo, evidence | T-27, J-18, C-28, T-29 |
+| 24 - 27 Nov | Report, ~~poster~~ (no longer current: cancelled 2026-12-05), demo, evidence | T-27, J-18, C-28, T-29 |
 | 28 - 30 Nov | Buffer and submission | all |
 
 ## Rubric coverage (target 100/100 + bonus)
@@ -115,7 +115,7 @@ poster row below is kept as the earlier plan.
 
 | Grader looks for | Evidence | Tasks |
 |---|---|---|
-| Every poster number backed | `docs/evidence.md`, each claim linked to a result | T-27, T-29 |
+| ~~Every poster number backed~~ (no longer current: poster cancelled 2026-12-05) | `docs/evidence.md`, each claim linked to a result | T-27, T-29 |
 | Demo shows edge cases live | `docs/demo-script.md`: missing information, a too-late date, a "not sure" answer, an injected email ignored | T-27 |
 
 ### 7. Documentation and reproducibility (10)
@@ -161,5 +161,5 @@ The brief asks for "evidence of use", not tool logos: a few practices done in de
 |---|---|
 | Too much scope for 5½ weeks | Deep and measured: planner approvals, chatbot, learning. Everything else simple but working |
 | Teammates go quiet | Their parts have clear contracts; if a task stalls for 3 days, Tatiana takes it or cuts it, and records the cut in the design log |
-| Results look worse than the poster | The poster is updated to the new numbers; honest results score better than unproven ones |
+| ~~Results look worse than the poster~~ (no longer current: poster cancelled 2026-12-05) | ~~The poster is updated to the new numbers;~~ honest results score better than unproven ones |
 | AI costs | Replay mode in tests and CI; limits per plan; cost shown in Settings |
