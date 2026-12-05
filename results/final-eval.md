@@ -1,5 +1,12 @@
 # Final planning evaluation (5 Dec 2026)
 
+ClubOps has two held-out planning evaluations, reported side by side:
+
+- **Freeze 4** (D-242, `eval/heldout-v4-protocol.md`): 10 public synthetic events. Every input, recording and result is published, so anyone can replay it. Its result goes in `results/freeze4/` when the run is published.
+- **Freeze 3** (this page): 15 real past events of two clubs, labelled by their presidents. It is the only result on real club events. Its inputs are private, so only an authorized reviewer can replay it. The planner was changed after some of its runs failed (F-730, D-413): the runs this affected are listed below.
+
+Read Freeze 4 for what a reader can check, and Freeze 3 for how ClubOps does on real events.
+
 Counts only. The event texts, the answer key (`final-key.csv`) and the run records stay private (`data/private/`), as in `eval/FROZEN.md`.
 
 ## Method
