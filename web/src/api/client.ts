@@ -658,7 +658,7 @@ export class ApiClient {
     return this.request<Member[]>('/cabinet');
   }
   addMember(member: Omit<Member, 'member_id'> | { name: string; email: string; role_key: string }) {
-    return this.post<Member>('/cabinet', member);
+    return this.postPlain<Member>('/cabinet', member);
   }
   removeMember(id: string) {
     return this.request<void>('/cabinet', { method: 'DELETE', body: { member_id: id } });
