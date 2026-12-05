@@ -1,0 +1,34 @@
+% Published historical evidence summary. Tatiana is completing the final evaluation; integrate authorized results here without changing the recorded original failures.
+\section{Evaluation design and published results}
+\subsection{Practice model trial}
+The model-selection trial used five practice events (E01, E02, E03, E10 and E18), not the held-out set. Each model was run through ClubOps and a one-call model-plus-rulebook baseline. The fixed selection rule prioritized fewest failed runs, then most approvals caught, then lowest cost. Claude Haiku 5.5 was selected. Its practice results and the baseline are shown in Table~\ref{tab:trial}. The ClubOps result records 12 uncaught codes as ``not sure''; uncertainty is distinct from catching the approval. The model-plus-rulebook baseline had higher raw recall and more wrong extras in this small practice set. Thus this evidence alone does not establish that the agent beats simpler systems. The prompts were written with Claude, which may favor Claude models; the report explicitly notes this possible self-preference \cite{trial}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Published five-event practice trial for the selected model. This is not the held-out evaluation.}\label{tab:trial}
+\begin{tabularx}{\linewidth}{lrrrr}
+\toprule
+System & Approvals caught & Wrong extras & Failed runs & Cost\\
+\midrule
+ClubOps, Claude Haiku 5.5 & 21/33 (64\%) & 7 & 0 & \$0.014\\
+Model + rulebook, Claude Haiku 5.5 & 29/33 (88\%) & 18 & 0 & \$0.002\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The other trial configurations are useful context, not a basis for broad ranking: GPT-6 Luna ClubOps caught 19/33 with five failed runs; Gemini 3.7 Flash ClubOps caught 20/33 with three failures and cost \$0.108; Gemini 3.8 Flash ClubOps caught 21/33 with four failures and cost \$0.078. All evaluated systems and dropped first-round failures remain documented in the practice report \cite{trial}.
+
+\subsection{Held-out protocol and evidence status}
+The final protocol was frozen on 4 December. It specifies 15 held-out events: six Running Club and nine ASME events, with three runs per system configuration. The acceptance thresholds include mean usable plans of at least 12/15, no run below 11/15, zero crashes or unapprovable plans in 45 runs, pooled required-approval recall of at least 90\%, at most one unflagged miss per run, a \$0.05 per-plan maximum, mean cost at most \$0.03, and a comparison against a rulebook baseline. It also requests intervals, latency and failure descriptions without thresholds \cite{thresholds}.
+
+The frozen comparison names four automated arms: a deterministic checklist; a plain one-response model; that model with a rulebook in its prompt; and ClubOps with planner tools, optional earlier-event facts and simulated follow-up answers. The runner gives each arm the same opening event input, but the arms have different information and interaction budgets: ClubOps can ask questions and use facts/tools, while the first two model baselines use one call. The verification record also notes a mismatch between the frozen description of a 25-rule prompt and the 27 entries in the tracked rulebook. A fair interpretation depends on the actual run receipt, not just the protocol or source defaults. No superiority claim is made from the unpublished comparison \cite{g02,thresholds}.
+
+The verification report dated 5 December marks the gate blocked. It confirms the public protocol documents and the intended event list, but says private event inputs, the amended answer key, actual run configuration and complete attempt records were unavailable for verification. It records that a final comparison was reportedly run but is unpublished; neither its numbers nor its provenance can be verified from the published evidence. Consequently, this report gives no final held-out performance claim and does not say that the final evaluation was never run. The acceptance thresholds are protocol, not outcome. Recovering a custodian's sanitized receipts and publishing the complete, auditable comparison remain necessary before those thresholds can be assessed \cite{g02,frozen,thresholds}.
+
+\subsection{Other measured outcomes}
+The prompt-injection evaluation exercised ten attacks and four benign cases on one model and small fixed corpus. It reported zero successful attacks out of ten both with and without the evaluated defences. The result does not show a reduction in attack success: there were no successes to reduce. One benign case was blocked in the undefended runner due to a harness effect; the defended run had zero false positives among three completed benign cases, with one incomplete. Some planner cases did not finish. This is a limited test, not evidence that injection is impossible or that defences are effective in general \cite{security}.
+
+The recovery campaign is a scripted synthetic engineering test, not a user study or live-provider benchmark. Across four response-loss cases combined (start, approval, stale warning and rebuild), a controlled 24-attempt batch improved from 0/24 passing before fixes to 24/24 after. For lost approval response specifically (V02), the correct isolated comparison is 0/6 to 6/6. The separate primary suite improved from 126/144 to 144/144. These tests show that particular client/API recovery assertions passed under scripted faults; they do not establish durable exactly-once delivery to Google or semantic quality of a plan. Local timing includes browser interactions and deliberate fault injection \cite{recovery,c54}.
+
+Recorded host planner metadata for November lists nine runs, seven successful plans and two failed runs, with total recorded spend of \$0.0206742, or about \$0.00295 per successful plan. This is observed host metadata for planner activity only; no chat or learning totals or trace timing were available. It is not a controlled estimate of cost per approved or usable plan. Separately, a later reliability campaign states actual provider spend of zero dollars out of its five-dollar budget because it used scripted fixtures; those fixture meter values are not real consumption \cite{hostusage,c54}.
+

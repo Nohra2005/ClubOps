@@ -1,0 +1,97 @@
+{
+  "captured_on": "2026-12-05",
+  "host": "https://clubops-aub-chris.swedencentral.cloudapp.azure.com",
+  "method": "Native Chrome screenshots through CUA; existing signed-in president session",
+  "deployed_revision": "not independently verified",
+  "scope": "Read-only interface snapshots. No new plan/teaching/approval/form submission/key mutation requested. Existing plan route briefly auto-resumed existing view; no AI action button clicked.",
+  "originals": "Unmodified originals retained in git-ignored data/private/submission-evidence/2026-12-05; never staged.",
+  "items": [
+    {
+      "file": "ai-key.png",
+      "route": "/settings",
+      "observation": "Provider-key entry controls; no key entered or checked.",
+      "raw_sha256": "16208ff713a6969f872774df0a1c206cab0f93f3d571268f55007548f4b937f6",
+      "sha256": "62af5f111d6c54179bd9957fd1274274af0382e779cfb5b8f353a64652137d11",
+      "captured_at_utc": "2026-12-05T17:36:57.410033+00:00",
+      "source_size": [1920, 1080],
+      "crop_box": [424, 166, 1675, 517],
+      "redactions": [
+        {
+          "box": [445, 259, 1648, 299],
+          "label": "Saved-key identity and saving account omitted"
+        }
+      ]
+    },
+    {
+      "file": "proposal-controls.png",
+      "route": "/events/{existing-id}?tab=proposal",
+      "observation": "Saved proposal interface and displayed extension connection; no external form opened or submitted.",
+      "raw_sha256": "3f199e560cc17257334f2494e64843df38734f0e5e55eb8aec9678d88b22d4b5",
+      "sha256": "51ece01a7ef94e505cad88194f6376334126500b01c1a37acb7b581b7d17a96b",
+      "captured_at_utc": "2026-12-05T17:36:18.153148+00:00",
+      "source_size": [1920, 1080],
+      "crop_box": [230, 345, 1675, 706],
+      "redactions": [
+        {
+          "box": [252, 398, 1415, 427],
+          "label": "Event-specific completion counts omitted"
+        }
+      ]
+    },
+    {
+      "file": "source-provenance.png",
+      "route": "/knowledge/kh-aub-adviser",
+      "observation": "AUB-wide rule with displayed source and excerpt; history/account areas excluded.",
+      "raw_sha256": "d22ff6f9d77212a0836eaa41e6d7960b07f426d995efcf4c4d6c079603a74b77",
+      "sha256": "d08e915459b70ed3505d6963a02ec2b5a18e03e5e87918fa3af6a5119ce1d428",
+      "captured_at_utc": "2026-12-05T17:38:12.945694+00:00",
+      "source_size": [1920, 1080],
+      "crop_box": [228, 132, 1063, 725],
+      "redactions": []
+    },
+    {
+      "file": "review-boundary.png",
+      "route": "/review",
+      "observation": "Pending review with explicit approval/edit/reject controls; none activated.",
+      "raw_sha256": "f4b202478c105d3e0728c6c326efbf75c77d0df948b83f2d11382e3842f32c4d",
+      "sha256": "e63eacdb0da7431a596f9d676c8feb594bdef7d6ecab5482eedcdc70bc863f18",
+      "captured_at_utc": "2026-12-05T17:38:32.955423+00:00",
+      "source_size": [1920, 1080],
+      "crop_box": [230, 90, 1676, 818],
+      "redactions": [
+        {
+          "box": [301, 277, 1355, 308],
+          "label": "Club-specific proposal title omitted"
+        },
+        {
+          "box": [255, 347, 1650, 380],
+          "label": "Club-specific fact text omitted"
+        },
+        {
+          "box": [255, 430, 1650, 477],
+          "label": "Original club source quotation omitted"
+        },
+        {
+          "box": [255, 490, 650, 518],
+          "label": "Source identity/date omitted"
+        }
+      ]
+    },
+    {
+      "file": "task-controls.png",
+      "route": "/events/{existing-id}",
+      "observation": "Role assignment and task action controls on an existing event; no task changed.",
+      "raw_sha256": "b1930294155fc949936e5773b21f412c317241cb8c1ab396cb8c9fb6d232aa08",
+      "sha256": "a562a3bd61c630a604ab2f94fa2732f785db8a779ea92ecdfa395e7601ce4bb7",
+      "captured_at_utc": "2026-12-05T17:35:49.898510+00:00",
+      "source_size": [1920, 1080],
+      "crop_box": [230, 345, 1675, 542],
+      "redactions": [
+        {
+          "box": [1378, 459, 1455, 487],
+          "label": "Date omitted"
+        }
+      ]
+    }
+  ]
+}
