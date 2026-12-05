@@ -183,3 +183,27 @@ No entries yet — `capture`'s contract (`CaptureRequest`/`CaptureResult` in `sr
 **Next:** Review contract #326 with Tatiana and Christophe, then review the implementation and merge it into the contract branch first. Verify deployed upload/download, intended Gmail attachment backfill and logo selection after an explicitly approved deployment.
 
 **Open questions / blockers:** Existing discarded upload bytes cannot be recovered from extracted text; re-upload them. Attachments can be backfilled only while their checked email remains in Gmail. No OCR, malware certification, automatic retention purge or individual-file removal UI. Originals have no application-layer encryption. Store and back up the runtime directory privately. The selected logo is displayed in Settings and downloadable; OSA form submission remains manual.
+
+## 2026-12-05 — Joey (t3/preregister-freeze-4-evaluation)
+
+**Did:** pre-registered Freeze 4 (D-242): 10 public synthetic events, key with rationale, protocol and thresholds, hashes in `eval/FROZEN.md`; restored the Freeze 3 planner-change limitation.
+
+**State:** no paid system has been run; only the free `checklist`, as a format check after the files were committed. PR open, not merged.
+
+**Next:** have a person check the labels without opening the planner, then run protocol §4 once on one pinned commit and publish everything under `results/freeze4/`.
+
+**Open questions / blockers:** labels are by an AI labeller, second-reviewed before merge by another session of the same model (one debatable pair added, V06 `MAJOR`); no person has checked them. Any label change before the first run needs a dated amendment and new hashes. Do not use V01-V10 for planner work before the run.
+
+## 2026-12-05 - Freeze 4 Codex label review
+
+Codex re-derived the policy triggers and compared all ten scenarios with the key. The scored codes stay at 86. The rationale records three more debatable pairs, removes two unsupported security pairs from sensitivity analysis, and distinguishes the fundraising clearance from collaboration paperwork. No human reviewed the labels. The new rationale and protocol are recorded in the freeze hashes.
+
+## 2026-12-05 — Tatiana, with Claude (t/secondary-evals-2026-12-05, T-26)
+
+**Did:** ran three small live checks on Haiku 5.5 from Tatiana's PC and published the counts in `results/secondary-evals-2026-12-05.md`. Short notes were added to `results/secondary-capabilities.md` and `results/chatbot-evaluation.md`. (1) Learning: 10 new cases, because the frozen L01-L10 file was not found: 8 of 10 saved and answered, 0 of 10 known before teaching, $0.0071. (2) Scope labeller, run on a store copy: 28 of 30 agreement with the president's labels, against 16 of 30 for all-"event", $0.0017. (3) Plain-Haiku no-memory baseline on the frozen chatbot questions: 0 of 29 correct, $0.0028.
+
+**State:** the learning ratings and the baseline marks were filled by Claude Opus 5.5 at Tatiana's request; the results file says so. Private sheets stay in `data/private/` on Tatiana's PC.
+
+**Next:** capture (D1) was not run because the d1 files were not on the PC. No ten-question handover set was ever selected. Proposal drafts were dropped. Inbox and calendar are Joey's.
+
+**Open questions / blockers:** in the learning run, the two after-event cases were sent as source kind `retrospective` rather than `form`.

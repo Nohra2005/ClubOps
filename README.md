@@ -1,10 +1,10 @@
 # ClubOps
 
-**[Watch the welcome video - about 2 minutes](VIDEO_LINK_START)**
+**[Watch the welcome video - about 2 minutes](https://youtu.be/mE82OYmt1oA)**
 
 Then open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR_WALKTHROUGH.md)** beside the [live app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com). The guide contains all sign-in steps, suggested inputs, challenges and time allocations; this README describes the project.
 
-[Report PDF](web/report/submission/report.pdf) | [LaTeX and build instructions](web/report/submission/README.md) | [Evidence index](web/GRADING_GUIDE.md) | [Live screenshots](web/evidence/live-2026-12-05/README.md)
+[Report PDF](web/report/submission/report.pdf) | [Evidence index](web/GRADING_GUIDE.md) | [Live screenshots](web/evidence/live-2026-12-05/README.md) | [Operations snapshot](web/evidence/operations-2026-12-04/operations-snapshot.pdf)
 
 **Sourced event preparation and reviewed club knowledge for student-club cabinets.**
 
@@ -32,53 +32,12 @@ More relevant, correct, reviewed knowledge can support additional answers. Elaps
 | Question                                           | Evidence                                                                                                                                                                                                           |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | What are the grading criteria and runnable checks? | [Grading guide](web/GRADING_GUIDE.md)                                                                                                                                                                              |
-| What did the final evaluation require?             | [Frozen thresholds](eval/final-thresholds.md), [freeze record](eval/FROZEN.md), [verification status](docs/handoff/g02-verification.md)                                                                            |
+| What did the final evaluation require?             | [Current Freeze 4 protocol](eval/heldout-v4-protocol.md), [freeze record](eval/FROZEN.md), [historical Freeze 3 verification](docs/handoff/g02-verification.md)                                                    |
 | What results are published?                        | [Practice model trial](results/model-trial.md), [chatbot evaluation](results/chatbot-evaluation.md), [secondary-capability assessment](results/secondary-capabilities.md)                                          |
 | How are failures and security handled?             | [Recovery/security verification](results/recovery-security-verification.md), [security evaluation](results/security-evaluation.md), [Failure Matrix](docs/failure-matrix.md), [threat model](docs/threat-model.md) |
-| Can a reviewer reproduce an example?               | [Public reproduction receipt](results/g09-public-reproduction.md), [C-54 recovery instructions](web/reliability/c54/README.md)                                                                                     |
 | Where are architectural decisions and contracts?   | [Architecture](docs/architecture.md), [API](docs/api.md), [contracts](docs/contracts.md)                                                                                                                           |
 | What remains unverified?                           | [Limitations](docs/limitations.md), [evidence ledger](docs/evidence.md), [grading checklist G01-G12](TASKS.md)                                                                                                     |
 
-Tatiana is completing the final held-out evaluation. No final comparison table is integrated in this edition; the published verification record remains blocked until the necessary evidence is checked. Practice/model-selection results, scripted recovery tests, and live task-quality evidence are different measurements. The report states those boundaries; this README does not claim a final success rate.
+The current final protocol is Freeze 4: ten public synthetic held-out events, with AI-generated labels reviewed by other AI sessions and not checked by a person. It replaces Freeze 3. No completed final comparison table is published in this checkout; final results and their run receipts still need integration. Practice/model-selection results, scripted recovery tests, and live task-quality evidence are different measurements. The report states those boundaries; this README does not claim a final success rate.
 
-The app prepares OSA answers; official approval and external form submission remain the person's responsibility. Follow the walkthrough's instructions before changing the real club cabinet or writing to its shared calendar. Google Testing-mode access and connection expiry can require operator assistance.
-
-## Run locally
-
-Requires Docker with Compose 2.24+:
-
-```sh
-docker compose up --build
-```
-
-Open **http://127.0.0.1:8080/login**, choose **Sign in locally** and use the documented synthetic `president@example.com` account. This local development target runs the API and SQLite on loopback and keeps its data/session key in a named volume. `docker compose down` stops it while retaining the volume.
-
-Local sign-in and reading screens need no provider key. **A new model-generated plan needs a matching replay recording or explicit live-provider configuration.** See [deployment/setup](web/DEPLOYMENT.md), [web setup](web/README.md) and the [public replay receipt](results/g09-public-reproduction.md). Copy `.env.example` to ignored `.env` only when configuring it; never commit credentials or private club records.
-
-## Checks
-
-Requires uv/Python and Node 22.12+ for the web app:
-
-```sh
-uv sync --locked
-make check
-cd web
-npm ci
-npm run check
-```
-
-Browser checks, Chromium prerequisites and isolated real-local-API tests are documented in [web/README.md](web/README.md#checks). Do not target synthetic mutation suites at production. The Makefile has no `make eval` target; use the documented runners in [eval/README.md](eval/README.md) and the capability-specific evidence guides.
-
-## Traces
-
-Each planner run's request, model calls, tool steps and final state share one `run_id` in the club's `reports/<club>/traces.jsonl` (metadata only, never text). Print one run's timeline:
-
-```sh
-uv run python scripts/show_run.py <trace.jsonl> [--run-id run-...]
-```
-
-Line shapes and a worked failure and retest: [docs/contracts.md](docs/contracts.md#7-trace-lines).
-
-## Team workflow and data
-
-Contributors and AI assistants: read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), the relevant handoff log and [TASKS.md](TASKS.md). Changes go through pull requests and CI. Real club records and secrets stay outside Git; public tests and replay fixtures use synthetic data. See [data provenance](docs/data-provenance.md) and [knowledge-base documentation](docs/knowledge-base.md).
+The app prepares OSA answers; official approval and external form submission remain the person's responsibility. Follow the walkthrough's instructions before changing the real club cabinet. Google Testing-mode access and connection expiry can require operator assistance.

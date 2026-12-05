@@ -182,8 +182,8 @@ Known stale items, to fix in small PRs:
 - [ ] Failure matrix: add a short outcome summary by consequence (silent miss, unnecessary approval,
       justified abstention, failed run, duplicate side effect).
 - [ ] README: add a "Grade this revision" entry (which commit, which commands, which results).
-- [ ] `make eval` is named in `docs/plan.md`, `docs/rubric-map.md` and `eval/README.md` but is not a Makefile
-      target.
+- [x] `make eval` was named in `docs/plan.md`, `docs/rubric-map.md` and `eval/README.md` but was not a Makefile
+      target. It now runs the public part offline (D-239, F-479); evaluation gates in CI are still C-22.
 - [ ] `docs/rubric-map.md`: check the section weights against the current grading rubric.
 
 ## Original sources were missing from the document view (J-31)

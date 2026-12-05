@@ -841,8 +841,27 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evalu
 
 **Did:** Added [workflow evidence from five selected case records](../problem.md), updated G01 and the evidence and rubric records, corrected the current form count to 52 and recorded D-244.
 
-**State:** Revised [PR #456](https://github.com/Nohra2005/ClubOps/pull/456) after privacy review. G01 remains open.
+**State:** Workflow evidence revised after privacy review. G01 remains open.
 
 **Next:** Find a dated handover and compare the proposal trail with the OSA email thread and a complete filing-period register.
 
 **Open evidence gaps:** Formal returns, paperwork hours and period-wide frequency are unverified.
+## 2026-12-05 · Joey (AI assistant) · grader findings on engineering quality and reproduction (G09)
+
+**Did:** The failure-matrix check reads every row; 13 dangling references and the unproven or unreadable rows fixed
+(F-478, D-238). Added `make eval` (F-479). Fixed the C-54 old-bug replay (F-480). Corrected setup commands and stale
+counts in the README and docs (F-481). Left `docs/capabilities.md`, `docs/contracts.md`, F-08 to F-11, the approval
+path and the threat model to the parallel PRs.
+
+**State:** In review. `docker compose up` was not run here (Docker Desktop would not start); the container workflow
+covers it. `docs/contracts.md` still states schema 0.14.1 while the code is 0.16.0.
+
+**Next:** Split `src/clubops/api/app.py` (over 3,200 lines) once the open branches that edit it are merged.
+
+**Open questions / blockers:** None.
+
+## 2026-12-05 - Christophe continuing Joey G01 submission sync
+
+**Did:** Resolved #457 against main by retaining both handoff entries. Verified original unsanitized commit `f194c7120566a559b9dcc3e01a49ce3e4825cf19` is not an ancestor (git merge-base --is-ancestor returned 1). Original #456 stays outside the merge path.
+
+**State:** G01 remains open for dated handover and representative filing-period measurement. No new private records read or published. Full local tests omitted per the submission-time instruction; use fresh CI before merge.

@@ -2,7 +2,7 @@
 
 Cabinet officers gather required information and confirmations, prepare event proposals and submit them to the Office of Student Affairs (OSA). They then check filing or approval status and follow up on outstanding requirements. The selected records show how incomplete information and pending confirmations can delay this work.
 
-Source for the case trace and sample counts: Tatiana?s authorized summary of cabinet planning records, supplemented by an evaluation reference for one case. The records describe what officers recorded. Matching OSA correspondence, submitted forms and officer-handover records were unavailable.
+Source for the case trace and sample counts: Tatiana's authorized summary of cabinet planning records, supplemented by an evaluation reference for one case. The records describe what officers recorded. Matching OSA correspondence, submitted forms and officer-handover records were unavailable.
 
 ## Detailed case
 
@@ -17,7 +17,7 @@ The trace spans 11 calendar days from the organizing request to submission and r
 
 ## Frequency in the supplied records
 
-The denominator is five selected case records from one cabinet across 2025?2026, including records that group related activities. The source provides neither a complete list of eligible proposals nor a selection rule for the period.
+The denominator is five selected case records from one cabinet across 2025 to 2026, including records that group related activities. The source provides neither a complete list of eligible proposals nor a selection rule for the period.
 
 - **4 of 5 cases** had missing paperwork, information or clearance for which follow-up occurred or was planned. The source tallies **at least eight follow-up items** across those cases, including planned activity and items whose timing relative to filing is uncertain. Formal OSA returns and completed resubmissions require separate corroboration.
 - **2 of 5 cases** show a pending confirmation holding up proposal work.
