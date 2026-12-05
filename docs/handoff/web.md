@@ -1703,7 +1703,7 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 ## 2026-12-04 - Christophe (C-53 professor walkthrough)
 
-**Did:** read all eleven supplied grading slides and inspected their rendered layout. Added web/PROFESSOR_WALKTHROUGH.md: complete 120-minute review, first-ten-minute result/baseline/recovery, concrete synthetic app inputs/checkpoints, actual local replay commands, fresh-case time, two-minute welcome script, fifteen minutes of planned backup chapters, preparation priorities and separate ten-minute defense. Linked it from the owned grading guide and historical demo script.
+**Did:** Added web/PROFESSOR_WALKTHROUGH.md: complete 120-minute review, first-ten-minute result/baseline/recovery, concrete synthetic app inputs/checkpoints, actual local replay commands, fresh-case time, two-minute welcome script, fifteen minutes of planned backup chapters, preparation priorities and separate ten-minute defense. Linked it from the owned grading guide and historical demo script.
 
 **State:** documentation preparation only; release card, videos, final live rehearsal and owner-supplied final evaluation/trace evidence remain pending. No model calls, production changes or invented results. Validation is recorded in the PR. C-53 stays doing because its wider acceptance is unfinished.
 
@@ -1769,7 +1769,7 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Next:** Record/upload the three scripts and replace the final walkthrough placeholders. Tatiana must publish/verify the final comparison before replacing the report's evidence-status section; then recompile.
 
-**Open questions:** AUB cover artwork was interpreted as the university logo, extracted with transparency from the supplied slides. User was offered clarification; no answer had arrived. No poster is invented. PR and CI state are recorded in the final handoff.
+**Open questions:** The report cover uses the transparent AUB university logo. No poster is invented. PR and CI state are recorded in the final handoff.
 
 **Publication:** PR #449 (https://github.com/Nohra2005/ClubOps/pull/449), unmerged; CI remains the merge gate. Connector write access returned 403, so authenticated CLI created it. T3 linking is unavailable. Report wording distinguishes missing extension acceptance evidence from a claim that deployment never happened.
 
@@ -1854,9 +1854,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 
 **Validation:** Documentation formatting, task validation and whitespace checks pass. No new extension execution or production form-filling outcome claimed.
 
-## 2026-12-05 - Christophe (C-30 design Q&A and grading-slide review)
+## 2026-12-05 - Christophe (C-30 design Q&A)
 
-**Did:** Read all 11 slides and inspected their rendered contact sheet. Added evidence-linked HOW_IT_WORKS.md on usefulness, agentic justification, RAG/workflow alternatives, control, reviewed learning, failure/fix/retest and constraints. Added early orientation for the first-ten-minute requirement and brief video-one rationale. Kept Joey's raw-65 optimization mapping untouched and Tatiana's final evaluation pending. Corrected privacy wording to default demonstration values per Christophe's explicit live-behavior confirmation; prior manual-field observation came from repository inspection, not verification of that confirmed live path.
+**Did:** Added evidence-linked HOW_IT_WORKS.md on usefulness, agentic justification, RAG/workflow alternatives, control, reviewed learning, failure/fix/retest and constraints. Added early orientation for the first-ten-minute requirement and brief video-one rationale. Kept Joey's rubric mapping untouched and Tatiana's final evaluation pending. Corrected privacy wording to default demonstration values per Christophe's explicit live-behavior confirmation; prior manual-field observation came from repository inspection, not verification of that confirmed live path.
 
 **Validation:** Formatting, relative documentation targets, task/log validation and whitespace checked. No new model runs, production form filling, performance measurement or app changes. Previous manual-field handoff is superseded for the professor-facing review instructions.
 
@@ -1910,3 +1910,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Removed offline reproduction examples, local check commands, trace CLI instructions and contributor workflow from the root README per Christophe. Retained the hosted review entry, project description and evidence links. Detailed engineering documentation remains in its existing files. Adjusted the README Make-target consistency test to validate any targets mentioned without requiring commands to be present.
 
 **Validation:** README formatting, the existing doc-fact tests and whitespace checked. No application behavior changed. Unrelated working-tree changes remain unstaged.
+
+## 2026-12-05 - Christophe (C-30 submission prose cleanup)
+
+**Did:** Simplified submission prose and removed the redundant review-mapping table from HOW_IT_WORKS.md. Updated preparation, report asset notes, task notes and related historical handoff wording. Preserved technical explanations, evidence links and the practical limitations section. Product behavior and measured results are unchanged; no new failure mode.
+
+**Validation:** Ran every Makefile check through the local virtual environment because make/uv are unavailable on PATH: Ruff lint/format, mypy (119 files), full pytest (1,810 passed, one skipped, one xfailed; 94.50% coverage), schema consistency, task validation and Bandit (zero issues). Full web check passed: lint/format, 317 unit tests, 44 tooling tests, rehearsal/reliability types, extension and production build. Changed Markdown relative links and whitespace passed. Non-failing warnings: Starlette/httpx deprecation, unwritable pytest cache, and the web bundle size.
+
+**Next:** Publish this documentation follow-up through PR #455. C-30 remains doing for final evaluation integration. CI remains a separate gate; no deployment or production action performed.

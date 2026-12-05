@@ -1,6 +1,6 @@
 # ClubOps: five-minute demo (C-28)
 
-**4 December update:** use [the professor's two-hour walkthrough](../web/PROFESSOR_WALKTHROUGH.md) for the new grading slides' review format, two-minute welcome script, backup chapters and separate ten-minute presentation. The five-minute rehearsal below is historical and must not override the current release's feature status or evidence limits.
+**4 December update:** use [the professor's two-hour walkthrough](../web/PROFESSOR_WALKTHROUGH.md) for the current review format, two-minute welcome script, backup chapters and separate ten-minute presentation. The five-minute rehearsal below is historical and must not override the current release's feature status or evidence limits.
 
 Owner: Christophe. Prepared 10 November; updated 26 November 2026.
 Azure deployment was verified at `92b860c` on 30 November, including the bottom

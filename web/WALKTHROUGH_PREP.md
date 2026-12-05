@@ -31,12 +31,12 @@ The current live gallery covers source provenance, Review, proposals, tasks and 
 
 Put the beginning video first in the root README, followed by a direct link labelled `web/PROFESSOR_WALKTHROUGH.md`. The README describes the project and links supporting materials; it does not duplicate sign-in or walkthrough steps. The separate guide contains every timed action, expected observation and agent challenge. The beginning link is now published in both README and guide. The first script explicitly names that file.
 
-## Final evidence integration from the grading slides
+## Final evidence integration
 
 - [x] Added early user/problem, representative result, baseline and difficult-case orientation, plus linked HOW_IT_WORKS.md and a short agentic explanation in video one.
 - [x] Privacy wording follows Christophe's confirmation of the review behavior: AUB ID and telephone are filled with default demonstration values. Earlier repository inspection described a manual-field path; that is not an independent check of the confirmed live behavior.
 - [ ] Integrate Tatiana's final evaluation with fresh-case denominators, final state, model/tool traces, latency/retries and cost per successful task. Do not substitute interface screenshots or scripted timings for these measurements.
-- [ ] Keep Joey's raw-65-point optimization/rubric mapping with his work; check its final links after integration.
+- [ ] Check the final rubric mapping links after integration.
 - [ ] Ensure final report, Q&A and README agree about measured results and remaining limits.
 
 ## Ready-to-finalize inputs

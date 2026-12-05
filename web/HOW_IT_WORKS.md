@@ -52,20 +52,6 @@ The [recovery/security summary](../results/recovery-security-verification.md) pa
 
 Each plan has a $0.05 spend limit and can stop for continuation. The [dated host usage receipt](report/host-planner-usage-2026-11.json) records planner-only usage: nine recorded runs, seven marked successful, two failed and $0.0206742 total cost. Its cost per successful plan is based on recorded status, not officer acceptance. Trace timing was unavailable in that receipt. C-54 used scripted models and $0 provider calls; its elapsed times cannot stand in for live-model latency. A separately supplied [4 December Grafana export](evidence/operations-2026-12-04/README.md) provides a later operational snapshot, including displayed model-call latency and retries. Its global time filter is not legible; it is not a paired evaluation. The final evaluation must supply the relevant task-quality, latency, retry and cost denominators together.
 
-## How does this address the professor's slides?
-
-| Slide emphasis                                                     | Where to look                                                                             |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| One entry point; inputs and expected results (3)                   | README welcome video, timed walkthrough and example event input                           |
-| User, baseline and difficult case within the first ten minutes (4) | Walkthrough's opening orientation, saved demo route and linked baseline/recovery evidence |
-| Recovery after an accepted action; verified final state (6)        | V02 failure/fix/receipts and local reproduction instructions above                        |
-| Agent decisions, enforcement and human approval (8)                | New-run steps, architecture, API and contracts; agentic explanation above                 |
-| Traces, latency, retries, usage, cost and a real constraint (8)    | Published receipts and campaign accounting; missing live measurements remain explicit     |
-| Protected action and residual risk (8)                             | Denied/legitimate action pair and security evaluation                                     |
-| Usefulness, failure-to-fix depth and a fresh case (9)              | Connected live workflow, V02 retest and free exploration with editable inputs             |
-
-Joey is handling the raw-65-point optimization/rubric mapping. This file addresses the design questions and the professor's review route; it does not assign or promise a grade.
-
 ## What are the main limitations?
 
 1. **Planner latency.** Planning can take time because the agent makes several model/tool calls and may ask follow-up questions. That wait can be reasonable compared with manually finding policies, assembling tasks and preparing paperwork. We have not measured total officer time saved, so this is the intended tradeoff rather than a proven speed advantage.
