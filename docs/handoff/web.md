@@ -1759,3 +1759,47 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Made member and admin account menus and Chat attachments close on mouse leave, outside interaction, or Escape. Account menus close on route changes. React controls the open state so an immediate Escape works after reopening.
 
 **State:** Integration targets the C-78 UI changes. The release needs green CI and Azure verification.
+
+
+## 2026-12-05 - Christophe (C-29/C-30/C-53 submission package)
+
+**Did:** Closed #397 at the user's request. Two GPT-6 Luna agents drafted the LaTeX report and three short checkpoint scripts; parent verified citations, corrected formatting/wording, compiled and visually inspected the 11-page PDF with AUB cover logo. Reworked the Running Club walkthrough for beginning/midpoint/end videos and retained free exploration. Refreshed root README and grading entry links. No application code, provider calls or live club records changed.
+
+**State:** Root lint/format/types/schema/task/Bandit gates pass. Full coverage: 1,757 passed, one skipped, one xfailed, 94.43%. PDF compiles with no missing citations or overfull lines; one harmless underfull table warning. All report citation paths resolve. The three external media links, agreed contact and verified example event still need publication; the report explicitly preserves the G02/G03 evidence gap. Wider C-30 acceptance stays open.
+
+**Next:** Record/upload the three scripts and replace the final walkthrough placeholders. Tatiana must publish/verify the final comparison before replacing the report's evidence-status section; then recompile.
+
+**Open questions:** AUB cover artwork was interpreted as the university logo, extracted with transparency from the supplied slides. User was offered clarification; no answer had arrived. No poster is invented. PR and CI state are recorded in the final handoff.
+
+**Publication:** PR #449 (https://github.com/Nohra2005/ClubOps/pull/449), unmerged; CI remains the merge gate. Connector write access returned 403, so authenticated CLI created it. T3 linking is unavailable. Report wording distinguishes missing extension acceptance evidence from a claim that deployment never happened.
+
+
+## 2026-12-05 - Christophe (C-30 dated live screenshot evidence)
+
+**Did:** Opened production in the existing president Chrome session. Captured overview, approved plan/tasks, saved proposal, key panel, knowledge/source and pending Review. Originals stay ignored in data/private/submission-evidence/2026-12-05. Five public crops omit account chrome, private club text, keys/identities and event-specific values. Manifest records hashes and transformations. Gallery and three selected report appendix figures describe exact observed scope. No approval, review decision, message, form submit or key change was requested.
+
+**State:** Deployment revision unverified; screenshot presence is not task-quality/provider/security enforcement evidence. LaTeX recompilation and image inspection are the acceptance gates for this documentation-only follow-up. No new product behavior or failure mode. Full root check already passed on the code baseline for #449; fresh document/task/link checks follow.
+
+**Next:** Use the gallery and key-panel screenshot in the final walkthrough; retain private originals outside Git and fill external video/contact placeholders.
+
+**Validation:** Report recompiles to 13 pages; the two new appendix pages were visually inspected. All five public images were inspected and their SHA-256 hashes match the manifest. Updated gallery/report/walkthrough links, Markdown formatting, task validation, failure/log checks and whitespace pass. This follow-up changes documentation/images only; it reuses the full 1,757-test passing code baseline of #449 and requires fresh CI on the pushed head. The originals remain ignored and are not staged.
+
+
+## 2026-12-05 - Christophe (C-29/C-30 connected report and operations)
+
+**Did:** Two lower-cost GPT-6 Luna agents drafted the connected Running Club example, why an agent can help, lost-approval failure/fix/retest, proposed six-week knowledge-adoption activities and practical access/provider/persistence/Google/status runbook. Parent integrated separate LaTeX includes and placed proposal/Review screenshots with the explanatory sections. The example is explicitly illustrative, not an invented measured live run. Tatiana is completing evaluation; the existing published-results summary is isolated in sections/evaluation.tex for integration.
+
+**State:** LaTeX compilation and visual inspection are the documentation gates; no app code, deployed state or model-provider calls changed. Root suite already passed on the unchanged source baseline for #449. Current formatting, citation/include paths, task/log checks and PDF layout are verified before the push. AUB logo on cover confirmed by user; no poster will be submitted.
+
+**Next:** Tatiana integrates verified final results, then update the abstract, limitations, conclusion and README together. External video/contact/example publication is still pending.
+
+**Validation:** Integrated report compiles to 17 pages. All rendered pages were inspected; final adoption-table/Review placement was rechecked after removing an extra float page. No unresolved citations, missing includes or overfull lines; two harmless underfull table/paragraph warnings. Task validation, failure/log checks, formatting and diff whitespace pass. Product code is unchanged from the full 1,757-test passing baseline. PR #449 remains the submission-package PR and requires fresh head CI.
+
+
+## 2026-12-05 - Christophe (C-30 reviewer role choice)
+
+**Did:** Incorporated Christophe's confirmation that Ammar's Gmail is already a Google test user and has both President and Admin views. Checked RoleChoice.tsx, GoogleSignIn.tsx and signInAndLand: choose President for /events, Admin for /admin, switch through a new sign-in. Updated walkthrough, README, short script, preparation checklist and report access row. Admin exploration fits within the existing free-exploration budget.
+
+**State:** No login as Ammar, permission change or new screenshot claimed. Existing live screenshots remain useful. Chooser and admin overview are identified as optional additional capture targets from a legitimate dual-role session.
+
+**Next:** Complete external videos and integrate Tatiana's final evaluation.
