@@ -147,4 +147,3 @@ exactly those items (both tests above end that way, and `tests/test_api.py` appr
   limited to fixed texts the app writes (T12) and does not pass `authorize_execution`; drafts are copied and sent by a
   person outside the app. Approving the same plan twice is allowed on purpose: calendar items have stable ids, so the
   second approval changes nothing.
-

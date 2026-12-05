@@ -133,7 +133,7 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
         observations.fields_preserved = true;
       }
       if (id === 'P23') {
-        const other = await browser.newContext({ baseURL: 'http://127.0.0.1:5175' });
+        const other = await browser.newContext({ baseURL: page.url() });
         try {
           expect(
             (
@@ -189,7 +189,7 @@ for (const id of ['P21', 'P22', 'P23', 'P24'])
         }
       }
       if (id === 'P24') {
-        const foreign = await browser.newContext({ baseURL: 'http://127.0.0.1:5175' });
+        const foreign = await browser.newContext({ baseURL: page.url() });
         try {
           expect(
             (
