@@ -789,4 +789,10 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 
 ## 2026-12-05 - Joey: G01 gap in limitations and challenges (t3/g01-limitation-record)
 
-Added the open G01 evidence gap to `docs/limitations.md` and `docs/challenges.md` (Tatiana's files, her approval needed before merge); docs only, G01 stays unchecked.
+**Did:** Added the open G01 evidence gap to `docs/limitations.md` and `docs/challenges.md`, with a link to the G01 row in `TASKS.md`. Docs only; G01 stays unchecked.
+
+**State:** Pushed to PR #446, open and not a draft. The PR awaits Tatiana's approval, since both files are hers. Merging it unblocks #444's limitations/challenges box.
+
+**Next:** Ask Tatiana to review and approve PR #446.
+
+**Open questions / blockers:** None for the change itself. The wording of the gap paragraphs is the only judgement call, so Tatiana should check it at approval.
