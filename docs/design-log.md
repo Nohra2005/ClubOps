@@ -553,3 +553,5 @@ The current planner question is shown once, in the answer form; its step in "How
 
 
 **C-30/C-53 review entry (5 December; number pending allocation):** welcome video first in README, followed by the named timed guide file; keep the README descriptive and put all action-by-action instructions in the guide. The first narration explicitly names web/PROFESSOR_WALKTHROUGH.md. Add source, uncertainty, single-variable change, reviewed-learning and recovery challenges with expected observations. Alternative: duplicate walkthroughs in README and guide; rejected by the user to simplify navigation. No product change.
+
+**D-244 (2026-12-05, G01).** Publish a relative timeline and aggregate counts for five documented cases, with calendar dates and distinctive details omitted to reduce re-identification risk. The alternatives were a raw transcript or a single case. The summary protects the source records and shows recurring coordination problems while preserving uncertainty about returns, selection and handover. Status: decided.
