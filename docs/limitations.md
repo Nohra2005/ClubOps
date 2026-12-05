@@ -308,7 +308,7 @@ These tasks were closed without being done. They needed real people or dates we 
 
 ## Current-workflow evidence (G01)
 
-The evidence on how officers work without ClubOps is limited to published repository files and the team's own account ([walkthrough Part 1](../web/PROFESSOR_WALKTHROUGH.md#part-1-000-008-welcome)); the workflow was not observed. No authorized event has been traced from request to handover, and there is no measure of time or rework over a stated period. [G01](../TASKS.md#establish-the-comparison) stays open.
+The [five case records](problem.md) cover one cabinet and provide elapsed time and follow-up counts. The sample lacks a full filing-period denominator, matching OSA emails, active paperwork time and an officer-handover record. [G01](../TASKS.md#establish-the-comparison) remains open.
 
 ## Model call traces and cost per successful plan (J-37)
 
