@@ -1,6 +1,6 @@
 # ClubOps tasks
 
-The single list of who does what until the demo on **30 November 2026**.
+The assignment's original **30 November 2026** deadline has passed. The presentation took place on **5 December 2026**. This list records task ownership and follow-up work.
 
 - **See your own list:** `make tasks WHO=tatiana` (or `christophe`, `joey`). `make tasks` shows everyone.
 - **Update it in the same PR as the work:** change `Status`, tick the checklist. Put `Task: T-14` in the PR description.
@@ -1497,6 +1497,14 @@ Reference documents:
 - Needs: none
 - What: User authorized the cross-owner UI/backend fixes. Show own-club role names in task controls, expose restoration clearly, add persistent manual tasks before or after plan approval, and prefix calendar tasks with event context. No existing member assignment needs migration.
 - Done when: Manual tasks survive rebuild/retry and sync after current-plan approval; no pre-approval writes; dismissed tasks restore without losing state; dropdowns isolate club roles; calendar names distinguish simultaneous events; regression/browser checks, docs and handoffs updated.
+
+### J-46 Link each planner run's traces
+
+- Owner: joey
+- Status: review
+- Needs: J-37
+- What: Grading criterion 7. Give every model trace line of a planner run its `run_id`, write a line for each tool step (including refusals) and the final state to the same file, and print one run's timeline (`scripts/show_run.py`). Contract change 0.16.1, metadata only (D-240, D-241, F-482 to F-485). Cross-owner change in Tatiana's backend and Christophe's reports, requested by Joey.
+- Done when: run id, tool line, refusal, old-line, privacy and offline success and failure timeline tests pass; `make check` passes.
 
 ### J-37 Per-call model traces and cost per successful plan
 

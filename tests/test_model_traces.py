@@ -103,7 +103,8 @@ def lines(path: Path) -> list[dict[str, Any]]:
 
 
 def club_lines(tmp_path: Path, club_id: str = "running-club") -> list[dict[str, Any]]:
-    return lines(trace_path(tmp_path, club_id))
+    """The model-call lines only; the planner's own lines carry ``event`` (D-240, tests/test_run_traces.py)."""
+    return [row for row in lines(trace_path(tmp_path, club_id)) if "event" not in row]
 
 
 # ------------------------------------------------------------- one line per call

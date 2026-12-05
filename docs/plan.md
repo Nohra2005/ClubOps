@@ -1,6 +1,6 @@
 # ClubOps plan: the big picture and how we cover the rubric
 
-Read this first. It says what we are building, how the parts fit, and how each rubric item will be proven. Tasks with owners are in [`../TASKS.md`](../TASKS.md); decisions and reasons in [`design-log.md`](design-log.md). Deadline: **30 November 2026**.
+Read this first. It says what we are building, how the parts fit, and how each rubric item will be proven. Tasks with owners are in [`../TASKS.md`](../TASKS.md); decisions and reasons in [`design-log.md`](design-log.md). The original **30 November 2026** deadline has passed. The presentation took place on **5 December 2026**.
 
 ## What ClubOps is
 
@@ -55,7 +55,7 @@ Owners as in `TASKS.md`. Blockers of the final evaluation are marked **(blocker)
 | 19 - 22 Nov | Open PRs reviewed; each owner finishes their part for the meet-up | all |
 | 23 Nov | **Full-day team meet-up (off campus: AUB is closed):** merge everything pending, deploy, freeze, then the final evaluation together, frozen, 3 runs per system, tracked in MLflow | all, T-26 |
 | 24 - 27 Nov | Report, ~~poster~~ (no longer current: cancelled 2026-12-05), demo, evidence | T-27, J-18, C-28, T-29 |
-| 28 - 30 Nov | Buffer and submission | all |
+| 28 - 30 Nov | Original buffer and submission window (past) | all |
 
 ## Rubric coverage (target 100/100 + bonus)
 

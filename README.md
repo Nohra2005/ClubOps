@@ -1,8 +1,6 @@
 # ClubOps
 
-**[Watch the welcome video - about 2 minutes](VIDEO_LINK_START)**
-
-Then open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR_WALKTHROUGH.md)** beside the [live app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com). The guide contains all sign-in steps, suggested inputs, challenges and time allocations; this README describes the project.
+Open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR_WALKTHROUGH.md)** beside the [live app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com). The guide contains all sign-in steps, suggested inputs, challenges and time allocations; this README describes the project.
 
 [Report PDF](web/report/submission/report.pdf) | [LaTeX and build instructions](web/report/submission/README.md) | [Evidence index](web/GRADING_GUIDE.md) | [Live screenshots](web/evidence/live-2026-12-05/README.md)
 
@@ -130,6 +128,16 @@ npm run check
 Browser checks, Chromium prerequisites and isolated real-local-API tests are documented in
 [web/README.md](web/README.md#checks). Do not target synthetic mutation suites at production. `make tasks`
 (`WHO=tatiana|christophe|joey` for one person) lists open tasks.
+
+## Traces
+
+Each planner run's request, model calls, tool steps and final state share one `run_id` in the club's `reports/<club>/traces.jsonl` (metadata only, never text). Print one run's timeline:
+
+```sh
+uv run python scripts/show_run.py <trace.jsonl> [--run-id run-...]
+```
+
+Line shapes and a worked failure and retest: [docs/contracts.md](docs/contracts.md#7-trace-lines).
 
 ## Team workflow and data
 
