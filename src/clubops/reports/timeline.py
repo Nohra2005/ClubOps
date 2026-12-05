@@ -38,6 +38,8 @@ class TraceFile:
 
 def _parse(text: str) -> Line:
     value = json.loads(text)
+    if not isinstance(value, dict):  # valid JSON, but not a trace line
+        raise ValueError("not a trace line")
     if "event" in value:
         return _EVENT.validate_python(value)
     status = Status(value.pop("status"))

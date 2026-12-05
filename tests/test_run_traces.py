@@ -366,7 +366,8 @@ def test_the_command_lists_runs_and_skips_a_damaged_line(
     path = trace_path(tmp_path, CLUB_ID)
     assert show_run([str(path)]) == 1  # no file yet
     path.parent.mkdir(parents=True)
-    path.write_text(json.dumps(OLD_LINE) + "\n" + '{"trace_id": "torn\n', encoding="utf-8")
+    # a torn line, and a line that is valid JSON but not an object
+    path.write_text(json.dumps(OLD_LINE) + "\n" + '{"trace_id": "torn\n' + '"torn"\n', encoding="utf-8")
     assert show_run([str(path)]) == 1  # no planner run in it
     with club(tmp_path):
         for run_id in ("run-first", "run-second"):
@@ -374,7 +375,7 @@ def test_the_command_lists_runs_and_skips_a_damaged_line(
     capsys.readouterr()
     assert show_run([str(path)]) == 0
     out = capsys.readouterr()
-    assert out.out.startswith("Run run-second") and "Skipped damaged line(s): 2" in out.err
+    assert out.out.startswith("Run run-second") and "Skipped damaged line(s): 2, 3" in out.err
     assert show_run([str(path), "--list"]) == 0
     assert [line.split(":")[0] for line in capsys.readouterr().out.splitlines()] == ["run-first", "run-second"]
     assert show_run([str(path), "--run-id", "run-absent"]) == 1
