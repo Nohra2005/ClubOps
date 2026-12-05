@@ -363,6 +363,7 @@ class ClubOpsSystem:
     every_event: frozenset[str] = frozenset()  # rule item ids whose trigger is 'always' (their source is the rule)
     # Who answers the planner's questions: (case, question, keys) -> reply. Default: the old row-based script.
     answer: Callable[[Case, str, list[str]], str] | None = None
+    last_state: RunState | None = None  # the last run's final state, for reading the plan afterwards
 
     def __call__(self, case: Case) -> Prediction:
         store, directory = self.store_for(case), self.directory_for(case)
@@ -419,6 +420,7 @@ class ClubOpsSystem:
                 f"{s.n} {s.tool} [{s.state}] model={s.model_ms}ms tool={s.tool_ms}ms: {s.text}" for s in state.run.steps
             ],
         )
+        self.last_state = state
         return self._codes(state)
 
     def _codes(self, state: RunState) -> Prediction:
