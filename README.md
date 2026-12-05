@@ -1,10 +1,10 @@
 # ClubOps
 
-**[Watch the welcome video - about 2 minutes](VIDEO_LINK_START)**
+**[Watch the welcome video - about 2 minutes](https://youtu.be/mE82OYmt1oA)**
 
 Then open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR_WALKTHROUGH.md)** beside the [live app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com). The guide contains all sign-in steps, suggested inputs, challenges and time allocations; this README describes the project.
 
-[Report PDF](web/report/submission/report.pdf) | [LaTeX and build instructions](web/report/submission/README.md) | [Evidence index](web/GRADING_GUIDE.md) | [Live screenshots](web/evidence/live-2026-12-05/README.md)
+[Report PDF](web/report/submission/report.pdf) | [LaTeX and build instructions](web/report/submission/README.md) | [Evidence index](web/GRADING_GUIDE.md) | [Live screenshots](web/evidence/live-2026-12-05/README.md) | [Operations snapshot](web/evidence/operations-2026-12-04/operations-snapshot.pdf)
 
 **Sourced event preparation and reviewed club knowledge for student-club cabinets.**
 

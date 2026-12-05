@@ -1861,3 +1861,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Validation:** Formatting, relative documentation targets, task/log validation and whitespace checked. No new model runs, production form filling, performance measurement or app changes. Previous manual-field handoff is superseded for the professor-facing review instructions.
 
 **Next:** Integrate final evaluation/traces and reconcile claims across report, Q&A and README; publish three video URLs. No grade promised.
+
+## 2026-12-05 - Christophe (C-30 welcome media and operations export)
+
+**Did:** Linked Christophe's supplied beginning video in README/guide (playback not independently verified). Reformatted the supplied oversized Grafana print into a four-page PDF: summary transcription plus unchanged vector crops of all six panel groups. Source stays ignored/private; public manifest records hashes, metadata and crop rectangles. Export metadata is 4 December 17:05:53 UTC; no verified global time window or deployed SHA. Added guide/Q&A links and a report operations subsection, preserving operational/evaluation distinctions. Existing user edits in the walkthrough retained, with spelling cleanup.
+
+**Validation:** Read and visually inspected the source and all four output pages. Report rebuilt to 18 physical pages (cover plus 17 numbered pages); all pages inspected, including the new section. Two existing underfull warnings remain; no unresolved references/overfull content. Documentation link/task/log checks and formatting checked. No product code, real records, access settings or provider calls changed; the aggregate-only PDF is the supplied publication material. Additional app screenshots are optional; current gallery covers the main interface.
+
+**Next:** PR #449 was already merged on main when checked. These additions use a new follow-up PR. Need middle/end video URLs, Tatiana's final results ready-to-integrate signal and Joey's completed rubric PR/paths. C-30 stays doing until those are assembled.
