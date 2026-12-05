@@ -1,21 +1,34 @@
-# G11: presentation run-of-show, fallbacks and open conditions
+# G11: presentation preparation, outcome and open conditions
 
-Prepared by Joey's assistant on 2026-12-05 on `main` at `467cb367`. **G11 stays open.** Everything marked
-"checked" below is an automated or offline run on synthetic data. **None of it is a human rehearsal**, and nothing
-here records that the presentation took place. No production page, provider or private data was used.
+Prepared by Joey's assistant on 2026-12-05 on `main` at `467cb367`, before the presentation; the outcome below
+was added later the same day. **G11 stays open.**
+
+## Outcome
+
+Confirmed by Joey on 2026-12-05:
+
+- The 10-minute presentation has been delivered.
+- The poster requirement is cancelled.
+
+Nothing else about the presentation is recorded here: not what was shown or asked, and not how it went. No
+written instructor record of the cancellation is in the repository.
+
+Apart from this section and the state of the open conditions, this page is the **preparation** written beforehand.
+It is not an account of what was said or done. Everything marked "checked" is an automated or offline run on
+synthetic data, **not a human rehearsal**. No production page, provider or private data was used.
 
 ## Open conditions
 
 | G11 asks for | State | What closes it |
 |---|---|---|
-| Poster requirement resolved | **Open.** The cancellation is recorded by the team only: [TASKS J-18](../../TASKS.md) ("not needed (Tatiana)"), [PR #207](https://github.com/Nohra2005/ClubOps/pull/207) and the [30 November log](calendar-and-drafts.md). No instructor confirmation was found in the repository. [The plan](../plan.md) still lists "demo + poster" as a final submission. | Link the instructor's written confirmation (dated), or deliver the poster. [Office-hours Q9](../office-hours.md) |
-| Ten-minute demo and five-minute Q&A rehearsed | **Open.** No timed human run of either is recorded. The [11 November take](../../web/demo/evidence/local-proof.json) is a silent, scripted five-minute recording. | The team fills the [rehearsal record](#rehearsal-record) |
-| Fresh case | **Open.** No fresh case has been run on the planner for this check. | Plan one live during a rehearsal and record what happened |
-| Failure with recovery | Route checked on synthetic data (below). Not yet shown by a person under time. | Include it in the rehearsal |
-| Result without the live provider | Routes checked below, with their limits. No offline route runs the planner on a fresh case. | Rehearse the switch once |
+| Poster requirement resolved | **Open as G11 words it.** Cancelled, confirmed by Joey on 2026-12-05; the team had also recorded it earlier ([TASKS J-18](../../TASKS.md), "not needed (Tatiana)"; [PR #207](https://github.com/Nohra2005/ClubOps/pull/207); the [30 November log](calendar-and-drafts.md)). No instructor confirmation is linked. | Link the instructor's written confirmation (dated). [Office-hours Q9](../office-hours.md) |
+| Ten-minute demo and five-minute Q&A rehearsed | **Open.** No rehearsal of either is recorded. The presentation was delivered, which is not a rehearsal record, and nothing is recorded about the Q&A. The [11 November take](../../web/demo/evidence/local-proof.json) is a silent, scripted five-minute recording. | A record of what people actually rehearsed, in the [rehearsal record](#rehearsal-record) |
+| Fresh case | **Open.** No record that a fresh case was run on the planner. | A record of the case and what happened |
+| Failure with recovery | **Open.** Route checked on synthetic data (below). No record that a person showed it. | A record of the failure shown and its recovery |
+| Result without the live provider | **Open.** Routes written and checked on synthetic data, with their limits; no offline route runs the planner on a fresh case. No record that one was included in a rehearsal or the presentation. | A record of the fallback tried |
 
-If a poster is made, check each number first: several poster rows in the [evidence ledger](../evidence.md) still
-need their evidence.
+Closing any row without that evidence is a waiver: record who confirmed it and link the dated decision, as the
+[shared checklist](../../TASKS.md#shared-full-credit-checklist) requires.
 
 ## Before starting
 
@@ -131,7 +144,8 @@ not running), phone hardware, narration, and the walkthrough's other steps.
 
 ## Rehearsal record
 
-Fill in only after people have done it.
+**Not filled in.** It was left blank before the presentation and nothing has been added since. Fill it only with
+what people actually did.
 
 | Field | Ten-minute demo | Five-minute Q&A |
 |---|---|---|

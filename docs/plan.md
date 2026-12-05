@@ -109,6 +109,10 @@ Each row says what the grader must find, where it will be, and which tasks produ
 
 ### 6. Poster and demo (10)
 
+Update, confirmed by Joey on 2026-12-05: the poster requirement is cancelled and the 10-minute presentation has been
+delivered. [G11](../TASKS.md#shared-full-credit-checklist) stays open ([record](handoff/g11-presentation.md)). The
+poster row below is kept as the earlier plan.
+
 | Grader looks for | Evidence | Tasks |
 |---|---|---|
 | Every poster number backed | `docs/evidence.md`, each claim linked to a result | T-27, T-29 |
@@ -147,7 +151,7 @@ The brief asks for "evidence of use", not tool logos: a few practices done in de
 | Tests beyond the happy path: invalid, ambiguous, tool failure, malformed, rate limit, malicious, unauthorized | `docs/failure-matrix.md` + tests; red-team set (J-13) |
 | Memory: scope, lifetime, retrieval, privacy | `docs/knowledge-base.md` (C-29) |
 | UI designed around the user, not chat by default | Events, Review, Calendar, Knowledge, Handover screens (done) |
-| Final submission: demo + poster, repo, evaluation, traces and metrics, failure and threat analysis, architecture/API docs, technical report | T-26, T-27, C-29, C-30, J-18; `traces/samples/`; `docs/api.md` |
+| Final submission: demo (poster cancelled, section 6), repo, evaluation, traces and metrics, failure and threat analysis, architecture/API docs, technical report | T-26, T-27, C-29, C-30, J-18; `traces/samples/`; `docs/api.md` |
 | Demo shows edge cases, failures, invalid input and security challenges | `docs/demo-script.md` (C-28) |
 | "Not the most features": strong idea, justified choices, credible evidence, known limits | Limitations section in the report and README (T-27) |
 
