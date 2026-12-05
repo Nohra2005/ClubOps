@@ -1783,3 +1783,14 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Next:** Use the gallery and key-panel screenshot in the final walkthrough; retain private originals outside Git and fill external video/contact placeholders.
 
 **Validation:** Report recompiles to 13 pages; the two new appendix pages were visually inspected. All five public images were inspected and their SHA-256 hashes match the manifest. Updated gallery/report/walkthrough links, Markdown formatting, task validation, failure/log checks and whitespace pass. This follow-up changes documentation/images only; it reuses the full 1,757-test passing code baseline of #449 and requires fresh CI on the pushed head. The originals remain ignored and are not staged.
+
+
+## 2026-12-05 - Christophe (C-29/C-30 connected report and operations)
+
+**Did:** Two lower-cost GPT-6 Luna agents drafted the connected Running Club example, why an agent can help, lost-approval failure/fix/retest, proposed six-week knowledge-adoption activities and practical access/provider/persistence/Google/status runbook. Parent integrated separate LaTeX includes and placed proposal/Review screenshots with the explanatory sections. The example is explicitly illustrative, not an invented measured live run. Tatiana is completing evaluation; the existing published-results summary is isolated in sections/evaluation.tex for integration.
+
+**State:** LaTeX compilation and visual inspection are the documentation gates; no app code, deployed state or model-provider calls changed. Root suite already passed on the unchanged source baseline for #449. Current formatting, citation/include paths, task/log checks and PDF layout are verified before the push. AUB logo on cover confirmed by user; no poster will be submitted.
+
+**Next:** Tatiana integrates verified final results, then update the abstract, limitations, conclusion and README together. External video/contact/example publication is still pending.
+
+**Validation:** Integrated report compiles to 17 pages. All rendered pages were inspected; final adoption-table/Review placement was rechecked after removing an extra float page. No unresolved citations, missing includes or overfull lines; two harmless underfull table/paragraph warnings. Task validation, failure/log checks, formatting and diff whitespace pass. Product code is unchanged from the full 1,757-test passing baseline. PR #449 remains the submission-package PR and requires fresh head CI.

@@ -42,7 +42,7 @@ More relevant, correct, reviewed knowledge can support additional answers. Elaps
 | Where are architectural decisions and contracts?   | [Architecture](docs/architecture.md), [API](docs/api.md), [contracts](docs/contracts.md)                                                                                                                           |
 | What remains unverified?                           | [Limitations](docs/limitations.md), [evidence ledger](docs/evidence.md), [grading checklist G01-G12](TASKS.md)                                                                                                     |
 
-The final held-out comparison is reported as run, but no final comparison table is published in the checked submission baseline. Its freeze verification is blocked. Practice/model-selection results, scripted recovery tests, and live task-quality evidence are different measurements. The report states those boundaries; this README does not claim a final success rate.
+Tatiana is completing the final held-out evaluation. No final comparison table is integrated in this edition; the published verification record remains blocked until the necessary evidence is checked. Practice/model-selection results, scripted recovery tests, and live task-quality evidence are different measurements. The report states those boundaries; this README does not claim a final success rate.
 
 The app prepares OSA answers; official approval and external form submission remain the person's responsibility. Follow the walkthrough's instructions before changing the real club cabinet or writing to its shared calendar. Google Testing-mode access and connection expiry can require operator assistance.
 

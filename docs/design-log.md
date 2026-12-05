@@ -542,3 +542,6 @@ The current planner question is shown once, in the answer form; its step in "How
 
 
 **C-30 live screenshots (5 December; number pending allocation):** keep unmodified authenticated captures in ignored private storage, publish only labelled crops/redactions and a transformation manifest, and append three selected figures to the LaTeX report. Alternative: commit whole browser captures or treat screenshots as evaluation results; rejected because they expose account/club records and cannot prove semantic quality or backend enforcement. No new application behavior or failure mode.
+
+
+**C-29/C-30 report development (5 December; number pending allocation):** use separate LaTeX includes for the connected example, proposed adoption sequence, operating checklist and evaluation. Two lower-cost GPT-6 Luna agents draft the product/engineering material; parent verifies and compiles it. Tatiana owns the ongoing final evaluation; preserve published results and uncertainty until integration. The proposed six-week sequence specifies activities and observations, not predicted gains. Alternative: another monolithic rewrite or an implied completed live trace; rejected to minimize integration effort and avoid invented evidence.

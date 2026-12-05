@@ -679,6 +679,7 @@ Reference documents:
 - Done when: Joey sets the project up from the README alone; report sections handed to Tatiana.
 
 ### C-30 Make the repo easy to grade (was T-34)
+- Progress (2026-12-05, report development): Two lower-cost agents drafted the connected event story, agent-vs-checklist rationale, failure/fix/retest narrative, reviewed-knowledge adoption scenario and operating runbook. Product/engineering includes are separated from the evaluation include; Tatiana is completing final evaluation. Parent integrates, compiles and verifies the report without inventing final outcomes.
 - Progress (2026-12-05, live evidence): Captured existing authenticated production screens, retained originals privately and added five public privacy-reviewed crops with hashes/crop/redaction provenance. Selected source/proposal/Review figures are appended to the compiled 13-page LaTeX report. No action outcome, deployed revision or semantic quality is inferred from screenshots.
 - Owner: christophe
 - Status: doing

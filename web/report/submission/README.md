@@ -25,3 +25,7 @@ The AUB logo is extracted with its original transparency from slide 2 of the pro
 The report describes published evidence at the pinned revision; it does not claim the unpublished held-out comparison is verified. Add the authorized final results and recompile when their owner publishes them.
 
 The live-screen appendix uses privacy-reviewed screenshot crops from [the dated evidence gallery](../../evidence/live-2026-12-05/README.md). Compilation must retain that relative directory layout. The originals remain outside Git.
+
+## Report structure and evaluation integration
+
+The main file includes `sections/connected-example.tex`, `sections/adoption.tex`, `sections/operations.tex` and `sections/evaluation.tex`. Tatiana is completing the final evaluation. The evaluation include currently preserves published historical results and verification conditions; replace or supplement it with her verified final tables, complete attempt accounting and error analysis. Update the abstract, limitations, conclusion and README together when integrating those findings. The report does not independently certify that unfinished verification is complete.
