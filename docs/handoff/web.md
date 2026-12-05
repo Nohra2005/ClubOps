@@ -1918,3 +1918,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Validation:** Ran every Makefile check through the local virtual environment because make/uv are unavailable on PATH: Ruff lint/format, mypy (119 files), full pytest (1,810 passed, one skipped, one xfailed; 94.50% coverage), schema consistency, task validation and Bandit (zero issues). Full web check passed: lint/format, 317 unit tests, 44 tooling tests, rehearsal/reliability types, extension and production build. Changed Markdown relative links and whitespace passed. Non-failing warnings: Starlette/httpx deprecation, unwritable pytest cache, and the web bundle size.
 
 **Next:** Publish this documentation follow-up through PR #455. C-30 remains doing for final evaluation integration. CI remains a separate gate; no deployment or production action performed.
+
+## 2026-12-05 - Christophe (C-30 evaluation documentation test target)
+
+**Did:** Fixed the PR check that required offline evaluation results to remain in the root README after Christophe requested their removal. The existing public-evaluation test still runs and verifies its output against the dedicated eval/README.md; only the obsolete root-page expectation was removed.
+
+**Validation:** Both public-evaluation tests, Ruff lint/format and whitespace pass. No app logic or scoring expectations changed.
