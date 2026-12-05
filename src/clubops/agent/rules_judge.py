@@ -41,7 +41,7 @@ from clubops.contracts.rules import Applicability, RuleApplication, RuleVerdict
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
 
-PROMPT_VERSION = "rules-judge-v16"  # v16: an approved club fact can lift an every-event rule (F-732)
+PROMPT_VERSION = "rules-judge-v15"  # v15: a recorded amount settles an amount rule (F-659)
 ANSWER_TOKENS = 8000  # about 25 rules with short reasons and questions, plus the model's thinking (F-363)
 LOG = logging.getLogger(__name__)
 
@@ -73,8 +73,6 @@ quoting the fact's words. Never "ask" what a club fact already says.
 A rule marked [every event] applies to every event: answer "applies" (no quote needed), with two exceptions:
 - a cabinet answer says OSA, or whoever the rule names, waived it for this event: "not_applicable", quoting that
   answer;
-- a club fact says events like this one are already covered (for example by one proposal for a whole series) and
-  this event is what the fact describes: "not_applicable", quoting the fact's words;
 - the event may not be what the rule calls an event: it only gathers the club's own officers or members to manage the
   club (a cabinet meeting, a cabinet training or handover, a meeting with the adviser), and neither the rule nor its
   "Applies when" says it covers such a gathering: "osa", quoting the words that show it, and say in "reason" what
@@ -334,9 +332,8 @@ def settle(verdicts: list[RuleVerdict], done: set[str]) -> list[RuleVerdict]:
     ]
 
 
-def lifted(base: RuleVerdict, judged: JudgedRule | None, spec: EventSpec, facts: str = "") -> RuleVerdict:
-    """An every-event rule stays as code settled it, unless the model quotes a cabinet answer or an approved club fact
-    that lifts it (F-540; a fact such as "weekly runs are covered by one proposal per semester", F-732),
+def lifted(base: RuleVerdict, judged: JudgedRule | None, spec: EventSpec) -> RuleVerdict:
+    """An every-event rule stays as code settled it, unless the model quotes a cabinet answer that lifts it (F-540),
     or quotes the event's words showing it may not be an event the rule means (an internal meeting): then it is
     open and only OSA can settle it, never dropped and never applied by default (F-627)."""
     if judged is None or not judged.quote:
@@ -346,7 +343,7 @@ def lifted(base: RuleVerdict, judged: JudgedRule | None, spec: EventSpec, facts:
         return osa.model_copy(update={"quote": judged.quote.strip()[:300]})
     if judged.verdict != "not_applicable":
         return base
-    if len(_plain(judged.quote)) < 3 or _plain(judged.quote) not in _plain(f"{cabinet_answers(spec)}\n{facts}"):
+    if len(_plain(judged.quote)) < 3 or _plain(judged.quote) not in _plain(cabinet_answers(spec)):
         return base
     return RuleVerdict(
         item_id=base.item_id,
@@ -467,7 +464,7 @@ class RuleJudge:
         verdicts = [
             v
             if v.item_id not in asked
-            else lifted(v, judged.get(v.item_id), spec, club_facts(facts))
+            else lifted(v, judged.get(v.item_id), spec)
             if every_event(by_id[v.item_id])
             else read_answer(v, by_id[v.item_id], judged.get(v.item_id), spec, club_facts(facts))
             for v in base.verdicts
