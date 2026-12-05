@@ -156,15 +156,24 @@ claimed fixed until it is merged and deployed.
 
 ## Evaluation
 
-9. **Small samples, mostly one club.** The final evaluation uses 6 held-out Running Club events, 10 synthetic
-    events and 13 ASME events, 3 runs each, on one model. Most real data comes from the Running Club;
-    ASME has less. These numbers show direction, not statistical significance, and may not carry over to
-    other clubs.
+9. **Small samples, and the new held-out set is synthetic.** Freeze 4 has 10 made-up events, 2 runs per paid
+    system, on one model, and no result yet (`eval/heldout-v4-protocol.md`). Its events and labels were written
+    by an AI assistant and checked only by a second session of the same AI model; no person or OSA has checked the labels, and it scores approval codes only, not
+    deadlines, questions or form answers. Most real data comes from the Running Club; ASME has less. Any
+    numbers show direction, not statistical significance, and may not carry over to real events or other clubs.
 10. **Labels come from the clubs, not OSA.** Which approvals each event needs was labelled by club
-    presidents (D-83, eval/README.md). OSA did not review those labels.
+    presidents (D-83, eval/README.md). OSA did not review those labels. Freeze 4's labels are the exception (limitation 9).
 11. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
+12. **The planner changed after held-out failures, so Freeze 3 is not a result.** During the 5 December final
+    evaluation, held-out runs failed in a loop at the planner's finish check (F-730). The fix (D-413, commit
+    `96654d8d`, PR #432) went in after Freeze 3, and the failed plans were rerun on the changed code. The
+    disclosure of this was removed in PR #433 and is restored here. A second planner change prompted by a held-out
+    event (F-732, PR #435, the rule judge's use of club facts) was also merged after Freeze 3 and reverted the same
+    day (PR #437) because it did not work in a local check. No Freeze 3 outputs are published, so
+    Freeze 3 is not used as a result and its events no longer count as unseen. Freeze 4 replaces it
+    (`eval/FROZEN.md`, D-242); until it is run, there is no published held-out planning result from either.
 
 - **Injection evaluation (J-13) is small and shows no effect of the defences.** 10 single-sentence attacks, one
   model, one run: 0 succeeded with the defences off or on. The planner cases were rerun with 60 steps: one attack run
@@ -214,9 +223,13 @@ Quickstart and [eval/README.md](../eval/README.md)). The private Running Club an
 recordings are not in the repo, because they hold real club data; their file hashes are in
 `eval/FROZEN.md`, so a grader with access can check they were not changed.
 
-The public S02 checklist runs without a key. ClubOps replay for S02 requires matching recordings,
+`make eval` runs the checklist on all 10 synthetic events and a 2-case synthetic learning replay without a key;
+it does not run the planning agent. The public S02 checklist runs without a key. ClubOps replay for S02 requires matching recordings,
 which are absent from the checked-in inputs. The public API checks exercise the planner with
 scripted decisions. [G09 reproduction receipt](../results/g09-public-reproduction.md)
+
+The failure-matrix check proves that a named Python test exists, but a web row only has to name a real test file
+(and any title it quotes). It does not prove that a test exercises the failure its row describes.
 
 ## Inbox fetch recovery
 
@@ -314,9 +327,14 @@ The evidence on how officers work without ClubOps is limited to published reposi
 
 - Traces start when J-37 is deployed. Earlier calls cannot be recovered, and no measured live figures are published yet.
 - A line is one `ModelClient.complete` call. The client's own HTTP retries (and its plain-JSON second request) are inside that one line; an attempt the provider billed but never answered shows no tokens.
-- Only model calls are written. Planner tools are timed in the saved run (`tool_ms`), and a line has no run id, so the calls of one plan cannot be grouped from the trace file. The optional OpenTelemetry exporter (C-25) is still not connected to the app.
+- Since D-240 a planner run's model calls carry its `run_id`, and its requests, steps and final state are written to the same file (`scripts/show_run.py` prints one run). Calls made before that is deployed have no run id and cannot be grouped. Chat, drafts, learning, e-mail reading and setup still have no run or request id.
+- Planner lines hold tool names, field names, counts and fixed reason codes only (D-241). They show *which* check refused a step, not the words that caused it; those are in the saved run and the planner's notes, in the club's database.
+- A run cut off by a server stop (F-697) gets no closing `run` line; the command says there is none. A line that cannot be written is dropped with a log warning, so a timeline can have gaps.
+- A build older than D-240 cannot read any line written since: not only planner lines but also every model-call line, which now has a `run_id` key that the older contract rejects as unknown. After a rollback, Settings reports the trace file as damaged and the monitoring exporter shows no monthly figures until the file is moved aside; planning itself is unaffected. This is accepted: changing only the newer readers cannot fix it. From D-240 on, the usage readers skip any line with an `event` key, known or not.
+- If saving a finished run raises an unexpected error, the trace's last `run` line still says `done`, while the saved run is later shown as failed (F-697). Only the "event changed while planning" case writes a correcting line (F-485).
+- No real or paid run has been traced and diagnosed this way yet: the timelines are checked with a scripted provider (`tests/test_run_traces.py`). The optional OpenTelemetry exporter (C-25) is still not connected to the app.
 - `latency_ms` in the reports is a monthly sum per capability, not a median or percentile.
-- Nothing rotates or deletes `traces.jsonl`. The monitoring exporter refuses a report file over 16 MiB (roughly 40,000 calls for one club) and then shows no monthly figures for any club. One damaged line has the same effect there, and hides that club's model metrics in Settings until the line is removed by hand.
+- Nothing rotates or deletes `traces.jsonl`. The monitoring exporter refuses a report file over 16 MiB (roughly 40,000 model calls for one club; fewer since planner lines share the file, D-240) and then shows no monthly figures for any club. One damaged line has the same effect there, and hides that club's model metrics in Settings until the line is removed by hand.
 - Cost per successful plan counts planning runs only (planner and rule judge), not drafts, chat or learning. A "successful plan" is a run that reached `done`: a rebuild counts again, a run saved without a day (F-626) counts, and approval is not required. It is not the evaluation's "successful packet".
 - A planner answer cut off at the length limit is counted in the trace line's cost but not in the run's cost or the plan's money limit (an older gap in `Budget`, seen during J-37, not changed), so cost per successful plan can be slightly low.
 

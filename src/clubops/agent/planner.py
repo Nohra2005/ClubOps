@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any, Literal, Protocol, Self, get_args
@@ -50,7 +50,19 @@ from clubops.capabilities.plan import (
     with_event_steps,
 )
 from clubops.capabilities.runner import CapabilityError, explain
-from clubops.contracts.agent import AgentRun, AgentStep, PlanEventRequest, RunStatus, StepState
+from clubops.contracts.agent import (
+    AgentRun,
+    AgentStep,
+    PlanEventRequest,
+    RequestTrace,
+    RunEvent,
+    RunStatus,
+    RunTrace,
+    StepState,
+    ToolOutcome,
+    ToolTrace,
+    TraceDetail,
+)
 from clubops.contracts.common import Contract, ErrorCode, Money, Untrusted
 from clubops.contracts.event import (
     Admission,
@@ -76,6 +88,7 @@ from clubops.knowhow.directory import Directory
 from clubops.knowhow.store import KnowHowStore
 from clubops.model.budget import Budget
 from clubops.model.client import ModelClient, ModelRequest
+from clubops.model.trace import for_run, write_event
 from clubops.redaction import redact
 
 PROMPT_VERSION = "planner-v31"  # v31: the club's budget, 0 when it spends nothing (F-658)
@@ -516,6 +529,88 @@ def _update_note(changes: dict[str, Any], new: EventSpec, pinned: str | None, un
     return note
 
 
+def _outcome(state: StepState, reason: str | None, error: ErrorCode | None) -> ToolOutcome:
+    if error is not None:
+        return ToolOutcome.FAILED
+    if state is StepState.QUESTION:
+        return ToolOutcome.QUESTION
+    if state is StepState.FAILED:
+        return ToolOutcome.REFUSED
+    return ToolOutcome.HELD if reason else ToolOutcome.OK
+
+
+def _traced_args(step: NextStep) -> TraceDetail:
+    """What the model gave the tool, as field names and sizes only. Its queries, questions, quotes and values come
+    from outside text, so none of them is written to a trace (D-241)."""
+    match step.tool:
+        case Tool.UPDATE_EVENT if step.facts is not None:
+            given = step.facts.model_dump(exclude_none=True, exclude={"quotes", "not_needed"})
+            return {
+                "facts": sorted(given),
+                "quotes": len(step.facts.quotes),
+                "not_needed": sorted(_NOT_NEEDED.keys() & step.facts.not_needed.keys()),
+            }
+        case Tool.SEARCH_MEMORY:
+            return {"query_chars": len(step.query or "")}
+        case Tool.ASK_USER:
+            return {"question_chars": len(step.question or step.say), "question_keys": len(step.question_keys)}
+        case Tool.PLAN_TASKS:
+            return {
+                "habits": len(step.habits or []),
+                "keep_steps": len(step.keep_steps or []),
+                "skip_steps": len(step.skip_steps or {}),
+                "proposal_steps": len(step.proposal_steps or []),
+            }
+    return {}
+
+
+def _traced_result(tool: Tool, before: RunState, after: RunState, note: str) -> TraceDetail:
+    """What a tool that ran produced, as field names and counts."""
+    match tool:
+        case Tool.UPDATE_EVENT:
+            old, new = before.spec.model_dump(), after.spec.model_dump()
+            changed = sorted(k for k in new if new[k] != old[k] and k != "revision")
+            return {"changed": changed, "spec_revision": after.spec.revision}
+        case Tool.SEARCH_MEMORY:
+            return {"found": "nothing approved found" not in note}
+        case Tool.CHECK_RULES if after.rules is not None:
+            verdicts = after.rules.verdicts
+            return {
+                "rules": len(verdicts),
+                "applying": sum(v.verdict is Applicability.APPLIES for v in verdicts),
+                "uncertain": sum(v.verdict is Applicability.UNCERTAIN for v in verdicts),
+                "requirements": len(after.rules.requirements),
+                "judge_failed": any(v.reason.startswith("the model's reading failed") for v in verdicts),
+            }
+        case Tool.PLAN_TASKS | Tool.FINISH if after.plan is not None:
+            return {"tasks": len(after.plan.tasks), "feasible": after.plan.feasible}
+    return {}
+
+
+def run_line(
+    state: RunState, *, status: RunStatus | None = None, reason: str | None = None, latency_ms: int | None = None
+) -> RunTrace:
+    """The trace line for where a run stands."""
+    run = state.run
+    verdicts = state.rules.verdicts if state.rules else []
+    return RunTrace(
+        run_id=run.run_id,
+        at=datetime.now(UTC),
+        status=status or run.status,
+        reason=reason,
+        spec_revision=state.spec.revision,
+        plan_revision=state.plan.spec_revision if state.plan else None,
+        steps=len(run.steps),
+        failed_steps=sum(s.state is StepState.FAILED for s in run.steps),
+        steps_used=run.steps_used,
+        tasks=len(state.plan.tasks) if state.plan else 0,
+        rules_applying=sum(v.verdict is Applicability.APPLIES for v in verdicts),
+        rules_uncertain=sum(v.verdict is Applicability.UNCERTAIN for v in verdicts),
+        cost_usd=run.cost_usd,
+        latency_ms=latency_ms,
+    )
+
+
 class ModelDecider:
     """The real decider: one model call per step, checked against ``NextStep``."""
 
@@ -524,6 +619,7 @@ class ModelDecider:
         self.client = client
         self.temperature = temperature
         self.version = PROMPT_VERSION + (f"#{variant}" if variant else "")
+        self.trace_path = client.settings.trace_path  # where its model lines go when no club is bound
 
     def __call__(self, prompt: str, budget: Budget) -> NextStep:
         step, _usage = self.client.complete(
@@ -780,9 +876,10 @@ class Refused(Exception):
 
     state = StepState.FAILED  # how the steps panel shows it
 
-    def __init__(self, message: str, shown: str | None = None) -> None:
+    def __init__(self, message: str, shown: str | None = None, *, code: str = "refused") -> None:
         super().__init__(message)
         self.shown = shown or message
+        self.code = code  # the trace line's `reason`: a fixed word, never the message (D-241)
 
 
 class SelfCheck(Refused):
@@ -862,7 +959,7 @@ class Planner:
             if spec
             else set(),
         )
-        return self._loop(state)
+        return self._loop(state, "start", len(request.description.content))
 
     def answer(self, state: RunState, text: str) -> RunState:
         """The user replied to the agent's question; carry on with the same limits."""
@@ -887,7 +984,7 @@ class Planner:
             "refusals": {},
         }
         state = state.model_copy(update=update)
-        return self._loop(self._with_run(state, status=RunStatus.RUNNING))
+        return self._loop(self._with_run(state, status=RunStatus.RUNNING), "answer", len(text))
 
     def keep_going(self, state: RunState) -> RunState:
         """The user chose to continue a run that hit its limits: one more allowance of steps and cost.
@@ -907,7 +1004,36 @@ class Planner:
 
     # ------------------------------------------------------------------- loop
 
-    def _loop(self, state: RunState) -> RunState:
+    def _loop(
+        self, state: RunState, kind: Literal["start", "answer", "continue"] = "continue", input_chars: int = 0
+    ) -> RunState:
+        """One request's planning, traced: a request line, its model calls and steps under the run id, then the
+        state it ended in (D-240)."""
+        began = time.monotonic()
+        run_id, revision = state.run.run_id, state.spec.revision
+        self._latest = state
+        with for_run(run_id):
+            self._trace(
+                lambda: RequestTrace(
+                    run_id=run_id, at=datetime.now(UTC), kind=kind, spec_revision=revision, input_chars=input_chars
+                )
+            )
+            try:
+                end = self._steps(state)
+            except Exception:
+                self._trace(
+                    lambda: run_line(
+                        self._latest, status=RunStatus.FAILED, reason="stopped-by-error", latency_ms=_ms(began)
+                    )
+                )
+                raise
+            self._trace(lambda: run_line(end, latency_ms=_ms(began)))
+            return end
+
+    def _trace(self, build: Callable[[], RunEvent]) -> None:
+        write_event(getattr(self.decide, "trace_path", None), build)
+
+    def _steps(self, state: RunState) -> RunState:
         run = state.run
         budget = Budget(
             max_usd=run.cost_limit_usd, max_steps=run.step_limit, spent_usd=run.cost_usd, steps=run.steps_used
@@ -923,7 +1049,12 @@ class Planner:
                     return self._with_run(state, status=RunStatus.AT_LIMIT)
                 if err.code is ErrorCode.MALFORMED_MODEL_OUTPUT:
                     state = self._step(
-                        state, "think", "Couldn't read the model's answer; trying again", StepState.FAILED, model_ms
+                        state,
+                        "think",
+                        "Couldn't read the model's answer; trying again",
+                        StepState.FAILED,
+                        model_ms,
+                        error=err.code,
                     )
                     # Tell the model what was wrong, so the retry can fix it instead of repeating it (F-160).
                     why = err.message.split(": ", 1)[-1]
@@ -937,7 +1068,15 @@ class Planner:
             state = self._spent(state, budget)
 
             if step.tool is Tool.ASK_USER and (refusal := _not_asking(state)):
-                state = self._step(state, step.tool, refusal[0], StepState.FAILED, model_ms)
+                state = self._step(
+                    state,
+                    step.tool,
+                    refusal[0],
+                    StepState.FAILED,
+                    model_ms,
+                    reason="asking-stopped",
+                    args=_traced_args(step),
+                )
                 # Counted like any refusal: uncounted, a live run asked 56 times until the step limit (F-610).
                 state, stuck = self._refused(state, step.tool, refusal[1], refusal[1])
                 if stuck is not None:
@@ -953,7 +1092,7 @@ class Planner:
                 if keys is None:
                     state = self._declined_repeat(state, step, budget, model_ms)
                     continue
-                state = self._step(state, step.tool, question, StepState.QUESTION, model_ms)
+                state = self._step(state, step.tool, question, StepState.QUESTION, model_ms, args=_traced_args(step))
                 state = state.model_copy(update={"question_keys": keys})
                 return self._with_run(state, status=RunStatus.WAITING_FOR_USER, last_call=None)
 
@@ -962,19 +1101,37 @@ class Planner:
                 return self._saved_without_day(state, model_ms)
 
             call = step.model_dump_json(include={"tool", "query", "facts"})
-            started = time.monotonic()
+            before, started = state, time.monotonic()
             try:
                 if call == state.last_call:
-                    raise Refused("Already did this step; choosing another")
+                    raise Refused("Already did this step; choosing another", code="repeated-step")
                 state, note = self._run_tool(state, step, budget)
                 state = self._spent(state, budget)
             except Refused as why:
-                state = self._step(state, step.tool, why.shown, why.state, model_ms, tool_ms=_ms(started))
+                state = self._step(
+                    state,
+                    step.tool,
+                    why.shown,
+                    why.state,
+                    model_ms,
+                    tool_ms=_ms(started),
+                    reason=why.code,
+                    args=_traced_args(step),
+                )
                 state, stuck = self._refused(state, step.tool, str(why), f"refused {step.tool}: {why}")
                 if stuck is not None:
                     return stuck
                 continue
-            state = self._step(state, step.tool, step.say, StepState.DONE, model_ms, tool_ms=_ms(started))
+            state = self._step(
+                state,
+                step.tool,
+                step.say,
+                StepState.DONE,
+                model_ms,
+                tool_ms=_ms(started),
+                args=_traced_args(step),
+                result=_traced_result(step.tool, before, state, note),
+            )
             state = state.model_copy(update={"notes": [*state.notes, note], "last_call": call})
 
             if step.tool is Tool.FINISH:
@@ -985,11 +1142,10 @@ class Planner:
         has already tried 3 times. Either way the step names the cause."""
         if err.code in PASSING:
             why = f"The AI service could not be reached ({err.message}). Your progress is kept: press Try again"
-            state = self._step(state, OUTAGE, why, StepState.FAILED, model_ms)
+            state = self._step(state, OUTAGE, why, StepState.FAILED, model_ms, error=err.code)
         else:
-            state = self._step(
-                state, "think", f"ClubOps couldn't use the AI service: {err.message}", StepState.FAILED, model_ms
-            )
+            why = f"ClubOps couldn't use the AI service: {err.message}"
+            state = self._step(state, "think", why, StepState.FAILED, model_ms, error=err.code)
         return self._with_run(state, status=RunStatus.FAILED)
 
     # ------------------------------------------------------------------ tools
@@ -1014,6 +1170,7 @@ class Planner:
                         "words; leave out what it does not say), then check the rules. If it gives no new fact, "
                         "check the rules now",
                         shown="Reading the cabinet's answer for new facts first",
+                        code="answer-unread",
                     )
                 if not _facts_recorded(state):
                     # Facts first (D-185): rules read before the description's facts are recorded turn every
@@ -1021,6 +1178,7 @@ class Planner:
                     raise Refused(
                         "Record the facts the description gives with update-event first; then check the rules",
                         shown="Recording the event facts first",
+                        code="facts-not-recorded",
                     )
                 rules = self.store.current(club, state.today, kinds=[Kind.RULE])
                 known = related_facts(rules, self.store.current(club, state.today))
@@ -1052,7 +1210,7 @@ class Planner:
                 return self._finish(state)
 
             case _:  # pragma: no cover - ask-user is handled by the loop
-                raise Refused("Unknown step")
+                raise Refused("Unknown step", code="unknown-step")
 
     def _update_event(self, state: RunState, step: NextStep) -> tuple[RunState, str]:
         spec = state.spec
@@ -1100,17 +1258,19 @@ class Planner:
         if not changes:
             if pinned:
                 raise Refused(
-                    f"Not recorded: activities names '{pinned}'. Say what happens with no date, time, place or number"
+                    f"Not recorded: activities names '{pinned}'. Say what happens with no date, time, place or number",
+                    code="activities-pinned-detail",
                 )
             if unquoted:
                 raise Refused(
                     f"Not recorded: no exact words from the event in quotes for {', '.join(unquoted)}. "
                     "Quote each fact, or leave it unknown",
                     shown="Recording only facts the event's words give",
+                    code="no-quote",
                 )
             if state.protected_fields:
                 return state, "The confirmed event details are already recorded"
-            raise Refused("No new facts to record")
+            raise Refused("No new facts to record", code="no-new-facts")
         for key in ("start", "end"):
             when = changes.get(key)
             # The prompt example says +03:00 (summer); in winter Beirut is +02:00, so 8:00 became 7:00 (F-338).
@@ -1131,25 +1291,28 @@ class Planner:
             new = EventSpec.model_validate(_consistent({**spec.model_dump(), **changes, "revision": spec.revision + 1}))
         except ValidationError as err:
             # Name the field and the reason: "1 validation error for EventSpec" left the model retrying blind (F-597).
-            raise Refused(f"Those facts don't fit together: {explain(err)}") from None
+            raise Refused(f"Those facts don't fit together: {explain(err)}", code="facts-invalid") from None
         note = _update_note(changes, new, pinned, unquoted)
         return _keep_checked_work(state, new, changes), note
 
     def _plan_tasks(self, state: RunState, step: NextStep) -> tuple[RunState, str]:
         spec = state.spec
         if state.rules is None or state.rules.spec_revision != spec.revision:
-            raise Refused("Check the rules for the latest event details first")
+            raise Refused("Check the rules for the latest event details first", code="rules-not-current")
         outcome = plan_backward(PlanRequest(spec=spec, rules=state.rules, today=state.today))
         if outcome.data is None:
             raise Refused(
                 "Need the event day: record it with update-event as start "
-                "(YYYY-MM-DDT00:00:00+03:00 if the time is unknown)"
+                "(YYYY-MM-DDT00:00:00+03:00 if the time is unknown)",
+                code="no-event-day",
             )
         habits = {h.item_id: h for h in self._habits(state)}
         step, repeated = _earlier_choice(state, step, habits)
         unknown = [h for h in step.habits or [] if h not in habits]
         if unknown:
-            raise Refused(f"Not a club habit: {', '.join(unknown)[:120]}. Use only the ids listed")
+            raise Refused(
+                f"Not a club habit: {', '.join(unknown)[:120]}. Use only the ids listed", code="unknown-habit"
+            )
         chosen = [habits[h] for h in dict.fromkeys(step.habits or [])]
         # The model judges which steps the facts rule out; code checks only that each is a real step of a chosen
         # habit and has a reason (F-642).
@@ -1161,14 +1324,16 @@ class Planner:
         }
         skip = {k: redact(why).text.strip()[:120] for k, why in (step.skip_steps or {}).items()}
         if fault := _skip_fault(skip, named):
-            raise Refused(fault, shown=HABIT_SHOWN)
+            raise Refused(fault, shown=HABIT_SHOWN, code="habit-step-skip")
         # A habit was written for the club's past events; its steps became tasks unless a recorded fact ruled one out,
         # so a race habit gave stations and campus offices to a race the club only joined (F-651). The model now
         # judges every step against this event; code checks only that each step got exactly one answer.
         keep = set(step.keep_steps or [])
         if stray := sorted(keep - set(named)):
             raise Refused(
-                f"Not a step of a chosen habit: {', '.join(stray)[:120]}. Use the step ids listed", shown=HABIT_SHOWN
+                f"Not a step of a chosen habit: {', '.join(stray)[:120]}. Use the step ids listed",
+                shown=HABIT_SHOWN,
+                code="unknown-habit-step",
             )
         both = sorted(keep & set(skip))
         unjudged = sorted(set(named) - keep - set(skip))
@@ -1178,6 +1343,7 @@ class Planner:
                 + (f"In both: {', '.join(both)[:120]}. " if both else "")
                 + (f"Not judged: {', '.join(unjudged)[:160]}" if unjudged else ""),
                 shown=HABIT_SHOWN,
+                code="habit-steps-unjudged",
             )
         # The model judges which kept steps feed the OSA proposal; code checks the ids and sets the dates exactly
         # (F-644). With a proposal to file and habit steps kept, it must say, even if only [], so none is forgotten.
@@ -1186,7 +1352,9 @@ class Planner:
         bad = [k for k in feeds if k not in kept]
         if bad:
             raise Refused(
-                f"Not a kept step of a chosen habit: {', '.join(bad)[:120]}. Use the step ids listed", shown=HABIT_SHOWN
+                f"Not a kept step of a chosen habit: {', '.join(bad)[:120]}. Use the step ids listed",
+                shown=HABIT_SHOWN,
+                code="unknown-proposal-step",
             )
         has_proposal = any(t.task_id in PROPOSAL_DEADLINES for t in outcome.data.tasks)
         if has_proposal and kept and step.proposal_steps is None:
@@ -1194,6 +1362,7 @@ class Planner:
                 'The event needs an OSA proposal: give "proposal_steps", the kept habit steps whose result goes '
                 "into it, or [] if none does",
                 shown=HABIT_SHOWN,
+                code="proposal-steps-missing",
             )
         steps = event_steps(spec, chosen, state.today, frozenset(skip))
         task_of = {
@@ -1247,7 +1416,8 @@ class Planner:
         if not _plan_is_current(state) or spec.start is None:
             raise Refused(
                 "Can't finish yet: no plan for the latest event details. "
-                "The details changed after the plan: check-rules, then plan-tasks, then finish"
+                "The details changed after the plan: check-rules, then plan-tasks, then finish",
+                code="no-current-plan",
             )
         # Self-check, plain code (D-276, F-592): missing proposal facts and open rules are asked in the planner
         # chat, twice at most per run, within the question limit, so a model that won't ask can't loop. Whatever
@@ -1263,6 +1433,7 @@ class Planner:
                 f"{SELF_CHECK} {len(todo)} open. Ask ONE short question (under 400 characters) with their keys, "
                 f"most needed first; or finish if the user can't know ({points})"[:400],
                 shown=f"Checked before finishing: {found}",
+                code="open-points",
             )
         # Approve refuses a plan with no title. Live runs were given one in the answers but never recorded it, and
         # the self-check above skips what was already asked, so the cabinet hit the refusal at Approve (F-633).
@@ -1273,6 +1444,7 @@ class Planner:
                 "update-event and quote its words. Otherwise suggest a short title from the event type and activity, "
                 "quoting the supporting words, then finish.",
                 shown="Checked the title Approve needs: none recorded yet",
+                code="no-title",
             )
         # SDGs are the model's judgement, not a fact the words state, so a fact-recording step never chose them: 0 of 17
         # live events (F-637). Once per run the model is asked to choose; if none fits it finishes, and the Proposal
@@ -1287,6 +1459,7 @@ class Planner:
                 'Well-Being", a workshop or lecture "SDG 4: Quality Education"), quoting the words that show it in '
                 'quotes["sdgs"], then finish. If none fits, or the gathering only manages the club itself, finish',
                 shown="Checked the OSA proposal: no SDG chosen yet",
+                code="no-sdgs",
             )
         # The judge quoted something the facts say is absent (a speaker on L06/L08, F-635): once per run, the model
         # records it from the words or finishes; whatever is left, the Proposal tab still shows Q21 to type.
@@ -1297,6 +1470,7 @@ class Planner:
                 f"{why}. If the description or answers give it, record it with update-event (quote the words, leave "
                 "parts not given empty), then check the rules and plan again; if not, finish",
                 shown="Checked the facts against the rules: one point to look at again",
+                code="facts-disagree-rules",
             )
         if not state.defer_record:
             self.directory.put_event(planned_record(spec))
@@ -1337,7 +1511,8 @@ class Planner:
             return state, self._with_run(
                 state.model_copy(update={"question_keys": ["start"]}), status=RunStatus.WAITING_FOR_USER, last_call=None
             )
-        state = self._step(state, tool, f"Stopped after {seen} identical refusals: {why}", StepState.FAILED)
+        stopped = f"Stopped after {seen} identical refusals: {why}"
+        state = self._step(state, tool, stopped, StepState.FAILED, reason="repeated-refusal")
         return state, self._with_run(state, status=RunStatus.FAILED)
 
     def _saved_without_day(self, state: RunState, model_ms: int | None = None) -> RunState:
@@ -1355,8 +1530,29 @@ class Planner:
         model_ms: int | None = None,
         *,
         tool_ms: int | None = None,
+        reason: str | None = None,
+        error: ErrorCode | None = None,
+        args: TraceDetail | None = None,
+        result: TraceDetail | None = None,
     ) -> RunState:
         state = self._add_step(state, tool, text, s, model_ms=model_ms, tool_ms=tool_ms)
+        self._latest = state
+        run_id, n = state.run.run_id, len(state.run.steps)
+        self._trace(
+            lambda: ToolTrace(
+                run_id=run_id,
+                at=datetime.now(UTC),
+                step=n,
+                tool=tool,
+                outcome=_outcome(s, reason, error),
+                reason=reason,
+                error=error,
+                args=args or {},
+                result=result or {},
+                model_ms=model_ms,
+                tool_ms=tool_ms,
+            )
+        )
         if self.on_step is not None:
             self.on_step(state)
         return state
@@ -1378,10 +1574,26 @@ class Planner:
         MAX_REPEAT_ASKS are declined this way (then asking stops, `_not_asking`); the cost cap still applies.
         A question over the limit is sent back the same way with its length and the limit (F-611)."""
         if long := _too_long(step):
-            state = self._step(state, step.tool, long[0], StepState.FAILED, model_ms)
+            state = self._step(
+                state,
+                step.tool,
+                long[0],
+                StepState.FAILED,
+                model_ms,
+                reason="question-too-long",
+                args=_traced_args(step),
+            )
             budget.steps -= 1
             return self._spent(state, budget).model_copy(update={"notes": [*state.notes, long[1]]})
-        state = self._step(state, step.tool, "Using the cabinet's earlier answer", StepState.FAILED, model_ms)
+        state = self._step(
+            state,
+            step.tool,
+            "Using the cabinet's earlier answer",
+            StepState.FAILED,
+            model_ms,
+            reason="repeat-question",
+            args=_traced_args(step),
+        )
         done = sorted(set(step.question_keys) & asked(state.spec))
         left = ", ".join(r["key"] for r in _unresolved(state)) or "none"
         note = (

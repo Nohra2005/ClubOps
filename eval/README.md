@@ -2,12 +2,32 @@
 
 Written before the agentic capabilities exist, so the test sets cannot be tuned to the system.
 
+## Run the public part (`make eval`)
+
+```sh
+make setup
+make eval
+```
+
+No key, network or private data is needed (the script forces replay mode). Without `make`:
+`uv run python scripts/eval_public.py`. It takes a few seconds and prints:
+
+| Step | Input | Expected result |
+|---|---|---|
+| Planning, checklist baseline | [`synthetic-events.csv`](synthetic-events.csv), 10 made-up events with their required approvals | recall 0.96, precision 0.46, 2 missed, 52 false alarms, 0 model calls, 0 errors. Also written to `output/eval/plans.md` |
+| Learning replay | `tests/fixtures/learning.synthetic.csv` (2 cases) with the hand-made recordings in `tests/fixtures/learning-recordings/` | `"errors": 0`; case 1 learns "Reserve the synthetic studio with form A." and answers with it; case 2 answers that it has no verified answer. The rating columns stay blank for a person |
+
+`tests/test_eval_public.py` checks these in CI. This is **not** a measure of ClubOps's quality: the checklist is a
+baseline and the recordings are made up. There is no public replay of the planning agent, because that needs
+recordings of the same cases (see [the public reproduction receipt](../results/g09-public-reproduction.md)). The
+sections below describe the private evaluation.
+
 ## Ground rules
 
 1. **Labels before systems.** Each dataset is labelled and its file hash recorded in `eval/FROZEN.md` before the capability it tests is implemented.
 2. **Held-out split.** About 30% of every dataset is held out, frozen on the same date, and run only for the final report.
 3. **Two labellers** for the extraction set; agreement reported.
-4. **Replayable.** Every model response used in a reported number is recorded, so `make eval` reproduces the tables without API keys.
+4. **Replayable.** Every model response used in a reported number is recorded, so a person who holds the private data and recordings can rerun a table without API keys. The recordings hold answers about real events and are not in the repo.
 5. **Several runs** per configuration where the model is sampled; spread reported, not just the mean.
 
 ## Datasets (AUB Running Club data only, redacted)
@@ -40,7 +60,7 @@ Written before the agentic capabilities exist, so the test sets cannot be tuned 
 1. Manual process (timed, from interviews or a walkthrough, T-29).
 2. **checklist**: a plain OSA checklist ticked by keywords, no model.
 3. **plain**: one model call, no memory.
-4. **rulebook**: one model call with the 25 AUB rules pasted in.
+4. **rulebook**: one model call with the 27 AUB rules pasted in.
 5. **clubops**: the planning agent as in the app, with the rulebook and only the facts learned from *earlier* events.
 
 All four answer in the same form: the approval codes the event needs (`PROP`, `GUEST`, `HOST`, ...; list in

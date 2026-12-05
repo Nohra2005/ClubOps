@@ -1,5 +1,5 @@
 {
-  "$comment": "clubops 0.16.0 \u00b7 capability ask 0.2.0 \u00b7 generated",
+  "$comment": "clubops 0.16.1 \u00b7 capability ask 0.2.0 \u00b7 generated",
   "$defs": {
     "Answer": {
       "additionalProperties": false,
@@ -316,6 +316,20 @@
           "minimum": 0,
           "title": "Retries",
           "type": "integer"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the planner run this model call belongs to (D-240)",
+          "title": "Run Id"
         },
         "started_at": {
           "format": "date-time",
