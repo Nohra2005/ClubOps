@@ -318,3 +318,44 @@ def test_a_set_aside_fact_is_described_as_a_fact_not_as_unusable_content(
     provider.answers.append({"facts": [{**LESSON, "lasting": "one_time"}]})
     body = c.post("/api/inbox/m8/capture", headers=HEADERS).json()
     assert len(body["skipped"]) == 1 and "fact" in body["skipped"][0] and "could not use" not in body["skipped"][0]
+
+
+def test_read_mail_lists_after_a_read_and_leaves_the_waiting_list(app: tuple[TestClient, Provider, Path]) -> None:
+    c, provider, data = app
+    _queue(data, "m1", CLUB, subject="Sponsor note")
+    assert c.get("/api/inbox/read").json() == []
+    provider.answers.append({"facts": [LESSON]})
+    assert c.post("/api/inbox/m1/capture", headers=HEADERS).status_code == 200
+    assert c.get("/api/inbox").json() == []
+    [row] = c.get("/api/inbox/read").json()
+    assert row["id"] == "m1" and "Sponsor note" in row["subject"]
+    assert set(row) == {"id", "subject", "date", "forwarded_by"}  # metadata only, never the body
+
+
+def test_read_mail_is_per_club(app: tuple[TestClient, Provider, Path]) -> None:
+    c, provider, data = app
+    _queue(data, "o1", OTHER_CLUB)
+    provider.answers.append({"facts": [LESSON]})
+    PendingInbox(data / "inbox.db").mark_processed("o1", OTHER_CLUB)
+    assert c.get("/api/inbox/read").json() == []
+
+
+def test_the_automatic_check_shares_one_gmail_look_but_a_click_always_checks(
+    app: tuple[TestClient, Provider, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    c, _, _ = app
+    calls: list[int] = []
+
+    class Fake:
+        def fetch(self, _now: datetime) -> dict[str, int]:
+            calls.append(1)
+            return {"queued": len(calls), "skipped": 0, "not_for_a_club": 0, "refreshed": 0}
+
+    import clubops.api.app as api_app
+
+    # replace the live Gmail service the route calls
+    monkeypatch.setattr(api_app.GmailService, "fetch", lambda _self, now: Fake().fetch(now))
+    assert c.post("/api/inbox/fetch?auto=1", headers=HEADERS).json()["queued"] == 1
+    assert c.post("/api/inbox/fetch?auto=1", headers=HEADERS).json()["queued"] == 1  # cached, no second Gmail look
+    assert c.post("/api/inbox/fetch", headers=HEADERS).json()["queued"] == 2  # a click always checks
+    assert len(calls) == 2

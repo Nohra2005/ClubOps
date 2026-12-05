@@ -2940,11 +2940,23 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         gmail_service.disconnect()
         audit.record(who, "gmail_disconnected", "gmail", clock())
 
+    auto_fetch: dict[str, Any] = {"at": 0.0, "counts": None}
+    auto_lock = threading.Lock()
+
     @app.post("/api/inbox/fetch")
-    def inbox_fetch(member: Member = Depends(inbox_feature)) -> dict[str, int]:  # noqa: B008
-        """Free (no model call): list the inbox and apply the free checks. Counts only, never mail text."""
+    def inbox_fetch(auto: bool = False, member: Member = Depends(inbox_feature)) -> dict[str, int]:  # noqa: B008
+        """Free (no model call): list the inbox and apply the free checks. Counts only, never mail text.
+        ``auto=1`` is the Inbox page checking by itself every 30 s: several open pages share one Gmail check per
+        20 s, so the automatic check stays cheap. A click on Refresh (no ``auto``) always checks."""
         try:
-            return gmail_service.fetch(clock())
+            if not auto:
+                return gmail_service.fetch(clock())
+            with auto_lock:
+                if auto_fetch["counts"] is not None and time.monotonic() - auto_fetch["at"] < 20.0:
+                    return dict(auto_fetch["counts"])
+                counts = gmail_service.fetch(clock())
+                auto_fetch.update(at=time.monotonic(), counts=counts)
+                return counts
         except GmailConnectError as err:
             raise HTTPException(409, str(err)) from None
 
@@ -2952,6 +2964,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
     def inbox_list(member: Member = Depends(inbox_feature)) -> list[dict[str, str]]:  # noqa: B008
         """Forwarded e-mails waiting for this club. Free: nothing has been read by a model yet."""
         return [_summary(mid, req) for mid, req in inbox.pending(member.club_id)]
+
+    @app.get("/api/inbox/read")
+    def inbox_read(member: Member = Depends(inbox_feature)) -> list[dict[str, str]]:  # noqa: B008
+        """E-mails already read for this club: metadata only (subject, date, forwarder), newest first in the page."""
+        return [_summary(mid, req) for mid, req in inbox.read(member.club_id)]
 
     @app.get("/api/inbox/skipped")
     def inbox_skipped(member: Member = Depends(inbox_feature)) -> list[dict[str, str]]:  # noqa: B008

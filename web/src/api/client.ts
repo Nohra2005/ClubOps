@@ -329,9 +329,10 @@ export class ApiClient {
         502,
       );
   }
-  async fetchInbox() {
+  /** Free check of the Gmail inbox. `auto` is the page's own 30 s check; the server shares it between open pages. */
+  async fetchInbox(auto = false) {
     return readInboxFetch(
-      await this.request<unknown>('/inbox/fetch', {
+      await this.request<unknown>(auto ? '/inbox/fetch?auto=1' : '/inbox/fetch', {
         method: 'POST',
         publicErrorDetail: 'inbox-fetch',
       }),
@@ -341,6 +342,11 @@ export class ApiClient {
     if (this.mode !== 'http')
       throw new ApiError('Use the disclosed demo Inbox to practice with synthetic email.', 501);
     return readWaitingEmail(await this.request<unknown>('/inbox'));
+  }
+  async readInbox() {
+    if (this.mode !== 'http')
+      throw new ApiError('Use the disclosed demo Inbox to practice with synthetic email.', 501);
+    return readWaitingEmail(await this.request<unknown>('/inbox/read'));
   }
   async skippedInbox() {
     if (this.mode !== 'http')
@@ -785,7 +791,7 @@ export function httpTransport(base = '/api'): Transport {
           ((options.publicErrorDetail === 'restore' &&
             [403, 404, 409, 422].includes(response.status)) ||
             (options.publicErrorDetail === 'inbox-fetch' &&
-              path === '/inbox/fetch' &&
+              path.startsWith('/inbox/fetch') &&
               response.status === 409) ||
             (options.publicErrorDetail === 'plain' &&
               PLAIN_ERROR_STATUSES.includes(response.status))) &&
