@@ -1,8 +1,6 @@
 # ClubOps
 
-**[Watch the welcome video - about 2 minutes](VIDEO_LINK_START)**
-
-Then open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR_WALKTHROUGH.md)** beside the [live app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com). The guide contains all sign-in steps, suggested inputs, challenges and time allocations; this README describes the project.
+Open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR_WALKTHROUGH.md)** beside the [live app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com). The guide contains all sign-in steps, suggested inputs, challenges and time allocations; this README describes the project.
 
 [Report PDF](web/report/submission/report.pdf) | [LaTeX and build instructions](web/report/submission/README.md) | [Evidence index](web/GRADING_GUIDE.md) | [Live screenshots](web/evidence/live-2026-12-05/README.md)
 
@@ -55,19 +53,91 @@ Open **http://127.0.0.1:8080/login**, choose **Sign in locally** and use the doc
 
 Local sign-in and reading screens need no provider key. **A new model-generated plan needs a matching replay recording or explicit live-provider configuration.** See [deployment/setup](web/DEPLOYMENT.md), [web setup](web/README.md) and the [public replay receipt](results/g09-public-reproduction.md). Copy `.env.example` to ignored `.env` only when configuring it; never commit credentials or private club records.
 
-## Checks
+## Reproduce without a key
 
-Requires uv/Python and Node 22.12+ for the web app:
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.11+ if needed) and GNU Make. None of this needs an
+API key, a Google account or private data. Start from a clone of `main`:
 
 ```sh
-uv sync --locked
-make check
+make setup     # install the Python dependencies from the lockfile
+make eval      # public evaluation, offline
+make check     # the Python checks
+```
+
+Without Make, run the commands listed under each target in the [Makefile](Makefile).
+
+### Representative case: plan an event, then approve it
+
+```sh
+uv run pytest -q tests/test_api.py::test_plan_then_approve_sends_the_tasks_to_the_calendar
+```
+
+- **Input:** the request "Fun run on Green Field, open to friends" against the real API and a temporary SQLite
+  store, with the checked-in AUB rules, a fixed clock and a **scripted** sequence of planner decisions in place of
+  the model.
+- **Expected:** `1 passed`. The test asserts that the run ends `done`; the event is `planned` with OSA proposal and
+  Hostler booking tasks; the proposal task is due 2026-11-06 and cites rule `kh-aub-proposal`; approving a wrong
+  revision answers 409; approving the current one answers 200 and puts the event and its impact form in the
+  November calendar.
+- **What it does not show:** the model's own choices. Those need a provider key or recordings
+  ([eval/README.md](eval/README.md)).
+
+For a case with a scored result, run the keyword checklist baseline on one synthetic event:
+
+```sh
+uv run python scripts/eval_plans.py --events eval/synthetic-events.csv --systems checklist --only S02
+```
+
+Input: event S02 (an invited-speaker conference) in [eval/synthetic-events.csv](eval/synthetic-events.csv).
+Expected: recall 1.00, precision 0.60, 0 missed, 4 false alarms, 0 model calls. This is the baseline ClubOps is
+compared against, not ClubOps itself.
+
+### `make eval`
+
+Expected: the checklist baseline on 10 synthetic events scores recall 0.96, precision 0.46 (2 missed, 52 false
+alarms, no model calls), and the 2-case learning replay reports no errors. Details and limits:
+[eval/README.md](eval/README.md).
+
+## Checks
+
+`make check` runs, in order:
+
+1. Ruff lint and format check (`src`, `tests`, `scripts`)
+2. mypy, strict
+3. pytest with a coverage gate of 85%
+4. contract drift: the generated `schemas/` and `docs/capabilities.md` match the code
+5. `TASKS.md` validation
+6. Bandit security lint
+
+It does **not** audit dependencies, scan for secrets or check the web app. CI does:
+[`ci.yml`](.github/workflows/ci.yml) adds gitleaks over the full history and `pip-audit`;
+[`web.yml`](.github/workflows/web.yml) and [`container.yml`](.github/workflows/container.yml) check the web app, the
+browser suites and the container.
+
+Expected, 5 December 2026: no failures and coverage 94%. Linux CI: 1777 passed, 1 skipped, 1 expected failure, tests
+in about 3 minutes. A Windows laptop: 1770 passed, 8 skipped, 1 expected failure, tests in 24 to 30 minutes.
+
+Web checks (Node 22.12+: lint, format, unit tests, types, production build):
+
+```sh
 cd web
 npm ci
 npm run check
 ```
 
-Browser checks, Chromium prerequisites and isolated real-local-API tests are documented in [web/README.md](web/README.md#checks). Do not target synthetic mutation suites at production. The Makefile has no `make eval` target; use the documented runners in [eval/README.md](eval/README.md) and the capability-specific evidence guides.
+Browser checks, Chromium prerequisites and isolated real-local-API tests are documented in
+[web/README.md](web/README.md#checks). Do not target synthetic mutation suites at production. `make tasks`
+(`WHO=tatiana|christophe|joey` for one person) lists open tasks.
+
+## Traces
+
+Each planner run's request, model calls, tool steps and final state share one `run_id` in the club's `reports/<club>/traces.jsonl` (metadata only, never text). Print one run's timeline:
+
+```sh
+uv run python scripts/show_run.py <trace.jsonl> [--run-id run-...]
+```
+
+Line shapes and a worked failure and retest: [docs/contracts.md](docs/contracts.md#7-trace-lines).
 
 ## Team workflow and data
 

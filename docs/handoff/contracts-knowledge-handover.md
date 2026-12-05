@@ -77,3 +77,13 @@ See `docs/handoff/TEMPLATE.md` for the entry format. Append new entries at the b
 **State:** Local desktop and phone tests reproduce the original redirect and pass with the fix. The synthetic successor has a previously rejected club request and takes the role on acceptance. Focused Python handover checks pass. Production verification remains pending.
 
 **Next:** Review the backend and web changes together and verify a fresh invitation on the deployed build after deployment approval.
+
+## 2026-12-05 — Joey, with Claude (`t3/1026cc71`, J-46)
+
+**Did:** contract 0.16.1: `TraceMeta.run_id`, planner `request`/`tool`/`run` trace lines, refusal reason codes, `scripts/show_run.py` (D-240, D-241, F-482 to F-485).
+
+**State:** PR open; not merged, not deployed. Scripted provider and synthetic data only.
+
+**Next:** after deployment, print one real run's timeline from the club's `traces.jsonl` and record what it shows.
+
+**Open questions / blockers:** a build older than this cannot read the new lines (see limitations); a new `Refused(...)` raise should pass a `code=`, otherwise its trace reason is just `refused`.
