@@ -101,7 +101,8 @@ It does **not** audit dependencies, scan for secrets or check the web app. CI do
 [`web.yml`](.github/workflows/web.yml) and [`container.yml`](.github/workflows/container.yml) check the web app, the
 browser suites and the container.
 
-Expected on Linux (CI), 5 December 2026: TEST_COUNTS, coverage about 94%, in a few minutes. WINDOWS_NOTE
+Expected, 5 December 2026: no failures and coverage about 94%. A Windows run gave 1770 passed, 8 skipped,
+1 expected failure (about 30 minutes on a busy laptop).
 
 `make eval` expected results: the checklist baseline on 10 synthetic events scores recall 0.96, precision 0.46
 (2 missed, 52 false alarms, no model calls), and the 2-case learning replay reports no errors. Details and limits:

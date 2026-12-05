@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 - runs this repo's own scripts
 import sys
 import tempfile
 from pathlib import Path
@@ -28,7 +28,7 @@ RECORDINGS = ROOT / "tests" / "fixtures" / "learning-recordings"
 def run(*args: str | Path) -> int:
     """One evaluation script in replay mode, whatever the local ``.env`` says."""
     env = {**os.environ, "CLUBOPS_MODEL_MODE": "replay", "CLUBOPS_API_KEY": "", "PYTHONUTF8": "1"}
-    done = subprocess.run([sys.executable, *map(str, args)], cwd=ROOT, env=env, check=False)  # noqa: S603  (ours)
+    done = subprocess.run([sys.executable, *map(str, args)], cwd=ROOT, env=env, check=False)  # noqa: S603  # nosec B603
     return done.returncode
 
 
