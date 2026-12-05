@@ -8,7 +8,6 @@ from pathlib import Path
 import pytest
 from scripts.load_rulebook import read_rulebook
 
-from clubops.agent.planner import Tool
 from clubops.config import load_settings
 
 CURRENT_PAGES = ("README.md", "docs/architecture.md", "docs/api.md", "docs/plan.md", "eval/README.md")
@@ -31,9 +30,8 @@ def test_a_page_states_the_real_plan_limits_and_rule_count(page: str, tmp_path: 
     assert settings.max_steps_per_plan == 60 and str(settings.budget_usd_per_packet) == "0.05"
 
 
-def test_the_readme_states_the_real_tool_count_and_make_targets() -> None:
+def test_the_readme_names_only_make_targets_that_exist() -> None:
     readme = text("README.md")
-    assert f"from {len(Tool)} tools" in readme
     targets = set(re.findall(r"^([a-z-]+):", text("Makefile"), re.MULTILINE))
     named = set(re.findall(r"^make ([a-z-]+)", readme, re.MULTILINE))
     assert named and named <= targets, f"README names make targets that do not exist: {named - targets}"

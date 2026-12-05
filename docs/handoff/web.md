@@ -1759,3 +1759,105 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Made member and admin account menus and Chat attachments close on mouse leave, outside interaction, or Escape. Account menus close on route changes. React controls the open state so an immediate Escape works after reopening.
 
 **State:** Integration targets the C-78 UI changes. The release needs green CI and Azure verification.
+
+
+## 2026-12-05 - Christophe (C-29/C-30/C-53 submission package)
+
+**Did:** Closed #397 at the user's request. Two GPT-6 Luna agents drafted the LaTeX report and three short checkpoint scripts; parent verified citations, corrected formatting/wording, compiled and visually inspected the 11-page PDF with AUB cover logo. Reworked the Running Club walkthrough for beginning/midpoint/end videos and retained free exploration. Refreshed root README and grading entry links. No application code, provider calls or live club records changed.
+
+**State:** Root lint/format/types/schema/task/Bandit gates pass. Full coverage: 1,757 passed, one skipped, one xfailed, 94.43%. PDF compiles with no missing citations or overfull lines; one harmless underfull table warning. All report citation paths resolve. The three external media links, agreed contact and verified example event still need publication; the report explicitly preserves the G02/G03 evidence gap. Wider C-30 acceptance stays open.
+
+**Next:** Record/upload the three scripts and replace the final walkthrough placeholders. Tatiana must publish/verify the final comparison before replacing the report's evidence-status section; then recompile.
+
+**Open questions:** AUB cover artwork was interpreted as the university logo, extracted with transparency from the supplied slides. User was offered clarification; no answer had arrived. No poster is invented. PR and CI state are recorded in the final handoff.
+
+**Publication:** PR #449 (https://github.com/Nohra2005/ClubOps/pull/449), unmerged; CI remains the merge gate. Connector write access returned 403, so authenticated CLI created it. T3 linking is unavailable. Report wording distinguishes missing extension acceptance evidence from a claim that deployment never happened.
+
+
+## 2026-12-05 - Christophe (C-30 dated live screenshot evidence)
+
+**Did:** Opened production in the existing president Chrome session. Captured overview, approved plan/tasks, saved proposal, key panel, knowledge/source and pending Review. Originals stay ignored in data/private/submission-evidence/2026-12-05. Five public crops omit account chrome, private club text, keys/identities and event-specific values. Manifest records hashes and transformations. Gallery and three selected report appendix figures describe exact observed scope. No approval, review decision, message, form submit or key change was requested.
+
+**State:** Deployment revision unverified; screenshot presence is not task-quality/provider/security enforcement evidence. LaTeX recompilation and image inspection are the acceptance gates for this documentation-only follow-up. No new product behavior or failure mode. Full root check already passed on the code baseline for #449; fresh document/task/link checks follow.
+
+**Next:** Use the gallery and key-panel screenshot in the final walkthrough; retain private originals outside Git and fill external video/contact placeholders.
+
+**Validation:** Report recompiles to 13 pages; the two new appendix pages were visually inspected. All five public images were inspected and their SHA-256 hashes match the manifest. Updated gallery/report/walkthrough links, Markdown formatting, task validation, failure/log checks and whitespace pass. This follow-up changes documentation/images only; it reuses the full 1,757-test passing code baseline of #449 and requires fresh CI on the pushed head. The originals remain ignored and are not staged.
+
+
+## 2026-12-05 - Christophe (C-29/C-30 connected report and operations)
+
+**Did:** Two lower-cost GPT-6 Luna agents drafted the connected Running Club example, why an agent can help, lost-approval failure/fix/retest, proposed six-week knowledge-adoption activities and practical access/provider/persistence/Google/status runbook. Parent integrated separate LaTeX includes and placed proposal/Review screenshots with the explanatory sections. The example is explicitly illustrative, not an invented measured live run. Tatiana is completing evaluation; the existing published-results summary is isolated in sections/evaluation.tex for integration.
+
+**State:** LaTeX compilation and visual inspection are the documentation gates; no app code, deployed state or model-provider calls changed. Root suite already passed on the unchanged source baseline for #449. Current formatting, citation/include paths, task/log checks and PDF layout are verified before the push. AUB logo on cover confirmed by user; no poster will be submitted.
+
+**Next:** Tatiana integrates verified final results, then update the abstract, limitations, conclusion and README together. External video/contact/example publication is still pending.
+
+**Validation:** Integrated report compiles to 17 pages. All rendered pages were inspected; final adoption-table/Review placement was rechecked after removing an extra float page. No unresolved citations, missing includes or overfull lines; two harmless underfull table/paragraph warnings. Task validation, failure/log checks, formatting and diff whitespace pass. Product code is unchanged from the full 1,757-test passing baseline. PR #449 remains the submission-package PR and requires fresh head CI.
+
+
+## 2026-12-05 - Christophe (C-30 reviewer role choice)
+
+**Did:** Incorporated Christophe's confirmation that Ammar's Gmail is already a Google test user and has both President and Admin views. Checked RoleChoice.tsx, GoogleSignIn.tsx and signInAndLand: choose President for /events, Admin for /admin, switch through a new sign-in. Updated walkthrough, README, short script, preparation checklist and report access row. Admin exploration fits within the existing free-exploration budget.
+
+**State:** No login as Ammar, permission change or new screenshot claimed. Existing live screenshots remain useful. Chooser and admin overview are identified as optional additional capture targets from a legitimate dual-role session.
+
+**Next:** Complete external videos and integrate Tatiana's final evaluation.
+
+
+## 2026-12-05 - Christophe (C-30/C-53 welcome video and timed bullets)
+
+**Did:** Rewrote first video to explicitly direct Ammar to web/PROFESSOR_WALKTHROUGH.md. README starts with the video, links the guide and describes the project without duplicate login steps. Guide now allocates suggested time to each action, including an unknown-detail challenge, source checking, single-variable event revision, before/after learning, recovery/security evidence and 18 free minutes with optional Admin exploration. Midpoint remains at 64 minutes.
+
+**State:** 13 consecutive time blocks checked to total 120 minutes; links resolve except explicit unpublished video URLs. Formatting, whitespace and task/log checks pass. No application code or report PDF changed; full passing baseline checks remain applicable with fresh CI for the documentation head.
+
+**Next:** Record the updated first script, publish three video URLs, confirm example event/contact and integrate Tatiana's evaluation.
+
+
+## 2026-12-05 - Christophe (C-30 reviewer address)
+
+**Did:** Updated scripts, walkthrough, preparation notes and report access text to address the reviewer as Dr. Mohanna, per Christophe. Historical handoff entries retained.
+
+**State:** Wording-only correction; report rebuilt and affected page inspected. Formatting, whitespace and task validation checked. No application behavior changed.
+
+**Next:** Record the corrected welcome script and publish the media links.
+
+## 2026-12-05 - Christophe (C-30 verified demo event route)
+
+**Did:** Applied the user's revised opening and inspected the named 100 km run in production read-only. Verified Planned status, 26 tasks, Reminders, Plan notes, populated Proposal with missing/guessed fields, and Not written yet message drafts. Followed the adviser task's linked Knowledge record and verified its provenance quote and Current/No end date labels. No saved step-history control was visible. Guide preserves the original and performs generation/changes on the reviewer's new event; approval/calendar explanation now appears where approval is offered.
+
+**State:** No production changes, approvals, draft generation, provider calls or form submissions. This checks visible content and navigation, not original-demo integrity, Google delivery or future AI outputs. No product behavior/failure mode changed. Documentation follow-up reuses the previously passing full source baseline; formatting, task/log checks and whitespace are checked on this head.
+
+**Next:** Publish the three video links and integrate Tatiana's verified final evaluation before submission. PR #449 remains the unmerged submission-package PR.
+
+## 2026-12-05 - Christophe (C-30 guided observation wording)
+
+**Did:** Rewrote walkthrough Check/Agent challenge callouts as Notice cues explaining what to look at and why it helps. Removed requests for Dr. Mohanna to explain concepts, identify outputs or record expected/actual results. Kept hands-on exploration and honest descriptions of incomplete outcomes. Timing and verified demo route are unchanged.
+
+**Validation:** Markdown formatting, task validation and whitespace checks pass. Documentation wording only; no product behavior or failure mode changed.
+
+## 2026-12-05 - Christophe (C-30 caption rewrite and handover boundary)
+
+**Did:** Added explicit Instagram generation and Rewrite prompt for emojis/hashtags with unchanged event facts. Checked DraftCard controls and handover frontend flows. Replaced ambiguous handover exercise with own-officer interview preparation/capture and a firm stop before invitations, acceptance, leaving, role transfer or cabinet replacement. Linked local turnover tests as fixture-based evidence, without claiming they were run in this follow-up.
+
+**Validation:** Documentation-only; formatting, task and whitespace checks pass. No new production actions, AI calls or access changes. The live walkthrough keeps the reviewer's President role.
+
+## 2026-12-05 - Christophe (C-30 direct approval route)
+
+**Did:** Per Christophe's explicit instruction, made Approve plan the normal walkthrough step and removed Google Calendar discussion and optional-approval detours from the guide and narration. Retained the in-app Calendar task view. No new integration behavior or delivery claim is asserted.
+
+**Validation:** Documentation formatting, task validation and whitespace checks pass. No application changes or production actions.
+
+## 2026-12-05 - Christophe (C-30 extension installation instructions)
+
+**Did:** Added the existing preview ZIP download, extraction, Chrome Developer mode/Load unpacked, connection check and form-filling steps to the walkthrough. Confirmed labels against OsaFiller, extension popup and extension README. Ends with the accurate privacy behavior: ID/phone stay manual, not default-filled. Reallocated the paperwork block to 2+3+4+1 minutes, retaining 120 total.
+
+**Validation:** Documentation formatting, task validation and whitespace checks pass. No new extension execution or production form-filling outcome claimed.
+
+## 2026-12-05 - Christophe (C-30 design Q&A and grading-slide review)
+
+**Did:** Read all 11 slides and inspected their rendered contact sheet. Added evidence-linked HOW_IT_WORKS.md on usefulness, agentic justification, RAG/workflow alternatives, control, reviewed learning, failure/fix/retest and constraints. Added early orientation for the first-ten-minute requirement and brief video-one rationale. Kept Joey's raw-65 optimization mapping untouched and Tatiana's final evaluation pending. Corrected privacy wording to default demonstration values per Christophe's explicit live-behavior confirmation; prior manual-field observation came from repository inspection, not verification of that confirmed live path.
+
+**Validation:** Formatting, relative documentation targets, task/log validation and whitespace checked. No new model runs, production form filling, performance measurement or app changes. Previous manual-field handoff is superseded for the professor-facing review instructions.
+
+**Next:** Integrate final evaluation/traces and reconcile claims across report, Q&A and README; publish three video URLs. No grade promised.

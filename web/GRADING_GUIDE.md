@@ -1,6 +1,6 @@
 # How to assess ClubOps
 
-For the professor's timed review, start with the [complete two-hour walkthrough](PROFESSOR_WALKTHROUGH.md): app exercises, checkpoints, welcome/backup recording scripts, fresh-case time and a final-rehearsal release card. Prepared from the 30 November grading slides; access links, recordings and final acceptance still need the observed release details.
+Start with the [two-hour walkthrough](PROFESSOR_WALKTHROUGH.md), guided by three short beginning/middle/end videos. Read the [submission report (PDF)](report/submission/report.pdf), its [LaTeX source/build instructions](report/submission/README.md), and the [ready-to-film scripts](demo/checkpoint-video-scripts.md). External video URLs, reviewer contact and the verified example event still need the team's final publication check.
 
 ## Start with the 55-point application review
 

@@ -1,31 +1,72 @@
 # ClubOps
 
-> **Team and AI assistants, start here:** [`AGENTS.md`](AGENTS.md) (protocol) · [`docs/plan.md`](docs/plan.md) (big picture and rubric coverage) · [`TASKS.md`](TASKS.md) (who does what; `make tasks WHO=<name>`).
+**[Watch the welcome video - about 2 minutes](VIDEO_LINK_START)**
 
-**An AI agent that keeps a student club's know-how alive across cabinet handovers, and uses it to prepare the club's event paperwork.**
+Then open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR_WALKTHROUGH.md)** beside the [live app](https://clubops-aub-chris.swedencentral.cloudapp.azure.com). The guide contains all sign-in steps, suggested inputs, challenges and time allocations; this README describes the project.
 
-EECE 503N / 798S Agentic Systems · American University of Beirut · Fall 2026
-Tatiana Nohra · Christophe El Chabab · Joey Saade
+[Report PDF](web/report/submission/report.pdf) | [LaTeX and build instructions](web/report/submission/README.md) | [Evidence index](web/GRADING_GUIDE.md) | [Live screenshots](web/evidence/live-2026-12-05/README.md)
 
-## The problem
+**Sourced event preparation and reviewed club knowledge for student-club cabinets.**
 
-AUB club cabinets are volunteers who change every year. How things actually get done (which form, how far ahead, who to call, what went wrong last time, why a decision was made) lives in old WhatsApp chats and people's heads, and leaves when they graduate. Meanwhile every event needs a 52-question OSA proposal (including conditional sections), a venue booking, an Expense Form, sponsor confirmations and reminders, and small mistakes get submissions sent back.
+EECE 503P / 798S, Agentic Systems - American University of Beirut - Fall 2026
+Tatiana Nohra - Christophe El Chabab - Joey Saade
 
-## What ClubOps does
+For design questions, see [How ClubOps works: agentic design, alternatives and evidence](web/HOW_IT_WORKS.md).
 
-- **Captures know-how** from the club's chats, handover material, retrospectives and OSA emails. The model proposes; a cabinet member verifies. Nothing is learned silently.
-- **Builds handover packs** per role, every line citing its source, after interviewing the outgoing officer about the gaps it finds.
-- **Prepares event packets**: works out which AUB rules apply, drafts the proposal form, plans deadlines backward from the event date, and surfaces the club's own lessons at the moment they matter.
-- **Never acts alone.** Every email, submission and invite waits for an approval bound to its exact content.
+## What problem it addresses
 
-Start with [docs/architecture.md](docs/architecture.md). Contracts: [docs/contracts.md](docs/contracts.md) and the generated [docs/capabilities.md](docs/capabilities.md).
+Cabinet members prepare events from policies, past records and the experience of outgoing officers. ClubOps brings those sources into a shared workspace, prepares a plan and proposal answers, and retains reviewed knowledge for future cabinets. This workflow description comes from the team's experience; the repository does not establish a measured time saving or a completed real-event pilot.
 
-## For a reviewer: start here
+The app combines:
 
-1. Read [docs/architecture.md](docs/architecture.md) (what the model decides, what code decides, what a person decides),
-   then [web/GRADING_GUIDE.md](web/GRADING_GUIDE.md), which maps the course rubric to evidence.
-2. Run `make setup`, `make eval` and `make check` (below). None needs an API key, a Google account or private data.
-3. Run the representative case.
+- **An event-planning agent:** selects tools, checks sourced requirements, asks questions and produces tasks and draft material.
+- **Human control:** people review and approve plans; content from ordinary teaching and document learning becomes proposals for Review. Trusted OSA-source handling has a separately documented exception.
+- **Club knowledge and Chat:** approved sources support club-specific answers; missing knowledge remains a limitation. Conversation and event-context replies have different evidence conditions from the older strict chatbot evaluation.
+- **Continuity:** role references, handover interviews, unfinished work and new-club setup.
+- **Operations:** local calendar/task state, configured Google integrations, usage reporting, monitoring and recovery controls.
+
+More relevant, correct, reviewed knowledge can support additional answers. Elapsed weeks alone do not guarantee improvement, and no measured longitudinal learning curve is published.
+
+## Evidence and limits
+
+| Question                                           | Evidence                                                                                                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What are the grading criteria and runnable checks? | [Grading guide](web/GRADING_GUIDE.md)                                                                                                                                                                              |
+| What did the final evaluation require?             | [Frozen thresholds](eval/final-thresholds.md), [freeze record](eval/FROZEN.md), [verification status](docs/handoff/g02-verification.md)                                                                            |
+| What results are published?                        | [Practice model trial](results/model-trial.md), [chatbot evaluation](results/chatbot-evaluation.md), [secondary-capability assessment](results/secondary-capabilities.md)                                          |
+| How are failures and security handled?             | [Recovery/security verification](results/recovery-security-verification.md), [security evaluation](results/security-evaluation.md), [Failure Matrix](docs/failure-matrix.md), [threat model](docs/threat-model.md) |
+| Can a reviewer reproduce an example?               | [Public reproduction receipt](results/g09-public-reproduction.md), [C-54 recovery instructions](web/reliability/c54/README.md)                                                                                     |
+| Where are architectural decisions and contracts?   | [Architecture](docs/architecture.md), [API](docs/api.md), [contracts](docs/contracts.md)                                                                                                                           |
+| What remains unverified?                           | [Limitations](docs/limitations.md), [evidence ledger](docs/evidence.md), [grading checklist G01-G12](TASKS.md)                                                                                                     |
+
+Tatiana is completing the final held-out evaluation. No final comparison table is integrated in this edition; the published verification record remains blocked until the necessary evidence is checked. Practice/model-selection results, scripted recovery tests, and live task-quality evidence are different measurements. The report states those boundaries; this README does not claim a final success rate.
+
+The app prepares OSA answers; official approval and external form submission remain the person's responsibility. Follow the walkthrough's instructions before changing the real club cabinet or writing to its shared calendar. Google Testing-mode access and connection expiry can require operator assistance.
+
+## Run locally
+
+Requires Docker with Compose 2.24+:
+
+```sh
+docker compose up --build
+```
+
+Open **http://127.0.0.1:8080/login**, choose **Sign in locally** and use the documented synthetic `president@example.com` account. This local development target runs the API and SQLite on loopback and keeps its data/session key in a named volume. `docker compose down` stops it while retaining the volume.
+
+Local sign-in and reading screens need no provider key. **A new model-generated plan needs a matching replay recording or explicit live-provider configuration.** See [deployment/setup](web/DEPLOYMENT.md), [web setup](web/README.md) and the [public replay receipt](results/g09-public-reproduction.md). Copy `.env.example` to ignored `.env` only when configuring it; never commit credentials or private club records.
+
+## Reproduce without a key
+
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.11+ if needed) and GNU Make. None of this needs an
+API key, a Google account or private data. Start from a clone of `main`:
+
+```sh
+make setup     # install the Python dependencies from the lockfile
+make eval      # public evaluation, offline
+make check     # the Python checks
+```
+
+Without Make, run the commands listed under each target in the [Makefile](Makefile).
 
 ### Representative case: plan an event, then approve it
 
@@ -43,7 +84,7 @@ uv run pytest -q tests/test_api.py::test_plan_then_approve_sends_the_tasks_to_th
 - **What it does not show:** the model's own choices. Those need a provider key or recordings
   ([eval/README.md](eval/README.md)).
 
-For a second case with a scored result, run the keyword checklist baseline on one synthetic event:
+For a case with a scored result, run the keyword checklist baseline on one synthetic event:
 
 ```sh
 uv run python scripts/eval_plans.py --events eval/synthetic-events.csv --systems checklist --only S02
@@ -53,39 +94,13 @@ Input: event S02 (an invited-speaker conference) in [eval/synthetic-events.csv](
 Expected: recall 1.00, precision 0.60, 0 missed, 4 false alarms, 0 model calls. This is the baseline ClubOps is
 compared against, not ClubOps itself.
 
-## Quickstart
+### `make eval`
 
-### Run the complete app locally
+Expected: the checklist baseline on 10 synthetic events scores recall 0.96, precision 0.46 (2 missed, 52 false
+alarms, no model calls), and the 2-case learning replay reports no errors. Details and limits:
+[eval/README.md](eval/README.md).
 
-Requires Docker with Compose 2.24+ (no Google account or model key needed for local sign-in):
-
-```sh
-docker compose up --build
-```
-
-Open **http://127.0.0.1:8080/login** and choose **Sign in locally**, using the synthetic
-`president@example.com` account. The local target runs the real API and SQLite; it
-stores data and a random local session key on a named volume. It binds to loopback.
-This is a development setup; public deployment uses the separate production target.
-
-Copy `.env.example` to ignored `.env` only when configuring a provider or recordings.
-Replay is the default: reading screens/signing in needs no provider calls, while a new
-model-generated plan requires a matching recording or deliberate provider setup.
-`docker compose down` stops the app and retains its volume. See
-[deployment and proxy trust setup](web/DEPLOYMENT.md) for production requirements,
-optional local CA configuration, checks and storage limits.
-
-### Work without Docker
-
-Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.11+ if needed) and GNU Make. The web app also
-needs Node 22.12+.
-
-```sh
-make setup     # install the Python dependencies from the lockfile
-make check     # the Python checks, below
-make eval      # public evaluation, offline
-make tasks     # open tasks; WHO=tatiana|christophe|joey for one person
-```
+## Checks
 
 `make check` runs, in order:
 
@@ -104,13 +119,7 @@ browser suites and the container.
 Expected, 5 December 2026: no failures and coverage 94%. Linux CI: 1777 passed, 1 skipped, 1 expected failure, tests
 in about 3 minutes. A Windows laptop: 1770 passed, 8 skipped, 1 expected failure, tests in 24 to 30 minutes.
 
-`make eval` expected results: the checklist baseline on 10 synthetic events scores recall 0.96, precision 0.46
-(2 missed, 52 false alarms, no model calls), and the 2-case learning replay reports no errors. Details and limits:
-[eval/README.md](eval/README.md).
-
-Without Make, run the commands listed under each target in the [Makefile](Makefile).
-
-Web checks (lint, format, unit tests, types, production build):
+Web checks (Node 22.12+: lint, format, unit tests, types, production build):
 
 ```sh
 cd web
@@ -118,44 +127,10 @@ npm ci
 npm run check
 ```
 
-Browser suites and the local API setup are in [web/README.md](web/README.md) and [docs/api.md](docs/api.md).
+Browser checks, Chromium prerequisites and isolated real-local-API tests are documented in
+[web/README.md](web/README.md#checks). Do not target synthetic mutation suites at production. `make tasks`
+(`WHO=tatiana|christophe|joey` for one person) lists open tasks.
 
-## Status
+## Team workflow and data
 
-Updated 5 December 2026. The live task list is [`TASKS.md`](TASKS.md); what does not work yet is in
-[docs/limitations.md](docs/limitations.md).
-
-| Part | Where |
-|---|---|
-| Contracts (schema version 0.16.0) | `src/clubops/contracts/`, `schemas/` |
-| Planning agent: the model picks its next step from 6 tools; code refuses unsafe steps; $0.05 per plan, 60 steps as a safety ceiling | `src/clubops/agent/` |
-| Club memory, learning from chat, documents, after-event forms and OSA e-mail | `src/clubops/knowhow/`, `src/clubops/learning/`, `src/clubops/inbox/` |
-| AUB rulebook: 27 rules, each quoting its source | `data/rulebook/aub-rules.json` |
-| API, chat, calendar, drafts | `src/clubops/api/`, `src/clubops/chat/`, `src/clubops/calendar/`, `src/clubops/drafts/` |
-| Web app | `web/` |
-| Evaluation runners and published results | `src/clubops/evaluation/`, `scripts/`, `results/` |
-
-Evaluation results and their limits are in [`results/`](results/) and the [evidence ledger](docs/evidence.md). The
-held-out comparison uses private club data and cannot be rerun from this repository alone.
-
-## Documentation
-
-Learning evaluation (C-27): [offline command, CSV mappings and metric limits](web/LEARNING_EVALUATION.md).
-The checked-in replay example uses only synthetic data and no API key; real private-set results remain T-26.
-
-| | |
-|---|---|
-| [Architecture](docs/architecture.md) | Components, agentic vs deterministic vs human, trust boundaries |
-| [Contracts](docs/contracts.md) · [Capabilities](docs/capabilities.md) | Schemas, validation, authorization, error behaviour |
-| [Knowledge base](docs/knowledge-base.md) | What know-how is; scope, lifetime, retrieval, privacy |
-| [Failure Matrix](docs/failure-matrix.md) · [Threat model](docs/threat-model.md) | Failures and their regression tests; threats and mitigations |
-| [Evaluation](eval/README.md) | Datasets, baselines, metrics, held-out protocol |
-| [Data provenance](docs/data-provenance.md) | Where data comes from, consent, redaction |
-| [Rubric map](docs/rubric-map.md) · [Evidence ledger](docs/evidence.md) | Where each course requirement and each claim is backed |
-| [Known limitations](docs/limitations.md) | What ClubOps cannot do or does not do well yet |
-| [Challenges](docs/challenges.md) | What was hard, what we did about it, and which docs to keep current |
-| [Decisions](docs/adr/) · [Contributing](CONTRIBUTING.md) | Why things are the way they are; how we work |
-
-## Limitations
-
-The full, honest list is in [docs/limitations.md](docs/limitations.md). The main ones: ClubOps uses Google (sign-in, Calendar, Gmail), not AUB's official Microsoft 365; the Google app stays in Testing mode, so only listed test users can sign in and the Google connections expire every 7 days; ClubOps prepares the OSA proposal answers but cannot fill or submit the Microsoft Form; OSA, not ClubOps, decides approvals and payments; the evaluation samples are small and mostly from one club.
+Contributors and AI assistants: read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), the relevant handoff log and [TASKS.md](TASKS.md). Changes go through pull requests and CI. Real club records and secrets stay outside Git; public tests and replay fixtures use synthetic data. See [data provenance](docs/data-provenance.md) and [knowledge-base documentation](docs/knowledge-base.md).
