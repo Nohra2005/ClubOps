@@ -518,6 +518,13 @@
   background: var(--surface-raised);
   box-shadow: 0 14px 40px color-mix(in srgb, var(--ink) 18%, transparent);
 }
+/* Lets the mouse cross from the + to the menu without leaving it (F-730). */
+.composer-menu::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 11px;
+}
 .composer-menu button {
   display: flex;
   align-items: flex-start;

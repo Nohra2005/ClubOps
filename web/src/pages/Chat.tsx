@@ -1,6 +1,14 @@
 import { Linkified } from '../components/Linkified';
 import { ChatText } from '../components/ChatText';
-import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   ArrowUp,
@@ -21,6 +29,7 @@ import { AiActivity } from '../components/AiActivity';
 import { ErrorNotice, FallbackNotice, Modal, SourceChip } from '../components/ui';
 import { useAction } from '../hooks';
 import { LimitedTextarea } from '../components/LimitedTextarea';
+import { usePopupDismiss, type ClosePopup } from '../components/usePopupDismiss';
 
 function whoMightKnow(reply: Extract<ChatReply, { kind: 'unknown' }>) {
   const parts = [
@@ -166,7 +175,7 @@ export interface ChatPanelProps {
   onMoveToEvent?: (threadId: string, event: SuggestedEvent) => Promise<boolean>;
 }
 
-/** The + beside the message box: add a document file or paste text. Closes on Escape or a click outside. */
+/** The + beside the message box: add a document file or paste text. Closes like every menu (usePopupDismiss). */
 function AddMenu({
   canUpload,
   formats,
@@ -185,22 +194,13 @@ function AddMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const close = useCallback<ClosePopup>(({ restoreFocus }) => {
+    setOpen(false);
+    if (restoreFocus) trigger.current?.focus();
+  }, []);
+  usePopupDismiss(root, open, close);
   useEffect(() => {
-    if (!open) return;
-    menu.current?.querySelector<HTMLButtonElement>('button')?.focus();
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent) {
-        if (event.key !== 'Escape') return;
-        setOpen(false);
-        trigger.current?.focus();
-      } else if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    window.addEventListener('pointerdown', close);
-    window.addEventListener('keydown', close);
-    return () => {
-      window.removeEventListener('pointerdown', close);
-      window.removeEventListener('keydown', close);
-    };
+    if (open) menu.current?.querySelector<HTMLButtonElement>('button')?.focus();
   }, [open]);
   function choose(action: () => void) {
     trigger.current?.focus();

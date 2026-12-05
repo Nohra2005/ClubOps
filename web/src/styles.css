@@ -442,6 +442,13 @@ kbd {
   border-radius: 12px;
   font-size: 13px;
 }
+/* Bridges the gap under the trigger so the mouse can reach the panel without leaving the menu (F-730). */
+.popover-panel::before {
+  content: '';
+  position: absolute;
+  inset: -17px 0 auto;
+  height: 17px;
+}
 .popover-panel p {
   font-size: 12px;
   margin-top: 5px;
@@ -1686,12 +1693,21 @@ kbd {
 }
 .app-shell details.popover::details-content {
   opacity: 0;
+  translate: 0 -6px;
   transition:
-    opacity 220ms ease,
-    content-visibility 220ms allow-discrete;
+    opacity 180ms ease,
+    translate 180ms ease,
+    content-visibility 180ms allow-discrete;
 }
 .app-shell details.popover[open]::details-content {
   opacity: 1;
+  translate: 0 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell details.popover::details-content {
+    translate: none;
+    transition: none;
+  }
 }
 .reminders-disclosure {
   display: grid;
