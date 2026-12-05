@@ -837,12 +837,12 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evalu
 
 **Open questions / blockers:** No instructor confirmation of the cancellation is linked; no rehearsal, fresh case, shown recovery or fallback is recorded. Christophe's files under `web/` and `docs/demo-script.md` still describe rehearsal, presentation or poster work as ahead; they were not edited.
 
-## 2026-12-05 - Joey G01 cabinet workflow evidence
+## Joey G01 cabinet workflow evidence
 
-**Did** ? Added [five redacted workflow cases](../problem.md), updated G01 and the evidence and rubric records, corrected the current form count to 52 and recorded D-244.
+**Did:** Added [workflow evidence from five selected case records](../problem.md), updated G01 and the evidence and rubric records, corrected the current form count to 52 and recorded D-244.
 
-**State** ? Documentation prepared for PR. G01 remains open.
+**State:** Revised [PR #456](https://github.com/Nohra2005/ClubOps/pull/456) after privacy review. G01 remains open.
 
-**Next** ? Find a dated handover and compare the proposal trail with the OSA email thread and a complete filing-period register.
+**Next:** Find a dated handover and compare the proposal trail with the OSA email thread and a complete filing-period register.
 
-**Open evidence gaps** ? Formal returns, paperwork hours and period-wide frequency are unverified.
+**Open evidence gaps:** Formal returns, paperwork hours and period-wide frequency are unverified.

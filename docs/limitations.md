@@ -308,7 +308,7 @@ These tasks were closed without being done. They needed real people or dates we 
 
 ## Current-workflow evidence (G01)
 
-The [five case records](problem.md) cover one cabinet and provide elapsed dates and follow-up counts. The sample lacks a full filing-period denominator, matching OSA emails, active paperwork time and an officer-handover record. [G01](../TASKS.md#establish-the-comparison) remains open.
+The [five case records](problem.md) cover one cabinet and provide elapsed time and follow-up counts. The sample lacks a full filing-period denominator, matching OSA emails, active paperwork time and an officer-handover record. [G01](../TASKS.md#establish-the-comparison) remains open.
 
 ## Model call traces and cost per successful plan (J-37)
 

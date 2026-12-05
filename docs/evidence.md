@@ -7,7 +7,7 @@ Every claim made on the poster, in the proposal or in the final report, and the 
 |---|---|---|
 | Four cabinet interviews (poster) | Dated, consented interview summaries | Unsupported by the cabinet chat records. Use the [documented workflow cases](problem.md) as the source for officer observations. |
 | All four cabinets had a submission sent back (poster) | Matching submission and return correspondence | Unsupported. [Case records](problem.md#frequency-in-the-supplied-records) flag follow-up or planned follow-up in 4 of 5 selected cases from one cabinet. Formal OSA returns remain unverified. |
-| One event took about 5 hours of paperwork (poster) | Interview note or timed walkthrough | Unsupported. [Case 1](problem.md#case-1--joint-fundraiser-8-october-2026) records 11 calendar days from request to submission. Active paperwork time is unavailable. |
+| One event took about 5 hours of paperwork (poster) | Interview note or timed walkthrough | Unsupported. [Detailed case](problem.md#detailed-case) records 11 calendar days from request to submission. Active paperwork time is unavailable. |
 | "12-hour times where 24-hour is required, and a date that disagreed with its description" (poster) | Redacted draft, plus F-01 / F-02 in the Failure Matrix | F-01 tested; redacted draft needed |
 | "One prompt with no memory missed 31 of 51 required approvals (61%); with the OSA rulebook it missed 0" (poster) | The 20 event requests, labels, prompts and run logs in `eval/` | needed: re-run inside the repo |
 | "Field-by-field audit of the proposal and Expense Form" (poster) | `data/forms/osa_event_proposal_2026_2027.json` (52 fields, each mapped to its source) | proposal form in place; Expense Form planned |
