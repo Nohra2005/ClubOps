@@ -2029,3 +2029,66 @@ def test_the_planner_is_told_to_keep_only_announcing_steps_for_an_event_another_
     flat = " ".join(SYSTEM.split())
     assert "the club does not organize the event" in flat and "tells its members about it" in flat
     assert "record the first one it names" in flat
+
+
+def test_recording_only_the_title_at_the_finish_check_keeps_the_plan_current(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-730 (final eval 5 Dec, E17): the title self-check said "record it with update-event, then finish". The update
+    made the rule check and plan stale, finish and plan-tasks were refused, and the run failed after 3 identical
+    refusals. A title feeds no rule or task, so the checked work moves to the new revision and finish goes through."""
+    untitled = FACTS.model_copy(update={"title": None})
+    titled = EventFacts(title="Night talk for members", quotes={"title": "Title: Night talk for members."})
+    script = Script(
+        step(Tool.ASK_USER, question="What is the event's title?", question_keys=["title"]),
+        step(Tool.UPDATE_EVENT, facts=untitled),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),  # refused once: no title recorded
+        step(Tool.UPDATE_EVENT, facts=titled),
+        step(Tool.FINISH),  # no new rule check or plan needed
+    )
+    p = planner(memory, directory, script, step_limit=10)
+    state = p.answer(p.start(request(), "run-title-kept"), "Title: Night talk for members.")
+    assert state.run.status is RunStatus.DONE and state.spec.title == "Night talk for members"
+    assert state.plan is not None and state.plan.spec_revision == state.spec.revision
+
+
+def test_recording_only_the_sdgs_at_the_finish_check_keeps_the_plan_current(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-730 (final eval 5 Dec, E19): same loop after choosing an SDG for the OSA proposal."""
+    _files_a_proposal(memory)
+    plain = FACTS.model_copy(update={"sdgs": None})
+    chosen = EventFacts(sdgs=["SDG 3: Good Health and Well-Being"], quotes={"sdgs": "Fun run"})
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=plain),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),  # refused once: no SDG chosen
+        step(Tool.UPDATE_EVENT, facts=chosen),
+        step(Tool.FINISH),
+    )
+    state = planner(memory, directory, script, step_limit=10).start(request(), "run-sdgs-kept")
+    assert state.run.status is RunStatus.DONE and state.spec.sdgs == [3]
+
+
+def test_a_fact_that_feeds_the_rules_still_needs_a_new_check_and_the_refusal_names_the_steps(
+    memory: KnowHowStore, directory: Directory
+) -> None:
+    """F-730 (final eval 5 Dec, E06): after a real fact changes, finish is refused, and the refusal now names the way
+    back (check-rules, plan-tasks, finish), so the model is not left retrying finish."""
+    more = EventFacts(has_prizes=True, quotes={"has_prizes": "Fun run"})
+    script = Script(
+        step(Tool.UPDATE_EVENT, facts=FACTS),
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.UPDATE_EVENT, facts=more),
+        step(Tool.FINISH),  # refused: the plan is for the previous details
+        step(Tool.CHECK_RULES),
+        step(Tool.PLAN_TASKS),
+        step(Tool.FINISH),
+    )
+    state = planner(memory, directory, script, step_limit=12).start(request(), "run-fact-stale")
+    assert state.run.status is RunStatus.DONE
+    assert any("check-rules, then plan-tasks, then finish" in n for n in state.notes)
