@@ -62,12 +62,21 @@ ASME starts empty and its president answers the setup interview (D-103) on 18 or
 
 Replaces Freeze 3 as the final planning evaluation: the planner was changed after held-out failures (F-730, D-413, commit `96654d8d`) and no Freeze 3 outputs are published ([limitations](../docs/limitations.md#evaluation)). All 10 events are held out. Made-up data only, so the files are public and every run can be replayed.
 
-Events and key written by an AI assistant (Claude Sonnet 5.5, for Joey) from the public rules, without seeing the planner or its prompts; not yet checked by a person ([what was read](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). Frozen before any paid run. Thresholds and rules are in [`heldout-v4-protocol.md`](heldout-v4-protocol.md). The planner commit and model are recorded at run time.
+Events and key written by an AI assistant (Claude Sonnet 5.5, for Joey) from the public rules, without seeing the planner or its prompts; second-reviewed before merge by another session of the same AI model; **not checked by any person** ([what was read](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). Frozen before any paid run. Thresholds and rules are in [`heldout-v4-protocol.md`](heldout-v4-protocol.md). The planner commit and model are recorded at run time.
 
 | File | Items | Held out | SHA-256 |
 |---|---|---|---|
 | `eval/heldout-v4-events.csv` (public, synthetic; holds the scored key) | 10 events V01-V10, 86 required codes | all | `9f14abee72ee7b8136e31567a8d64dc5a9861b247dd0be0072bc674d656c2312` |
-| `eval/heldout-v4-rationale.md` (the key's rationale and debatable pairs) | 10 events | all | `50813a68a0b9f56895f5b59e3e8ce7373eb8b35300c1e4bf66ef199931b927bf` |
-| `eval/heldout-v4-protocol.md` (pre-registration) | 1 | - | `d055489355df1b3aad494c4ee3372881fbf502c645d8ca5576b4706a59a87f0a` |
+| `eval/heldout-v4-rationale.md` (the key's rationale and debatable pairs) | 10 events | all | `3a76a092804e951106906ac4f841181cc3cda016c47b61be5d8122108ef7977d` |
+| `eval/heldout-v4-protocol.md` (pre-registration) | 1 | - | `2d22281b7871f09b690f5e0c581b56ec87c44d78774bb6e71305fd2feb57ffd4` |
 
 Hashes are of the Git blobs (LF line endings), the same method as Freeze 2: `git cat-file blob HEAD:eval/heldout-v4-events.csv | sha256sum`. **CRLF caveat:** a Windows checkout with `core.autocrlf=true` holds CRLF bytes, so hashing the file on disk gives a different value (for the CSV `3304c029f6996466caf52adbb4f33a27d8957d4059f3e7cbf2256f3bcda830b9`). `eval_plans.py --track` tags the file as on disk (first 16 characters), so on Windows its `events_sha` is `3304c029f6996466`, on Linux `9f14abee72ee7b81`.
+
+### Amendment to Freeze 4 before merge (2026-12-05, no paid run yet)
+
+The AI second label review ([protocol §8](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)) added one debatable pair (V06 `MAJOR`) and recorded itself; it also named the model and clarified the run steps in the protocol. The events file and its key did not change. The table above holds the current hashes.
+
+| File | Hash before the review | Hash after |
+|---|---|---|
+| `eval/heldout-v4-rationale.md` | `50813a68a0b9f56895f5b59e3e8ce7373eb8b35300c1e4bf66ef199931b927bf` | `3a76a092804e951106906ac4f841181cc3cda016c47b61be5d8122108ef7977d` |
+| `eval/heldout-v4-protocol.md` | `d055489355df1b3aad494c4ee3372881fbf502c645d8ca5576b4706a59a87f0a` | `2d22281b7871f09b690f5e0c581b56ec87c44d78774bb6e71305fd2feb57ffd4` |

@@ -158,18 +158,20 @@ claimed fixed until it is merged and deployed.
 
 9. **Small samples, and the new held-out set is synthetic.** Freeze 4 has 10 made-up events, 2 runs per paid
     system, on one model, and no result yet (`eval/heldout-v4-protocol.md`). Its events and labels were written
-    by an AI assistant; no person or OSA has checked the labels, and it scores approval codes only, not
+    by an AI assistant and checked only by a second session of the same AI model; no person or OSA has checked the labels, and it scores approval codes only, not
     deadlines, questions or form answers. Most real data comes from the Running Club; ASME has less. Any
     numbers show direction, not statistical significance, and may not carry over to real events or other clubs.
 10. **Labels come from the clubs, not OSA.** Which approvals each event needs was labelled by club
-    presidents (D-83, eval/README.md). OSA did not review those labels.
+    presidents (D-83, eval/README.md). OSA did not review those labels. Freeze 4's labels are the exception (limitation 9).
 11. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
 12. **The planner changed after held-out failures, so Freeze 3 is not a result.** During the 5 December final
     evaluation, held-out runs failed in a loop at the planner's finish check (F-730). The fix (D-413, commit
     `96654d8d`, PR #432) went in after Freeze 3, and the failed plans were rerun on the changed code. The
-    disclosure of this was removed in PR #433 and is restored here. No Freeze 3 outputs are published, so
+    disclosure of this was removed in PR #433 and is restored here. A second planner change prompted by a held-out
+    event (F-732, PR #435, the rule judge's use of club facts) was also merged after Freeze 3 and reverted the same
+    day (PR #437) because it did not work in a local check. No Freeze 3 outputs are published, so
     Freeze 3 is not used as a result and its events no longer count as unseen. Freeze 4 replaces it
     (`eval/FROZEN.md`, D-242); until it is run, there is no published held-out planning result from either.
 

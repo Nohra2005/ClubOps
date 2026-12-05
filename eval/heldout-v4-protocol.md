@@ -6,7 +6,7 @@ It replaces Freeze 3 ([`final-thresholds.md`](final-thresholds.md)): the planner
 
 ## 1. Claim under test
 
-On 10 new synthetic AUB club events that ClubOps was not tuned on, with the configured model and a $0.05 cap per plan, the planner names the OSA approvals each event needs well enough that an officer can finish the paperwork from its plan after checking what it flags, for a few cents a plan.
+On 10 new synthetic AUB club events that ClubOps was not tuned on, with Claude Haiku 5.5 and a $0.05 cap per plan, the planner names the OSA approvals each event needs well enough that an officer can finish the paperwork from its plan after checking what it flags, for a few cents a plan.
 
 It does not claim: real club events, other universities, other models, vague input, correct deadlines, correct form answers, good questions to the user, or that it never errs.
 
@@ -19,8 +19,8 @@ It does not claim: real club events, other universities, other models, vague inp
 | System | What it is | Model | Runs per event | Cap |
 |---|---|---|---|---|
 | `checklist` | Free keyword baseline in plain code | none | 1 (deterministic) | $0 |
-| `rulebook` | One model call with the AUB rules pasted in (the simpler design) | configured default | 2 | $0.05 per plan, checked after the call |
-| `clubops` | The planning agent | configured default | 2 | $0.05 per plan, enforced in code; 60-step ceiling |
+| `rulebook` | One model call with the AUB rules pasted in (the simpler design) | Claude Haiku 5.5 (D-90) | 2 | $0.05 per plan, checked after the call |
+| `clubops` | The planning agent | Claude Haiku 5.5 (D-90) | 2 | $0.05 per plan, enforced in code; 60-step ceiling |
 
 `plain` is not part of Freeze 4.
 
@@ -28,9 +28,11 @@ It does not claim: real club events, other universities, other models, vague inp
 
 **Not equal, stated:** `clubops` may make many model calls, use tools, keep the rulebook in its memory store and put questions to a simulated user (who, in a full start, only repeats the description). `rulebook` gets one call with the rule text. `checklist` uses no model. Only `clubops` is stopped by code at $0.05; a single `rulebook` call is checked afterwards. The labeller did not read how each system words its prompt, chooses codes or marks an item "not sure": if a system has no way to flag, its "found or flagged" equals its recall and its flag counts are zero, and the report must say so.
 
+**Known harness limit.** During Freeze 3, some plans ended waiting for the user because the full-start simulated user kept repeating the description until the script's answer limit (F-731, PR #434, closed without merging). Freeze 4 runs the harness as it is on `main`. A plan left waiting did not finish: it counts as an error, and the report says how many ended this way.
+
 ## 4. Run procedure
 
-1. **Pin before the first paid call**, in `results/freeze4/run-manifest.md`: `RUN_SHA` (commit of a clean checkout), model name, provider, input and output price per million tokens (both above zero, the provider's published price), reasoning effort, step limit, per-plan cap, prompt versions, date. The model is the configured default (`CLUBOPS_MODEL`) on that day.
+1. **Pin before the first paid call**, in `results/freeze4/run-manifest.md`: `RUN_SHA` (commit of a clean checkout), model name, provider, input and output price per million tokens (both above zero, the provider's published price), reasoning effort, step limit, per-plan cap, prompt versions, date. The model is Claude Haiku 5.5 through OpenRouter (D-90); the manifest records the exact `CLUBOPS_MODEL` ID. A run on another model is a separate cohort, never the primary result. Set `CLUBOPS_BUDGET_USD_PER_PACKET=0.05`, `CLUBOPS_MAX_STEPS_PER_PLAN=60` and `CLUBOPS_REASONING_EFFORT=low` explicitly, so a local `.env` cannot change them.
 2. Check the three hashes in `FROZEN.md`.
 3. Record the output of `git diff 0a33f4c0 RUN_SHA -- src scripts/eval_plans.py scripts/load_rulebook.py data/rulebook uv.lock` (`0a33f4c0` is the `main` commit this freeze branched from). Every difference is listed in the report.
 4. Use a new, empty recordings directory, so nothing earlier can be replayed by mistake: `CLUBOPS_MODEL_MODE=record`, `CLUBOPS_RECORDINGS_DIR=results/freeze4/recordings`, `CLUBOPS_TRACE_PATH=results/freeze4/traces.jsonl`.
@@ -46,7 +48,7 @@ uv run --extra tracking python scripts/eval_plans.py --events eval/heldout-v4-ev
 ```
 
 6. **Budget:** hard cap $2.00 for the whole evaluation, including failed attempts, crashes and reruns. Before each invocation add up the spend so far; if spend + $0.10 would pass $2.00, stop. A cost that could not be read is counted at $0.05. Worst case for `clubops` is 20 × $0.05 = $1.00.
-7. **One attempt per (system, event, run).** A crash, provider error or cap stop is a failed attempt and stays in the primary result. If an infrastructure failure is rerun, the rerun is reported in a separate column and never replaces the first attempt. Runs never reached because of the budget are reported as not run and count as unsuccessful.
+7. **One attempt per (system, event, run).** A crash, provider error or cap stop is a failed attempt and stays in the primary result. If an infrastructure failure is rerun, the rerun is reported in a separate column and never replaces the first attempt. Runs never reached because of the budget are reported as not run and count as unsuccessful. If an invocation dies part way, do not repeat it into the same recordings directory (`record` mode calls the provider again and overwrites). A run that started and left no tracking record is a failed attempt. A rerun uses a new directory under `results/freeze4/` and `--tag cohort=rerun`. Because `--runs 2` repeats both runs, a run that had never started takes its first attempt from the rerun and counts as primary; every other repeated run is reported only in the rerun column.
 8. **Publish everything** under `results/freeze4/`: manifest, tables, per-plan rows (missed, false alarms, flagged, error), cost, calls and seconds exported from the tracking store, recordings and traces (after a secret scan). Anyone can then replay for free with `CLUBOPS_MODEL_MODE=replay` and the same directory, model and `RUN_SHA`. Latency is taken only from the original recorded run.
 
 ## 5. Metrics
@@ -73,7 +75,7 @@ Per system, pooled over its plans (20 for a paid system, 10 for the checklist), 
 
 ## 6. Thresholds
 
-Judged for `clubops`; the same pass or fail is also printed for `rulebook` and `checklist`. The claim in §1 holds only if **all** of T1–T10 pass.
+Judged for `clubops`; the same pass or fail is also printed for `rulebook` and `checklist` (T1–T9; the checklist has 10 plans, so for it T6 reads at least 8 of 10 and T7 0 of 10). The claim in §1 holds only if **all** of T1–T10 pass.
 
 | # | Measure | Threshold | Why this value |
 |---|---|---|---|
@@ -114,9 +116,13 @@ Also seen, beyond that list:
 - Parts of `src/clubops/evaluation/plans.py`, needed for the input format and metrics: its description of the four systems, the scored code list, the event-description and simulated-user code, and the scorer. Not the keyword checklist, the one-call prompts or the code that drives the planner. Line numbers of definition names and a few settings lines of `src/clubops/config.py`.
 - While finding the entries this change edits: the design-log row D-413, the opening of failure-matrix row F-730, the removed limitation about them, a few `docs/limitations.md` entries about how taught club rules reach plans and about the security evaluation, and the G tasks in `TASKS.md`.
 
-Other limits on independence: the labeller is a model from the same provider as the project's configured model family; it knows the Freeze 3 thresholds; no second person has checked the labels. The events are public once this merges, so they stay held out only if nobody working on the planner uses them before the last run.
+Other limits on independence: the labeller is a model from the same provider as the project's configured model family; it knows the Freeze 3 thresholds; no person has checked the labels. The events are public once this merges, so they stay held out only if nobody working on the planner uses them before the last run.
 
-**Format check.** After the events, key and this protocol were committed, `checklist` alone was run once on them to check the file format (output in the pull request). No label, event or threshold was changed after it. The checklist is code with no model; its official Freeze 4 result is still the one from the run in §4.
+**Format check.** After the events, key and this protocol were committed, `checklist` alone was run once on them to check the file format (output in the pull request). No label, event or threshold was changed after it (the second review below changed no label, event or `clubops` threshold either). The checklist is code with no model; its official Freeze 4 result is still the one from the run in §4.
+
+**Second label review (2026-12-05, before merge and before any paid run).** A second AI session, also Claude Sonnet 5.5 and also working for Joey Saade, reviewed the labels. **No human has reviewed them.** It re-derived the codes for V01–V10 from the public rulebook and compared them with the key: no code to add or remove. It added one debatable − pair (V06 `MAJOR`). It also made these protocol clarifications: the model is named, the run settings are explicit, the crash and rerun steps, the harness limit in §3 and how T6 and T7 read for the 10-plan checklist. No event, key entry or `clubops` threshold changed.
+
+Limits of that review: it is the same model as the first labeller, so the two are likely to share mistakes and their agreement does not show the labels are right. It was not blind: it saw the events file, with its key and notes columns, and the checklist totals in the pull request before deriving its labels. It did not open `src/clubops/agent/`, any prompt, recording or planner result. Besides the files listed above it read `eval/d1-labelling-guide.md`, `docs/data-provenance.md`, this protocol and the rationale; from `src/clubops/evaluation/plans.py` the scored code list, the event loading and description, the simulated-user code and the scorer, not the keyword checklist, one-call prompts or planner adapter; `src/clubops/evaluation/tracking.py`, `src/clubops/config.py`, `src/clubops/model/recordings.py` and the call and recording code of `src/clubops/model/client.py`; and, to check the Freeze 3 disclosure, the descriptions or commit messages of PRs #432–#435 and #437 and the related log entries. Of the evaluation systems it ran only the free `checklist`.
 
 ## 9. No tuning
 

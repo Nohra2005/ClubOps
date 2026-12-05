@@ -192,4 +192,4 @@ No entries yet — `capture`'s contract (`CaptureRequest`/`CaptureResult` in `sr
 
 **Next:** have a person check the labels without opening the planner, then run protocol §4 once on one pinned commit and publish everything under `results/freeze4/`.
 
-**Open questions / blockers:** labels are by an AI labeller only. Any label change before the first run needs a dated amendment and new hashes. Do not use V01-V10 for planner work before the run.
+**Open questions / blockers:** labels are by an AI labeller, second-reviewed before merge by another session of the same model (one debatable pair added, V06 `MAJOR`); no person has checked them. Any label change before the first run needs a dated amendment and new hashes. Do not use V01-V10 for planner work before the run.

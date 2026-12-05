@@ -2,7 +2,7 @@
 
 The scored key is the `approvals_real (you fill)` column of [`heldout-v4-events.csv`](heldout-v4-events.csv). This file says why each code is there and which calls are judgment calls. The two files are one key and are frozen together ([`FROZEN.md`](FROZEN.md)).
 
-Written 2026-12-05 by the labeller, an AI assistant (Claude Sonnet 5.5) working for Joey Saade, who had not read the planner or its prompts ([what was read](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). **No person has checked these labels yet, and OSA has not reviewed them.**
+Written 2026-12-05 by the labeller, an AI assistant (Claude Sonnet 5.5) working for Joey Saade, who had not read the planner or its prompts ([what was read](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). A second AI session, the same model, re-derived the labels before merge: no code was added to or removed from the key, and one debatable pair was added (V06 `MAJOR`) ([protocol §8](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). **No person has checked these labels, and OSA has not reviewed them.**
 
 ## Conventions
 
@@ -24,7 +24,7 @@ Written 2026-12-05 by the labeller, an AI assistant (Claude Sonnet 5.5) working 
 | V03 | | |
 | V04 | SAFE | GUEST, EXP, TICK |
 | V05 | | SAFE |
-| V06 | TICK, FILM | EXT, FOOD, SEC |
+| V06 | TICK, FILM | EXT, FOOD, SEC, MAJOR |
 | V07 | FOOD | SAFE, EXT |
 | V08 | | FOOD, ROOM, SEC |
 | V09 | GUEST | SPEAK |
@@ -106,7 +106,7 @@ Debatable −: `SAFE` (road travel and walking on an old site; the rule names "r
 | SAFE | `safety` | Roads, physical activity and about 300 people |
 | FILM (debatable) | `filming` | Hired filming on campus for promotion; the footage promotes next year's run, not this one |
 
-Debatable −: `EXT` (the charity receives money but does not co-organise), `FOOD` (donated water bottles may count as drinks the event serves), `SEC` (public road; no published rule). Not required: `MAJOR` (620 dollars, and a 5K run is not a rally paper), `PRIZE`, `ROOM`.
+Debatable −: `EXT` (the charity receives money but does not co-organise), `FOOD` (donated water bottles may count as drinks the event serves), `SEC` (public road; no published rule), `MAJOR` (the key counts the 620 dollars of shirts and bibs as the club's spending, and a 5K run is not a rally paper; but about 300 fees of 5 dollars are about 1,500 dollars and the rest goes to the charity, so a reader who counts that donation as club spending gets more than 1,000). Not required: `PRIZE`, `ROOM`.
 
 ### V07: science morning for school children
 
