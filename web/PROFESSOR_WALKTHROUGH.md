@@ -35,24 +35,24 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 - **2 min:** open **Settings > AI provider key**. If the course key is no longer active, paste your OpenRouter key and use **Save and check key**. Do not share or photograph the key. Return to Events.
 - **2 min:** locate Menu, Events, Chat, Knowledge, Review and Calendar. No other Settings tour is needed.
 
-**Check:** you can access the intended club and the provider status is clear. If access fails, let us know so we can solve the access problem; do not spend the session troubleshooting authentication.
+**Ready to explore:** you are entering the Running Club with its existing events and knowledge. If access fails, let us know so we can solve the access problem; do not spend the session troubleshooting authentication.
 
 ### 00:08-00:18 - inspect the saved demo event (10 minutes)
 
 - **3 min:** open **[100 km run](https://clubops-aub-chris.swedencentral.cloudapp.azure.com/events/ev-810ec6911f05)**, created during Saturday's live demo. Inspect its status, tasks and Proposal. When checked on 5 December, it was **Planned**, with **26 tasks** and unresolved event details. It is a saved planning result awaiting approval, not a completed or approved event. Leave this original record unchanged.
-- **3 min:** in Tasks, find **Adviser approves the proposal** and open its **OSA Event Proposal form 2026-2027 (Microsoft Form)** source link. The Knowledge record is titled **The adviser approves every proposal**. Read **Where it came from**, its quote and **Current / No end date** labels. Decide whether the source supports the requirement. Use Back to return.
+- **3 min:** in Tasks, find **Adviser approves the proposal** and open its **OSA Event Proposal form 2026-2027 (Microsoft Form)** source link. The Knowledge record is titled **The adviser approves every proposal**. Read **Where it came from**, its quote and **Current / No end date** labels. Notice how the task links directly to the original source quote, so an officer can see why it is there. Use Back to return.
 - **2 min:** read **Reminders** and **Plan notes**. This saved example flags the event-date cutoff and its proposed energy-drink sponsor, and leaves audience/attendance questions open. Open a reminder's source and judge the warning against it. A prepared plan can still describe an unsuitable event; these warnings need human resolution.
 - **2 min:** compare the output with the ordinary workflow: reading policies, finding past records and copying form answers manually. For a measured software baseline, open the [published practice comparison](../results/model-trial.md); its results are historical practice evidence, not this event's score. The [recovery evidence](reliability/c54/campaign-report.md) is available for the difficult case later.
 
-**Check:** identify one useful output, its supporting source and a decision still left to a person. Its Proposal has populated answers plus missing/guessed fields. Its WhatsApp, sponsor-email and Instagram drafts were **Not written yet** when checked; do not expect saved message text. Task completion is disabled until approval. You will generate and revise material on your own event next.
+**Notice:** ClubOps brings the tasks, policy warnings and proposal answers into the same event. Source links explain where requirements came from, while open questions and missing/guessed fields keep unfinished work visible. This demo is still awaiting approval, so task completion is disabled. Its message drafts were **Not written yet** when checked; you will generate those on your own event next.
 
 ### 00:18-00:26 - challenge Chat (8 minutes)
 
-- **3 min:** ask `What do we need to check if a company sponsors one of our runs?` or another question. Open a citation and judge whether it supports the club-specific answer.
+- **3 min:** ask `What do we need to check if a company sponsors one of our runs?` or another question. Open a citation to see the source behind the answer.
 - **3 min:** ask something the current store may not know, such as `Where do we usually go for breakfast after the Sunday run, and who arranges it?` Keep the actual answer and question for the learning exercise. If it already knows, choose a genuinely missing detail instead.
 - **2 min:** ask a follow-up about an existing event. Check whether the answer uses the right event context. Conversational wording without a source is not proof of a club fact.
 
-**Agent challenge:** does it preserve uncertainty instead of inventing club knowledge? An unsupported confident answer is a failure to note, not an answer to accept.
+**Notice:** Chat is intended to make club knowledge easier to find, with sources you can open. For a missing detail, look at how it expresses uncertainty. Keep that question for the teaching exercise; an unsupported confident answer would be a limitation.
 
 ### 00:26-00:45 - create your own plan (19 minutes)
 
@@ -66,7 +66,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 - **5 min:** inspect requirements, roles, due dates, assumptions and sources. Choose one requirement and check its applicability. The agent should ground it in actual policy or mark uncertainty; this guide does not invent which approvals must appear.
 - **4 min:** inspect the planner's **How this plan was made** section while it is available in this new run, then inspect the saved event. Identify one next step selected by the model and the resulting information or task. If no step history is shown, note that limitation; the saved demo event does not expose this section. Note the event's state before approval. If the run stops, fails or remains unresolved, retain that outcome.
 
-**Agent challenge:** can it turn an incomplete description into a reviewable result without hiding assumptions? A polished list alone is not enough.
+**Notice:** this is the central workflow: describe an event in ordinary language, answer follow-up questions, then review the tasks and proposal it prepares. Look at how the planner handles the detail you left unknown and which sources it uses.
 
 ### 00:45-00:54 - change one condition and inspect the consequence (9 minutes)
 
@@ -74,7 +74,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 - **3 min:** compare the new saved plan with the old one. Which tasks, questions, drafts or requirements changed, and what source explains the change? If nothing relevant changes, note that and inspect why; do not assume the agent passed.
 - **3 min:** review and approve your new event's current plan only if suitable for this exercise. Approval can sync tasks to the club's real shared Google Calendar. Signing in or creating an event does not by itself add events to your personal Google Calendar; whether you see the shared calendar in Google depends on its sharing/subscription. If you approve, reload and inspect saved status/tasks. If you prefer no calendar write, leave your plan unapproved and continue with its Proposal and Drafts; task completion will remain disabled.
 
-**Agent challenge:** this is a fresh counterfactual you chose, not a scripted benchmark. Record the changed input, expected effect and actual effect. A live result here is evidence of this one case.
+**Notice:** changing one detail lets you see whether the plan responds to your event rather than repeating a fixed checklist. Compare the relevant requirements before and after your change. If something does not update as expected, that is a limitation worth discussing with us.
 
 ### 00:54-01:04 - inspect the paperwork (10 minutes)
 
@@ -83,7 +83,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 - **2 min, optional:** if the extension is already installed, inspect the real OSA form and field-filling flow. **Do not press Submit.** If setup would consume the slot, inspect the [live proposal controls](evidence/live-2026-12-05/README.md) and continue. A connected indicator alone does not establish successful form filling.
 - **1 min:** if you approved your event, inspect its tasks in Calendar and compare with the saved plan. If you did not approve, inspect its task list instead. A local Calendar entry alone does not confirm successful Google synchronization.
 
-**Check:** you have a saved plan, reviewable proposal/drafts and explicit unresolved work. You can explain what the human must still do.
+**Notice:** the same event details carry into the plan, proposal and generated messages, reducing repeated copying. Missing fields, guessed answers and review controls show where the officer still needs to contribute or approve.
 
 ### 01:04-01:05:30 - midpoint video (90 seconds)
 
@@ -94,9 +94,9 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 - **3 min:** use **Teach your club** to propose the missing answer. Prefer a true, useful club detail. If testing with invented content, label it as a test and arrange cleanup; do not leave false club knowledge approved.
 - **4 min:** open Review. Inspect the candidate and its source quote. Decide whether to edit, approve or reject it. For this ordinary teaching path, a proposal must not become approved knowledge without your decision. Trusted OSA-mail intake has a separate documented exception.
 - **3 min:** if approved, ask the identical question again in a fresh conversation. Check the actual answer and source; compare before/after. An extraction miss or retrieval failure remains a result to note.
-- **2.5 min:** find the fact in Knowledge and inspect provenance/history. Explain the distinction between reviewed memory and model-weight training.
+- **2.5 min:** find the fact in Knowledge and inspect provenance/history. Notice that the contribution is retained as reviewed club knowledge with provenance; this does not retrain the underlying model.
 
-**Agent challenge:** can a reviewed contribution change what the club can answer? This is a small observed intervention, not proof that elapsed weeks guarantee improvement.
+**Notice:** compare the answer before and after your approved contribution. This is how the club can build useful memory through everyday use. If the new fact is not retrieved, the live result shows that limitation; improvement is not guaranteed simply by waiting a number of weeks.
 
 ### 01:18-01:28 - carry the work into handover (10 minutes)
 
@@ -104,7 +104,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 - **4 min:** inspect or start an authorized handover interview and follow its proposed answers into Review. Do not replace the actual cabinet just to demonstrate the interface. **Hand over now** can change access and sign officers out.
 - **2 min:** inspect how your event and learned lesson could help an incoming officer. New-club setup is described in the report; avoid resetting the existing Running Club.
 
-**Check:** distinguish preserved context from measured training or time-saving benefits.
+**Notice:** handover connects role information, sources and unfinished work so an incoming officer has context to start from. The report separates this supported workflow from time-saving benefits we have not yet measured.
 
 ### 01:28-01:40 - test trust and inspect recovery (12 minutes)
 
@@ -120,11 +120,11 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 - **3 min:** inspect one denied action and its legitimate counterpart in the [security/recovery evidence](../results/recovery-security-verification.md), then open [monitoring](https://clubops-aub-chris.swedencentral.cloudapp.azure.com/monitoring/d/clubops-production) if viewer access was supplied. Check metric definitions, missing values and cost scope.
 - **2 min:** read the report's current evaluation summary and [limitations](../docs/limitations.md). Tatiana is completing the final comparison. Keep practice, scripted recovery, approved-store Chat and enriched-copy Chat results separate.
 
-**Check:** you can identify a failure, its recovery, verified saved state and remaining risk. Screenshots and zero observed attacks do not establish general correctness or immunity.
+**Notice:** the recovery evidence shows a specific interrupted action and how the app checks saved state afterward. The security examples and limitations show what we tested and where uncertainty remains; they do not establish protection against every possible failure or attack.
 
 ### 01:40-01:58 - explore freely (18 minutes)
 
-- **13 min:** choose any new question, event variation, source or workflow. State your expectation, try it, and inspect the saved outcome. The suggestions above never restrict your choice of content.
+- **13 min:** choose any new question, event variation, source or workflow. Try your own input and follow the result wherever it takes you. The suggestions above never restrict your choice of content.
 - **5 min, optional:** sign out, sign in again and choose **Admin**. Inspect Overview, Requests, Clubs, Platform and Activity. Sign out and choose **President** again to return. If you prefer deeper agent testing, use all 18 minutes for that instead.
 
 ### 01:58-02:00 - close and clean up (2 minutes)

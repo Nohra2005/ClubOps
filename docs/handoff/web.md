@@ -1829,3 +1829,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** No production changes, approvals, draft generation, provider calls or form submissions. This checks visible content and navigation, not original-demo integrity, Google delivery or future AI outputs. No product behavior/failure mode changed. Documentation follow-up reuses the previously passing full source baseline; formatting, task/log checks and whitespace are checked on this head.
 
 **Next:** Publish the three video links and integrate Tatiana's verified final evaluation before submission. PR #449 remains the unmerged submission-package PR.
+
+## 2026-12-05 - Christophe (C-30 guided observation wording)
+
+**Did:** Rewrote walkthrough Check/Agent challenge callouts as Notice cues explaining what to look at and why it helps. Removed requests for Dr. Mohanna to explain concepts, identify outputs or record expected/actual results. Kept hands-on exploration and honest descriptions of incomplete outcomes. Timing and verified demo route are unchanged.
+
+**Validation:** Markdown formatting, task validation and whitespace checks pass. Documentation wording only; no product behavior or failure mode changed.
