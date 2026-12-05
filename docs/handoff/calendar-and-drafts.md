@@ -765,6 +765,18 @@ Added the unassigned G01–G12 checklist to TASKS.md for review. The first evaluat
 
 **Open questions / blockers:** Verify the original run configuration, earlier-event memory, exact 25-rule baseline and full attempt ledger. Preserve the frozen failures and identify post-fix reruns by revision.
 
+## 2026-12-05 - Joey G07 recovery and security evidence
+
+**Did:** Verified the published recovery receipts, revision pairs and security denominators. Linked them in the [assessment](../../results/recovery-security-verification.md) and completed the G07 row.
+
+**State:** Rebuilt the 491-attempt summary in memory and ran four focused API regressions. Documentation ready for review.
+
+**Next:** Carry the operating conditions and incomplete-run counts into the G10 report.
+
+**Open questions / blockers:** Private security traces and live recovery cost were outside this verification.
+
+**Integration:** Synced PR #442 with main after #441, retaining the G02 no-go and G08 completion.
+
 ## 2026-12-05 - Joey: G01 partial, current workflow (t3/document-officer-workflow)
 
 **Did:** Recorded under [G01](../../TASKS.md#establish-the-comparison), from published files only, the unobserved workflow, the form's history and current split, counts from club records with their denominators, closure prerequisites and unsupported claims, plus D-231. After review, dropped the separate page and every edit to docs outside the shared logs. Docs only; no private file opened, nobody contacted, no paid run.
