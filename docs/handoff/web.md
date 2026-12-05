@@ -1898,3 +1898,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Added five limitations to HOW_IT_WORKS.md: planner latency and the intended manual-work tradeoff, club learning/adaptation period, incomplete/stale sources, external-service dependence and limited long-term validation. No measured speed advantage or guaranteed learning timeline claimed.
 
 **Validation:** Markdown formatting and whitespace checked. Documentation-only; no product change or new failure mode. Concurrent edits in other files and existing Q&A/log edits are left unstaged.
+
+## 2026-12-05 - Christophe (C-30 README hosted-review focus)
+
+**Did:** Removed the Run locally section from the root README at Christophe's request. Hosted review links and separate reproducibility/check documentation remain.
+
+**Validation:** README formatting and whitespace checked. Wording-only change; unrelated working-tree edits left unstaged.

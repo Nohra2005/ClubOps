@@ -43,18 +43,6 @@ The current final protocol is Freeze 4: ten public synthetic held-out events, wi
 
 The app prepares OSA answers; official approval and external form submission remain the person's responsibility. Follow the walkthrough's instructions before changing the real club cabinet. Google Testing-mode access and connection expiry can require operator assistance.
 
-## Run locally
-
-Requires Docker with Compose 2.24+:
-
-```sh
-docker compose up --build
-```
-
-Open **http://127.0.0.1:8080/login**, choose **Sign in locally** and use the documented synthetic `president@example.com` account. This local development target runs the API and SQLite on loopback and keeps its data/session key in a named volume. `docker compose down` stops it while retaining the volume.
-
-Local sign-in and reading screens need no provider key. **A new model-generated plan needs a matching replay recording or explicit live-provider configuration.** See [deployment/setup](web/DEPLOYMENT.md), [web setup](web/README.md) and the [public replay receipt](results/g09-public-reproduction.md). Copy `.env.example` to ignored `.env` only when configuring it; never commit credentials or private club records.
-
 ## Reproduce without a key
 
 Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.11+ if needed) and GNU Make. None of this needs an
