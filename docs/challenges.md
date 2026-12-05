@@ -225,3 +225,7 @@ AUB sign-in belongs to the user's Microsoft browser session; ClubOps must not co
 ### C-77 Planner dates in free text
 
 An event description can mention past dates as background or list several options. The web guard handles clear submitted starts and compares them with Beirut wall time, including around midnight when the browser can report a different calendar date. Final enforcement needs the date the planner resolves and a fresh clock check before saving. Tatiana owns that follow-up in #425.
+
+### C-78 Section controls across viewport sizes
+
+Labels, counts and responsive wrapping can change the size or position of a selected section. The shared control measures the selected button after layout and on resize so the pill follows both rows and columns. Browser checks cover the grouped Tasks label and count, keyboard selection, history navigation, phone layouts and reduced motion.

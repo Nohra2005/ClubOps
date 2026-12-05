@@ -85,7 +85,10 @@ function Connection({ service }: { service: GoogleService }) {
               {status.source === 'host' ? ' \u2014 configured on the host' : ''}
             </p>
             {service === 'calendar' && Number(status.access_changes_waiting) > 0 && (
-              <p>{status.access_changes_waiting} cabinet access change(s) waiting.</p>
+              <p>
+                {status.access_changes_waiting} cabinet access{' '}
+                {status.access_changes_waiting === 1 ? 'change' : 'changes'} waiting.
+              </p>
             )}
             {status.renew_by && (
               <p className="inline-note">

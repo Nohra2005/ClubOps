@@ -70,7 +70,7 @@ test('new-club setup is skippable and leaves learned facts unapproved', async ({
   await expect(
     page.getByRole('heading', { name: 'Your club interview is complete.' }),
   ).toBeVisible();
-  await expect(page.getByText('none were approved here.', { exact: false })).toBeVisible();
+  await expect(page.getByText('waiting in Review for approval', { exact: false })).toBeVisible();
   const workspace = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('clubops.demo.workspace.v1.asme')!),
   );

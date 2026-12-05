@@ -19,6 +19,14 @@ C-63 CI follow-up: demo approvals use member IDs, while legacy demo names resolv
 
 Other audit polish: unavailable historical approver names have an honest fallback; notes explain how to answer; repeated events include dates in handover lists; hidden draft visibility survives reload; completed detail step shows a check; cancelled events have their own group; document upload instructions and Social Media naming agree. Tasks cannot be completed before current-plan approval (409 at the API).
 
+### C-78 Interface regressions (number allocation pending #298/#321)
+
+| Failure | Response | Regression evidence | Status |
+|---|---|---|---|
+| Event sections bunch at the left, the Tasks label and count are off-centre, and selected backgrounds jump between sections | Equal-width controls centre each label and count. A shared pill follows the selection, including keyboard activation and history navigation. Reduced-motion mode switches without scrolling the pill. | `web/e2e/contracts.spec.ts`, `web/e2e/knowledge-motion.spec.ts` | covered |
+| The Calendar connection card touches the month toolbar and Today button | Use one vertical layout gap above the toolbar in both the connected and waiting states. | `web/e2e/google-connections.spec.ts` | covered |
+| Knowledge search disappears on narrow phones, and clicking the magnifier on desktop does not submit the query | Phone search opens with focus and returns it on Escape. The visible submit button opens the Knowledge results. | `web/e2e/shell.spec.ts` | covered |
+
 ## Numbered failure records
 
 | ID | Failure | Category | Detected by | System response | Test | Status |

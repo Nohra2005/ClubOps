@@ -9,13 +9,7 @@ import { DevSignIn } from '../components/DevSignIn';
 /** Public route: it must remain reachable when /me is unauthorized or the server is down. */
 export default function Login() {
   const [requestingClub, setRequestingClub] = useState(false);
-  const [message, setMessage] = useState('');
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
-  function google() {
-    setMessage(
-      'Google sign-in will open when your club server is connected. You can explore the sample workspace below.',
-    );
-  }
   return (
     <main className="login-page">
       <div className="login-art">
@@ -27,8 +21,12 @@ export default function Login() {
         </Link>
       </div>
       <div className="login-form">
-        <h1>Sign in</h1>
-        <p>Use the Google account on your club's cabinet list.</p>
+        <h1>{apiMode === 'demo' ? 'ClubOps demo' : 'Sign in'}</h1>
+        <p>
+          {apiMode === 'demo'
+            ? 'Explore a sample club workspace without a Google account.'
+            : "Use the Google account on your club's cabinet list."}
+        </p>
         {apiMode === 'http' ? (
           import.meta.env.VITE_DEV_LOGIN === '1' ? (
             <DevSignIn />
@@ -40,9 +38,9 @@ export default function Login() {
             </p>
           )
         ) : (
-          <button className="button google-button" onClick={google}>
-            <span className="google-g">G</span> Continue with Google
-          </button>
+          <a className="button primary" href="/events">
+            Explore the demo <ArrowRight size={16} aria-hidden="true" />
+          </a>
         )}
         {apiMode === 'http' && clientId && (
           <ClubRequest clientId={clientId} onOpenChange={setRequestingClub} />
@@ -50,20 +48,6 @@ export default function Login() {
         <small>
           <Link to="/privacy">Privacy policy</Link>
         </small>
-        {message && (
-          <p role="status" className="inline-note">
-            {message}
-          </p>
-        )}
-        {apiMode === 'demo' && (
-          <>
-            <div className="divider-label">or take a look around</div>
-            <button className="button primary" onClick={() => window.location.assign('/events')}>
-              Explore the demo <ArrowRight size={16} />
-            </button>
-            <small>Sample accounts and fictional records. No Google account is connected.</small>
-          </>
-        )}
       </div>
     </main>
   );

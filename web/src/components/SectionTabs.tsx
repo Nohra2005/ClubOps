@@ -1,14 +1,14 @@
 import { useLayoutEffect, useRef } from 'react';
-import './knowledge-motion.css';
+import './section-tabs.css';
 
-export default function KnowledgeTabs<T extends string>({
+export default function SectionTabs<T extends string>({
   value,
   options,
   onChange,
   label,
 }: {
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; count?: number }[];
   onChange: (value: T) => void;
   label: string;
 }) {
@@ -31,19 +31,21 @@ export default function KnowledgeTabs<T extends string>({
     return () => observer.disconnect();
   }, [value, options]);
   return (
-    <div ref={root} className="filter-tabs knowledge-tabs" role="group" aria-label={label}>
-      <div className="knowledge-tab-pill" aria-hidden="true" />
+    <div ref={root} className="section-tabs" role="group" aria-label={label}>
+      {options.some((option) => option.value === value) && (
+        <div className="section-tab-pill" aria-hidden="true" />
+      )}
       {options.map((option) => (
         <button
           type="button"
           key={option.value}
           aria-pressed={value === option.value}
-          className={value === option.value ? 'selected' : ''}
           onClick={() => {
             if (value !== option.value) onChange(option.value);
           }}
         >
           {option.label}
+          {option.count !== undefined && <span>{option.count}</span>}
         </button>
       ))}
     </div>

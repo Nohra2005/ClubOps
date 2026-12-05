@@ -375,7 +375,7 @@ function ReviewItem({
                 Keep both
               </button>
               <button
-                className="text-button muted"
+                className="button small"
                 disabled={action.pending}
                 onClick={() => setDialog('reject')}
               >
@@ -452,7 +452,7 @@ function ReviewItem({
                 Edit then approve
               </button>
               <button
-                className="text-button muted"
+                className="button small danger"
                 disabled={action.pending}
                 onClick={() => setDialog('reject')}
               >
@@ -578,22 +578,14 @@ export default function Review() {
   }
   return (
     <>
-      <PageHeading
-        title="Review"
-        action={
-          <span className="review-total">
-            <CheckCheck size={16} />
-            {review.value?.length ?? '…'} waiting
-          </span>
-        }
-      />
+      <PageHeading title="Review" />
       <CardLifecyclePreview />
       <ErrorNotice message={batch.error} />
       <Resource loading={review.loading} error={review.error} retry={review.reload}>
         {cards.length === 0 ? (
           <EmptyState
             title="Nothing to review."
-            description="You're all caught up. New lessons and proposed changes will appear here."
+            description="New lessons and proposed changes will appear here."
           />
         ) : (
           <section className="review-group">
@@ -606,7 +598,7 @@ export default function Review() {
               </h2>
               {canEdit && cards.some(batchEligible) && (
                 <button
-                  className="text-button"
+                  className="button"
                   disabled={batch.pending}
                   onClick={() => setConfirmAll(true)}
                 >

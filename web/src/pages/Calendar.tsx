@@ -104,8 +104,10 @@ export default function Calendar() {
           ))
         }
       />
-      <GoogleConnectionPanel service="calendar" />
-      {api.mode === 'http' && me.role !== 'adviser' && <SyncWaiting />}
+      <div className="calendar-connections">
+        <GoogleConnectionPanel service="calendar" />
+        {api.mode === 'http' && me.role !== 'adviser' && <SyncWaiting />}
+      </div>
       <div className="calendar-toolbar">
         <div className="month-switch">
           <button className="icon-button" aria-label="Previous month" onClick={() => move(-1)}>

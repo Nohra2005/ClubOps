@@ -18,9 +18,9 @@ test('new-club setup resumes saved progress, completes with skips and leaves Rev
   await page.goto('/events');
   await expect(page).toHaveURL(/\/setup$/);
   await page.getByRole('button', { name: 'Start or resume club setup' }).click();
-  await expect(page.getByText('1 of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('Question 1 of 10', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Skip this question', exact: true }).click();
-  await expect(page.getByText('2 of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('Question 2 of 10', { exact: true })).toBeVisible();
   const secondQuestion = await page.locator('.setup-question h2').innerText();
 
   await page.getByRole('button', { name: /Stop for now/ }).click();
@@ -33,11 +33,11 @@ test('new-club setup resumes saved progress, completes with skips and leaves Rev
   expect(denied.status()).toBe(403);
   await page.goto('/setup');
   await page.getByRole('button', { name: 'Start or resume club setup' }).click();
-  await expect(page.getByText('2 of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('Question 2 of 10', { exact: true })).toBeVisible();
   await expect(page.locator('.setup-question h2')).toHaveText(secondQuestion);
 
   for (let index = 2; index <= 10; index++) {
-    await expect(page.getByText(`${index} of 10`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Question ${index} of 10`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Skip this question', exact: true }).click();
   }
   await expect(

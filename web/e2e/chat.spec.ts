@@ -86,16 +86,29 @@ test('a greeting gets a plain reply and conversations can be saved, reopened and
   await expect(page.getByRole('heading', { name: /^How can I help/ })).toBeVisible();
 });
 
-test('the + menu returns focus on Escape and a failed upload asks for the file again', async ({
+test('the + menu supports keyboard navigation and a failed upload asks for the file again', async ({
   page,
 }) => {
   await page.goto('/chat');
   const add = page.getByRole('button', { name: 'Add a document' });
-  await add.click();
+  await add.focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('menu')).toBeVisible();
+  const upload = page.getByRole('menuitem', { name: /^Upload a document/ });
+  const paste = page.getByRole('menuitem', { name: /^Paste text/ });
+  await expect(upload).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(paste).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(upload).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(add).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(upload).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ask', exact: true })).toBeFocused();
   await page.getByLabel('Ask your club', { exact: true }).fill('Typed question stays unsent');
   await page.getByLabel('Upload source document').setInputFiles({
     name: 'synthetic-image.png',

@@ -1,8 +1,9 @@
+import SectionTabs from '../components/SectionTabs';
 import FactValidity, { FactEndDateWarning } from '../knowledge/FactValidity';
 import DocumentActions from '../components/DocumentActions';
 import { Linkified } from '../components/Linkified';
 import { useLayoutEffect, useRef, useState } from 'react';
-import KnowledgeTabs from '../knowledge/KnowledgeTabs';
+import '../knowledge/knowledge-motion.css';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
@@ -57,7 +58,7 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
   const fileUrl = item.tab === 'documents' && item.download_url ? originalUrl(item.item_id) : null;
   return (
     <article className="knowledge-row">
-      <span className={`knowledge-icon knowledge-${item.tab}`}>
+      <span className={`knowledge-icon knowledge-${item.tab}`} aria-hidden="true">
         {item.tab === 'rules' ? (
           <ShieldCheck size={18} />
         ) : item.tab === 'documents' ? (
@@ -67,15 +68,17 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
         )}
       </span>
       <div className="knowledge-main">
-        {fileUrl ? (
-          <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-            <h3>{item.title}</h3>
-          </a>
-        ) : (
-          <Link to={`/knowledge/${encodeURIComponent(item.item_id)}`}>
-            <h3>{item.title}</h3>
-          </Link>
-        )}
+        <h3>
+          {fileUrl ? (
+            <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+              {item.title} <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          ) : (
+            <Link to={`/knowledge/${encodeURIComponent(item.item_id)}`}>
+              {item.title} <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          )}
+        </h3>
         <p>
           <Linkified text={item.statement} />
         </p>
@@ -112,12 +115,6 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
           <p className="contact-line">
             Uploaded {formatDate(item.uploaded_at)}
             {item.uploaded_by && <> by {item.uploaded_by}</>}
-            {fileUrl && (
-              <>
-                {' · '}
-                <Link to={`/knowledge/${encodeURIComponent(item.item_id)}`}>Details</Link>
-              </>
-            )}
           </p>
         )}
         {item.tab === 'documents' && item.learned && item.learned.length > 0 && (
@@ -142,9 +139,9 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
             {item.sources.slice(0, 1).map((source) => (
               <SourceChip key={source.item_id} source={source} />
             ))}
-            <span className="source-note">
-              {item.sources.length} {item.sources.length === 1 ? 'source' : 'sources'}
-            </span>
+            {item.sources.length > 1 && (
+              <span className="source-note">{item.sources.length} sources</span>
+            )}
           </div>
         )}
       </div>
@@ -162,26 +159,12 @@ function KnowledgeRow({ item }: { item: KnowledgeItem }) {
         <span>Checked {formatDate(item.last_checked)}</span>
         <FactValidity validTo={item.valid_to} text={item.statement} showWarning={false} />
         {item.year && <small>{item.year}</small>}
+        {fileUrl && (
+          <Link className="button small" to={`/knowledge/${encodeURIComponent(item.item_id)}`}>
+            Details
+          </Link>
+        )}
       </div>
-      {fileUrl ? (
-        <a
-          className="icon-button knowledge-open"
-          aria-label={`Open ${item.title}`}
-          href={fileUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <ArrowUpRight size={16} />
-        </a>
-      ) : (
-        <Link
-          className="icon-button knowledge-open"
-          aria-label={`Open ${item.title}`}
-          to={`/knowledge/${encodeURIComponent(item.item_id)}`}
-        >
-          <ArrowUpRight size={16} />
-        </Link>
-      )}
     </article>
   );
 }
@@ -215,12 +198,12 @@ export default function Knowledge() {
         title="Knowledge"
         action={
           <div className="compact-actions">
-            <Link to="/handover" className="text-button">
+            <Link to="/handover" className="button">
               Role references
             </Link>
             {isPresident && (
               <Link to="/chat" className="button">
-                <Upload size={14} /> Upload a document
+                <Upload size={14} /> Upload through Chat
               </Link>
             )}
           </div>
@@ -247,9 +230,8 @@ export default function Knowledge() {
           />
           <button className="button small">Search</button>
         </form>
-        <span>Plain search. No AI call.</span>
       </div>
-      <KnowledgeTabs
+      <SectionTabs
         value={tab}
         label="Knowledge categories"
         onChange={(tab) => setParams({ tab, ...(query ? { q: query } : {}) })}
@@ -257,7 +239,7 @@ export default function Knowledge() {
       />
       {api.mode === 'http' && (
         <>
-          <KnowledgeTabs
+          <SectionTabs
             label="Knowledge lifetime"
             value={lifetime}
             onChange={setLifetime}
@@ -316,7 +298,7 @@ export default function Knowledge() {
                     : query
                       ? 'Try another phrase, or ask the cabinet who has the source.'
                       : tab === 'documents'
-                        ? 'No original files are recorded here yet. Existing rule citations may come from imported text. Upload an original in Settings to keep a copy.'
+                        ? 'Upload a document through Chat to keep the original here.'
                         : 'Approved knowledge will appear here as your club learns.'
                 }
                 action={
@@ -508,7 +490,7 @@ export function KnowledgeFact() {
                   )}
                   {item.status !== 'retired' &&
                     (item.scope !== 'aub' || isPresident || item.auto) && (
-                      <button className="text-button muted" onClick={() => setRetiring(true)}>
+                      <button className="button danger" onClick={() => setRetiring(true)}>
                         Retire
                       </button>
                     )}
@@ -535,7 +517,7 @@ export function KnowledgeFact() {
                 {item.used_in.length ? (
                   item.used_in.map((event) => (
                     <Link
-                      className="text-button"
+                      className="button small"
                       key={event.event_id}
                       to={`/events/${event.event_id}`}
                     >
