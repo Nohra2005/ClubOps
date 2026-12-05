@@ -196,6 +196,7 @@ class ModelClient:
                 cost_usd=call.usage.cost_usd,
                 retries=call.retries,
                 replayed=call.usage.replayed,
+                run_id=trace.current_run(),
             )
             trace.write(self.settings.trace_path, meta, Status.OK if error is None else Status.FAILED, error)
         except Exception as err:  # the error's type only: its message could quote a value
