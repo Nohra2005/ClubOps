@@ -30,6 +30,10 @@ answers (yes / partly / no, and whether the cited facts support the answer); cod
 4. The first live run failed on a cut-off answer (answer limit too small, F-319); one failed question no longer stops a
    run (F-320). A phone number the model only saw as a placeholder is filled back from the cited fact (F-321).
 
+## Baseline: plain Haiku with no memory (5 Dec 2026)
+
+The same frozen question file was used (amended Freeze 1, hash checked). There were 40 questions: Q14 was removed by the amendment and Q18 excluded as above. Plain Haiku 5.5 got one call per question with no club facts and was allowed to answer "not sure". Cost $0.0028. Of 29 known-answer questions: 0 correct, 2 partly, 1 wrong, 26 "not sure". Of 11 unknown questions: 10 "not sure", 1 invented. These marks were filled by Claude Opus 5.5 (model-judged). Details: [secondary-evals-2026-12-05.md](secondary-evals-2026-12-05.md).
+
 ## Known limits
 
 - One run, one marker (the president), one model. The marker is also the author of the 35 stated facts.
