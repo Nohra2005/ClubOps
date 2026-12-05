@@ -1835,3 +1835,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Rewrote walkthrough Check/Agent challenge callouts as Notice cues explaining what to look at and why it helps. Removed requests for Dr. Mohanna to explain concepts, identify outputs or record expected/actual results. Kept hands-on exploration and honest descriptions of incomplete outcomes. Timing and verified demo route are unchanged.
 
 **Validation:** Markdown formatting, task validation and whitespace checks pass. Documentation wording only; no product behavior or failure mode changed.
+
+## 2026-12-05 - Christophe (C-30 caption rewrite and handover boundary)
+
+**Did:** Added explicit Instagram generation and Rewrite prompt for emojis/hashtags with unchanged event facts. Checked DraftCard controls and handover frontend flows. Replaced ambiguous handover exercise with own-officer interview preparation/capture and a firm stop before invitations, acceptance, leaving, role transfer or cabinet replacement. Linked local turnover tests as fixture-based evidence, without claiming they were run in this follow-up.
+
+**Validation:** Documentation-only; formatting, task and whitespace checks pass. No new production actions, AI calls or access changes. The live walkthrough keeps the reviewer's President role.

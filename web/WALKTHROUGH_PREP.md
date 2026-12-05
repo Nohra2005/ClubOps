@@ -16,6 +16,10 @@ Task C-53 / C-30 submission follow-up. The professor-facing [walkthrough](PROFES
 
 The team's 10-minute course presentation is **completed**; it is not part of this submission walkthrough. The word-for-word narration and shot directions for the three submission videos are in [checkpoint-video-scripts.md](demo/checkpoint-video-scripts.md).
 
+## Handover review boundary
+
+Dr. Mohanna keeps President access throughout. The walkthrough covers role references and his own interview preparation/answers, with explicit stops before invitations, acceptance, leaving or cabinet replacement. Do not prepare a successor invitation for his account. The real succession/access change is not part of his live route.
+
 ## Additional screenshots worth collecting
 
 The current live gallery covers source provenance, Review, proposals, tasks and key setup. Two additional images would add value: the President/Admin sign-in chooser and the Admin overview. Capture them from a legitimately authenticated dual-role session and label the account/mode appropriately. Do not imitate Dr. Mohanna, forge the chooser response, or publish personal/admin records. The chooser itself is implemented in `web/src/components/RoleChoice.tsx`, invoked by the Google sign-in callback through `signInAndLand`. A screenshot of those screens has not yet been captured in the production evidence set.

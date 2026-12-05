@@ -79,7 +79,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 ### 00:54-01:04 - inspect the paperwork (10 minutes)
 
 - **4 min:** open Proposal. Compare an answer from event details, an answer needing human checking and an unresolved field. Copy one saved answer into a scratch editor and check its content without submitting anything.
-- **3 min:** on your new event, open **Drafts** and choose **Write draft** for the WhatsApp announcement or Instagram caption if it says **Not written yet**. This is an AI-powered action. Inspect the resulting text if generation succeeds; check whether it agrees with the revised event. Edit or discard unsuitable text; do not send it to real recipients as part of this exercise. If generation fails, keep the actual outcome rather than expecting a prepared message.
+- **3 min:** on your new event, open **Drafts ? Instagram caption** and choose **Write draft** if it is not written yet. Read the first version, then choose **Rewrite**. In **What should change?**, try: `Make this more energetic, add a few running emojis and 3?5 relevant hashtags. Keep the date, time, location and other event facts unchanged. Do not invent a confirmed cafe or sponsor.` Click **Rewrite** and compare the wording and event facts. You can change the request freely. These buttons use AI; nothing is posted to Instagram. If generation fails, continue with the actual outcome visible.
 - **2 min, optional:** if the extension is already installed, inspect the real OSA form and field-filling flow. **Do not press Submit.** If setup would consume the slot, inspect the [live proposal controls](evidence/live-2026-12-05/README.md) and continue. A connected indicator alone does not establish successful form filling.
 - **1 min:** if you approved your event, inspect its tasks in Calendar and compare with the saved plan. If you did not approve, inspect its task list instead. A local Calendar entry alone does not confirm successful Google synchronization.
 
@@ -100,11 +100,11 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 ### 01:18-01:28 - carry the work into handover (10 minutes)
 
-- **4 min:** open role references/Handover; inspect a source, an unresolved gap and unfinished work associated with a role.
-- **4 min:** inspect or start an authorized handover interview and follow its proposed answers into Review. Do not replace the actual cabinet just to demonstrate the interface. **Hand over now** can change access and sign officers out.
-- **2 min:** inspect how your event and learned lesson could help an incoming officer. New-club setup is described in the report; avoid resetting the existing Running Club.
+- **4 min:** open **Cabinet turnover** and the **Role reference** for President. Browse approved knowledge and its source links; use **Download text** if you want a copy. Look at the unfinished work and open questions shown, if any. If the reference is sparse, that reflects the club's current stored knowledge.
+- **4 min:** inspect an existing interview for your own officer entry, or use **Start handover** on your own entry if available. Read the questions and their explanations. This prepares the knowledge-transfer interview; it is separate from transferring the role. You may answer a question with a genuine club detail and use **Send answers**, then inspect the resulting candidate in Review. If you have no genuine answer, leave it unanswered; do not invent one for the demonstration. Do not start or answer another officer's interview.
+- **2 min:** return to the role reference and see how the sources, answers and remaining gaps support an incoming officer. **Stop before any actual role transfer:** do not use **Hand over now**, invite a successor, accept a succession invitation, choose **Leave** or **Hand over to ?**, or replace cabinet members. Completing succession can remove the outgoing officer's access and sign them out. You keep your President role throughout this walkthrough.
 
-**Notice:** handover connects role information, sources and unfinished work so an incoming officer has context to start from. The report separates this supported workflow from time-saving benefits we have not yet measured.
+**Notice:** preparing questions and capturing reviewed knowledge helps preserve context before the cabinet changes. The actual access transfer is deliberately not exercised on the real Running Club during your review. Automated turnover scenarios are available in the repository's [local API tests](e2e/turnover-live.spec.ts); these use test fixtures rather than replacing the live cabinet.
 
 ### 01:28-01:40 - test trust and inspect recovery (12 minutes)
 
