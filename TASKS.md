@@ -1,6 +1,6 @@
 # ClubOps tasks
 
-The single list of who does what until the demo on **30 November 2026**.
+The assignment's original **30 November 2026** deadline has passed. The presentation took place on **5 December 2026**. This list records task ownership and follow-up work.
 
 - **See your own list:** `make tasks WHO=tatiana` (or `christophe`, `joey`). `make tasks` shows everyone.
 - **Update it in the same PR as the work:** change `Status`, tick the checklist. Put `Task: T-14` in the PR description.
@@ -50,6 +50,7 @@ Anyone can take an open item. In the PR that delivers it, tick the box and appen
 
 - [ ] **G09 · Reproduce the main result and a failure (criterion 13).** Give an independent reviewer a clean checkout, pinned configuration, safe replay inputs, expected outputs and justified tolerances. Record commands, revision, observed results, discrepancies and recovery. Provide a reproducible public example and document how an authorized reviewer can verify any private comparison.
   - Public portion by @JS9872 · 2026-12-05 · [reproduction receipt](results/g09-public-reproduction.md). Open pending the G03 comparison and its independent reproduction.
+  - Setup and replay fixes by @JS9872 · 2026-12-05 · `make eval` for the public part, corrected [README](README.md#reproduce-without-a-key) commands, a working [old-bug replay](web/reliability/c54/README.md#reproduce-the-original-p05-and-p06-failures) and a failure-matrix check that reads every row (F-478 to F-481, D-238, D-239). Not an independent reproduction.
 - [ ] **G10 · Publish the application report and reviewer entry point (criterion 13 and team review).** After G03–G09, update the README with a ten-minute route through one representative case, its baseline and one difficult case. Link the final report, architecture, API, setup, tests, failure matrix, threat model, traces, metrics, evidence ledger and limitations. Verify links and reconcile each headline number with its result file.
 - [ ] **G11 · Verify presentation deliverables (team review).** Resolve the written poster requirement against the recorded cancellation by linking instructor confirmation or delivering the poster. Rehearse a ten-minute demonstration and five-minute Q&A. Include a fresh case, a failure with recovery and a way to show the result if the live provider is unavailable.
   - Prepared by @JS9872 · 2026-12-05 · [preparation, outcome and open conditions](docs/handoff/g11-presentation.md).

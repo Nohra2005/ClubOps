@@ -201,8 +201,8 @@ def router(
 ) -> APIRouter:
     """App owner wires its authenticated Actor and public learner/store callbacks.
 
-    capture must use Learner.capture (not .learn), bounded to 8 steps/$0.05;
-    submit must queue by proposal_id idempotently, never verify. Rules are counted
+    capture must use Learner.capture (not .learn), bounded by the app's per-action budget
+    ($0.05, 60-step ceiling); submit must queue by proposal_id idempotently, never verify. Rules are counted
     from current, approved AUB-scope knowledge, never copied into each club.
     """
     routes = APIRouter()

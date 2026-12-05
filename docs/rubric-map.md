@@ -35,7 +35,7 @@ Last checked against the repository on 2026-12-05 (main `4c629316`). Kept curren
 | CI gates: lint, types, tests, coverage ≥ 85%, schema drift, dependency audit | `.github/workflows/ci.yml` | in place |
 | Pull requests, reviews, ownership, branch protection | [CONTRIBUTING.md](../CONTRIBUTING.md), PR template, CODEOWNERS | in place: PRs, CODEOWNERS, and `main` protected with 5 required checks (T-40, 2026-12-03). No required review count, so teammate review is not enforced |
 | Dependabot | `.github/dependabot.yml` | in place |
-| Evaluation in CI with regression gates | `make eval` in CI | planned (C-22) |
+| Evaluation in CI with regression gates | `make eval` (public checklist and synthetic replay), run in CI by `tests/test_eval_public.py` | planned (C-22): no gate on ClubOps's own evaluation results |
 | Prompt and model versioning | `TraceMeta.prompt_version`, capability versions, prompt versions in every agent call | in place |
 | Frontend checks in CI | `.github/workflows/web.yml`: web lint, types, tests, build | in place (C-23) |
 | Secret scanning and security linting | gitleaks over the full history (`secrets` job) and Bandit (`check` job, `make security`) in `.github/workflows/ci.yml`; exceptions explained in [.gitleaks.toml](../.gitleaks.toml) and `pyproject.toml` | in place (J-16) |
