@@ -1812,3 +1812,12 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **State:** 13 consecutive time blocks checked to total 120 minutes; links resolve except explicit unpublished video URLs. Formatting, whitespace and task/log checks pass. No application code or report PDF changed; full passing baseline checks remain applicable with fresh CI for the documentation head.
 
 **Next:** Record the updated first script, publish three video URLs, confirm example event/contact and integrate Tatiana's evaluation.
+
+
+## 2026-12-05 - Christophe (C-30 reviewer address)
+
+**Did:** Updated scripts, walkthrough, preparation notes and report access text to address the reviewer as Dr. Mohanna, per Christophe. Historical handoff entries retained.
+
+**State:** Wording-only correction; report rebuilt and affected page inspected. Formatting, whitespace and task validation checked. No application behavior changed.
+
+**Next:** Record the corrected welcome script and publish the media links.

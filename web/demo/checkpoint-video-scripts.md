@@ -6,7 +6,7 @@ The professor's live walkthrough has exactly three short videos: beginning, midd
 
 **Screen:** Start at the top of the repository README beside the welcome-video link. Open `web/PROFESSOR_WALKTHROUGH.md`, point to its timed bullets, then show the live Running Club Events page. Never show a key. **Suggested speaker:** Christophe.
 
-"Hello Ammar, welcome to ClubOps. We built this around a problem we know from student-club work: preparing events means finding the right rules, chasing missing details, writing paperwork, and keeping the knowledge that would otherwise leave with the outgoing cabinet.
+"Hello Dr. Mohanna, welcome to ClubOps. We built this around a problem we know from student-club work: preparing events means finding the right rules, chasing missing details, writing paperwork, and keeping the knowledge that would otherwise leave with the outgoing cabinet.
 
 ClubOps brings those pieces into one workspace. You will use the real Running Club, with the knowledge it has today. It is useful but incomplete, and you will see both what it can prepare and where a person still needs to check or contribute information.
 

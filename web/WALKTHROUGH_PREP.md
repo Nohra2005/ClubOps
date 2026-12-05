@@ -6,7 +6,7 @@ Task C-53 / C-30 submission follow-up. The professor-facing [walkthrough](PROFES
 
 - [ ] Replace `VIDEO_LINK_START`, `VIDEO_LINK_MIDDLE` and `VIDEO_LINK_END` in the walkthrough with the three final media URLs. Check each from a logged-out browser.
 - [ ] Fill in the contact name, phone, email and review window, or replace them with the agreed contact method. Do not invent or publish a phone number.
-- [x] Christophe confirmed Ammar's Gmail is already in Google test users and has the President/Admin sign-in choice. Frontend chooser and landing behavior inspected; do not describe this as an independent live login as Ammar.
+- [x] Christophe confirmed Dr. Mohanna's Gmail is already in Google test users and has the President/Admin sign-in choice. Frontend chooser and landing behavior inspected; do not describe this as an independent live login as Dr. Mohanna.
 - [ ] Check the current provider-key instructions in the live Settings screen.
 - [ ] Replace `TEAM: insert a verified finished Running Club event title` only after verifying that event and its visible materials in the live workspace.
 - [ ] Verify the final report exists at `web/report/submission/report.pdf`; retain the relative link in the walkthrough.
@@ -18,7 +18,7 @@ The team's 10-minute course presentation is **completed**; it is not part of thi
 
 ## Additional screenshots worth collecting
 
-The current live gallery covers source provenance, Review, proposals, tasks and key setup. Two additional images would add value: the President/Admin sign-in chooser and the Admin overview. Capture them from a legitimately authenticated dual-role session and label the account/mode appropriately. Do not imitate Ammar, forge the chooser response, or publish personal/admin records. The chooser itself is implemented in `web/src/components/RoleChoice.tsx`, invoked by the Google sign-in callback through `signInAndLand`. A screenshot of those screens has not yet been captured in the production evidence set.
+The current live gallery covers source provenance, Review, proposals, tasks and key setup. Two additional images would add value: the President/Admin sign-in chooser and the Admin overview. Capture them from a legitimately authenticated dual-role session and label the account/mode appropriately. Do not imitate Dr. Mohanna, forge the chooser response, or publish personal/admin records. The chooser itself is implemented in `web/src/components/RoleChoice.tsx`, invoked by the Google sign-in callback through `signInAndLand`. A screenshot of those screens has not yet been captured in the production evidence set.
 
 ## Publication layout
 

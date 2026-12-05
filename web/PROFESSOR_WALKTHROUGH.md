@@ -14,7 +14,7 @@ Welcome. This guide is the starting point for exploring ClubOps with the real Ru
 
 ## Your sign-in choice
 
-Ammar, your Gmail is already configured for this review. After Google sign-in, ClubOps asks **Test as president or as admin?** Choose **President** to enter the Running Club workspace and follow the route below. **Admin** opens the separate platform-management workspace. To switch later, sign out and sign in again; the chooser is part of sign-in, not a separate public page. No second account is needed. This setup is confirmed by the team; the instructions were checked against the frontend flow, not by signing in as you.
+Dr. Mohanna, your Gmail is already configured for this review. After Google sign-in, ClubOps asks **Test as president or as admin?** Choose **President** to enter the Running Club workspace and follow the route below. **Admin** opens the separate platform-management workspace. To switch later, sign out and sign in again; the chooser is part of sign-in, not a separate public page. No second account is needed. This setup is confirmed by the team; the instructions were checked against the frontend flow, not by signing in as you.
 
 ## Before you begin
 
