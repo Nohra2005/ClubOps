@@ -1847,3 +1847,9 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Per Christophe's explicit instruction, made Approve plan the normal walkthrough step and removed Google Calendar discussion and optional-approval detours from the guide and narration. Retained the in-app Calendar task view. No new integration behavior or delivery claim is asserted.
 
 **Validation:** Documentation formatting, task validation and whitespace checks pass. No application changes or production actions.
+
+## 2026-12-05 - Christophe (C-30 extension installation instructions)
+
+**Did:** Added the existing preview ZIP download, extraction, Chrome Developer mode/Load unpacked, connection check and form-filling steps to the walkthrough. Confirmed labels against OsaFiller, extension popup and extension README. Ends with the accurate privacy behavior: ID/phone stay manual, not default-filled. Reallocated the paperwork block to 2+3+4+1 minutes, retaining 120 total.
+
+**Validation:** Documentation formatting, task validation and whitespace checks pass. No new extension execution or production form-filling outcome claimed.
