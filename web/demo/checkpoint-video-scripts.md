@@ -8,9 +8,9 @@ The professor's live walkthrough has exactly three short videos: beginning, midd
 
 "Hello Dr. Mohanna, welcome to ClubOps. We built this around a problem we know from student-club work: preparing events means finding the right rules, chasing missing details, writing paperwork, and keeping the knowledge that would otherwise leave with the outgoing cabinet.
 
-ClubOps brings those pieces into one workspace. You will use the real Running Club, with the knowledge it has today. It is useful but incomplete, and you will see both what it can prepare and where a person still needs to check or contribute information.
+ClubOps connects those pieces around one event. The planner can choose what to look up or ask next; rules enforce permissions, and officers approve decisions. Retrieval helps it find sources, while planning turns that information into tasks and paperwork. You will use the real Running Club with the knowledge it has today: useful but incomplete.
 
-After this video, open the file called PROFESSOR_WALKTHROUGH.md inside the web folder. There is a direct link immediately below this video in the README. Keep that guide open beside the app. It tells you what to try, gives suggested minutes for each bullet, and explains what to inspect. The README itself describes the project; the separate guide is your route through the two hours.
+After this video, open PROFESSOR_WALKTHROUGH.md in the web folder, linked just below the video in the README. Keep it beside the app for suggested actions and timings. Its linked How it works Q&A explains our agentic choices, simpler alternatives and evidence. We distinguish what works from benefits we still need to measure.
 
 Your Gmail is already arranged for access. Sign in with Google and choose President first. The guide then explains where to put your OpenRouter key. Later, you can sign in again and choose Admin.
 

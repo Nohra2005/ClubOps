@@ -1853,3 +1853,11 @@ expectation was weakened. Full combined CI/deployment are the next gates.
 **Did:** Added the existing preview ZIP download, extraction, Chrome Developer mode/Load unpacked, connection check and form-filling steps to the walkthrough. Confirmed labels against OsaFiller, extension popup and extension README. Ends with the accurate privacy behavior: ID/phone stay manual, not default-filled. Reallocated the paperwork block to 2+3+4+1 minutes, retaining 120 total.
 
 **Validation:** Documentation formatting, task validation and whitespace checks pass. No new extension execution or production form-filling outcome claimed.
+
+## 2026-12-05 - Christophe (C-30 design Q&A and grading-slide review)
+
+**Did:** Read all 11 slides and inspected their rendered contact sheet. Added evidence-linked HOW_IT_WORKS.md on usefulness, agentic justification, RAG/workflow alternatives, control, reviewed learning, failure/fix/retest and constraints. Added early orientation for the first-ten-minute requirement and brief video-one rationale. Kept Joey's raw-65 optimization mapping untouched and Tatiana's final evaluation pending. Corrected privacy wording to default demonstration values per Christophe's explicit live-behavior confirmation; prior manual-field observation came from repository inspection, not verification of that confirmed live path.
+
+**Validation:** Formatting, relative documentation targets, task/log validation and whitespace checked. No new model runs, production form filling, performance measurement or app changes. Previous manual-field handoff is superseded for the professor-facing review instructions.
+
+**Next:** Integrate final evaluation/traces and reconcile claims across report, Q&A and README; publish three video URLs. No grade promised.

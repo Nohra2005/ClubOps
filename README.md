@@ -11,6 +11,8 @@ Then open **[the timed review guide: web/PROFESSOR_WALKTHROUGH.md](web/PROFESSOR
 EECE 503P / 798S, Agentic Systems - American University of Beirut - Fall 2026
 Tatiana Nohra - Christophe El Chabab - Joey Saade
 
+For design questions, see [How ClubOps works: agentic design, alternatives and evidence](web/HOW_IT_WORKS.md).
+
 ## What problem it addresses
 
 Cabinet members prepare events from policies, past records and the experience of outgoing officers. ClubOps brings those sources into a shared workspace, prepares a plan and proposal answers, and retains reviewed knowledge for future cabinets. This workflow description comes from the team's experience; the repository does not establish a measured time saving or a completed real-event pilot.

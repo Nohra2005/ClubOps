@@ -2,7 +2,7 @@
 
 Welcome. This guide is the starting point for exploring ClubOps with the real Running Club. Your arranged Google account can choose President or Admin after sign-in. Choose President first for the Running Club review. Follow the connected workflow below or change the input at any step. Three short videos mark the beginning, middle and end; they guide the review, but the live app is the main experience.
 
-**Beginning video (2 min):** [Start here](VIDEO_LINK_START)
+**Beginning video (2 min):** [Start here](VIDEO_LINK_START) | [How it works and design Q&A](HOW_IT_WORKS.md)
 
 | Need        | Details                                                                                                                             |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,6 +10,14 @@ Welcome. This guide is the starting point for exploring ClubOps with the real Ru
 | Sign in     | Your Gmail is already registered with Google test users. Continue with Google, then choose **President** at the role-choice prompt. |
 | AI provider | If the course key is inactive, open **Settings → AI provider key**, paste your OpenRouter key and choose **Save and check key**.    |
 | Evidence    | [Grading guide](GRADING_GUIDE.md) · [Final report](report/submission/report.pdf) · [Repository](../README.md)                       |
+
+## What you will see
+
+ClubOps is for club officers who currently piece event preparation together from policies, messages, old records and forms. It brings that context into one event: tasks with sources, a proposal, message drafts and visible questions for the officer to resolve. Wrong requirements can mean missed approvals or unnecessary work, so sources and human review matter. We have not yet measured officer time saved.
+
+Begin with the saved **100 km run** planning result, then create and approve your own event. The intended result is a saved approved plan with role-based tasks, reviewable proposal answers and a caption you can rewrite. The historical [model-plus-rulebook baseline](../results/model-trial.md) gives comparison evidence, with tradeoffs rather than a universal win. A difficult case is a successful approval whose response is lost: the [failure, fix and saved-state evidence](../results/recovery-security-verification.md) shows why checking status before repeating the write matters.
+
+For the reasoning behind the design, see [How ClubOps works: questions and evidence](HOW_IT_WORKS.md). You can return to it at any stage.
 
 ## Your sign-in choice
 
@@ -33,7 +41,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
 
 - **2 min:** Continue with Google using your registered Gmail. At **Test as president or as admin?**, choose **President**. Confirm Running Club and the president role.
 - **2 min:** open **Settings > AI provider key**. If the course key is no longer active, paste your OpenRouter key and use **Save and check key**. Do not share or photograph the key. Return to Events.
-- **2 min:** locate Menu, Events, Chat, Knowledge, Review and Calendar. No other Settings tour is needed.
+- **2 min:** read **What you will see** above, then locate Menu, Events, Chat, Knowledge, Review and Calendar. No other Settings tour is needed.
 
 **Ready to explore:** you are entering the Running Club with its existing events and knowledge. If access fails, let us know so we can solve the access problem; do not spend the session troubleshooting authentication.
 
@@ -86,7 +94,7 @@ Keep this file beside the app. Times include reading, clicking and waiting; they
   3. Return to ClubOps and choose **Check installation** / **Check connection**. Keep the signed-in ClubOps tab open. Choose **Open OSA form for this event** and complete AUB sign-in yourself if prompted.
   4. On the form tab, open Chrome's Extensions menu and choose **Fill OSA form with ClubOps**. Confirm your new event is selected, then choose **Fill OSA form**. Review the per-field results and populated form. **Do not press Submit.** See the [extension guide](extension/README.md) for more detail. If setup or AUB sign-in takes longer, continue with the proposal and the [live proposal controls](evidence/live-2026-12-05/README.md).
 
-  **Privacy note:** AUB ID and telephone fields are left for manual entry. ClubOps does not store or autofill those personal details; enter them directly in the real form only when needed. Files also remain manual.
+  **Privacy note:** AUB ID and telephone fields are filled with default values for privacy in this review. These are demonstration values, not real personal details. Files remain manual; do not submit the form.
 
 - **1 min:** open **Calendar** and find your approved event's tasks. Compare their dates with the saved plan, then return to the event.
 
