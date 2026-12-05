@@ -263,7 +263,9 @@ def test_a_crash_in_the_planner_still_closes_the_run(
     assert SENTINEL not in trace_path(tmp_path, CLUB_ID).read_text(encoding="utf-8")
 
 
-def test_a_final_state_changed_by_the_app_is_traced(client: TestClient, scripts: Scripts, data_dir: Path) -> None:
+def test_a_final_state_changed_by_the_app_is_traced(
+    client: TestClient, scripts: Scripts, data_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     """F-485: the planner finished, but the event had changed, so the saved run failed."""
     sign_in(client)
     scripts.queue.append(PLAN)
@@ -281,6 +283,8 @@ def test_a_final_state_changed_by_the_app_is_traced(client: TestClient, scripts:
 
     states = [x for x in read_trace(trace_path(data_dir, CLUB_ID)).runs[older] if getattr(x, "event", "") == "run"]
     assert [(s.status.value, s.reason) for s in states[-2:]] == [("done", None), ("failed", "event-changed")]  # type: ignore[union-attr]
+    assert show_run([str(trace_path(data_dir, CLUB_ID)), "--run-id", older]) == 0
+    assert "Final state: failed. 2 request(s) closed" in capsys.readouterr().out
 
 
 # ------------------------------------------------------------- privacy and safety

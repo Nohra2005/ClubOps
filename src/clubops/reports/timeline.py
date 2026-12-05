@@ -137,8 +137,9 @@ def render(run_id: str, lines: list[Line]) -> list[str]:
         final = lines[-1].status.value
     else:
         final = "unknown: no closing state line (still running, or the process stopped)"
+    closed = sum(state.reason != "event-changed" for state in states)  # the API correction closes no new request
     out.append(
-        f"Final state: {final}. {len(states)} request(s) closed, {len(calls)} model call(s), "
+        f"Final state: {final}. {closed} request(s) closed, {len(calls)} model call(s), "
         f"{sum(c.status is Status.FAILED for c in calls)} failed, "
         f"{sum(isinstance(x, ToolTrace) for x in lines)} step(s)."
     )
