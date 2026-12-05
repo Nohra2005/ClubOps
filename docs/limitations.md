@@ -330,3 +330,7 @@ appear under that member, not under their own name. It is a host setting for the
 ### Updating saved event dates
 
 A reschedule reuses the saved rule and habit choices. The plan flags overdue approvals and verdicts that explicitly cite a changed start or end. Free-text policy conditions can still need review if the saved verdict did not identify the date dependency. When the original habit is unavailable, its saved deadline moves by the event-day difference.
+
+## One e-mail, one club (D-412)
+
+An e-mail can be on only one club's cabinet list. Adding someone already on another club's list is refused with a clear message, so a person in two clubs needs a second e-mail. Dashboard spec: the admin should be able to see which club holds an e-mail and move or release it.
