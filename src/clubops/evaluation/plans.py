@@ -91,8 +91,6 @@ def truth_codes(label: str) -> frozenset[str]:
 
 
 _DAY = re.compile(r"(\d{4})-(\d{2})(?:-(\d{2}))?")
-# Questions the simulated president answers: the planner's grouped questions (4) plus the day and stop asks (F-731).
-SIMULATED_ANSWERS = 6
 PLANNING_LEAD = timedelta(days=30)  # the club starts planning about a month before (deadlines are then reachable)
 UNKNOWN_DATE = date(2026, 3, 16)  # mid-semester stand-in when a past event's date was never recorded
 
@@ -289,11 +287,12 @@ class ClubOpsSystem:
                 PlanEventRequest(club_id="eval-club", description=words, today=case.on - PLANNING_LEAD),
                 f"run-{case.case_id.lower()}",
             )
-            answers, continued = 0, False
-            while True:  # the simulated user answers a few questions and clicks "continue" once, as in the app
+            continued = False
+            # The simulated user answers every question, as in the app (no limit: vague events need questions), and
+            # clicks "continue" once; the plan's own $0.05 and step limits end a run (F-731).
+            while True:
                 status = state.run.status.value
-                if status == "waiting_for_user" and answers < SIMULATED_ANSWERS:
-                    answers += 1
+                if status == "waiting_for_user":
                     state = planner.answer(state, simulated_answer(case, state.run.steps[-1].text))
                 elif status == "at_limit" and case.short_start and not continued:
                     continued = True

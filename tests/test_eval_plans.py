@@ -280,13 +280,10 @@ def test_the_simulated_user_answers_only_what_was_asked_from_the_row(tmp_path: P
 def test_full_start_answers_what_was_asked_not_the_whole_description_again(tmp_path: Path) -> None:
     """F-731 (final eval 5 Dec, E06 A03 A06): "That's all I know: <description>" to every question read as no answer;
     the planner asked again until the 3-answer limit and the plan was left waiting, counted as unapprovable."""
-    from clubops.evaluation.plans import SIMULATED_ANSWERS
-
     [c] = load_cases(write_csv(tmp_path / "events.csv", [ROW]))
     assert simulated_answer(c, "Where will it be held?") == "Place: Green Field."
     assert simulated_answer(c, "Will you serve food?") == "I don't know."
     assert "That's all I know" not in simulated_answer(c, "Where?")
-    assert SIMULATED_ANSWERS >= 6
 
 
 def test_in_short_start_the_agent_gets_its_answer_from_the_row(tmp_path: Path) -> None:
