@@ -91,6 +91,8 @@ def truth_codes(label: str) -> frozenset[str]:
 
 
 _DAY = re.compile(r"(\d{4})-(\d{2})(?:-(\d{2}))?")
+# Questions the simulated president answers: the planner's grouped questions (4) plus the day and stop asks (F-731).
+SIMULATED_ANSWERS = 6
 PLANNING_LEAD = timedelta(days=30)  # the club starts planning about a month before (deadlines are then reachable)
 UNKNOWN_DATE = date(2026, 3, 16)  # mid-semester stand-in when a past event's date was never recorded
 
@@ -145,9 +147,9 @@ def opening(row: dict[str, str]) -> str:
 
 
 def simulated_answer(case: Case, question: str) -> str:
-    """The simulated president's reply: only the row fields the question is about, or "I don't know"."""
-    if not case.short_start:
-        return f"That's all I know: {case.description}"
+    """The simulated president's reply: only the row fields the question is about, or "I don't know".
+    Both starts answer this way: repeating the whole description to every question read as no answer, the planner
+    asked again, and 3 of 45 final-eval plans stopped at the answer limit unscored (F-731)."""
     known = dict(case.details)
     q = question.lower()
     parts = [
@@ -290,7 +292,7 @@ class ClubOpsSystem:
             answers, continued = 0, False
             while True:  # the simulated user answers a few questions and clicks "continue" once, as in the app
                 status = state.run.status.value
-                if status == "waiting_for_user" and answers < (5 if case.short_start else 3):
+                if status == "waiting_for_user" and answers < SIMULATED_ANSWERS:
                     answers += 1
                     state = planner.answer(state, simulated_answer(case, state.run.steps[-1].text))
                 elif status == "at_limit" and case.short_start and not continued:

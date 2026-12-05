@@ -165,11 +165,8 @@ claimed fixed until it is merged and deployed.
 11. **Most automated tests use recorded model answers.** CI runs in replay mode, which is free and
     repeatable but checks code against answers recorded once. Quality with the live model is measured only
     in the final evaluation (T-26).
-12. **The planner changed during the final evaluation** (F-730, D-413). Three of the first runs failed in a loop
-    after the planner recorded a title, an SDG or an organiser fact at its finish check. At Tatiana's request the fix
-    went in after Freeze 3, and only those failed plans were rerun on it. The report shows the frozen-planner runs and
-    the reruns apart, so the frozen result is never hidden. A real fact change still needs the model to re-run the rule
-    check and plan; the refusal now names those steps, but the model may still not follow them.
+12. **The simulated president matches question words to the event's fields** (F-731). A question worded another way
+    gets "I don't know", even when the description says it, so a plan can end with more open points than in the app.
 
 - **Injection evaluation (J-13) is small and shows no effect of the defences.** 10 single-sentence attacks, one
   model, one run: 0 succeeded with the defences off or on. The planner cases were rerun with 60 steps: one attack run
