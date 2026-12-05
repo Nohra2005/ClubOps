@@ -699,8 +699,9 @@ class Learner:
     def _deadlines(
         found: list[ExtractedDeadline], prepared: list[Learner._Prepared], unlisted_sender: bool
     ) -> list[DeadlineTask]:
-        """Deadlines that may reach the calendar without a click: only from an OSA e-mail that passed every check
-        (listed sender, no hidden instructions, not outdated), quoted word for word from that mail (F-316)."""
+        """Deadlines that may be proposed for the calendar: only from an OSA e-mail that passed every check (listed
+        sender, no hidden instructions, not outdated), quoted word for word from that mail (F-316). Each still waits
+        in Review for a person before it reaches the calendar (D-236)."""
         tasks: list[DeadlineTask] = []
         for d in found:
             if d.source >= len(prepared) or unlisted_sender:

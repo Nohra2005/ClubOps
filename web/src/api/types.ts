@@ -370,6 +370,18 @@ export interface ChatMessage {
   attachment?: { title: string; item_id?: string };
 }
 export type ReviewType = 'fact' | 'merge' | 'document' | 'plan' | 'rule';
+/** A calendar task proposed from a checked OSA e-mail, waiting in Review (D-236). Nothing reaches the club calendar
+ * until a person approves it: the mail's "From: OSA" line is text a forwarder can type. */
+export interface MailDeadline {
+  id: string;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  owner_role: string;
+  mail_id: string;
+  mail_subject: string;
+  forwarded_by: string;
+}
 /** The Review screen shows one list ('all'); the other filters stay for API callers. */
 export type ReviewFilter = 'all' | 'facts' | 'documents' | 'plans';
 export interface ReviewCard {

@@ -39,6 +39,7 @@ import type {
   Me,
   Member,
   NewTask,
+  MailDeadline,
   ReviewCard,
   ReviewDecision,
   ReviewFilter,
@@ -517,6 +518,17 @@ export class ApiClient {
   }
   decide(id: string, decision: ReviewDecision) {
     return this.post<ReviewCard>(`/review/${encodeURIComponent(id)}`, decision);
+  }
+  /** Calendar tasks proposed from OSA mail, waiting for a person (D-236). */
+  mailDeadlines() {
+    return this.request<MailDeadline[]>('/review/deadlines');
+  }
+  /** Approve puts exactly this task on the club calendar; reject drops it. */
+  decideMailDeadline(id: string, decision: 'approve' | 'reject') {
+    return this.postPlain<{ id: string; status: 'approved' | 'rejected' }>(
+      `/review/deadlines/${encodeURIComponent(id)}`,
+      { decision },
+    );
   }
   calendar(month: string) {
     return this.request<CalendarData>(`/calendar?month=${month}`);

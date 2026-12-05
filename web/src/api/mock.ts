@@ -957,6 +957,10 @@ export function createMockTransport(
       const store = loadThreads();
       const found = findThread(store, path.split('/')[3]);
       storage.setItem(threadsKey, JSON.stringify(store.filter((t) => t !== found)));
+    } else if (path === '/review/deadlines' && method === 'GET') {
+      result = []; // the demo reads no OSA mail, so no deadline waits (D-236)
+    } else if (/^\/review\/deadlines\/[^/]+$/.test(path) && method === 'POST') {
+      throw new ApiError('No deadline with this id waits for your club.', 404);
     } else if (path === '/review' && method === 'GET') {
       const filter = url.searchParams.get('filter');
       result =

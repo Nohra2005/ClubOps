@@ -60,6 +60,18 @@ describe('real API boundary', () => {
       }),
     );
   });
+  it('lists mail deadlines waiting in Review and sends one decision for one (D-236)', async () => {
+    const transport = vi.fn().mockResolvedValue([]);
+    const client = new ApiClient(transport, 'http');
+    await client.mailDeadlines();
+    expect(transport).toHaveBeenCalledWith('/review/deadlines', undefined);
+    transport.mockResolvedValue({ id: 'dl-0123abcd-treasurer', status: 'approved' });
+    await client.decideMailDeadline('dl-0123abcd-treasurer', 'approve');
+    expect(transport).toHaveBeenLastCalledWith(
+      '/review/deadlines/dl-0123abcd-treasurer',
+      expect.objectContaining({ method: 'POST', body: { decision: 'approve' } }),
+    );
+  });
   it('saves a typed proposal answer on the server (F-608)', async () => {
     const transport = vi.fn().mockResolvedValue({ field_id: 'q18', value: 'Synthetic' });
     await new ApiClient(transport, 'http').saveProposal('ev-example', 'q18', 'Synthetic');

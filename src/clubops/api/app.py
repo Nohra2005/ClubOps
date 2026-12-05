@@ -333,6 +333,10 @@ class InterviewSubmission(BaseModel):
     answers: list[InterviewAnswer] = Field(max_length=interviews.MAX_QUESTIONS)
 
 
+class DeadlineDecisionBody(BaseModel):
+    decision: Literal["approve", "reject"]
+
+
 class ApproveBody(BaseModel):
     revision: int = Field(ge=1)
     # the plan the approver saw: `plan_sha256` of the event as it was shown (D-234); any change since gives 409
@@ -1854,6 +1858,59 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         card["decided_at"] = clock().isoformat()
         return card
 
+    # Deadlines read from OSA mail wait here like facts (D-236): the mail's "From: OSA" line is typed text, so none
+    # reaches the calendar until a person approves it. The id is the calendar item id without "club/".
+    MAIL_DEADLINE_ID = re.compile(r"^dl-[0-9a-f]{8}-[a-z][a-z-]{1,40}$")
+
+    def mail_deadline_view(item: CalendarItem, mail_id: str, mails: dict[str, CaptureRequest]) -> dict[str, Any]:
+        mail = _summary(mail_id, mails[mail_id]) if mail_id in mails else {}
+        return {
+            "id": item.item_id.removeprefix("club/"),
+            "title": item.title,
+            "date": item.date.isoformat(),
+            "owner_role": item.owner_role,
+            "mail_id": mail_id,
+            "mail_subject": mail.get("subject", ""),
+            "forwarded_by": mail.get("forwarded_by", ""),
+        }
+
+    @app.get("/api/review/deadlines")
+    def mail_deadlines(member: Member = Depends(signed_in)) -> list[dict[str, Any]]:  # noqa: B008
+        """Own club: calendar tasks proposed from OSA mail, waiting for a person, soonest first (D-236)."""
+        mails = dict(inbox.read(member.club_id))
+        return [mail_deadline_view(i, key, mails) for i, key in calendar_service.mail_deadlines(member.club_id)]
+
+    @app.post("/api/review/deadlines/{deadline_id}")
+    def decide_mail_deadline(
+        deadline_id: str,
+        body: DeadlineDecisionBody,
+        background: BackgroundTasks,
+        member: Member = Depends(review_approve),  # noqa: B008
+    ) -> dict[str, Any]:
+        """Approve puts exactly the task shown on the club calendar and sends it to Google; reject drops it (D-236).
+        404 when nothing with this id waits for your club; 409 when a person changed that calendar task since."""
+        if not MAIL_DEADLINE_ID.fullmatch(deadline_id):
+            raise HTTPException(404, "No deadline with this id waits for your club.")
+        approve = body.decision == "approve"
+        try:
+            item = calendar_service.decide_mail_deadline(member.club_id, f"club/{deadline_id}", approve=approve)
+        except KeyError:
+            raise HTTPException(404, "No deadline with this id waits for your club.") from None
+        except ValueError:
+            raise HTTPException(
+                409, "Someone changed this calendar task by hand since, so their version stays. Nothing was added."
+            ) from None
+        logging.getLogger(__name__).info(
+            "mail deadline %s: club=%s item=%s member=%s",
+            "approved" if approve else "rejected",
+            member.club_id,
+            item.item_id,
+            member.member_id,
+        )
+        if approve:
+            background.add_task(calendar_service.drain, member.club_id)  # after the reply; a failure stays queued
+        return {"id": deadline_id, "status": "approved" if approve else "rejected"}
+
     # ------------------------------------------------------------- cabinet
 
     @app.get("/api/cabinet")
@@ -3081,21 +3138,14 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
         return {"waiting": True}
 
     @app.post("/api/inbox/{message_id}/capture")
-    def inbox_capture(
-        message_id: str,
-        background: BackgroundTasks,
-        member: Member = Depends(inbox_feature),  # noqa: B008
-    ) -> dict[str, Any]:
+    def inbox_capture(message_id: str, member: Member = Depends(inbox_feature)) -> dict[str, Any]:  # noqa: B008
         """One paid model read, started by a person. The daily read (D-272) calls the same ``read_mail``."""
-        out, deadlines = read_mail(member.club_id, message_id)
-        if deadlines:
-            background.add_task(calendar_service.drain)
-        return out
+        return read_mail(member.club_id, message_id)
 
-    def read_mail(club_id: str, message_id: str) -> tuple[dict[str, Any], bool]:
-        """One paid model read of one waiting e-mail. Proposals go to Review, all of them (D-235); the e-mail leaves
-        the queue only when the read worked, so a failed read can be retried (F-214). Nothing is approved here (D-41).
-        Also says whether deadlines were queued for the calendar, so the caller sends them."""
+    def read_mail(club_id: str, message_id: str) -> dict[str, Any]:
+        """One paid model read of one waiting e-mail. Proposals go to Review, all of them (D-235), and so do its dated
+        deadlines (D-236); the e-mail leaves the queue only when the read worked, so a failed read can be retried
+        (F-214). Nothing is approved here (D-41), and nothing reaches the calendar."""
         waiting = dict(inbox.pending(club_id))
         request = waiting.get(message_id)
         if request is None or request.club_id != club_id:
@@ -3123,8 +3173,10 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             raise HTTPException(502, "The e-mail could not be read this time. It is still waiting; try again.")
         inbox_ledger.mark_read(fingerprint, token)
         inbox.mark_processed(message_id, club_id)
-        # Dated deadlines in clean OSA mail become calendar tasks per role, without a click (D-138, F-316)
-        deadlines = calendar_service.enqueue_mail_deadlines(club_id, result.deadlines, today(), message_id)
+        # Dated deadlines in clean OSA mail wait in Review as calendar tasks per role (D-138, F-316); like facts, none
+        # reaches the calendar until a person approves it, because a forged "From: OSA" forward passes the checks
+        # (D-236, F-474)
+        deadlines = calendar_service.propose_mail_deadlines(club_id, result.deadlines, today(), message_id)
         # Every fact from mail waits in Review (D-235, F-472): the forward's "From: OSA" line is text the forwarder can
         # type by hand, and nothing proves the original came from OSA, so code never applies it. `applied` stays in
         # the reply, always empty, for clients that read it.
@@ -3134,11 +3186,11 @@ def create_app(  # noqa: PLR0915 (one function per route below; kept together on
             "applied": [],
             "skipped": ["A fact in this content was set aside: a one-off, an opinion, or not quoted exactly."]
             * result.sources_skipped,  # counts facts, not sources (F-315)
-        }, bool(deadlines)
+            "deadlines": deadlines,  # calendar tasks now waiting in Review (D-236)
+        }
 
     def daily_read(club_id: str, message_id: str) -> None:
-        if read_mail(club_id, message_id)[1]:
-            calendar_service.drain(club_id)
+        read_mail(club_id, message_id)  # its deadlines wait in Review like its facts (D-236): nothing to send
 
     daily = DailyInbox(
         config.data_dir / "inbox-daily.json",

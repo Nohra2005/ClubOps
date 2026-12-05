@@ -1,4 +1,4 @@
-"""Durable calendar state and pending Google writes, including trusted-mail deadlines."""
+"""Durable calendar state and pending Google writes, and deadlines from checked mail waiting for a person (D-236)."""
 
 from __future__ import annotations
 
@@ -44,6 +44,12 @@ class SyncQueue:
                 "club_id TEXT NOT NULL, source_key TEXT NOT NULL, held_json TEXT NOT NULL, "
                 "PRIMARY KEY (club_id, source_key))"
             )
+            # deadlines read from mail, waiting in Review: never sent to Google until a person approves (D-236)
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS proposed_calendar ("
+                "club_id TEXT NOT NULL, item_id TEXT NOT NULL, item_json TEXT NOT NULL, source_key TEXT NOT NULL, "
+                "PRIMARY KEY (club_id, item_id))"
+            )
 
     @staticmethod
     def _save(db: sqlite3.Connection, item: CalendarItem) -> None:
@@ -75,28 +81,67 @@ class SyncQueue:
             self._save(db, item)
         return True
 
-    def enqueue_deadlines(self, request: DeadlineTasksRequest, *, source_key: str) -> DeadlineItems:
-        """Backend supplies verified trust and a stable mail key; save tasks and holds atomically.
+    def propose_deadlines(self, request: DeadlineTasksRequest, *, source_key: str) -> DeadlineItems:
+        """Keep the deadlines of one checked e-mail for a person to approve in Review (D-236); nothing reaches the
+        calendar or Google here. The mail's "From: OSA" line is text a forwarder can type by hand (F-472, F-474), so
+        passing the checks earns a Review card, never a calendar write.
 
-        Never call this from untrusted mail or a browser-supplied trust flag. Persisted state, rather than a
-        caller's potentially stale ``existing`` snapshot, protects edits across sync and process restarts.
+        Never call this from untrusted mail or a browser-supplied trust flag. Holds (odd dates, floods, tasks a person
+        changed) are saved with the proposals, atomically. A task already on the calendar exactly as proposed is not
+        proposed again, so a replayed e-mail asks nobody twice.
         """
         if not source_key.strip() or len(source_key) > 200:
             raise ValueError("a bounded stable mail key is required")
         if not request.trusted:
-            raise ValueError("only mail that passed every check adds calendar tasks")
+            raise ValueError("only mail that passed every check proposes calendar tasks")
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             existing = self._items(db, request.club_id)
             result = deadline_items(request.model_copy(update={"existing": existing}))
-            for item in result.items:
-                self._save(db, item)
+            on_calendar = {i.item_id: i for i in existing}
+            proposed = [item for item in result.items if on_calendar.get(item.item_id) != item]
+            for item in proposed:
+                db.execute(
+                    "INSERT INTO proposed_calendar VALUES (?, ?, ?, ?) ON CONFLICT (club_id, item_id) "
+                    "DO UPDATE SET item_json=excluded.item_json, source_key=excluded.source_key",
+                    (item.club_id, item.item_id, item.model_dump_json(), source_key),
+                )
             db.execute(
                 "INSERT INTO held_calendar VALUES (?, ?, ?) "
                 "ON CONFLICT (club_id, source_key) DO UPDATE SET held_json=excluded.held_json",
                 (request.club_id, source_key, result.model_dump_json()),
             )
-        return result
+        return result.model_copy(update={"items": proposed})
+
+    def proposed(self, club_id: str) -> list[tuple[CalendarItem, str]]:
+        """The club's mail deadlines waiting for a person, each with its mail key, soonest first."""
+        with closing(sqlite3.connect(self.path)) as db:
+            rows = db.execute(
+                "SELECT item_json, source_key FROM proposed_calendar WHERE club_id=? ORDER BY item_id", (club_id,)
+            ).fetchall()
+        waiting = [(CalendarItem.model_validate_json(raw), key) for raw, key in rows]
+        return sorted(waiting, key=lambda pair: (pair[0].date, pair[0].item_id))
+
+    def decide_proposed(self, club_id: str, item_id: str, *, approve: bool) -> CalendarItem:
+        """A person's decision on one waiting mail deadline. Approve puts exactly the proposed task on the calendar
+        and queues it for Google; reject drops it. Either way it leaves Review. ``KeyError`` when nothing with this
+        id waits for this club; ``ValueError`` when a person changed or removed that calendar task since, which
+        mail never overwrites (the proposal is dropped)."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT item_json FROM proposed_calendar WHERE club_id=? AND item_id=?", (club_id, item_id)
+            ).fetchone()
+            if row is None:
+                raise KeyError(item_id)
+            db.execute("DELETE FROM proposed_calendar WHERE club_id=? AND item_id=?", (club_id, item_id))
+            item = CalendarItem.model_validate_json(row[0])
+            kept = any(old.item_id == item_id and old.edited_by_person for old in self._items(db, club_id))
+            if approve and not kept:
+                self._save(db, item)
+        if approve and kept:  # raised after the commit, so the proposal is dropped and the person's version stays
+            raise ValueError(f"a person changed calendar task {item_id} since; it is kept as they left it")
+        return item
 
     @staticmethod
     def _items(db: sqlite3.Connection, club_id: str) -> list[CalendarItem]:

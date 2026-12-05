@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { unfilledFields } from '../api/types';
 import { useApp } from '../AppContext';
 import type { AgentRun, EventFields } from '../api/types';
 import { serverMayStillBeWorking, stillWaiting, type Follow } from './followRun';
@@ -53,7 +52,7 @@ export default function NewEvent() {
   const [runId, setRunId] = useState(search.get('run') ?? saved.run);
   const approveFor = search.get('approve') ?? (search.get('run') ? '' : saved.approve);
   const [unconfirmedAction, setUnconfirmedAction] = useState<'answer' | 'continue'>();
-  // Set by "Save and approve" in the details box: the rebuilt plan is approved once it is ready (F-645).
+  // Set by "Save and approve" in the details box: the rebuilt plan opens for approval once it is ready (D-237).
   const [run, setRun] = useState<AgentRun>();
   const [fields, setFields] = useState<EventFields>();
   const [pollRevision, setPollRevision] = useState(0);
@@ -98,25 +97,10 @@ export default function NewEvent() {
         if (next.question?.kind === 'details' && next.details)
           setFields((current) => current ?? next.details);
         if (next.status === 'done' && next.event_id) {
-          if (next.event_id === approveFor) {
-            // Approve only the plan this run built, with every detail filled; anything else is left for a person.
-            const event = await api.event(next.event_id);
-            if (
-              active &&
-              event.status === 'planned' &&
-              !event.plan_outdated &&
-              !unfilledFields(event.fields).length
-            ) {
-              try {
-                await api.approvePlan(event.event_id, event.revision, event.plan_sha256);
-                notify('Plan rebuilt with your details and approved.');
-              } catch (error) {
-                notify(
-                  `Plan rebuilt but not approved: ${error instanceof Error ? error.message : 'unknown error'} Approve it on the event page.`,
-                );
-              }
-            } else if (active) notify('Plan rebuilt. Check it, then approve it on the event page.');
-          }
+          if (next.event_id === approveFor && active)
+            // D-237: a rebuilt plan is never approved for the person. Its tasks come from a new planning run that
+            // nobody has read yet, so it opens on its page for an ordinary Approve click, with its own plan_sha256.
+            notify('Plan rebuilt with your details. Check it, then approve it.');
           storage.setItem(activeKey, '');
           if (!active) return;
           refresh();
@@ -223,8 +207,8 @@ export default function NewEvent() {
       </ol>
       {approveFor && runId && (
         <p className="notice">
-          This plan is approved as soon as it is ready. If ClubOps asks something or stops, nothing
-          is approved: answer it, or approve on the event page.
+          When the plan is ready, it opens for you to check and approve. Nothing is approved until
+          you click Approve on the event page.
         </p>
       )}
       {!runId ? (

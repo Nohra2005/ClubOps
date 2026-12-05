@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   ArrowRight,
+  CalendarPlus,
   Check,
   CheckCheck,
   FileText,
@@ -13,7 +14,14 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../AppContext';
-import type { ReviewCard, ReviewDecision, Source } from '../api/types';
+import {
+  roleLabels,
+  type MailDeadline,
+  type ReviewCard,
+  type ReviewDecision,
+  type Role,
+  type Source,
+} from '../api/types';
 import { Linkified } from '../components/Linkified';
 import { canBatchApprove, canReview, isShared, isUpdate, reviewList } from '../api/review-policy';
 import {
@@ -525,6 +533,86 @@ function ReviewItem({
   );
 }
 
+/** Calendar tasks read from OSA mail. Like facts, they wait for a person: approving puts exactly this task on the
+ * club calendar, because a forward's "From: OSA" line is text anyone can type (D-236). */
+function MailDeadlines() {
+  const { api, hasFeature, notify } = useApp();
+  const canDecide = hasFeature('review_approve');
+  const deadlines = useResource(() => api.mailDeadlines(), [api]);
+  const action = useAction();
+  const waiting = deadlines.value ?? [];
+  if (deadlines.error) return <ErrorNotice message={deadlines.error} />;
+  if (!waiting.length) return null;
+  async function decide(item: MailDeadline, decision: 'approve' | 'reject') {
+    const result = await action.run(() => api.decideMailDeadline(item.id, decision));
+    if (result.ok)
+      notify(
+        decision === 'approve'
+          ? 'Deadline added to the club calendar.'
+          : 'Deadline rejected. Nothing was added to the calendar.',
+      );
+    deadlines.reload();
+  }
+  return (
+    <section className="review-group" aria-labelledby="mail-deadlines-heading">
+      <div className="group-heading">
+        <h2 id="mail-deadlines-heading">
+          Deadlines from OSA mail
+          <span>{waiting.length} waiting</span>
+        </h2>
+      </div>
+      <p className="inline-note">
+        Nothing here is on the club calendar yet. Check the e-mail before adding a deadline: the
+        sender line of a forward can be typed by hand.
+      </p>
+      <ErrorNotice message={action.error} />
+      {waiting.map((item) => (
+        <article
+          key={item.id}
+          className="review-card"
+          id={item.id}
+          aria-label={`Deadline: ${item.title}`}
+        >
+          <div className="review-card-heading">
+            <span className="review-icon review-fact">
+              <CalendarPlus size={18} />
+            </span>
+            <div>
+              <span className="tiny-label">Calendar task from mail</span>
+              <h3>{item.title}</h3>
+            </div>
+          </div>
+          <p>
+            Due {item.date} · for {roleLabels[item.owner_role as Role] ?? item.owner_role}
+          </p>
+          <p className="inline-note">
+            From the e-mail &ldquo;{item.mail_subject || item.mail_id}&rdquo;
+            {item.forwarded_by ? `, forwarded by ${item.forwarded_by}` : ''}.
+          </p>
+          {canDecide && (
+            <div className="form-actions">
+              <button
+                className="button primary"
+                disabled={action.pending}
+                onClick={() => decide(item, 'approve')}
+              >
+                <Check size={13} /> Add to calendar
+              </button>
+              <button
+                className="button"
+                disabled={action.pending}
+                onClick={() => decide(item, 'reject')}
+              >
+                <X size={13} /> Reject
+              </button>
+            </div>
+          )}
+        </article>
+      ))}
+    </section>
+  );
+}
+
 export default function Review() {
   const { api, hasFeature, refresh, notify } = useApp();
   const canEdit = hasFeature('review_approve');
@@ -579,6 +667,7 @@ export default function Review() {
   return (
     <>
       <PageHeading title="Review" />
+      <MailDeadlines />
       <CardLifecyclePreview />
       <ErrorNotice message={batch.error} />
       <Resource loading={review.loading} error={review.error} retry={review.reload}>
