@@ -193,3 +193,7 @@ No entries yet — `capture`'s contract (`CaptureRequest`/`CaptureResult` in `sr
 **Next:** have a person check the labels without opening the planner, then run protocol §4 once on one pinned commit and publish everything under `results/freeze4/`.
 
 **Open questions / blockers:** labels are by an AI labeller, second-reviewed before merge by another session of the same model (one debatable pair added, V06 `MAJOR`); no person has checked them. Any label change before the first run needs a dated amendment and new hashes. Do not use V01-V10 for planner work before the run.
+
+## 2026-12-05 - Freeze 4 Codex label review
+
+Codex re-derived the policy triggers and compared all ten scenarios with the key. The scored codes stay at 86. The rationale records three more debatable pairs, removes two unsupported security pairs from sensitivity analysis, and distinguishes the fundraising clearance from collaboration paperwork. No human reviewed the labels. The new rationale and protocol are recorded in the freeze hashes.

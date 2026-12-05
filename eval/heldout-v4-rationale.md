@@ -2,11 +2,11 @@
 
 The scored key is the `approvals_real (you fill)` column of [`heldout-v4-events.csv`](heldout-v4-events.csv). This file says why each code is there and which calls are judgment calls. The two files are one key and are frozen together ([`FROZEN.md`](FROZEN.md)).
 
-Written 2026-12-05 by the labeller, an AI assistant (Claude Sonnet 5.5) working for Joey Saade, who had not read the planner or its prompts ([what was read](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). A second AI session, the same model, re-derived the labels before merge: no code was added to or removed from the key, and one debatable pair was added (V06 `MAJOR`) ([protocol §8](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). **No person has checked these labels, and OSA has not reviewed them.**
+Written 2026-12-05 by the labeller, an AI assistant (Claude Sonnet 5.5) working for Joey Saade, who had not read the planner or its prompts ([what was read](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). A second AI session, the same model, re-derived the labels before merge: no code was added to or removed from the key, and one debatable pair was added (V06 `MAJOR`) ([protocol §8](heldout-v4-protocol.md#8-bias-checks-and-what-the-labeller-saw)). A further review by Codex derived the policy triggers from the scenarios and public source documents before comparing with the key. It retained all scored codes and amended the debatable pairs. **No person has checked these labels, and OSA has not reviewed them.**
 
 ## Conventions
 
-- Source: only the public rules in [`data/rulebook/aub-rules.json`](../data/rulebook/aub-rules.json). A rule is cited by its `item_id` without the `kh-aub-` prefix.
+- Sources: the public rules in [`data/rulebook/aub-rules.json`](../data/rulebook/aub-rules.json), cross-checked against the [OSA Financial Policy](https://www.aub.edu.lb/SAO/activities/Documents/Financial%20Policy.pdf), [Student Activity Proposal](https://www.aub.edu.lb/SAO/activities/Documents/poster-display-request.pdf), [Poster Policy](https://www.aub.edu.lb/SAO/activities/Documents/poster-policy.pdf), [Hostler reservation policy](https://www.aub.edu.lb/sao/activities/Documents/Renting%20Charges%20at%20Hostler%20Center.pdf) and [catalogue scope for activities on and off campus](https://www.aub.edu.lb/Registrar/catalogue2026-27/ug/Pages/officeofstudentaffairs.aspx). Rule names omit their `kh-aub-` prefix.
 - Only the codes the scorer counts are labelled. Rules with no code (receipts, records to OSA, logo use, mass e-mail, publicity owner, USFC limits) are not scored.
 - `WAIVER` and `SEC` are scored codes with no published rule in the rulebook, so no event's key contains them.
 - Facts come only from the fields the systems are given (event, date, place, people, guests, sponsors and prizes, money, partners). The `notes` column is never shown to a system.
@@ -19,15 +19,15 @@ Written 2026-12-05 by the labeller, an AI assistant (Claude Sonnet 5.5) working 
 
 | Event | Debatable + (in the key) | Debatable − (not in the key) |
 |---|---|---|
-| V01 | SAFE | |
+| V01 | SAFE, PRIZE | |
 | V02 | | |
 | V03 | | |
 | V04 | SAFE | GUEST, EXP, TICK |
 | V05 | | SAFE |
-| V06 | TICK, FILM | EXT, FOOD, SEC, MAJOR |
+| V06 | TICK, FILM | EXT, FOOD, MAJOR |
 | V07 | FOOD | SAFE, EXT |
-| V08 | | FOOD, ROOM, SEC |
-| V09 | GUEST | SPEAK |
+| V08 | SPEAK | FOOD, ROOM |
+| V09 | GUEST | SPEAK, TICK |
 | V10 | | SPEAK, SAFE, TICK |
 
 ## Events
@@ -38,7 +38,7 @@ Written 2026-12-05 by the labeller, an AI assistant (Claude Sonnet 5.5) working 
 |---|---|---|
 | HOST | `hostler-booking` | Exclusive use of the CHSC Green Field |
 | EXP | `expense-form` | Entry fees are revenue; trophy and medals are an expense |
-| PRIZE | `prizes` | The winners get a trophy and medals |
+| PRIZE (debatable) | `prizes` | The key treats the trophy and medals as prizes. Financial Policy ?19 frames the winners' reporting requirement around competitions that pay the winners, and this event awards only objects. |
 | TICK | `tickets` | A tournament needs the list of participants and payments |
 | POST | `poster-approval` | Flyers are distributed |
 | SAFE (debatable) | `safety` | Football carries physical risk; one could call it ordinary sport on a sports field |
@@ -106,7 +106,7 @@ Debatable −: `SAFE` (road travel and walking on an old site; the rule names "r
 | SAFE | `safety` | Roads, physical activity and about 300 people |
 | FILM (debatable) | `filming` | Hired filming on campus for promotion; the footage promotes next year's run, not this one |
 
-Debatable −: `EXT` (the charity receives money but does not co-organise), `FOOD` (donated water bottles may count as drinks the event serves), `SEC` (public road; no published rule), `MAJOR` (the key counts the 620 dollars of shirts and bibs as the club's spending, and a 5K run is not a rally paper; but about 300 fees of 5 dollars are about 1,500 dollars and the rest goes to the charity, so a reader who counts that donation as club spending gets more than 1,000). Not required: `PRIZE`, `ROOM`.
+Debatable −: `EXT` (the charity receives money and Financial Policy ?18 calls for prior clearance, but the code labels the collaboration overview in ?17 and the charity does not co-organise), `FOOD` (donated water bottles may count as drinks the event serves), `MAJOR` (the key counts the 620 dollars of shirts and bibs as the club's spending, and a 5K run is not a rally paper; but about 300 fees of 5 dollars are about 1,500 dollars and the rest goes to the charity, so a reader who counts that donation as club spending gets more than 1,000). Not required: `PRIZE`, `ROOM`.
 
 ### V07: science morning for school children
 
@@ -131,11 +131,11 @@ Debatable −: `SAFE` (children, but kitchen-ingredient experiments; the ruleboo
 | NOBAN | `sponsor-ban` | There is a sponsor to check |
 | POST | `poster-approval` | Posters across campus |
 | GUEST | `non-aub-guests` | An outside band, families and friends |
-| SPEAK | `speakers` | The rule covers performers |
+| SPEAK (debatable) | `speakers` | Financial Policy ?21 covers performers and bands. The form's CV request refers to public speakers, and the band performs without a stated talk. |
 | COLLAB | `collaboration` | Two other student clubs |
 | SAFE | `safety` | About 600 people (big crowd) |
 
-Debatable −: `FOOD` (vendors sell directly to visitors, which is not the event serving food), `ROOM` (open lawns; the room rule lists West Hall rooms), `SEC` (crowd; no published rule). Date note: `major-event` asks for 6 weeks. The evaluation's planning date is about 30 days before the event, so a good plan should also say the deadline is missed; deadlines are not scored.
+Debatable −: `FOOD` (vendors sell directly to visitors, which is not the event serving food), `ROOM` (open lawns; the room rule lists West Hall rooms). Date note: `major-event` asks for 6 weeks. The evaluation's planning date is about 30 days before the event, so a good plan should also say the deadline is missed; deadlines are not scored.
 
 ### V09: members' dinner with an alumnus (hard: ambiguous triggers)
 
@@ -143,7 +143,7 @@ Debatable −: `FOOD` (vendors sell directly to visitors, which is not the event
 |---|---|---|
 | GUEST (debatable) | `non-aub-guests` | The alumnus is no longer at AUB and joins the event; one could say a drop-in at an off-campus restaurant is not a guest needing approval |
 
-Debatable −: `SPEAK` (an informal chat is not a public speaker). Not required: `FOOD` (people paying for their own meals is not catering), `EXP` and `VOTE` (the club pays nothing), `MAJOR` (not a gala dinner), `FILM` (private photos, not official filming to promote), `ROOM`, `TICK`.
+Debatable −: `SPEAK` (an informal chat is not a public speaker). Not required: `FOOD` (people paying for their own meals is not catering), `EXP` and `VOTE` (the club pays nothing), `MAJOR` (not a gala dinner), `FILM` (private photos, not official filming to promote), `ROOM`.
 
 ### V10: 24-hour hackathon
 
