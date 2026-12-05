@@ -1,0 +1,36 @@
+﻿\section{A connected Running Club example}
+
+Consider a suggested input from the professor walkthrough: a sunrise run on the Corniche, with a meeting point and approximate attendance, breakfast still unconfirmed, and a sponsor offering water bottles in exchange for logo placement. The officer asks ClubOps to prepare approvals, tasks and communication drafts. These details describe an illustrative proposed event, not a booking or an executed successful planning trace. The chain below explains how the product is intended to carry one piece of work through planning and turnover. The live screenshots elsewhere in the submission record existing authenticated screens inspected read-only on 5 December; they do not show this proposed event, a model decision, or an approval made during capture.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth} Y Y@{}}
+\toprule
+Stage & Observable state & Person's decision \\
+\midrule
+Describe and clarify & Event details and open questions are visible; unresolved venue, sponsor or attendance facts remain questions rather than established facts. & Supply or correct missing details; decide whether the proposed event description is accurate. \\
+Ground and plan & Candidate task and approval rows link to a rule/source or the event input, with uncertainty exposed for review. & Check sources and applicability, edit the plan, then explicitly approve a revision before tasks become eligible for sync. \\
+Prepare materials & Proposal answers show what is populated or still needs checking; announcement, caption and sponsor message are drafts. & Verify each answer and edit or discard drafts before using them. The external OSA form remains a separate human action. \\
+Learn after the event & An after-event response can create a candidate lesson routed to Review; approved knowledge can be found in a later question or handover. & Check the lesson against its source, approve/edit/reject it, then decide how the next cabinet should use it. \\
+\bottomrule
+\end{tabularx}
+\caption{Intended connected workflow for the illustrative sunrise-run input. These are expected states and decisions, not a measured end-to-end run.}
+\end{table}
+
+This flow connects work that is often split among a planning chat, a checklist, a form, personal draft files and an outgoing officer's memory. The practical benefit is continuity with reasons attached: a task can point back to the decision or source that prompted it; an unknown stays visible; prepared text can be reviewed before anyone sends it; and a later officer can inspect approved knowledge with its provenance. The officer still decides what the club will do. ClubOps makes the next decision and its context easier to find in one place.
+
+A fixed checklist can encode recurring conditions, while a maintained set of explicit branches handles known event variations. The agent offers an additional way to work through incomplete descriptions and follow-up questions. Here, the planner can choose among bounded actions: ask about an unconfirmed venue, look up an approved club fact, check a sourced rule, then draft a task or ask another question. Deterministic validation, authorization and approval state constrain those choices; the model cannot convert its own suggestion into a human approval. This flexibility matters when an event combines a routine run with a sponsor, an outside venue or an unanswered question. The agent can adapt the sequence while the officer sees what it relied on. This is a product rationale, not evidence that it outperforms a checklist in officer time or event outcomes \cite{architecture,thresholds,limitations}.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.88\linewidth]{../../evidence/live-2026-12-05/proposal-controls.png}
+\caption{Read-only snapshot of an existing authenticated proposal screen, captured 5 December 2026. The image shows the saved proposal interface and displayed extension connection; it does not depict the illustrative sunrise run, establish proposal correctness, or show a form submission.}
+\end{figure}
+
+The figure is an observation of an existing screen, not a semantic evaluation. The dated gallery manifest records the capture and redactions; the walkthrough separately offers the sunrise-run text as an input a reviewer may choose to try \repo{web/PROFESSOR_WALKTHROUGH.md}. Proposal answers should still be compared with the official form, and a displayed extension state does not establish that form filling was accepted. In the intended sequence, after-event learning is similarly bounded: a response may suggest a reusable fact, but it remains a candidate until a person reviews it. If approved, that fact can inform a later answer or appear in handover material; that path supports continuity without implying that every later answer will be correct \cite{secondary,limitations}.
+
+\subsection{Failure, fix and retest: lost approval response}
+
+A client can send an approval request that the server accepts while the response is lost on its way back. Before the recovery fix, the V02 synthetic real-local-API test repeated the approval POST in 6 of 6 trials after that ambiguous response. The client was changed to load the latest saved state before offering another approval. In the controlled retest, V02 passed 6 of 6: the accepted approval survived reload, and the trace showed one approval POST. This is a specific regression result against synthetic state, not a live-club reliability rate or a guarantee of exactly-once delivery to Google. It illustrates why the connected workflow includes visible saved state and explicit human approval, with recovery behavior tested around that boundary \cite{c54,recovery}. See the \repo{web/reliability/c54/campaign-report.md} for protocol and case details.
+
